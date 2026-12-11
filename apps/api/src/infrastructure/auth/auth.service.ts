@@ -5,6 +5,7 @@ import { CookieOptions, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { SpotifyAccessRestrictedError } from '@/domain/errors/spotify-access-restricted.error';
+import { TermsAcceptanceRequiredError } from '@/domain/errors/terms-acceptance.errors';
 import { SpotifyAuthClient } from '@/infrastructure/spotify/spotify-auth.client';
 import { User } from '@/domain/user/user.entity';
 import {
@@ -60,14 +61,17 @@ export class AuthService {
     return true;
   }
 
-  async handleCallback(code: string): Promise<{ user: User; token: string }> {
+  async handleCallback(
+    code: string,
+    options: { termsAccepted: boolean },
+  ): Promise<{ user: User; token: string }> {
     const key = code.trim();
     const existingFlight = inFlightCallbacks.get(key);
     if (existingFlight) {
       return existingFlight;
     }
 
-    const flight = this.runCallback(key).finally(() => {
+    const flight = this.runCallback(key, options.termsAccepted).finally(() => {
       inFlightCallbacks.delete(key);
     });
     inFlightCallbacks.set(key, flight);
@@ -76,6 +80,7 @@ export class AuthService {
 
   private async runCallback(
     code: string,
+    termsAccepted: boolean,
   ): Promise<{ user: User; token: string }> {
     const tokens = await this.spotifyAuth.exchangeCode(code);
     const profile = await this.spotifyAuth.getProfile(tokens.accessToken);
@@ -87,6 +92,11 @@ export class AuthService {
         throw new SpotifyAccessRestrictedError(false);
       }
       return this.startSession(existing);
+    }
+
+    // An existing account may sign in without accepting, to exercise its rights.
+    if (!existing && !termsAccepted) {
+      throw new TermsAcceptanceRequiredError();
     }
 
     const now = Date.now();

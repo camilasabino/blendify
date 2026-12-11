@@ -22,6 +22,7 @@ catches up. This is presentation only; the API enforces access.
 | Route | Screen | Availability |
 |---|---|---|
 | `/` | Landing | Everyone; a valid Spotify session is sent to `/app` |
+| `/terms` | Terms of Use | Everyone |
 | `/privacy` | Privacy policy | Everyone |
 | `/spotify-access` | Why a Spotify account cannot connect | Everyone; opening it does not start Spotify login |
 | `/app` | App Home (Mix, Discover, Create with AI) | Everyone; explains access without `spotifyAccess` |

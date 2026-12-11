@@ -924,7 +924,7 @@ Run the checks of section 21.4.
       `POST /api/transfers` and then shows an explicit `Continue on Soundiiz`
       link. Nothing redirects or opens a window on its own.
 - [ ] `/app/library` redirects to `/app` with the Spotify-required notice.
-- [ ] Footer "Privacy" opens `/privacy`; the contact link is
+- [ ] Footer "Terms" opens `/terms` and "Privacy" opens `/privacy`; the contact link is
       `mailto:contacto@camilasabino.dev`.
 
 ### Spotify Mode (allowlisted account)
@@ -1153,7 +1153,7 @@ Account model (`apps/api/prisma/schema.prisma`):
 
 | Table | Identifies / holds | Relation to `users` |
 |---|---|---|
-| `users` | The account: `id` (internal), `spotifyId` (unique), `displayName`, `imageUrl`, encrypted Spotify `accessToken` / `refreshToken`, `tokenExpiresAt`, and the lifecycle fields of section 23.1. `email` is a legacy column: it is never written and migration `20261211000000` nulled it | — |
+| `users` | The account: `id` (internal), `spotifyId` (unique), `displayName`, `imageUrl`, encrypted Spotify `accessToken` / `refreshToken`, `tokenExpiresAt`, the lifecycle fields of section 23.1 and the Terms acceptance record of section 24 (`termsVersion`, `termsAcceptedAt`). `email` is a legacy column: it is never written and migration `20261211000000` nulled it | — |
 | `playlists` | Library playlists: name, description, Spotify ID/URL, song count, duration, seeds and recipe (IDs and names only) | `userId` → `users.id`, `ON DELETE CASCADE` |
 | `seed_usages` | Stats: artist/genre seeds used (ID and name), counts | `userId` → `users.id`, `ON DELETE CASCADE` |
 | `user_usage_stats` | Stats counters | `userId` → `users.id`, `ON DELETE CASCADE` |
@@ -1874,8 +1874,11 @@ stops granting access.
 
 Health, genre taxonomy, similar artists (Last.fm only), Spotify login and
 callback, `GET /api/auth/me`, logout, Stats reset and account deletion (both
-still require a session), the landing, privacy and `/spotify-access` pages.
-Every other API route requires an allowed caller.
+still require a session), `POST /api/terms/accept`, and the landing, terms,
+privacy and `/spotify-access` pages. Genre taxonomy and similar artists are
+independent of the access tier but, like every route outside the exemptions of
+section 24.2, also require acceptance of the Terms of Use. Every other API route
+requires an allowed caller.
 
 The login callback is the one path by which a signed-out caller still reaches
 Spotify. It validates the OAuth `state`, applies the `login` rate limit (10
@@ -2165,16 +2168,21 @@ tokens: every user is asked to reconnect.
    wrong; restore it before going on.
 5. Remove `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY`.
 
-### 23.3 Legacy plaintext tokens
+### 23.3 Legacy plaintext tokens (compatibility removed)
 
-Rows written before encryption hold bare tokens. The API reads them as they are
-(bounded dual read) so nobody has to reconnect, and the maintenance job
-re-encrypts them in place using a compare-and-set, so a token rotated at the
-same moment is never overwritten. A row that cannot be read (wrong key,
-tampering) is counted as `unreadable`, left untouched and treated as "reconnect";
-it is never deleted.
+Rows written before encryption held bare tokens. Production was verified clean
+by the owner on 2026-12-11 (`total = 1`, `needs_reconnect = 0`, `encrypted = 1`,
+`plaintext = 0`, `half_cleared = 0`, `with_email = 0`), and the release of
+section 24 removed the compatibility: `TokenCipher.decrypt` accepts only the
+`v1.<key id>.<nonce>.<ciphertext>.<tag>` format. Any other value, a bare token
+included, raises `CredentialsUnreadableError`, which is handled like a wrong key:
+the request is answered as "reconnect", the periodic check skips Spotify for that
+row, `reencryptOutdated` counts it as `unreadable` and leaves it untouched, and
+**nothing is deleted**. Authenticated encryption, the key rotation of section 23.2
+and the compare-and-set refresh coordination of section 23.4 are unchanged.
 
-Aggregate checks (counts only, no token or email is selected):
+Aggregate check (counts only, no token or email is selected), still useful after
+restoring a dump:
 
 ```sql
 SELECT count(*) AS total,
@@ -2191,18 +2199,9 @@ SELECT count(*) AS total,
 FROM users;
 ```
 
-Migration is complete when `plaintext`, `half_cleared` and `with_email` are all
-`0`.
-
-**Removing the compatibility.** Once the check above reports `plaintext = 0` in
-production and the previous `api` deployment is confirmed gone (section 23.6),
-the next release removes the legacy branch in `TokenCipher.decrypt` (a value
-without the `v1.` prefix then raises `CredentialsUnreadableError`, so a plaintext
-row that somehow survives means "reconnect", never a deletion) and the
-`passes through a legacy plaintext token` test becomes a refusal test. Do not
-wait for a fixed period: the condition is the check. A database restored from a
-pre-deploy dump may bring plaintext back; the quarantine script (section 23.7)
-removes every restored credential, so the check stays valid.
+`plaintext` above `0` now means "these accounts must reconnect", not "readable":
+a database restored from a pre-deploy dump brings plaintext back, and the
+quarantine script (section 23.7) removes every restored credential.
 
 ### 23.4 Concurrency
 
@@ -2295,15 +2294,15 @@ is limited to in-flight requests at the cutover and cannot lose data.
    and `GET /api/auth/me` has no `email` and no `reconnectRequired`.
 7. Dispose of the pre-deploy dump within 5 days (section 23.7): it holds
    plaintext tokens and emails.
-8. When the check is clean, remove the plaintext compatibility in the next
-   release (section 23.3).
+8. The plaintext compatibility was removed once the check was clean (section
+   23.3).
 
 | Failure | State | Action |
 |---|---|---|
 | The key is missing or malformed | The new API fails its start-up validation; the previous one serves | Fix the variable and redeploy |
 | The migration fails | Nothing changed (single transaction); later deploys stop with `P3009` | Fix it, then `prisma migrate resolve --rolled-back 20261211000000_spotify_oauth_lifecycle` through the tunnel before redeploying |
 | The new API does not start after the migration | The previous API serves the migrated database | Fix forward |
-| Re-encryption stops halfway | Rows are a mix of plaintext and ciphertext; both are readable | Nothing to do; the next run continues. Read `unreadable` in `spotify.credentials.reencrypted` |
+| Re-encryption stops halfway | Rows are a mix of plaintext and ciphertext | Only relevant for releases that still carried the compatibility; since section 24 a surviving plaintext row is `unreadable` and its owner reconnects |
 
 **Rollback limits.** Do not roll `api` back to a deployment that predates token
 encryption once a row has been re-encrypted: that release would send ciphertext
@@ -2349,3 +2348,236 @@ an account deleted after the dump comes back with its data but cannot be used
 until its owner signs in again, and the owner can delete it again. Blendify keeps
 no list of deleted accounts, so it cannot delete them on its own after a restore.
 Spotify playlists are not touched.
+
+## 24. Terms of Use acceptance and legal documents
+
+Public pages, in the three UI languages: `/terms` (Terms of Use), `/privacy`
+(Privacy Policy). Both are static content in `apps/web/src/pages/` and are linked
+from the footer and the landing page without any session. The footer also states
+that Blendify is not affiliated with, sponsored by or endorsed by Spotify.
+
+### 24.1 Persistence model
+
+| Where | What | Lifetime |
+|---|---|---|
+| `users.termsVersion`, `users.termsAcceptedAt` (nullable, added by `20261212000000_terms_acceptance`) | Version of the agreement the account accepted and when | With the account: removed by account deletion (the row is deleted); not otherwise expired |
+| `blendify_terms` cookie (HttpOnly, Secure, `SameSite=Lax`, no `Max-Age`) | A JWT signed with a key derived from `JWT_SECRET` (`HMAC(JWT_SECRET, "blendify:terms-acceptance")`), holding only the accepted version and its issue time. It is not a session: the session guard rejects it, and a session token does not verify as one | Browser session, and 24 hours at most. Set by `POST /api/terms/accept` when there is no session; read by the sign-in callback, which copies it onto the account and clears it |
+
+The agreement version is `TERMS_VERSION` in `packages/contracts/src/index.ts`.
+There is no consent platform, no per-purpose consent and no marketing consent:
+Blendify has no marketing communications, and acceptance of the agreement is the
+only thing recorded. The Privacy Policy is presented before acceptance and
+acknowledged in the same checkbox; it is a notice, not a contract, so only the
+Terms version is stored.
+
+### 24.2 Enforcement
+
+- `TermsAcceptanceGuard` is a global guard registered after
+  `SpotifyAccessGuard`: the access tier (allowlist, section 21) is decided first
+  and the two stay independent. A caller outside the tier gets
+  `SPOTIFY_ACCESS_RESTRICTED` whether or not it accepted.
+- Every route requires acceptance unless it is marked `@TermsExempt()`: health,
+  the whole `auth` controller (sign-in, callback, session read, sign-out),
+  `DELETE /api/account`, `DELETE /api/stats` (usage reset) and
+  `POST /api/terms/accept`. A route added later is protected by default.
+- A caller with a session is checked against `users.termsVersion`; an anonymous
+  caller against the `blendify_terms` cookie. Anonymous access to the catalog is
+  still blocked by section 21 while `GUEST_SPOTIFY_ACCESS_ENABLED=false`; the
+  cookie is what lets a future Guest Mode ask for acceptance without a new
+  mechanism.
+- A mismatch answers `403 TERMS_ACCEPTANCE_REQUIRED` with the current version;
+  `POST /api/terms/accept` answers `409 TERMS_VERSION_MISMATCH` if the body names
+  any other version. The web app re-reads the session on the first and shows the
+  acceptance screen.
+- The sign-in callback refuses to **create** an account without acceptance
+  (`?auth_error=terms_required`, no row written). An existing account may sign
+  in without accepting, so it can reach "Disconnect Spotify" (the account menu
+  stays available on the acceptance screen). That is also how an account outside
+  the allowlist, or one that has not accepted a new version, can still delete
+  itself.
+- Changing `TERMS_VERSION` asks every account to accept again at its next
+  request. Edit the wording without changing it for corrections that do not
+  change rights or obligations.
+
+### 24.3 Deployment
+
+- Migration `20261212000000_terms_acceptance` adds two nullable columns: additive,
+  no data touched, no lock beyond a metadata change, compatible with the
+  previous release (it ignores them and its inserts still succeed). Railway's
+  pre-deploy runs it before the new version serves; it is exercised in CI by
+  `terms-acceptance.integration.spec.ts` against PostgreSQL.
+- Existing accounts have no record, so after the deploy each one sees the
+  acceptance screen once. The release of section 23.3 (plaintext compatibility
+  removed) ships together; its prerequisite was confirmed in production.
+- Rollback: the previous release ignores the columns and routes; nothing needs
+  reverting.
+
+### 24.4 Claims in the legal pages that need an owner's check
+
+These are statements about systems outside the repository. Re-verify them
+whenever they could have changed, and before relying on the documents:
+
+- Cloudflare Web Analytics is enabled for the zone and records page views and
+  web-performance metrics only (the repository contains no beacon: it is a
+  dashboard setting).
+- Cloudflare and Railway keep their own request logs.
+- Backups are the manual, encrypted `pg_dump` copies kept for at most 5 days
+  (sections 7 and 23.7).
+- Redis has no persistence (section 6), so cache entries are never on disk.
+- OpenAI is the configured model provider, with `store=false` requests
+  (`docs/engineering/ai-data-handling.md`); no observability destination is
+  configured in any environment.
+- The contact address in the documents is read and answered.
+- The documents name no governing law, court or company: add them only on advice.
+
+## 25. Security incident response
+
+Applies to actual or reasonably suspected incidents that affect Blendify's
+systems or data, including anything touching Spotify data or credentials. The
+Spotify Developer Terms (updated December 8, 2026) set a **24-hour** deadline to
+notify Spotify at `security@spotify.com`; the clock runs from when Blendify
+becomes aware of the actual or reasonably suspected incident, not from when it is
+confirmed. Re-read the current terms for the exact scope when an incident
+happens. Notify without undue delay and inside the deadline, then complete the
+report later: a late complete notice is worse than a prompt partial one.
+
+Blendify is operated by one person, so the roles below are one role. This runbook
+does not replace legal advice.
+
+### 25.1 Prerequisites (state to confirm, not to assume)
+
+None of these was verified from the repository; each is the owner's to confirm and
+date here when done.
+
+| Control | What to confirm | Status |
+|---|---|---|
+| Multi-factor authentication | Enabled on GitHub, Railway, Cloudflare, the Spotify Developer Dashboard, the email account behind them and the password manager | Not verified |
+| Administrative access | Only the owner has Railway, Cloudflare, GitHub admin and Dashboard access; no shared accounts; no unused tokens or collaborators | Not verified |
+| Encryption at rest | The Railway volume and the disk holding dumps (section 23.7) are encrypted | Not verified (provider setting) |
+| Secrets inventory | Where each secret lives and how to rotate it (table 25.4) | Documented below |
+| Contact | `security@spotify.com` and the owner's contact are at hand outside Railway | Written here |
+
+### 25.2 Detect and classify
+
+Signals: Railway alerts or log events, a user report to the privacy address,
+Spotify contacting the owner, a provider incident notice, a leaked secret
+reported by GitHub secret scanning, unexpected `spotify.credentials.unreadable`
+or `spotify.authorization.rejected` volumes, unexplained deployments or variable
+changes in Railway.
+
+Classify within the first hour and record the time of awareness:
+
+| Class | Examples | Spotify notice |
+|---|---|---|
+| Confirmed or suspected exposure of tokens, credentials, keys or user data (database, backup, logs, cache) | Leaked `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `JWT_SECRET`, a dump, a database or Redis reachable from outside, a compromised admin account | **Yes, within 24 hours** |
+| Unauthorized access or change to systems that handle Spotify data | Unknown deploy, changed variable, rogue collaborator | **Yes** if access to Spotify data or credentials cannot be ruled out |
+| Provider incident at Railway, Cloudflare, Last.fm or the AI provider | Provider breach notice | Yes if Spotify data or Spotify credentials were in scope; otherwise record and monitor |
+| Availability only, no data involved | Outage, rate limiting | No; follow the normal runbook |
+
+When in doubt, treat it as suspected and notify.
+
+### 25.3 Contain
+
+Do the least destructive thing that stops the exposure first. Prefer reversible
+steps; cloud changes follow the infrastructure rule of this project (verify the
+account, project and environment first).
+
+1. Stop new damage: remove the active `api` deployment (section 21.5) or set the
+   access gates closed (`GUEST_SPOTIFY_ACCESS_ENABLED=false`,
+   `SPOTIFY_ALLOWED_USER_IDS` empty) so nobody can use Spotify-backed features
+   while the cause is open.
+2. End sessions by rotating `JWT_SECRET` (everyone signs in again).
+3. Cut the access path: revoke the leaked token or key, remove the unknown
+   collaborator or deployment, close any public exposure (no public TCP proxy on
+   PostgreSQL or Redis, section 7).
+4. Do not delete accounts, rows or logs while investigating.
+
+### 25.4 Rotate credentials and keys
+
+| Secret | Effect and procedure |
+|---|---|
+| `JWT_SECRET` | Ends every session and every pending `blendify_terms` cookie. Set a new value, redeploy |
+| `SPOTIFY_TOKEN_ENCRYPTION_KEY` | Section 23.2 rotates it while keeping tokens readable. If the key itself leaked, rotate, then also have users reconnect: stored ciphertext was exposed together with the key, so the refresh tokens must be treated as compromised |
+| Spotify client secret | Regenerate in the Spotify Developer Dashboard, update `SPOTIFY_CLIENT_SECRET`, redeploy. If refresh tokens may be exposed, running the quarantine script (section 23.7) makes every account reconnect, and the user can also remove Blendify at spotify.com/account/apps |
+| `AI_SERVICE_TOKEN`, `AI_PROVIDER_API_KEY`, Last.fm key, Soundiiz credentials, observability keys | Rotate at the provider, update the variable, redeploy `api` and `ai` |
+| Database and Redis passwords | Railway database password reset, then redeploy dependents |
+| GitHub, Railway, Cloudflare tokens and sessions | Revoke and recreate; review audit logs |
+
+### 25.5 Preserve evidence
+
+Keep what is needed to establish what happened and nothing more: the time of
+awareness, Railway deployment and variable change history, relevant structured
+log lines (they are content-free by design, section 11), provider notices and
+screenshots of the audit logs. Do **not** copy Spotify Content, token values,
+dumps or user data into tickets, chats or notes; refer to row counts, ids of
+affected accounts' internal `users.id` and hashes. Store evidence on the
+encrypted disk of section 23.7 and delete it with the other incident material
+once the review is closed.
+
+### 25.6 Database and backup exposure
+
+- Database exposed: treat all stored refresh tokens as compromised if the
+  encryption key was also exposed; otherwise they are ciphertext. Run the
+  quarantine script (section 23.7) to force reconnection, rotate the keys of
+  section 25.4 and the database password.
+- Dump or backup exposed or lost: dumps hold profile data and encrypted tokens
+  (plaintext ones only for pre-23 dumps). Securely delete the remaining copies
+  (section 23.7), rotate the encryption key if the dump and key could have been
+  exposed together, and count the accounts it covers for the notice.
+- A restore is a deliberate recovery with the steps of section 23.7.
+
+### 25.7 Third-party incidents
+
+Follow the provider's notice, rotate the credentials Blendify holds for it,
+check whether Spotify data or credentials were in scope (Railway and Cloudflare
+see requests, IP addresses and stored data; the AI provider and the optional
+observability destination never receive Spotify Content, section 19), and apply
+the notification rules of 25.2.
+
+### 25.8 Notify Spotify
+
+Send from the owner's address to `security@spotify.com` without undue delay and
+inside 24 hours of awareness. Do not wait for the investigation to finish. Do
+not include credentials, tokens or Spotify Content. Template:
+
+```
+Subject: Security incident notification — Blendify (Spotify app)
+
+Hello,
+
+I am notifying you of an actual / reasonably suspected security incident
+affecting Blendify, a Spotify-integrated application I operate.
+
+- Application: Blendify (blendify.camilasabino.dev), Spotify client id: <id>
+- Time I became aware (UTC): <timestamp>
+- Time of this notice (UTC): <timestamp>
+- What happened (known facts only): <summary>
+- Systems and data involved: <e.g. database, backups, logs, which categories>
+- Spotify data or credentials possibly affected: <categories, approximate
+  number of accounts, or "not yet known">
+- Actions taken so far: <containment, rotation, access removed>
+- Next steps and when I will update you: <plan and time>
+- Contact: <name, email, phone>
+
+I will send updates as the investigation continues.
+
+Camila Sabino
+```
+
+Record the time sent and any reply. Notify affected users and authorities where
+the law that applies requires it; that analysis needs legal advice and is outside
+this runbook.
+
+### 25.9 Recover, document, review
+
+1. Remove the cause, restore service (section 12 deploy procedure) and reopen the
+   access gates only when the exposure is closed.
+2. Verify: sign in with the owner account, run the smoke tests of section 13,
+   confirm the credential check of section 23.3 and that no unknown deployment,
+   variable or collaborator remains.
+3. Document: timeline, root cause, data and accounts affected, actions, what was
+   sent to Spotify and when. Keep it in the private operations notes, not in the
+   repository.
+4. Review within a week: what detection missed, what to change (limits, alerts,
+   rotation cadence, this runbook) and open the work items. Update the
+   prerequisite table of 25.1 with the date of each control confirmed.

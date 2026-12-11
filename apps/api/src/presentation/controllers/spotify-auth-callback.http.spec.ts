@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@blendify/contracts';
 import { Logger, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -18,8 +19,10 @@ import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.f
 import { OriginCsrfGuard } from '@/presentation/guards/origin-csrf.guard';
 import { createBodyParser } from '@/presentation/http/body-limits';
 import { inMemoryRequestLimitProviders } from '@/presentation/request-limits/request-limits.testing';
+import { termsAcceptanceProviders } from '@/presentation/terms-acceptance.testing';
 import { DEFAULT_RATE_LIMITS } from '@/presentation/request-limits/request-limits.config';
 import { AuthController } from './auth.controller';
+import { TermsController } from './terms.controller';
 import { listenOnLoopback } from '@/presentation/http/loopback.testing';
 
 const FRONTEND = 'http://localhost:5173';
@@ -89,13 +92,14 @@ async function createApp(world: {
         verifyOptions: { algorithms: ['HS256'] },
       }),
     ],
-    controllers: [AuthController],
+    controllers: [AuthController, TermsController],
     providers: [
       AuthService,
       {
         provide: SpotifyAccessPolicy,
         useValue: world.access ?? new SpotifyAccessPolicy(true, new Set()),
       },
+      ...termsAcceptanceProviders(),
       ...inMemoryRequestLimitProviders(),
       JwtStrategy,
       { provide: APP_GUARD, useClass: OriginCsrfGuard },
@@ -143,24 +147,36 @@ describe('GET /api/auth/spotify/callback', () => {
   let spotifyAuth: ReturnType<typeof spotifyAuthDouble>;
   let users: ReturnType<typeof userRepositoryDouble>;
 
+  let termsCookie: string;
+
   function callback(
     query: Record<string, string>,
-    options: { state?: string | null } = {},
+    options: { state?: string | null; terms?: boolean } = {},
   ) {
     const stateCookie =
       options.state === null ? null : (options.state ?? STATE);
     const call = request(app.getHttpServer() as Server).get(
       `/api/auth/spotify/callback?${new URLSearchParams(query).toString()}`,
     );
-    return stateCookie === null
-      ? call
-      : call.set('Cookie', [`oauth_state=${stateCookie}`]);
+    const cookies = [
+      ...(stateCookie === null ? [] : [`oauth_state=${stateCookie}`]),
+      ...(options.terms === false ? [] : [termsCookie]),
+    ];
+    return cookies.length === 0 ? call : call.set('Cookie', cookies);
   }
 
   beforeEach(async () => {
     spotifyAuth = spotifyAuthDouble();
     users = userRepositoryDouble();
     app = await createApp({ spotifyAuth, users });
+    const accepted = await request(app.getHttpServer() as Server)
+      .post('/api/terms/accept')
+      .set('Origin', FRONTEND)
+      .send({ version: TERMS_VERSION })
+      .expect(201);
+    termsCookie = (
+      accepted.headers['set-cookie'] as unknown as string[]
+    )[0].split(';')[0];
   });
 
   afterEach(async () => {
@@ -211,6 +227,38 @@ describe('GET /api/auth/spotify/callback', () => {
       { id: string },
     ];
     expect(saved.id).not.toBe('existing-id');
+  });
+
+  it('refuses to create an account for a visitor who has not accepted the terms', async () => {
+    const response = await callback(
+      { code: CODE, state: STATE },
+      { terms: false },
+    ).expect(302);
+
+    expect(response.headers.location).toBe(
+      `${FRONTEND}/?auth_error=terms_required`,
+    );
+    expect(sessionCookie(response)).toBeUndefined();
+    expect(clearsOAuthState(response)).toBe(true);
+    expect(users.upsertWithTokens).not.toHaveBeenCalled();
+  });
+
+  it('lets an existing account sign in without accepting, to exercise its rights', async () => {
+    users.findBySpotifyId.mockResolvedValue(
+      User.create({
+        id: 'existing',
+        spotifyId: 'spotify-user',
+        displayName: 'Camila',
+      }),
+    );
+
+    const response = await callback(
+      { code: CODE, state: STATE },
+      { terms: false },
+    ).expect(302);
+
+    expect(response.headers.location).toBe(`${FRONTEND}/app`);
+    expect(sessionCookie(response)).toBeDefined();
   });
 
   it('reports a cancelled authorization without touching the session', async () => {

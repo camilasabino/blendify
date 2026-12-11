@@ -57,13 +57,11 @@ export class TokenCipher {
   }
 
   decrypt(stored: string, context: TokenContext): string {
-    // Rows written before encryption hold the bare token. Remove this branch
-    // once production reports none left (docs/deployment.md section 23).
-    if (!stored.startsWith(`${FORMAT_VERSION}.`)) {
-      return stored;
+    const [version, id, ...parts] = stored.split('.');
+    if (version !== FORMAT_VERSION) {
+      throw new CredentialsUnreadableError();
     }
 
-    const [, id, ...parts] = stored.split('.');
     const key = this.keys.get(id);
     const [nonce, encrypted, tag] = parts.map((part) =>
       Buffer.from(part, 'base64url'),

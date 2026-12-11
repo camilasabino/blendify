@@ -6,6 +6,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import cookieParser from 'cookie-parser';
 import type { Server } from 'http';
 import request from 'supertest';
+import { TERMS_VERSION } from '@blendify/contracts';
 import { PLAYLIST_REPOSITORY } from '@/domain/repositories/playlist.repository.port';
 import { USAGE_STATS_REPOSITORY } from '@/domain/repositories/usage-stats.repository.port';
 import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
@@ -36,6 +37,7 @@ const INDEPENDENT_ROUTES = [
   'GET /api/artists/similar',
   'DELETE /api/account',
   'DELETE /api/stats',
+  'POST /api/terms/accept',
 ];
 
 const SPOTIFY_BACKED_ROUTES = [
@@ -206,7 +208,15 @@ function sharedCache() {
   return new RedisCacheService(disconnectedRedis as never, 'memory');
 }
 
-function userRepository() {
+function userRepository(accepted: Record<string, string> = {}) {
+  const versions = new Map<string, string>(
+    Object.entries({
+      [AUTHORIZED]: TERMS_VERSION,
+      [OUTSIDER]: TERMS_VERSION,
+      ...accepted,
+    }),
+  );
+
   return {
     findById: (id: string) =>
       Promise.resolve(
@@ -215,17 +225,27 @@ function userRepository() {
               id,
               spotifyId: `spotify-${id}`,
               displayName: 'Listener',
+              termsVersion: versions.get(id),
             })
           : null,
       ),
     findBySpotifyId: (spotifyId: string) =>
       Promise.resolve(
         spotifyId === `spotify-${OUTSIDER}`
-          ? User.create({ id: OUTSIDER, spotifyId, displayName: 'Listener' })
+          ? User.create({
+              id: OUTSIDER,
+              spotifyId,
+              displayName: 'Listener',
+              termsVersion: versions.get(OUTSIDER),
+            })
           : null,
       ),
     upsertWithTokens: jest.fn(),
     deleteById: jest.fn(() => Promise.resolve(true)),
+    recordTermsAcceptance: jest.fn((id: string, version: string) => {
+      versions.set(id, version);
+      return Promise.resolve(true);
+    }),
   };
 }
 
@@ -324,6 +344,14 @@ describe('Spotify public access containment', () => {
     return options.body ? pending.send(options.body) : pending;
   }
 
+  async function acceptedTermsCookie(app: INestApplication) {
+    const response = await send(app, 'POST /api/terms/accept', {
+      body: { version: TERMS_VERSION },
+    }).expect(201);
+    const header = response.headers['set-cookie'] as unknown as string[];
+    return header[0].split(';')[0];
+  }
+
   async function sessionCookie(sub: string, expiresIn = 3600) {
     const jwt = new JwtService({ secret: JWT_SECRET });
     const token = await jwt.signAsync(
@@ -406,12 +434,13 @@ describe('Spotify public access containment', () => {
       { GUEST_SPOTIFY_ACCESS_ENABLED: 'true', ...AI_ENABLED },
       cache,
     );
-    const search = await send(
-      open,
-      'GET /api/artists/search?q=synthetic',
-    ).expect(200);
+    const termsCookie = await acceptedTermsCookie(open);
+    const search = await send(open, 'GET /api/artists/search?q=synthetic', {
+      cookie: termsCookie,
+    }).expect(200);
     expect(JSON.stringify(search.body)).toContain(CACHED_MARKER);
     const created = await send(open, 'POST /api/ai/sessions', {
+      cookie: termsCookie,
       body: { prompt: 'Synthetic request' },
     }).expect(201);
     const { sessionId, accessKey } = created.body as {
@@ -419,6 +448,7 @@ describe('Spotify public access containment', () => {
       accessKey: string;
     };
     await send(open, `GET /api/ai/sessions/${sessionId}`, {
+      cookie: termsCookie,
       key: accessKey,
     }).expect(200);
 

@@ -7,6 +7,7 @@ import { GetUserStatsUseCase } from '@/application/use-cases/get-user-stats.use-
 import { ResetUserStatsUseCase } from '@/application/use-cases/reset-user-stats.use-case';
 import { GetStatsArtistImagesUseCase } from '@/application/use-cases/get-stats-artist-images.use-case';
 import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
+import { TermsExempt } from '@/presentation/guards/terms-acceptance.guard';
 
 @ApiTags('stats')
 @ApiCookieAuth()
@@ -36,6 +37,7 @@ export class StatsController {
 
   @Delete()
   @SpotifyIndependent()
+  @TermsExempt()
   @ApiOperation({
     summary: 'Reset usage insights (seed rankings and mix counters).',
   })

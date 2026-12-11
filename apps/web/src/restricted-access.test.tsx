@@ -9,8 +9,7 @@ import {
   renderWithProviders,
   setAuthState,
   stubApi,
-  testUser,
-} from '@/test/app-harness'
+  testUser, ACCEPTED_TERMS } from '@/test/app-harness'
 
 const RESTRICTED_TITLE = 'Creating playlists requires authorized Spotify access'
 
@@ -158,7 +157,7 @@ describe('restricted Spotify access', () => {
     stubApi({
       'GET /api/artists/search': () => restrictedResponse(),
       'GET /api/auth/me': () =>
-        jsonResponse({ user: null, spotifyAccess: false }),
+        jsonResponse({ terms: ACCEPTED_TERMS, user: null, spotifyAccess: false }),
     })
     renderApp('/app/mix', { access: true })
     await screen.findByRole('combobox')
@@ -189,7 +188,7 @@ describe('restricted Spotify access', () => {
     stubApi({
       'POST /api/auth/logout': () => jsonResponse({ ok: true }),
       'GET /api/auth/me': () =>
-        jsonResponse({ user: null, spotifyAccess: false }),
+        jsonResponse({ terms: ACCEPTED_TERMS, user: null, spotifyAccess: false }),
     })
     renderApp('/app', { user: testUser, access: true })
 

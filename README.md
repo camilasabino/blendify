@@ -28,6 +28,10 @@
   </a>
 </p>
 
+> Blendify is an independent project. It is not affiliated with, endorsed by,
+> or sponsored by Spotify AB, Last.fm, MusicBrainz or Soundiiz. All product
+> names are the property of their respective owners.
+
 ## What it does
 
 Blendify builds a playlist from music you already know and previews it before
@@ -260,7 +264,8 @@ variables, IaC, backups, and rollback are documented in
 - One normalized error envelope for every API response.
 - Account deletion is self-service and removes the account, Library, and Stats
   from PostgreSQL immediately.
-- See the [privacy policy](https://blendify.camilasabino.dev/privacy) and
+- See the [terms of use](https://blendify.camilasabino.dev/terms), the
+  [privacy policy](https://blendify.camilasabino.dev/privacy) and
   [`docs/engineering/ai-data-handling.md`](docs/engineering/ai-data-handling.md).
 
 ## Documentation

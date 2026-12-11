@@ -489,6 +489,46 @@ export const en = {
     'Open cover artwork source in Spotify',
   'footer.privacy':
     'Privacy',
+  'footer.terms':
+    'Terms',
+  'footer.nonAffiliation':
+    'Blendify is an independent project. It is not affiliated with, sponsored by or endorsed by Spotify.',
+  'terms.connectTitle':
+    'Before you connect Spotify',
+  'terms.connectIntro':
+    'To create your Blendify account you need to accept the Terms of Use (version {version}). Nothing is created unless you accept.',
+  'terms.gateEyebrow':
+    'Terms of Use',
+  'terms.gateTitle':
+    'Accept the Terms of Use to continue',
+  'terms.gateIntro':
+    'Using Blendify requires accepting the current Terms of Use (version {version}). If they changed since you last accepted them, you need to accept the new version to keep going.',
+  'terms.checkbox':
+    'I have read and accept the Terms of Use, and I have read the Privacy Policy.',
+  'terms.readTerms':
+    'Read the Terms of Use',
+  'terms.readPrivacy':
+    'Read the Privacy Policy',
+  'terms.accept':
+    'Accept and continue',
+  'terms.acceptConnect':
+    'Accept and connect Spotify',
+  'terms.notNow':
+    'Not now',
+  'terms.working':
+    'Saving…',
+  'authError.termsRequired':
+    'To create a Blendify account you need to accept the Terms of Use first. Connect Spotify again and accept them when asked.',
+  'terms.signInExisting':
+    'Already have an account and only want to manage or delete it? Sign in without accepting.',
+  'terms.declineNote':
+    'If you don’t accept, nothing is created or changed. If you already have an account, you can log out or disconnect Spotify and delete your account from the account menu.',
+  'terms.saveError':
+    'We couldn’t save your acceptance. Please try again.',
+  'terms.errorRequired':
+    'Accept the current Terms of Use to continue.',
+  'terms.errorVersion':
+    'The Terms of Use were updated. Reload the page and review them again.',
   'spotify.openArtist':
     'Open {name} in Spotify',
   'transfer.title':

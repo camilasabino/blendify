@@ -22,4 +22,10 @@ export interface UserRepositoryPort {
   deleteById(id: string): Promise<boolean>;
 
   upsertWithTokens(data: PersistableUser): Promise<User>;
+
+  recordTermsAcceptance(
+    id: string,
+    version: string,
+    acceptedAt: Date,
+  ): Promise<boolean>;
 }

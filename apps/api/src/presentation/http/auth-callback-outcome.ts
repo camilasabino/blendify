@@ -1,4 +1,5 @@
 import { SpotifyAccessRestrictedError } from '@/domain/errors/spotify-access-restricted.error';
+import { TermsAcceptanceRequiredError } from '@/domain/errors/terms-acceptance.errors';
 import { SpotifyAccountRestrictedError } from '@/infrastructure/spotify/spotify-auth.errors';
 import { stripTrailingSlashes } from './strip-trailing-slashes';
 
@@ -12,6 +13,7 @@ export const AUTH_CALLBACK_ERRORS = [
   'access_restricted',
   'connection_failed',
   'invalid_state',
+  'terms_required',
 ] as const;
 
 export type AuthCallbackError = (typeof AUTH_CALLBACK_ERRORS)[number];
@@ -35,6 +37,9 @@ export function classifyAuthorizeError(
  * `access_restricted`; everything else stays generic.
  */
 export function classifyCallbackFailure(error: unknown): AuthCallbackError {
+  if (error instanceof TermsAcceptanceRequiredError) {
+    return 'terms_required';
+  }
   return error instanceof SpotifyAccountRestrictedError ||
     error instanceof SpotifyAccessRestrictedError
     ? 'access_restricted'

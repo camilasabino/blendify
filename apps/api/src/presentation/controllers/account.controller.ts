@@ -8,9 +8,11 @@ import { DeleteAccountUseCase } from '@/application/use-cases/delete-account.use
 import { CurrentUser } from '@/presentation/decorators/current-user.decorator';
 import { User } from '@/domain/user/user.entity';
 import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
+import { TermsExempt } from '@/presentation/guards/terms-acceptance.guard';
 
 @ApiTags('account')
 @SpotifyIndependent()
+@TermsExempt()
 @ApiCookieAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('api/account')

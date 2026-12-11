@@ -14,6 +14,7 @@ const MESSAGE_KEYS: Record<AuthError, MessageKey> = {
   access_restricted: 'authError.restricted',
   connection_failed: 'authError.failed',
   invalid_state: 'authError.expired',
+  terms_required: 'authError.termsRequired',
 }
 
 const RESTRICTED_MESSAGE_KEYS: Record<AuthError, MessageKey> = {
@@ -83,6 +84,7 @@ function AuthErrorRecovery({ error }: Readonly<{ error: AuthError }>) {
     case 'access_denied':
     case 'connection_failed':
     case 'invalid_state':
+    case 'terms_required':
       return <ConnectSpotifyButton variant="secondary" />
     default: {
       const unexpected: never = error

@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
+import { CredentialsUnreadableError } from '@/domain/errors/credentials-unreadable.error';
 import { TokenCipher } from '@/infrastructure/security/token-cipher';
 import { PrismaSpotifyCredentialRepository } from './prisma-spotify-credential.repository';
 import { PrismaUserRepository } from './prisma-user.repository';
@@ -18,6 +19,7 @@ const describeWithPostgres = databaseUrl ? describe : describe.skip;
 const PRISMA = join(__dirname, '../../../prisma');
 const PRISMA_CLI = require.resolve('prisma/build/index.js');
 const LIFECYCLE = '20261211000000_spotify_oauth_lifecycle';
+const TERMS = '20261212000000_terms_acceptance';
 const PREVIOUS = [
   '20260731211000_init',
   '20260927043527_drop_missing_on_spotify',
@@ -28,6 +30,8 @@ const KEY = Buffer.alloc(32, 5);
 const OTHER_KEY = Buffer.alloc(32, 6);
 const LEGACY_ACCESS = 'legacy-access-token';
 const LEGACY_REFRESH = 'legacy-refresh-token';
+const ROTATING_ACCESS = 'rotating-access-token';
+const ROTATING_REFRESH = 'rotating-refresh-token';
 const EMAIL = 'listener@example.invalid';
 
 function migrationsCopy() {
@@ -88,6 +92,7 @@ describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
     await insertLegacy('legacy-2', null);
 
     release.include(LIFECYCLE);
+    release.include(TERMS);
     migrateDeploy(release.directory, target.toString());
 
     cipher = new TokenCipher(KEY);
@@ -108,14 +113,13 @@ describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
   });
 
   describe('migration', () => {
-    it('keeps legacy plaintext tokens readable so nobody has to reconnect', async () => {
-      await expect(credentials.find('legacy-1')).resolves.toMatchObject({
-        accessToken: LEGACY_ACCESS,
-        refreshToken: LEGACY_REFRESH,
-        authorizedAt: null,
-        authorizedClientId: null,
-        refreshStartedAt: null,
-      });
+    it('keeps the accounts that held plaintext tokens but no longer reads those tokens', async () => {
+      await expect(credentials.find('legacy-1')).rejects.toBeInstanceOf(
+        CredentialsUnreadableError,
+      );
+      await expect(
+        rows('SELECT "id" FROM "users" WHERE "id" LIKE \'legacy-%\''),
+      ).resolves.toHaveLength(2);
     });
 
     it('scrubs every stored email address', async () => {
@@ -127,30 +131,51 @@ describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
     it('lets the previous release keep inserting accounts while it drains', async () => {
       await insertLegacy('old-release', EMAIL);
 
-      await expect(credentials.find('old-release')).resolves.not.toBeNull();
+      await expect(
+        rows('SELECT "id" FROM "users" WHERE "id" = \'old-release\''),
+      ).resolves.toHaveLength(1);
       await prisma.user.deleteMany({ where: { id: 'old-release' } });
     });
   });
 
-  describe('legacy credential re-encryption', () => {
-    it('replaces plaintext with ciphertext without changing the tokens', async () => {
-      await expect(credentials.reencryptOutdated(25)).resolves.toEqual({
-        reencrypted: 2,
-        unreadable: 0,
+  describe('credential re-encryption', () => {
+    const encrypted = (id: string) =>
+      users.upsertWithTokens({
+        id,
+        spotifyId: `spotify-${id}`,
+        displayName: 'Synthetic',
+        accessToken: ROTATING_ACCESS,
+        refreshToken: ROTATING_REFRESH,
+        tokenExpiresAt: new Date('2030-01-01T00:00:00Z'),
+        authorizedAt: new Date('2026-12-01T00:00:00Z'),
+        authorizedClientId: 'client-1',
       });
 
-      const raw = JSON.stringify(
-        await rows('SELECT "accessToken", "refreshToken" FROM "users"'),
-      );
-      expect(raw).not.toContain(LEGACY_ACCESS);
-      expect(raw).not.toContain(LEGACY_REFRESH);
-      await expect(credentials.find('legacy-1')).resolves.toMatchObject({
-        accessToken: LEGACY_ACCESS,
-        refreshToken: LEGACY_REFRESH,
+    it('reports a surviving plaintext row as unreadable and neither rewrites nor deletes it', async () => {
+      await expect(credentials.reencryptOutdated(25)).resolves.toEqual({
+        reencrypted: 0,
+        unreadable: 2,
       });
+
+      const stored = await rows<{ accessToken: string; refreshToken: string }>(
+        'SELECT "accessToken", "refreshToken" FROM "users" WHERE "id" LIKE \'legacy-%\'',
+      );
+      expect(stored).toHaveLength(2);
+      expect(stored.every((row) => row.accessToken === LEGACY_ACCESS)).toBe(
+        true,
+      );
+      expect(stored.every((row) => row.refreshToken === LEGACY_REFRESH)).toBe(
+        true,
+      );
     });
 
-    it('is idempotent', async () => {
+    it('is idempotent for rows already under the current key', async () => {
+      await prisma.user.deleteMany({
+        where: { id: { startsWith: 'legacy-' } },
+      });
+      await encrypted('rotating-1');
+      await encrypted('rotating-2');
+
       await expect(credentials.reencryptOutdated(25)).resolves.toEqual({
         reencrypted: 0,
         unreadable: 0,
@@ -166,14 +191,18 @@ describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
         reencrypted: 2,
         unreadable: 0,
       });
-      await expect(rotated.find('legacy-1')).resolves.toMatchObject({
-        refreshToken: LEGACY_REFRESH,
+      await expect(rotated.find('rotating-1')).resolves.toMatchObject({
+        accessToken: ROTATING_ACCESS,
+        refreshToken: ROTATING_REFRESH,
       });
 
       await expect(credentials.reencryptOutdated(25)).resolves.toEqual({
         reencrypted: 0,
         unreadable: 2,
       });
+      await expect(
+        rows('SELECT "id" FROM "users" WHERE "id" LIKE \'rotating-%\''),
+      ).resolves.toHaveLength(2);
     });
   });
 

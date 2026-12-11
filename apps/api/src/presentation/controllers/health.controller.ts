@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { PrismaService } from '@/infrastructure/persistence/prisma.service';
 import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
+import { TermsExempt } from '@/presentation/guards/terms-acceptance.guard';
 
 export interface HealthResponse {
   status: 'ok' | 'unavailable';
@@ -12,6 +13,7 @@ export interface HealthResponse {
 
 @ApiTags('health')
 @SpotifyIndependent()
+@TermsExempt()
 @Controller('api/health')
 export class HealthController {
   private readonly logger = new Logger(HealthController.name);

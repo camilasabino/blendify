@@ -12,8 +12,7 @@ import {
   stubApi,
   testUser,
   type FetchCall,
-  type PendingNdjsonStream,
-} from '@/test/app-harness'
+  type PendingNdjsonStream, ACCEPTED_TERMS } from '@/test/app-harness'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 
 const STORAGE_KEY = 'blendify.guestResult'
@@ -68,7 +67,7 @@ function storedMixResult(overrides: Record<string, unknown> = {}) {
 function stubGuestApi(overrides: Parameters<typeof stubApi>[0] = {}) {
   const streams: PendingNdjsonStream[] = []
   const api = stubApi({
-    'GET /api/auth/me': () => jsonResponse({ user: null }),
+    'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: null }),
     'GET /api/genres': () =>
       jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
     'POST /api/generate/mix': (_call, signal) => {
@@ -257,7 +256,7 @@ describe('Guest result persistence', () => {
   it('never restores a Guest result in Spotify Mode and removes it', async () => {
     setAuthState(testUser)
     stubApi({
-      'GET /api/auth/me': () => jsonResponse({ user: testUser }),
+      'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: testUser }),
       'GET /api/genres': () => jsonResponse({ genres: [] }),
       'GET /api/player/devices': () => jsonResponse({ devices: [] }),
     })
@@ -386,7 +385,7 @@ describe('Guest leave protection', () => {
     setAuthState(testUser)
     const user = userEvent.setup()
     stubApi({
-      'GET /api/auth/me': () => jsonResponse({ user: testUser }),
+      'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: testUser }),
       'GET /api/genres': () =>
         jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'GET /api/player/devices': () => jsonResponse({ devices: [] }),

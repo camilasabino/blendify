@@ -37,6 +37,23 @@ A new route is gated unless marked. `src/spotify-access-containment.spec.ts`
 fails until the route is classified; mark it independent only if it can neither
 call Spotify nor return Spotify content.
 
+## Terms of Use acceptance
+
+`TermsAcceptanceGuard` is a global guard registered after `SpotifyAccessGuard`:
+every route requires acceptance of the current `TERMS_VERSION` (from
+`@blendify/contracts`) unless marked `@TermsExempt()` (auth, account, health,
+Stats reset and `POST /api/terms/accept`). Signed-in users are checked against
+`users.termsVersion`; anonymous callers against the signed `blendify_terms`
+cookie. Missing acceptance returns `TERMS_ACCEPTANCE_REQUIRED` (403); a stale
+version in `POST /api/terms/accept` returns `TERMS_VERSION_MISMATCH` (409). The
+OAuth callback refuses to create a new account without acceptance
+(`?auth_error=terms_required`). Bumping `TERMS_VERSION` renews acceptance for
+everyone. See `docs/deployment.md` section 24.
+
+Stored Spotify credentials must be in the encrypted `v1` format; any other
+value is treated as unreadable and the user is asked to reconnect (the account
+is never deleted for it).
+
 ## Architecture
 
 Ports-and-adapters under `src/`:

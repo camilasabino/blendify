@@ -22,6 +22,7 @@ import {
   type ArtistDto,
   type ArtistImages,
   type AuthSession,
+  type TermsStatus,
   type BulkLibraryAction,
   type BulkLibraryResult,
   type GenerateDiscoverRequest,
@@ -62,6 +63,7 @@ import {
   ApiError,
   invalidGenerationResponseError,
   SPOTIFY_ACCESS_RESTRICTED,
+  TERMS_ACCEPTANCE_REQUIRED,
 } from '@/lib/api-error'
 import {
   readGenerationStream,
@@ -91,7 +93,11 @@ export type {
   SpotifyPreviewStateDto,
   UserUsageStats,
 }
-export type { DiscoverTrackTarget, RankedSeedUsage } from '@blendify/contracts'
+export type {
+  DiscoverTrackTarget,
+  RankedSeedUsage,
+  TermsStatus,
+} from '@blendify/contracts'
 
 export type SimilarArtistSuggestion = {
   name: string
@@ -104,13 +110,13 @@ type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
 }
 
-let accessRestrictedListener: (() => void) | null = null
+let sessionAccessListener: (() => void) | null = null
 
-export function onSpotifyAccessRestricted(listener: () => void): () => void {
-  accessRestrictedListener = listener
+export function onSessionAccessChanged(listener: () => void): () => void {
+  sessionAccessListener = listener
   return () => {
-    if (accessRestrictedListener === listener) {
-      accessRestrictedListener = null
+    if (sessionAccessListener === listener) {
+      sessionAccessListener = null
     }
   }
 }
@@ -124,8 +130,11 @@ function responseError(status: number, payload: unknown): ApiError {
       ? (payload as { message: string }).message
       : `Request failed (${status})`
   const error = new ApiError(message, status, payload)
-  if (error.code === SPOTIFY_ACCESS_RESTRICTED) {
-    accessRestrictedListener?.()
+  if (
+    error.code === SPOTIFY_ACCESS_RESTRICTED ||
+    error.code === TERMS_ACCEPTANCE_REQUIRED
+  ) {
+    sessionAccessListener?.()
   }
   return error
 }
@@ -322,6 +331,12 @@ async function requestSpotifyPreviewState(
 
 export const api = {
   getMe: () => request<AuthSession>('/api/auth/me'),
+
+  acceptTerms: (version: string) =>
+    request<TermsStatus>('/api/terms/accept', {
+      method: 'POST',
+      body: { version },
+    }),
 
   logout: () => request<OkResponse>('/api/auth/logout', { method: 'POST' }),
 

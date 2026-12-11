@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react'
-import { api, ApiError, onSpotifyAccessRestricted } from '@/lib/api'
+import { api, ApiError, onSessionAccessChanged, type TermsStatus } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 
 type SessionProbe = 'authenticated' | 'anonymous' | 'unreachable'
@@ -20,14 +20,16 @@ async function probeSession(): Promise<{
   user: Awaited<ReturnType<typeof api.getMe>>['user']
   spotifyAccess: boolean | null
   reconnectRequired: boolean
+  terms: TermsStatus | null
 }> {
   try {
-    const { user, spotifyAccess, reconnectRequired } = await api.getMe()
+    const { user, spotifyAccess, reconnectRequired, terms } = await api.getMe()
     return {
       status: user ? 'authenticated' : 'anonymous',
       user,
       spotifyAccess: spotifyAccess ?? null,
       reconnectRequired: reconnectRequired ?? false,
+      terms,
     }
   } catch (error) {
     // Definitive client errors → treat as logged out.
@@ -37,6 +39,7 @@ async function probeSession(): Promise<{
         user: null,
         spotifyAccess: null,
         reconnectRequired: false,
+        terms: null,
       }
     }
     // Network / 5xx while API is restarting — cookie may still be valid.
@@ -45,16 +48,22 @@ async function probeSession(): Promise<{
       user: null,
       spotifyAccess: null,
       reconnectRequired: false,
+      terms: null,
     }
   }
 }
 
 async function endSession(): Promise<void> {
   needsRetry = false
-  const { status, spotifyAccess } = await probeSession()
+  const { status, spotifyAccess, terms } = await probeSession()
   useAuthStore
     .getState()
-    .setSession(null, status === 'anonymous' ? spotifyAccess : null)
+    .setSession(
+      null,
+      status === 'anonymous' ? spotifyAccess : null,
+      false,
+      status === 'anonymous' ? terms : null,
+    )
 }
 
 async function runSessionRefresh(retries: boolean): Promise<void> {
@@ -70,7 +79,12 @@ async function runSessionRefresh(retries: boolean): Promise<void> {
     const result = await probeSession()
     last = result.status
     if (result.status !== 'unreachable') {
-      setSession(result.user, result.spotifyAccess, result.reconnectRequired)
+      setSession(
+        result.user,
+        result.spotifyAccess,
+        result.reconnectRequired,
+        result.terms,
+      )
       needsRetry = false
       break
     }
@@ -101,7 +115,7 @@ export function refreshSession(
 export function useAuthBootstrap(): void {
   useEffect(
     () =>
-      onSpotifyAccessRestricted(() => {
+      onSessionAccessChanged(() => {
         void refreshSession({ retries: false })
       }),
     [],

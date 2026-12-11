@@ -7,8 +7,7 @@ import {
   jsonResponse,
   renderWithProviders,
   setAuthState,
-  stubApi,
-} from '@/test/app-harness'
+  stubApi, ACCEPTED_TERMS } from '@/test/app-harness'
 
 function LocationProbe() {
   const location = useLocation()
@@ -34,7 +33,7 @@ async function landing(): Promise<void> {
 
 beforeEach(() => {
   setAuthState(null)
-  stubApi({ 'GET /api/auth/me': () => jsonResponse({ user: null }) })
+  stubApi({ 'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: null }) })
 })
 
 afterEach(() => {

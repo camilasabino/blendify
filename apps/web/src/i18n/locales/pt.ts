@@ -492,6 +492,46 @@ export const pt: Record<MessageKey, string> = {
     'Abrir no Spotify a origem da capa',
   'footer.privacy':
     'Privacidade',
+  'footer.terms':
+    'Termos',
+  'footer.nonAffiliation':
+    'O Blendify é um projeto independente. Não é afiliado, patrocinado nem endossado pelo Spotify.',
+  'terms.connectTitle':
+    'Antes de conectar o Spotify',
+  'terms.connectIntro':
+    'Para criar sua conta no Blendify, você precisa aceitar os Termos de Uso (versão {version}). Nada é criado se você não aceitar.',
+  'terms.gateEyebrow':
+    'Termos de Uso',
+  'terms.gateTitle':
+    'Aceite os Termos de Uso para continuar',
+  'terms.gateIntro':
+    'Para usar o Blendify, você precisa aceitar os Termos de Uso vigentes (versão {version}). Se eles mudaram desde a última vez que você os aceitou, é preciso aceitar a nova versão para continuar.',
+  'terms.checkbox':
+    'Li e aceito os Termos de Uso, e li a Política de Privacidade.',
+  'terms.readTerms':
+    'Ler os Termos de Uso',
+  'terms.readPrivacy':
+    'Ler a Política de Privacidade',
+  'terms.accept':
+    'Aceitar e continuar',
+  'terms.acceptConnect':
+    'Aceitar e conectar o Spotify',
+  'terms.notNow':
+    'Agora não',
+  'terms.working':
+    'Salvando…',
+  'authError.termsRequired':
+    'Para criar uma conta no Blendify, você precisa aceitar os Termos de Uso primeiro. Conecte o Spotify novamente e aceite-os quando solicitado.',
+  'terms.signInExisting':
+    'Já tem uma conta e só quer gerenciá-la ou excluí-la? Entre sem aceitar.',
+  'terms.declineNote':
+    'Se você não aceitar, nada é criado nem alterado. Se você já tem uma conta, pode sair ou desconectar o Spotify e excluir sua conta pelo menu da conta.',
+  'terms.saveError':
+    'Não foi possível salvar o seu aceite. Tente novamente.',
+  'terms.errorRequired':
+    'Aceite os Termos de Uso vigentes para continuar.',
+  'terms.errorVersion':
+    'Os Termos de Uso foram atualizados. Recarregue a página e revise-os novamente.',
   'spotify.openArtist':
     'Abrir {name} no Spotify',
   'transfer.title':

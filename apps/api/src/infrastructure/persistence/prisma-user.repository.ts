@@ -58,12 +58,26 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return count > 0;
   }
 
+  async recordTermsAcceptance(
+    id: string,
+    version: string,
+    acceptedAt: Date,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.user.updateMany({
+      where: { id },
+      data: { termsVersion: version, termsAcceptedAt: acceptedAt },
+    });
+    return count > 0;
+  }
+
   private toDomain(row: {
     id: string;
     spotifyId: string;
     displayName: string;
     imageUrl: string | null;
     refreshToken: string | null;
+    termsVersion: string | null;
+    termsAcceptedAt: Date | null;
   }): User {
     return User.create({
       id: row.id,
@@ -71,6 +85,8 @@ export class PrismaUserRepository implements UserRepositoryPort {
       displayName: row.displayName,
       imageUrl: row.imageUrl ?? undefined,
       reconnectRequired: row.refreshToken === null,
+      termsVersion: row.termsVersion ?? undefined,
+      termsAcceptedAt: row.termsAcceptedAt ?? undefined,
     });
   }
 }

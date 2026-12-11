@@ -1,8 +1,9 @@
+import { TERMS_VERSION } from '@blendify/contracts'
 import { StrictMode, type ReactNode } from 'react'
 import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { User } from '@/lib/api'
+import type { TermsStatus, User } from '@/lib/api'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -11,6 +12,8 @@ export const testUser: User = {
   displayName: 'Camila',
   imageUrl: null,
 }
+
+export const ACCEPTED_TERMS = { version: TERMS_VERSION, accepted: true }
 
 export type FetchCall = { url: string; method: string; body: unknown }
 
@@ -96,11 +99,13 @@ export function setAuthState(
   isInitialized = true,
   spotifyAccess: boolean | null = null,
   reconnectRequired = false,
+  terms: TermsStatus | null = ACCEPTED_TERMS,
 ) {
   useAuthStore.setState({
     user,
     spotifyAccess,
     reconnectRequired,
+    terms,
     isInitialized,
     isLoading: !isInitialized,
   })
