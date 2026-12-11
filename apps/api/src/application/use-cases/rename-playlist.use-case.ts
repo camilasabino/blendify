@@ -8,8 +8,8 @@ import {
   PlaylistRepositoryPort,
 } from '@/domain/repositories/playlist.repository.port';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
-import { toPlaylistDetail } from '@/application/dto/playlist-response.dto';
-import type { PlaylistDetail } from '@blendify/contracts';
+import { toPlaylistSummary } from '@/application/dto/playlist-response.dto';
+import type { PlaylistSummary } from '@blendify/contracts';
 
 @Injectable()
 export class RenamePlaylistUseCase {
@@ -26,7 +26,7 @@ export class RenamePlaylistUseCase {
     userId: string,
     playlistId: string,
     name: string,
-  ): Promise<PlaylistDetail> {
+  ): Promise<PlaylistSummary> {
     const playlist = await this.playlists.findById(playlistId);
     if (playlist?.userId !== userId) {
       throw BusinessRuleError.playlistNotFound(playlistId);
@@ -48,6 +48,6 @@ export class RenamePlaylistUseCase {
     }
 
     const saved = await this.playlists.save(playlist);
-    return toPlaylistDetail(saved);
+    return toPlaylistSummary(saved);
   }
 }

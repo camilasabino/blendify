@@ -13,10 +13,12 @@ import type {
   ProviderPlaylist,
   StartPlaybackInput,
 } from '@/domain/repositories/music-provider.port';
+import type { Track } from '@/domain/track/track.entity';
 import { User } from '@/domain/user/user.entity';
 import { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { parseConfiguredMarket, resolveCatalogMarket } from './catalog-market';
+import { InFlightRequests } from './in-flight-requests';
 import { SpotifyApiClient } from './spotify-api.client';
 import { SpotifyAppTokenProvider } from './spotify-app-token.provider';
 import { SpotifyCatalogClient } from './spotify-catalog.client';
@@ -29,6 +31,7 @@ export class SpotifyMusicProvider
 {
   private readonly api: SpotifyApiClient;
   private readonly configuredMarket: string;
+  private readonly inFlight = new InFlightRequests();
 
   constructor(
     tokenService: SpotifyTokenService,
@@ -46,7 +49,7 @@ export class SpotifyMusicProvider
 
   forUser(userId: string): MusicProviderPort {
     return new SpotifyUserMusicProvider(
-      new SpotifyPlaylistClient(userId, this.api),
+      new SpotifyPlaylistClient(userId, this.api, this.cache, this.inFlight),
       new SpotifyPlaybackClient(userId, this.api),
     );
   }
@@ -57,6 +60,7 @@ export class SpotifyMusicProvider
       this.appTokens,
       resolveCatalogMarket(market, this.configuredMarket),
       this.cache,
+      this.inFlight,
     );
   }
 }
@@ -85,6 +89,17 @@ class SpotifyUserMusicProvider implements MusicProviderPort {
     playlistId: string,
   ): Promise<PlaylistRemoteSnapshot | null> {
     return this.playlists.getPlaylistSnapshot(playlistId);
+  }
+
+  getPlaylistTracks(playlistId: string): Promise<Track[] | null> {
+    return this.playlists.getPlaylistTracks(playlistId);
+  }
+
+  getPlaylistCovers(
+    playlistIds: readonly string[],
+    libraryPlaylistIds?: readonly string[],
+  ): Promise<ReadonlyMap<string, string>> {
+    return this.playlists.getPlaylistCovers(playlistIds, libraryPlaylistIds);
   }
 
   listLibraryPlaylistIds(): Promise<Set<string>> {

@@ -57,7 +57,6 @@ export const activePlaylist: PlaylistSummary = {
   spotifyUrl: 'https://open.spotify.com/playlist/playlist-1',
   spotifyId: 'playlist-1',
   status: 'COMPLETED',
-  imageUrl: null,
   createdAt: '2026-09-25T12:00:00.000Z',
   updatedAt: '2026-09-25T12:00:00.000Z',
 }
@@ -86,7 +85,6 @@ export const spotifyJazzPlaylist: PlaylistDetail = {
   spotifyUrl: 'https://open.spotify.com/playlist/playlist-1',
   spotifyId: 'playlist-1',
   status: 'COMPLETED',
-  imageUrl: null,
   createdAt: '2026-09-25T12:00:00.000Z',
   updatedAt: '2026-09-25T12:00:00.000Z',
   tracks: [jazzTrack],

@@ -12,6 +12,8 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useT } from '@/i18n/use-t'
 import { isUsageStatsEmpty } from '@/lib/usage-stats'
 
+const ARTIST_IMAGES_STALE_TIME_MS = 5 * 60_000
+
 export function StatsPage() {
   const t = useT()
   useDocumentTitle(t('nav.stats'))
@@ -20,6 +22,15 @@ export function StatsPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['usage-stats'],
     queryFn: () => api.getUsageStats(),
+  })
+
+  const topArtistKeys = data?.topArtists.map((artist) => artist.seedKey) ?? []
+  const artistImagesQuery = useQuery({
+    queryKey: ['usage-stats', 'artist-images', topArtistKeys],
+    queryFn: () => api.getStatsArtistImages(),
+    enabled: topArtistKeys.length > 0,
+    staleTime: ARTIST_IMAGES_STALE_TIME_MS,
+    retry: false,
   })
 
   const resetMutation = useMutation({
@@ -69,7 +80,12 @@ export function StatsPage() {
         <ErrorState message={t('stats.resetError')} />
       ) : null}
 
-      {!isLoading && !isError && data && <UsageStatsView stats={data} />}
+      {!isLoading && !isError && data && (
+        <UsageStatsView
+          stats={data}
+          artistImages={artistImagesQuery.data?.images}
+        />
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

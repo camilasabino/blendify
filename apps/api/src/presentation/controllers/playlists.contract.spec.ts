@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'http';
 import request from 'supertest';
+import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
 import { RemovePlaylistFromLibraryUseCase } from '@/application/use-cases/remove-playlist-from-library.use-case';
 import { GetPlaylistDetailUseCase } from '@/application/use-cases/get-playlist-detail.use-case';
@@ -22,6 +23,7 @@ describe('PlaylistsController contracts', () => {
   const rename = { execute: jest.fn() };
   const remove = { execute: jest.fn() };
   const bulk = { execute: jest.fn() };
+  const covers = { execute: jest.fn() };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -33,6 +35,7 @@ describe('PlaylistsController contracts', () => {
         { provide: RenamePlaylistUseCase, useValue: rename },
         { provide: RemovePlaylistFromLibraryUseCase, useValue: remove },
         { provide: BulkLibraryUseCase, useValue: bulk },
+        { provide: GetPlaylistCoversUseCase, useValue: covers },
         ...inMemoryRequestLimitProviders(),
       ],
     })
@@ -86,6 +89,36 @@ describe('PlaylistsController contracts', () => {
     await request(httpServer()).post('/api/playlists/sync').expect(201, result);
 
     expect(sync.execute).toHaveBeenCalledWith('user-1');
+  });
+
+  it('serves covers for the requested ids instead of reading them as a playlist', async () => {
+    const result = { covers: { 'playlist-1': 'https://image-cdn.example/1' } };
+    covers.execute.mockResolvedValue(result);
+
+    await request(httpServer())
+      .get('/api/playlists/covers?ids=playlist-1,playlist-2')
+      .expect(200, result);
+
+    expect(covers.execute).toHaveBeenCalledWith('user-1', [
+      'playlist-1',
+      'playlist-2',
+    ]);
+    expect(detail.execute).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no ids', ''],
+    ['an empty list', '?ids='],
+    [
+      'too many ids',
+      `?ids=${Array.from({ length: 51 }, (_, i) => i).join(',')}`,
+    ],
+  ])('rejects a cover request with %s', async (_case, query) => {
+    await request(httpServer())
+      .get(`/api/playlists/covers${query}`)
+      .expect(400);
+
+    expect(covers.execute).not.toHaveBeenCalled();
   });
 
   it('serves playlist detail separately from library summaries', async () => {

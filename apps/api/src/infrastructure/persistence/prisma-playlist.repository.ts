@@ -11,30 +11,12 @@ import {
 } from '@blendify/contracts';
 import { Playlist } from '@/domain/playlist/playlist.entity';
 import { PlaylistName } from '@/domain/value-objects/playlist-name.vo';
-import { Track, type TrackArtist } from '@/domain/track/track.entity';
-import { ArtistId } from '@/domain/value-objects/artist-id.vo';
-import { TrackId } from '@/domain/value-objects/track-id.vo';
 import {
   PlaylistRepositoryPort,
   type PlaylistLibraryFilter,
 } from '@/domain/repositories/playlist.repository.port';
+import { toDurableGeneration, toDurableSeed } from './durable-recipe';
 import { PrismaService } from './prisma.service';
-
-interface TrackJson {
-  id: string;
-  name: string;
-  artistId: string;
-  artistName: string;
-  durationMs: number;
-  popularity: number | null;
-  uri: string;
-  albumName?: string;
-  albumImageUrl?: string | null;
-  previewUrl?: string | null;
-  artists: TrackArtist[];
-  isrc?: string | null;
-  externalUrl?: string | null;
-}
 
 @Injectable()
 export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
@@ -59,27 +41,8 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
       seedCount: playlist.seeds.length,
       trackCount: playlist.trackCount,
       tracksPerSeed,
-      seeds: toJson(playlist.seeds),
-      tracks: toJson(
-        playlist.tracks.map((track) => ({
-          id: track.id.getValue(),
-          name: track.name,
-          artistId: track.artistId.getValue(),
-          artistName: track.artistName,
-          durationMs: track.durationMs,
-          popularity: track.popularity,
-          uri: track.uri,
-          albumName: track.albumName,
-          albumImageUrl: track.albumImageUrl,
-          previewUrl: track.previewUrl,
-          artists: track.artists,
-          isrc: track.isrc,
-          externalUrl: track.externalUrl,
-        })),
-      ),
-      generation: toJson(playlist.generation),
-      syncedTrackCount: playlist.syncedTrackCount ?? null,
-      imageUrl: playlist.imageUrl ?? null,
+      seeds: toJson(playlist.seeds.map(toDurableSeed)),
+      generation: toJson(toDurableGeneration(playlist.generation)),
     };
 
     const saved = await this.prisma.playlist.upsert({
@@ -184,7 +147,6 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
   private toDomain(row: PlaylistModel): Playlist {
     const seeds = parseSeeds(row.seeds);
     const generation = PlaylistGenerationSchema.parse(row.generation);
-    const tracks = row.tracks as unknown as TrackJson[];
     return Playlist.rehydrate({
       id: row.id,
       userId: row.userId,
@@ -193,30 +155,12 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
       spotifyId: row.spotifyId ?? undefined,
       spotifyUrl: row.spotifyUrl ?? undefined,
       seeds,
-      tracks: tracks.map((track) =>
-        Track.create({
-          id: TrackId.create(track.id),
-          name: track.name,
-          artistId: ArtistId.create(track.artistId),
-          artistName: track.artistName,
-          durationMs: track.durationMs,
-          popularity: track.popularity,
-          uri: track.uri,
-          albumName: track.albumName,
-          albumImageUrl: track.albumImageUrl ?? undefined,
-          previewUrl: track.previewUrl ?? undefined,
-          artists: track.artists,
-          isrc: track.isrc ?? undefined,
-          externalUrl: track.externalUrl ?? undefined,
-        }),
-      ),
       generation,
       status: row.status,
+      trackCount: row.trackCount,
       totalDurationMs: row.totalDurationMs,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
-      syncedTrackCount: row.syncedTrackCount ?? undefined,
-      imageUrl: row.imageUrl ?? undefined,
     });
   }
 }

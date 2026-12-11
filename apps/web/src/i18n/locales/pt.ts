@@ -291,6 +291,8 @@ export const pt: Record<MessageKey, string> = {
     'Playlists salvas no Blendify. Abra no Spotify, renomeie ou remova.',
   'library.loading': 'Carregando biblioteca…',
   'library.loadError': 'Não foi possível carregar sua biblioteca.',
+  'library.tracksError': 'Não foi possível carregar as músicas do Spotify.',
+  'library.playlistUnavailable': 'Esta playlist não está mais disponível no Spotify. Sincronize sua Biblioteca para atualizá-la.',
   'common.retry': 'Tentar de novo',
   'library.emptyTitle': 'Nada salvo ainda',
   'library.emptyBody':

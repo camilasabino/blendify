@@ -108,7 +108,7 @@ describe('Playlist entity', () => {
     ).toThrow();
   });
 
-  it('renames, links Spotify, and updates image', () => {
+  it('renames and links Spotify', () => {
     const playlist = makePlaylist();
     playlist.rename('New name');
     expect(playlist.name.getValue()).toBe('New name');
@@ -116,11 +116,6 @@ describe('Playlist entity', () => {
     playlist.linkToSpotify('sp1', 'https://open.spotify.com/playlist/sp1');
     expect(playlist.spotifyId).toBe('sp1');
     expect(playlist.spotifyUrl).toContain('sp1');
-
-    playlist.setImageUrl('  https://img  ');
-    expect(playlist.imageUrl).toBe('https://img');
-    playlist.setImageUrl('   ');
-    expect(playlist.imageUrl).toBeUndefined();
   });
 
   it('marks completed and failed', () => {
@@ -131,7 +126,7 @@ describe('Playlist entity', () => {
     expect(playlist.status).toBe(PlaylistStatus.FAILED);
   });
 
-  it('syncs from Spotify including tracks and duration fallbacks', () => {
+  it('syncs the name, track count and duration from Spotify', () => {
     const playlist = makePlaylist([makeTrack('local')]);
     playlist.linkToSpotify('sp1', 'https://open.spotify.com/playlist/sp1');
 
@@ -139,83 +134,45 @@ describe('Playlist entity', () => {
       name: '  Remote Name  ',
       url: 'https://open.spotify.com/playlist/sp1',
       trackCount: 2,
-      totalDurationMs: 0,
-      imageUrl: 'https://cover',
-      tracks: [makeTrack('r1', 100_000), makeTrack('r2', 50_000)],
+      totalDurationMs: 150_000,
     });
 
     expect(playlist.name.getValue()).toBe('Remote Name');
-    expect(playlist.syncedTrackCount).toBe(2);
     expect(playlist.trackCount).toBe(2);
-    expect(playlist.tracks).toHaveLength(2);
     expect(playlist.totalDurationMs).toBe(150_000);
-    expect(playlist.imageUrl).toBe('https://cover');
   });
 
-  it('keeps local tracks when Spotify reports tracks but sends an empty payload', () => {
-    const playlist = makePlaylist([makeTrack('keep')]);
-    playlist.syncFromSpotify({
-      name: 'Keep',
-      url: 'https://open.spotify.com/playlist/sp1',
-      trackCount: 3,
-      totalDurationMs: 0,
-      tracks: [],
-    });
-    expect(playlist.tracks).toHaveLength(1);
-    expect(playlist.syncedTrackCount).toBe(3);
-  });
-
-  it('updates duration without tracks when snapshot has duration or zero tracks', () => {
+  it('clears the duration when Spotify reports an empty playlist', () => {
     const playlist = makePlaylist([makeTrack('t1', 10_000)]);
-    playlist.syncFromSpotify({
-      name: 'Only duration',
-      url: 'https://open.spotify.com/playlist/sp1',
-      trackCount: 1,
-      totalDurationMs: 250_000,
-    });
-    expect(playlist.totalDurationMs).toBe(250_000);
 
     playlist.syncFromSpotify({
       name: 'Empty',
       url: 'https://open.spotify.com/playlist/sp1',
       trackCount: 0,
       totalDurationMs: 0,
-      tracks: [],
     });
-    expect(playlist.tracks).toHaveLength(0);
+
+    expect(playlist.trackCount).toBe(0);
     expect(playlist.totalDurationMs).toBe(0);
-    expect(playlist.syncedTrackCount).toBe(0);
   });
 
-  it('falls back to summing tracks when stored duration is zero', () => {
-    const tracks = [makeTrack('a', 40_000), makeTrack('b', 60_000)];
+  it('rehydrates the stored counts without any track', () => {
     const playlist = Playlist.rehydrate({
       id: 'p1',
       userId: 'u1',
       name: PlaylistName.create('Rehydrated'),
       description: '',
       seeds: [{ type: 'artist', id: 'a1', name: 'A' }],
-      tracks,
-      generation: {
-        kind: 'artist_mix',
-        filters: {
-          region: null,
-          femaleVocals: false,
-          releaseRange: null,
-          excludeLive: false,
-        },
-        version: 1,
-        popularity: PopularityMode.BALANCED,
-        orderMode: TrackOrderMode.ARTIST,
-        tracksPerSeed: 2,
-        seeds: [{ id: 'a1', name: 'A' }],
-      },
+      generation: makePlaylist().generation,
       status: PlaylistStatus.COMPLETED,
-      totalDurationMs: 0,
+      trackCount: 25,
+      totalDurationMs: 100_000,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
 
+    expect(playlist.tracks).toEqual([]);
+    expect(playlist.trackCount).toBe(25);
     expect(playlist.totalDurationMs).toBe(100_000);
   });
 
@@ -230,19 +187,7 @@ describe('Playlist entity', () => {
     expect(playlist.name.getValue()).toBe('Evening mix');
   });
 
-  it('prefers the reported duration over the summed tracks when both are present', () => {
-    const playlist = makePlaylist();
-    playlist.syncFromSpotify({
-      name: 'With duration',
-      url: 'https://open.spotify.com/playlist/sp1',
-      trackCount: 2,
-      totalDurationMs: 999_000,
-      tracks: [makeTrack('r1', 100_000), makeTrack('r2', 50_000)],
-    });
-    expect(playlist.totalDurationMs).toBe(999_000);
-  });
-
-  it('keeps the known duration when a later sync omits tracks and reports zero for a non-empty playlist', () => {
+  it('keeps the known duration when a later sync reports zero for a non-empty playlist', () => {
     const playlist = makePlaylist();
     playlist.syncFromSpotify({
       name: 'Known duration',

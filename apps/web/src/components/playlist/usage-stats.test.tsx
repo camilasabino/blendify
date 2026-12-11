@@ -2,10 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { UsageStatsView } from './usage-stats'
 
+const IMAGE_URL = 'https://i.scdn.co/image/sade'
+
 function statsWithArtist(artist: {
   seedKey: string
   name: string
-  imageUrl?: string | null
   useCount?: number
 }) {
   return {
@@ -17,7 +18,6 @@ function statsWithArtist(artist: {
       {
         seedKey: artist.seedKey,
         name: artist.name,
-        imageUrl: artist.imageUrl ?? null,
         useCount: artist.useCount ?? 2,
         lastUsedAt: '2026-09-25T00:00:00.000Z',
       },
@@ -30,19 +30,13 @@ describe('UsageStatsView', () => {
   it('renders the artist photo when one is available', () => {
     const { container } = render(
       <UsageStatsView
-        stats={statsWithArtist({
-          seedKey: 'artist-1',
-          name: 'Sade',
-          imageUrl: 'https://i.scdn.co/image/sade',
-        })}
+        stats={statsWithArtist({ seedKey: 'artist-1', name: 'Sade' })}
+        artistImages={{ 'artist-1': IMAGE_URL }}
       />,
     )
 
     expect(screen.getByText('Sade')).toBeVisible()
-    expect(container.querySelector('img')).toHaveAttribute(
-      'src',
-      'https://i.scdn.co/image/sade',
-    )
+    expect(container.querySelector('img')).toHaveAttribute('src', IMAGE_URL)
   })
 
   it('falls back to the generic icon when there is no image', () => {
@@ -58,11 +52,8 @@ describe('UsageStatsView', () => {
   it('falls back to the generic icon when the artist photo fails to load', () => {
     const { container } = render(
       <UsageStatsView
-        stats={statsWithArtist({
-          seedKey: 'artist-1',
-          name: 'Sade',
-          imageUrl: 'https://i.scdn.co/image/sade',
-        })}
+        stats={statsWithArtist({ seedKey: 'artist-1', name: 'Sade' })}
+        artistImages={{ 'artist-1': IMAGE_URL }}
       />,
     )
 

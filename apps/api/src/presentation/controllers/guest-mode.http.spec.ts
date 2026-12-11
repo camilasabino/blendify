@@ -15,6 +15,8 @@ import {
 } from '@blendify/contracts';
 import { GenreCatalogService } from '@/application/services/genre-catalog.service';
 import { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
+import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
+import { GetStatsArtistImagesUseCase } from '@/application/use-cases/get-stats-artist-images.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
 import { ControlPlaybackUseCase } from '@/application/use-cases/control-playback.use-case';
 import { GenerateArtistMixUseCase } from '@/application/use-cases/generate-artist-mix.use-case';
@@ -306,8 +308,13 @@ async function createApp(
       { provide: RenamePlaylistUseCase, useValue: world.rename },
       { provide: RemovePlaylistFromLibraryUseCase, useValue: world.remove },
       { provide: BulkLibraryUseCase, useValue: world.bulk },
+      { provide: GetPlaylistCoversUseCase, useValue: { execute: jest.fn() } },
       { provide: GetUserStatsUseCase, useValue: world.stats },
       { provide: ResetUserStatsUseCase, useValue: world.resetStats },
+      {
+        provide: GetStatsArtistImagesUseCase,
+        useValue: { execute: jest.fn() },
+      },
       { provide: ControlPlaybackUseCase, useValue: world.playback },
       PlaylistTransferTokens,
       GuestTransferGate,

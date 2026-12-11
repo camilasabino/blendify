@@ -34,12 +34,10 @@ describe('Track', () => {
         ...baseProps(),
         albumName: '   ',
         albumImageUrl: '   ',
-        previewUrl: '   ',
       });
 
       expect(track.albumName).toBeUndefined();
       expect(track.albumImageUrl).toBeUndefined();
-      expect(track.previewUrl).toBeUndefined();
     });
 
     it('rejects a missing or blank name', () => {

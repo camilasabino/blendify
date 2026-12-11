@@ -9,6 +9,7 @@ import type { Server } from 'http';
 import request from 'supertest';
 import { DeleteAccountUseCase } from '@/application/use-cases/delete-account.use-case';
 import { GetUserStatsUseCase } from '@/application/use-cases/get-user-stats.use-case';
+import { GetStatsArtistImagesUseCase } from '@/application/use-cases/get-stats-artist-images.use-case';
 import { ResetUserStatsUseCase } from '@/application/use-cases/reset-user-stats.use-case';
 import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
 import type {
@@ -147,6 +148,10 @@ async function createApp(db: FakeDatabase): Promise<INestApplication> {
         useValue: { execute: () => Promise.resolve({ topArtists: [] }) },
       },
       { provide: ResetUserStatsUseCase, useValue: { execute: jest.fn() } },
+      {
+        provide: GetStatsArtistImagesUseCase,
+        useValue: { execute: jest.fn() },
+      },
     ],
   }).compile();
 

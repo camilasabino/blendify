@@ -192,6 +192,7 @@ function LibraryConfirmDialog({
 
 function LibraryPlaylistList({
   playlists,
+  covers,
   total,
   selecting,
   selectedIds,
@@ -202,6 +203,7 @@ function LibraryPlaylistList({
   onLoadMore,
 }: Readonly<{
   playlists: PlaylistSummary[]
+  covers: Readonly<Record<string, string>>
   total: number
   selecting: boolean
   selectedIds: Set<string>
@@ -222,6 +224,7 @@ function LibraryPlaylistList({
           <LibraryItem
             key={playlist.id}
             playlist={playlist}
+            coverUrl={covers[playlist.id]}
             selecting={selecting}
             selected={selectedIds.has(playlist.id)}
             onToggleSelect={onToggleSelect}
@@ -324,6 +327,7 @@ export function LibraryList() {
       ) : (
         <LibraryPlaylistList
           playlists={list.playlists}
+          covers={list.covers}
           total={list.total}
           selecting={list.selecting}
           selectedIds={list.selectedIds}

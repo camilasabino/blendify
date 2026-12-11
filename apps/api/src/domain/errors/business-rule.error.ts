@@ -43,6 +43,14 @@ export class BusinessRuleError extends DomainError {
     );
   }
 
+  static spotifyPlaylistUnavailable(id: string): BusinessRuleError {
+    return new BusinessRuleError(
+      'This playlist is no longer available on Spotify.',
+      'SPOTIFY_PLAYLIST_UNAVAILABLE',
+      { id },
+    );
+  }
+
   static playlistNotFound(id: string): BusinessRuleError {
     return new BusinessRuleError(
       `Playlist not found: ${id}`,

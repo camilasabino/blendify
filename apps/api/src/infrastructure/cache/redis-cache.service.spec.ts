@@ -23,6 +23,27 @@ describe('RedisCacheService memory fallback', () => {
     ).resolves.toEqual({ ok: true });
   });
 
+  it('drops expired entries from memory even when they are never read again', async () => {
+    jest.useFakeTimers();
+    const cache = new RedisCacheService({
+      readyClient: () => null,
+    } as unknown as RedisConnection);
+    const memory = (cache as unknown as { memory: Map<string, unknown> })
+      .memory;
+
+    await cache.setJson('blendify:test:short', { name: 'Sade' }, 30_000);
+    await cache.setJson('blendify:test:long', { name: 'Sade' }, 120_000);
+    jest.advanceTimersByTime(60_000);
+
+    expect([...memory.keys()]).toEqual(['blendify:test:long']);
+
+    jest.advanceTimersByTime(60_000);
+
+    expect(memory.size).toBe(0);
+    expect(jest.getTimerCount()).toBe(0);
+    jest.useRealTimers();
+  });
+
   it('grants a key only once until its owner deletes it', async () => {
     const config = {
       get: () => 'redis://127.0.0.1:1',

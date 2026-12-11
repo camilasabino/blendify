@@ -13,9 +13,11 @@ import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   BulkLibraryRequestSchema,
   DeletePlaylistQuerySchema,
+  PlaylistCoversQuerySchema,
   PlaylistLibraryQuerySchema,
   RenamePlaylistRequestSchema,
   type DeletePlaylistQuery,
+  type PlaylistCoversQuery,
   type PlaylistLibraryQuery,
 } from '@blendify/contracts';
 import type { z } from 'zod';
@@ -26,6 +28,7 @@ import { GetPlaylistDetailUseCase } from '@/application/use-cases/get-playlist-d
 import { RenamePlaylistUseCase } from '@/application/use-cases/rename-playlist.use-case';
 import { RemovePlaylistFromLibraryUseCase } from '@/application/use-cases/remove-playlist-from-library.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
+import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
 import { CurrentUser } from '@/presentation/decorators/current-user.decorator';
 import { ZodValidationPipe } from '@/presentation/pipes/zod-validation.pipe';
 import { User } from '@/domain/user/user.entity';
@@ -45,6 +48,7 @@ export class PlaylistsController {
     private readonly rename: RenamePlaylistUseCase,
     private readonly remove: RemovePlaylistFromLibraryUseCase,
     private readonly bulk: BulkLibraryUseCase,
+    private readonly covers: GetPlaylistCoversUseCase,
   ) {}
 
   @Get()
@@ -79,6 +83,16 @@ export class PlaylistsController {
       q: body.q,
       playlistIds: body.playlistIds,
     });
+  }
+
+  @Get('covers')
+  @ApiOperation({ summary: 'Current Spotify covers for saved playlists' })
+  getCovers(
+    @CurrentUser() user: User,
+    @Query(new ZodValidationPipe(PlaylistCoversQuerySchema))
+    query: PlaylistCoversQuery,
+  ) {
+    return this.covers.execute(user.id, query.ids);
   }
 
   @Get(':id')

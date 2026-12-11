@@ -43,7 +43,7 @@ model SeedUsage {
   kind       SeedKind
   seedKey    String
   name       String
-  imageUrl   String?
+  imageUrl   String?  @ignore
   useCount   Int      @default(0)
   lastUsedAt DateTime
   createdAt  DateTime @default(now())
@@ -74,10 +74,10 @@ model Playlist {
   trackCount       Int            @default(0)
   tracksPerSeed    Int?
   seeds            Json
-  tracks           Json
+  tracks           Json           @default("[]") @ignore
   generation       Json
-  syncedTrackCount Int?
-  imageUrl         String?
+  syncedTrackCount Int?           @ignore
+  imageUrl         String?        @ignore
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 

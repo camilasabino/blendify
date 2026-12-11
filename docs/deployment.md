@@ -541,8 +541,8 @@ environments), append `?family=0` to `REDIS_URL`.
 
 - `DATABASE_URL` references `postgres.env.DATABASE_URL` in IaC (private host).
 - Production runs **PostgreSQL 18.6** (Railway `postgres()` helper); local
-  development uses PostgreSQL 16 (Docker Compose). The single migration
-  applied cleanly on 18.6; keep new migrations portable across both.
+  development uses PostgreSQL 16 (Docker Compose) and CI tests the migrations
+  on 18. Keep new migrations portable across both.
 - Current state: 5 GB volume, private networking only (no public TCP proxy),
   Railway Hobby plan, no Railway volume backups, PITR unavailable.
 - **Resizing:** in this project, resizing `postgres-volume` from 500 MB to
@@ -1024,7 +1024,7 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 | What | How |
 |---|---|
 | Frontend | Cloudflare → Workers → `blendify-web` → Deployments → roll back, or `npx wrangler@4 rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
-| API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). |
+| API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization, see section 22.4. |
 | AI service | Railway → `ai` → Deployments → redeploy/rollback the previous successful deployment. Stateless; nothing to migrate. |
 | Database | No down migrations. Keep migrations expand-only so the previous API version still works. Restore the pre-migration dump only for a destructive failure (section 7). |
 | Feature gates / limits | Change `GUEST_TRANSFER_ENABLED` or `RATE_LIMIT_OVERRIDES` in Railway; a variable change redeploys. Emergency brake for external transfer: `GUEST_TRANSFER_ENABLED=false`. Emergency brake for generation: `RATE_LIMIT_OVERRIDES=generation=1/3600`. |
@@ -1140,13 +1140,16 @@ Account model (`apps/api/prisma/schema.prisma`):
 | Table | Identifies / holds | Relation to `users` |
 |---|---|---|
 | `users` | The account: `id` (internal), `spotifyId` (unique), `displayName`, `email`, `imageUrl`, Spotify `accessToken` / `refreshToken` / `tokenExpiresAt` | — |
-| `playlists` | Library playlists: name, description, Spotify ID/URL, seeds, tracks, recipe, image | `userId` → `users.id`, `ON DELETE CASCADE` |
-| `seed_usages` | Stats: artist/genre seeds used, counts, image | `userId` → `users.id`, `ON DELETE CASCADE` |
+| `playlists` | Library playlists: name, description, Spotify ID/URL, song count, duration, seeds and recipe (IDs and names only) | `userId` → `users.id`, `ON DELETE CASCADE` |
+| `seed_usages` | Stats: artist/genre seeds used (ID and name), counts | `userId` → `users.id`, `ON DELETE CASCADE` |
 | `user_usage_stats` | Stats counters | `userId` → `users.id`, `ON DELETE CASCADE` |
 
-Guest usage stores nothing in PostgreSQL. Redis holds only catalog cache and
-short-lived rate-limit/concurrency keys (at most about 10 minutes); logs hold
-only hashed identities.
+Guest usage stores nothing in PostgreSQL. Library songs and covers are not
+persisted: they are read from Spotify on demand and cached per user in Redis
+(songs 5 minutes, covers 30 minutes). Otherwise Redis holds catalog cache,
+previews and AI sessions with their own expiry, and short-lived
+rate-limit/concurrency keys (at most about 10 minutes); logs hold only hashed
+identities.
 
 ### Manual fallback (exceptional support only)
 
@@ -1937,3 +1940,118 @@ Once Business Tier is granted:
 
 `GUEST_TRANSFER_ENABLED` is a separate decision and stays `false` until it is
 taken; the same three places apply.
+
+## 22. Releasing the Spotify content minimization
+
+Migration `20261210000000_minimize_spotify_content` deletes stored track lists,
+covers, artist images and preview links. The columns stay, so the previous
+release keeps working on the migrated database, but it can write that content
+again for as long as it serves.
+
+### 22.1 Compatibility
+
+| Combination | Behavior |
+|---|---|
+| Previous API, new web | Works; placeholders instead of covers and artist images |
+| New API, previous web | Works; placeholders, and a Library preview that fails to load shows nothing. Reload open tabs |
+| Previous API, migrated database | Works; Library previews have no stored songs. Its writes store Spotify content again |
+| New API, migrated database | Target state |
+| New API, database not migrated | Not possible: the pre-deploy migrates before the new version starts |
+
+### 22.2 Backup and retention
+
+The dump holds the content being deleted, plus account data and tokens. Take
+one, keep it on the local encrypted disk only, outside cloud sync and Time
+Machine, and **delete it 7 days after the release at the latest**, or as soon as
+the checks of section 22.3 pass and no restore is needed.
+
+Open the tunnel of section 7, then dump with a PostgreSQL 18 client from Docker:
+
+```sh
+mkdir -p "$HOME/Backups/blendify-minimization"
+chmod 700 "$HOME/Backups/blendify-minimization"
+tmutil addexclusion "$HOME/Backups/blendify-minimization"
+
+railway run -s postgres -- sh -c 'docker run --rm \
+  -e PGUSER -e PGPASSWORD -e PGDATABASE \
+  -v "$HOME/Backups/blendify-minimization:/backup" postgres:18-alpine \
+  pg_dump --host=host.docker.internal --port=55432 --format=custom --no-owner \
+  --file=/backup/pre-minimization.dump'
+```
+
+Verify it with the restore drill of section 7. Restoring it brings the deleted
+content back, so it needs explicit approval and is meant only for lost user data.
+
+### 22.3 Sequence
+
+Authorized accounts are the only writers, so nobody generates, saves, syncs or
+renames between step 1 and step 6.
+
+1. Open the pull request and wait for green checks (`test-api` runs the
+   migration against PostgreSQL 18).
+2. Take the backup (section 22.2) and keep the tunnel open.
+3. Record the totals the migration must preserve:
+
+   ```sql
+   SELECT count(*) AS playlists,
+     sum(COALESCE("syncedTrackCount", NULLIF("trackCount", 0),
+       CASE WHEN jsonb_typeof("tracks") = 'array'
+            THEN jsonb_array_length("tracks") END, 0)) AS songs
+   FROM playlists;
+   SELECT count(*), sum("useCount") FROM seed_usages;
+   SELECT sum("artistMixCount"), sum("genreMixCount") FROM user_usage_stats;
+   ```
+
+   Run SQL through the tunnel with
+   `railway run -s postgres -- sh -c 'psql -h 127.0.0.1 -p 55432 -v ON_ERROR_STOP=1'`.
+4. Merge to `main`. The web and the API deploy independently, usually the web
+   first. Railway waits for CI, builds, runs `prisma migrate deploy` while the
+   previous API serves, and switches after `/api/health` answers.
+5. Confirm that the active `api` deployment is the merge commit and the previous
+   one is removed.
+6. Remove anything written during the switch, from the repository root:
+
+   ```sh
+   railway run -s postgres -- sh -c 'psql -h 127.0.0.1 -p 55432 -v ON_ERROR_STOP=1 \
+     -f apps/api/prisma/maintenance/scrub-spotify-content.sql'
+   ```
+
+7. Check that both counts below are `0` and that the totals match step 3
+   (`songs` is now `sum("trackCount")`):
+
+   ```sql
+   SELECT count(*) FROM playlists WHERE "imageUrl" IS NOT NULL OR "tracks" <> '[]';
+   SELECT count(*) FROM seed_usages WHERE "imageUrl" IS NOT NULL;
+   ```
+
+8. With an authorized account, open Library (covers), one preview and Stats.
+9. Close the tunnel and schedule the deletion of the dump.
+
+| Failure | State | Action |
+|---|---|---|
+| The migration fails | Nothing changed (it runs in one transaction) and the previous API serves. Later deploys stop with `P3009` | Fix it, then run `prisma migrate resolve --rolled-back 20261210000000_minimize_spotify_content` against production through the tunnel before redeploying |
+| The migration succeeds, the new API does not start | The previous API serves the migrated database | Fix forward, then run steps 5 to 7 |
+| `Deploy Web` fails | May also hold back the API deploy (section 3.1) | Re-run the workflow |
+
+Resolving a failed migration, from the repository root with the tunnel open:
+
+```sh
+railway run -s postgres -- sh -c 'DATABASE_URL="postgresql://$PGUSER:$PGPASSWORD@127.0.0.1:55432/$PGDATABASE" \
+  npm exec -w @blendify/api -- prisma migrate resolve --rolled-back 20261210000000_minimize_spotify_content'
+```
+
+### 22.4 Rollback
+
+Fix forward. If that cannot be done quickly, either remove the active `api`
+deployment (section 21.5), or roll back to the release that introduced the
+access policy (`76d5e9a`) and never to an older one:
+
+1. Run `apps/api/prisma/maintenance/prepare-api-rollback.sql` through the tunnel,
+   or playlists saved by the new API show zero songs.
+2. Roll back `api`. If Railway no longer offers it, redeploy that deployment,
+   which rebuilds it with its variables.
+3. Do not restore the dump: users and playlists are intact.
+
+While rolled back, saving and syncing store Spotify content again, and Library
+previews stay empty until a sync. After fixing forward, run steps 5 to 7 again.
+

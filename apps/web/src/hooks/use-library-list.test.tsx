@@ -25,6 +25,7 @@ describe('useLibraryList refreshLibrary', () => {
       total: 1,
     })
     vi.mocked(api.syncLibrary).mockResolvedValue(cleanSyncResult)
+    vi.mocked(api.getPlaylistCovers).mockResolvedValue({ covers: {} })
   })
 
   it('issues exactly one sync request per Sync interaction, independent of loaded pages', async () => {

@@ -4,7 +4,7 @@ import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 export default function PlaylistDetail({
   playlist,
 }: Readonly<{
-  playlist: PlaylistDetailDto
+  playlist: Pick<PlaylistDetailDto, 'spotifyId' | 'spotifyUrl' | 'tracks'>
 }>) {
   return (
     <PlaylistPreview

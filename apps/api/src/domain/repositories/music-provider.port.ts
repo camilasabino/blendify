@@ -23,9 +23,6 @@ export interface PlaylistRemoteSnapshot {
   url: string;
   trackCount: number;
   totalDurationMs: number;
-  imageUrl?: string;
-  /** Present when items were fetched from Spotify; omit to leave stored tracks unchanged. */
-  tracks?: Track[];
 }
 
 export interface MusicProviderPort {
@@ -38,6 +35,13 @@ export interface MusicProviderPort {
   getPlaylistSnapshot(
     playlistId: string,
   ): Promise<PlaylistRemoteSnapshot | null>;
+
+  getPlaylistTracks(playlistId: string): Promise<Track[] | null>;
+
+  getPlaylistCovers(
+    playlistIds: readonly string[],
+    libraryPlaylistIds: readonly string[],
+  ): Promise<ReadonlyMap<string, string>>;
 
   listLibraryPlaylistIds(): Promise<Set<string>>;
 

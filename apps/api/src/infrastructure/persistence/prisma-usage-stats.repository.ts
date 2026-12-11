@@ -36,7 +36,6 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
 
       for (const seed of seeds) {
         const kind = seed.kind === 'artist' ? SeedKind.ARTIST : SeedKind.GENRE;
-        const imageUrl = seed.imageUrl?.trim() || null;
         await tx.seedUsage.upsert({
           where: {
             userId_kind_seedKey: {
@@ -50,13 +49,11 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
             kind,
             seedKey: seed.seedKey,
             name: seed.name,
-            imageUrl,
             useCount: 1,
             lastUsedAt: now,
           },
           update: {
             name: seed.name,
-            ...(imageUrl ? { imageUrl } : {}),
             useCount: { increment: 1 },
             lastUsedAt: now,
           },
@@ -100,7 +97,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
       genreMixCount: counters?.genreMixCount ?? 0,
       uniqueArtists,
       uniqueGenres,
-      topArtists: await this.enrichArtistImages(userId, artists),
+      topArtists: artists,
       topGenres: genres,
     };
   }
@@ -111,82 +108,20 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
       this.prisma.userUsageStats.deleteMany({ where: { userId } }),
     ]);
   }
-
-  private async enrichArtistImages(
-    userId: string,
-    artists: RankedSeedUsage[],
-  ): Promise<RankedSeedUsage[]> {
-    const missing = artists.filter((artist) => !artist.imageUrl);
-    if (missing.length === 0) {
-      return artists;
-    }
-
-    const playlists = await this.prisma.playlist.findMany({
-      where: { userId },
-      select: { seeds: true },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
-    });
-
-    const images = new Map<string, string>();
-    for (const playlist of playlists) {
-      const rows = parseArtistSeeds(playlist.seeds);
-      for (const row of rows) {
-        if (!row.id || !row.imageUrl || images.has(row.id)) {
-          continue;
-        }
-        images.set(row.id, row.imageUrl);
-      }
-      if (images.size >= missing.length) {
-        break;
-      }
-    }
-
-    if (images.size === 0) {
-      return artists;
-    }
-
-    return artists.map((artist) => ({
-      ...artist,
-      imageUrl: artist.imageUrl ?? images.get(artist.seedKey) ?? null,
-    }));
-  }
 }
 
 function toRanked(row: {
   seedKey: string;
   name: string;
-  imageUrl: string | null;
   useCount: number;
   lastUsedAt: Date;
 }): RankedSeedUsage {
   return {
     seedKey: row.seedKey,
     name: row.name,
-    imageUrl: row.imageUrl,
     useCount: row.useCount,
     lastUsedAt: row.lastUsedAt.toISOString(),
   };
-}
-
-function parseArtistSeeds(
-  value: unknown,
-): Array<{ type?: string; id?: string; imageUrl?: string | null }> {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value.filter(
-    (
-      row,
-    ): row is {
-      type?: string;
-      id?: string;
-      imageUrl?: string | null;
-    } =>
-      Boolean(row) &&
-      typeof row === 'object' &&
-      (row as { type?: unknown }).type === 'artist',
-  );
 }
 
 function dedupeSeeds(seeds: SeedUsageInput[]): SeedUsageInput[] {
@@ -202,7 +137,6 @@ function dedupeSeeds(seeds: SeedUsageInput[]): SeedUsageInput[] {
       kind: seed.kind,
       seedKey: seed.seedKey.trim(),
       name: seed.name.trim(),
-      imageUrl: seed.imageUrl?.trim() || null,
     });
   }
   return out;

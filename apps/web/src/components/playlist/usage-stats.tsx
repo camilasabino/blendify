@@ -35,26 +35,22 @@ function ArtistAvatarFallback() {
   )
 }
 
-function ArtistAvatar({ item }: Readonly<{ item: RankedSeedUsage }>) {
-  const [imageFailed, setImageFailed] = useState(false)
+function ArtistAvatar({ imageUrl }: Readonly<{ imageUrl: string | undefined }>) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
-  if (!item.imageUrl || imageFailed) {
+  if (!imageUrl || imageUrl === failedUrl) {
     return <ArtistAvatarFallback />
   }
 
   return (
     <img
-      src={item.imageUrl}
+      src={imageUrl}
       alt=""
       loading="lazy"
       className="size-8 shrink-0 rounded-full object-cover ring-1 ring-divider"
-      onError={() => setImageFailed(true)}
+      onError={() => setFailedUrl(imageUrl)}
     />
   )
-}
-
-function artistRankLeading(item: RankedSeedUsage) {
-  return <ArtistAvatar item={item} />
 }
 
 function genreRankLeading(item: RankedSeedUsage) {
@@ -151,7 +147,13 @@ function RankBars({
   )
 }
 
-export function UsageStatsView({ stats }: Readonly<{ stats: UserUsageStats }>) {
+export function UsageStatsView({
+  stats,
+  artistImages = {},
+}: Readonly<{
+  stats: UserUsageStats
+  artistImages?: Readonly<Record<string, string>>
+}>) {
   const t = useT()
   const genreLabel = useGenreLabel()
 
@@ -193,7 +195,9 @@ export function UsageStatsView({ stats }: Readonly<{ stats: UserUsageStats }>) {
           title={t('stats.topArtists')}
           items={stats.topArtists}
           empty={t('stats.topEmpty')}
-          leading={artistRankLeading}
+          leading={(item) => (
+            <ArtistAvatar imageUrl={artistImages[item.seedKey]} />
+          )}
           displayName={(item) => item.name}
         />
         <RankBars

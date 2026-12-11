@@ -65,6 +65,18 @@ jobs:
   test-api:
     name: test-api
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -74,6 +86,9 @@ jobs:
       - run: npm ci
       - run: npm run prisma:generate -w @blendify/api
       - run: npm run test:api
+        env:
+          POSTGRES_TEST_URL: postgresql://postgres:ci-only@127.0.0.1:5432/postgres
+          REQUIRE_POSTGRES_TESTS: 'true'
 
   test-web:
     name: test-web

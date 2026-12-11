@@ -20,6 +20,7 @@ import {
   type PublishAiPlaylistRequest,
   type TransferAiPlaylistRequest,
   type ArtistDto,
+  type ArtistImages,
   type AuthSession,
   type BulkLibraryAction,
   type BulkLibraryResult,
@@ -31,8 +32,10 @@ import {
   type LibrarySyncResult,
   type OkResponse,
   type PlaybackDeviceDto,
+  type PlaylistCovers,
   type PlaylistDetail,
   type PlaylistLibraryPage,
+  type PlaylistSummary,
   type PlaylistTransferDto,
   type SaveToSpotifyRequest,
   type SpotifyPreviewDto,
@@ -434,6 +437,8 @@ export const api = {
 
   getUsageStats: () => request<UserUsageStats>('/api/stats'),
 
+  getStatsArtistImages: () => request<ArtistImages>('/api/stats/artist-images'),
+
   resetUsageStats: () =>
     request<{ ok: true }>('/api/stats', {
       method: 'DELETE',
@@ -495,11 +500,16 @@ export const api = {
   syncLibrary: () =>
     request<LibrarySyncResult>('/api/playlists/sync', { method: 'POST' }),
 
+  getPlaylistCovers: (ids: readonly string[]) => {
+    const params = new URLSearchParams({ ids: ids.join(',') })
+    return request<PlaylistCovers>(`/api/playlists/covers?${params.toString()}`)
+  },
+
   getPlaylist: (id: string) =>
     request<PlaylistDetail>(`/api/playlists/${encodeURIComponent(id)}`),
 
   renamePlaylist: (id: string, name: string) =>
-    request<PlaylistDetail>(`/api/playlists/${encodeURIComponent(id)}`, {
+    request<PlaylistSummary>(`/api/playlists/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: { name },
     }),

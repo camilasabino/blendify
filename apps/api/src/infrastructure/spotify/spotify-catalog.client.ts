@@ -13,8 +13,7 @@ import {
   type SearchTracksOptions,
 } from '@/domain/repositories/catalog-provider.port';
 import { readTrackPopularity } from '@/domain/track/track-popularity';
-import { Track, type TrackArtist } from '@/domain/track/track.entity';
-import type { ReleaseDatePrecision } from '@blendify/contracts';
+import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
@@ -24,6 +23,12 @@ import {
   readSpotifyRelease,
   type SpotifyAlbumRelease,
 } from './spotify-track-release';
+import {
+  hydrateTrack,
+  serializeTrack,
+  type CachedTrack,
+} from './spotify-track-cache';
+import { InFlightRequests } from './in-flight-requests';
 
 export interface CatalogTokenSource {
   getAccessToken(): Promise<string>;
@@ -47,7 +52,6 @@ interface SpotifyTrack {
   duration_ms: number;
   popularity?: number;
   uri: string;
-  preview_url?: string | null;
   artists: { id: string; name: string }[];
   album?: SpotifyAlbumRelease & { name: string; images?: SpotifyImage[] };
   external_ids?: { isrc?: string | null };
@@ -59,24 +63,6 @@ type CachedArtist = {
   name: string;
   imageUrl?: string;
   externalUrl?: string;
-};
-
-type CachedTrack = {
-  id: string;
-  name: string;
-  artistId: string;
-  artistName: string;
-  durationMs: number;
-  popularity: number | null;
-  uri: string;
-  albumName?: string;
-  albumImageUrl?: string;
-  previewUrl?: string;
-  artists?: TrackArtist[];
-  isrc?: string;
-  externalUrl?: string;
-  releaseDate?: string;
-  releaseDatePrecision?: ReleaseDatePrecision;
 };
 
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -95,6 +81,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     private readonly tokens: CatalogTokenSource,
     private readonly market: string,
     private readonly cache?: RedisCacheService,
+    private readonly inFlight = new InFlightRequests(),
   ) {}
 
   async searchArtists(query: string, limit = 10): Promise<Artist[]> {
@@ -267,16 +254,25 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     }
 
     for (const id of missing) {
-      const data = await this.request<SpotifyArtist>('getArtist', {
-        method: 'GET',
-        url: `/artists/${id}`,
-      });
-      const artist = mapArtist(data);
-      await this.cacheArtist(artist);
-      byId.set(id, artist);
+      byId.set(
+        id,
+        await this.inFlight.share(`spotify:artist:${id}`, () =>
+          this.fetchArtist(id),
+        ),
+      );
     }
 
     return ids.map((id) => byId.get(id)).filter((a): a is Artist => Boolean(a));
+  }
+
+  private async fetchArtist(id: string): Promise<Artist> {
+    const data = await this.request<SpotifyArtist>('getArtist', {
+      method: 'GET',
+      url: `/artists/${id}`,
+    });
+    const artist = mapArtist(data);
+    await this.cacheArtist(artist);
+    return artist;
   }
 
   private cacheKey(
@@ -400,7 +396,6 @@ function mapTrack(
     uri: item.uri,
     albumName: item.album?.name,
     albumImageUrl: item.album?.images?.[0]?.url,
-    previewUrl: item.preview_url ?? undefined,
     artists: item.artists,
     isrc: item.external_ids?.isrc ?? undefined,
     externalUrl: item.external_urls?.spotify ?? undefined,
@@ -423,46 +418,6 @@ function hydrateArtist(artist: CachedArtist): Artist {
     name: artist.name,
     imageUrl: artist.imageUrl,
     externalUrl: artist.externalUrl,
-  });
-}
-
-function serializeTrack(track: Track): CachedTrack {
-  return {
-    id: track.id.getValue(),
-    name: track.name,
-    artistId: track.artistId.getValue(),
-    artistName: track.artistName,
-    durationMs: track.durationMs,
-    popularity: track.popularity,
-    uri: track.uri,
-    albumName: track.albumName,
-    albumImageUrl: track.albumImageUrl,
-    previewUrl: track.previewUrl,
-    artists: [...track.artists],
-    isrc: track.isrc,
-    externalUrl: track.externalUrl,
-    releaseDate: track.releaseDate,
-    releaseDatePrecision: track.releaseDatePrecision,
-  };
-}
-
-function hydrateTrack(track: CachedTrack): Track {
-  return Track.create({
-    id: TrackId.create(track.id),
-    name: track.name,
-    artistId: ArtistId.create(track.artistId),
-    artistName: track.artistName,
-    durationMs: track.durationMs,
-    popularity: readTrackPopularity(track.popularity),
-    uri: track.uri,
-    albumName: track.albumName,
-    albumImageUrl: track.albumImageUrl,
-    previewUrl: track.previewUrl,
-    artists: track.artists,
-    isrc: track.isrc,
-    externalUrl: track.externalUrl,
-    releaseDate: track.releaseDate,
-    releaseDatePrecision: track.releaseDatePrecision,
   });
 }
 

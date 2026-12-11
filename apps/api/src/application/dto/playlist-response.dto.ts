@@ -23,7 +23,6 @@ export function toTrackResponse(track: Track): TrackDto {
     uri: track.uri,
     albumName: track.albumName,
     albumImageUrl: track.albumImageUrl,
-    previewUrl: track.previewUrl,
     artists: track.artists.map((artist) => ({ ...artist })),
     isrc: track.isrc,
     externalUrl: track.externalUrl,
@@ -43,7 +42,6 @@ export function fromTrackResponse(track: TrackDto): Track {
     uri: track.uri,
     albumName: track.albumName,
     albumImageUrl: track.albumImageUrl ?? undefined,
-    previewUrl: track.previewUrl ?? undefined,
     artists: track.artists,
     isrc: track.isrc,
     externalUrl: track.externalUrl,
@@ -65,16 +63,18 @@ export function toPlaylistSummary(playlist: Playlist): PlaylistSummary {
     spotifyUrl: playlist.spotifyUrl ?? null,
     spotifyId: playlist.spotifyId,
     status: playlist.status,
-    imageUrl: playlist.imageUrl ?? null,
     createdAt: playlist.createdAt.toISOString(),
     updatedAt: playlist.updatedAt.toISOString(),
   };
 }
 
-export function toPlaylistDetail(playlist: Playlist): PlaylistDetail {
+export function toPlaylistDetail(
+  playlist: Playlist,
+  tracks: readonly Track[] = playlist.tracks,
+): PlaylistDetail {
   return {
     ...toPlaylistSummary(playlist),
-    tracks: playlist.tracks.map(toTrackResponse),
+    tracks: tracks.map(toTrackResponse),
     generation: playlist.generation,
   };
 }

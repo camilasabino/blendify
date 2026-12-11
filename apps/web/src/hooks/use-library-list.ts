@@ -16,6 +16,7 @@ import {
   visibleSelectionState,
 } from '@/components/playlist/library-list-helpers'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { useLibraryCovers } from '@/hooks/use-library-covers'
 import { useT } from '@/i18n/use-t'
 
 const PAGE_SIZE = 10
@@ -54,6 +55,7 @@ export function useLibraryList() {
     [libraryQuery.data],
   )
   const total = libraryQuery.data?.pages[0]?.total ?? 0
+  const covers = useLibraryCovers(libraryQuery.data?.pages ?? [])
   const isLibraryEmpty = !debouncedSearch && total === 0
   const { selectedPlaylists, selectedActive, allVisibleSelected } =
     visibleSelectionState(playlists, selectedIds)
@@ -136,6 +138,7 @@ export function useLibraryList() {
         pendingReferencesRemovedPlaylist(current, visibleIds) ? null : current,
       )
       void queryClient.invalidateQueries({ queryKey: ['playlists', 'detail'] })
+      void queryClient.invalidateQueries({ queryKey: ['playlists', 'covers'] })
       setRefreshSummary(buildSyncSummary(result.removedCount ?? 0, t))
     } catch (error) {
       // Keep any partial sync that already landed in the DB.
@@ -196,6 +199,7 @@ export function useLibraryList() {
     refreshSummary,
     libraryQuery,
     playlists,
+    covers,
     total,
     isLibraryEmpty,
     selectedPlaylists,
