@@ -7,6 +7,7 @@ export const AUTH_ERRORS = [
   'access_restricted',
   'connection_failed',
   'invalid_state',
+  'terms_required',
 ] as const
 
 export type AuthError = (typeof AUTH_ERRORS)[number]

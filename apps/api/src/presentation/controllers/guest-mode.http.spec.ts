@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@blendify/contracts';
 import { Logger, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -68,6 +69,7 @@ import {
   type RequestLimitsConfig,
 } from '@/presentation/request-limits/request-limits.config';
 import { inMemoryRequestLimitProviders } from '@/presentation/request-limits/request-limits.testing';
+import { termsAcceptanceProviders } from '@/presentation/terms-acceptance.testing';
 import { ArtistsController } from './artists.controller';
 import { AuthController } from './auth.controller';
 import { GenerationController } from './generation.controller';
@@ -278,6 +280,7 @@ async function createApp(
         provide: SpotifyAccessPolicy,
         useValue: new SpotifyAccessPolicy(true, new Set()),
       },
+      ...termsAcceptanceProviders(),
       JwtStrategy,
       { provide: SpotifyAuthClient, useValue: {} },
       { provide: APP_GUARD, useClass: OriginCsrfGuard },
@@ -604,7 +607,11 @@ describe('Guest Mode HTTP boundary', () => {
         .get('/api/auth/me')
         .expect(200);
 
-      expect(response.body).toEqual({ user: null, spotifyAccess: true });
+      expect(response.body).toEqual({
+        user: null,
+        spotifyAccess: true,
+        terms: { version: TERMS_VERSION, accepted: false },
+      });
     });
   });
 

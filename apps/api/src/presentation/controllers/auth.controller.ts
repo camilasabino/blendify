@@ -3,8 +3,14 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import type { Response, Request } from 'express';
 import { randomBytes } from 'node:crypto';
+import { RecordTermsAcceptanceUseCase } from '@/application/use-cases/record-terms-acceptance.use-case';
 import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
+import { TermsAgreement } from '@/domain/terms/terms-agreement';
 import { AuthService } from '@/infrastructure/auth/auth.service';
+import {
+  TermsAcceptanceCookie,
+  type PendingTermsAcceptance,
+} from '@/infrastructure/auth/terms-acceptance-cookie';
 import {
   authErrorRedirectUrl,
   classifyAuthorizeError,
@@ -14,6 +20,7 @@ import {
 } from '@/presentation/http/auth-callback-outcome';
 import type { AuthSession, OkResponse } from '@blendify/contracts';
 import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
+import { TermsExempt } from '@/presentation/guards/terms-acceptance.guard';
 import { stackFrames } from '@/presentation/filters/global-exception.filter';
 import { RequestLimitError } from '@/presentation/http/request-limit.error';
 import { requestIdentity } from '@/presentation/request-limits/rate-limit.guard';
@@ -21,6 +28,7 @@ import { RequestLimiter } from '@/presentation/request-limits/request-limiter';
 
 @ApiTags('auth')
 @SpotifyIndependent()
+@TermsExempt()
 @Controller('api/auth')
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
@@ -30,6 +38,9 @@ export class AuthController {
     private readonly config: ConfigService,
     private readonly spotifyAccess: SpotifyAccessPolicy,
     private readonly limiter: RequestLimiter,
+    private readonly agreement: TermsAgreement,
+    private readonly pendingTerms: TermsAcceptanceCookie,
+    private readonly recordTerms: RecordTermsAcceptanceUseCase,
   ) {}
 
   @Get('spotify')
@@ -84,7 +95,11 @@ export class AuthController {
         'login',
         requestIdentity(req, this.limiter.clientIpSource),
       );
-      const { token } = await this.auth.handleCallback(code);
+      const pending = await this.pendingTerms.read(req);
+      const { user, token } = await this.auth.handleCallback(code, {
+        termsAccepted: this.agreement.isAcceptedBy(pending?.version),
+      });
+      await this.carryOverTermsAcceptance(pending, res, user.id);
       this.auth.setSessionCookie(res, token);
       this.auth.clearOAuthStateCookie(res);
       res.redirect(postLoginRedirectUrl(frontend));
@@ -107,8 +122,16 @@ export class AuthController {
     const token = req.cookies?.[AuthService.cookieName] as string | undefined;
     const found = token ? await this.auth.getUserFromToken(token) : null;
     const spotifyAccess = this.spotifyAccess.allows(found);
+    const terms = {
+      version: this.agreement.currentVersion,
+      accepted: found
+        ? this.agreement.isAcceptedBy(found.termsVersion)
+        : this.agreement.isAcceptedBy(
+            (await this.pendingTerms.read(req))?.version,
+          ),
+    };
     if (!found) {
-      return { user: null, spotifyAccess };
+      return { user: null, spotifyAccess, terms };
     }
 
     return {
@@ -118,10 +141,34 @@ export class AuthController {
         imageUrl: found.imageUrl ?? null,
       },
       spotifyAccess,
+      terms,
       ...(found.reconnectRequired && spotifyAccess
         ? { reconnectRequired: true as const }
         : {}),
     };
+  }
+
+  private async carryOverTermsAcceptance(
+    pending: PendingTermsAcceptance | null,
+    res: Response,
+    userId: string,
+  ): Promise<void> {
+    if (!pending) {
+      return;
+    }
+
+    try {
+      await this.recordTerms.execute(
+        userId,
+        pending.version,
+        pending.acceptedAt,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Pending terms acceptance not recorded: ${error instanceof Error ? error.name : typeof error}`,
+      );
+    }
+    this.pendingTerms.clear(res);
   }
 
   @Post('logout')

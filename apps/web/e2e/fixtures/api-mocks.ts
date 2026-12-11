@@ -1,5 +1,8 @@
 import type { Page, Route } from '@playwright/test'
+import { TERMS_VERSION } from '@blendify/contracts'
 import type { GenreDto, UserDto } from '@blendify/contracts'
+
+const ACCEPTED_TERMS = { version: TERMS_VERSION, accepted: true }
 
 export const testUser: UserDto = {
   id: 'user-1',
@@ -9,7 +12,7 @@ export const testUser: UserDto = {
 
 export async function mockGuestSession(page: Page): Promise<void> {
   await page.route('**/api/auth/me', (route) =>
-    route.fulfill({ json: { user: null, spotifyAccess: true } }),
+    route.fulfill({ json: { user: null, spotifyAccess: true, terms: ACCEPTED_TERMS } }),
   )
 }
 
@@ -18,7 +21,7 @@ export async function mockAuthenticatedSession(
   user: UserDto = testUser,
 ): Promise<void> {
   await page.route('**/api/auth/me', (route) =>
-    route.fulfill({ json: { user, spotifyAccess: true } }),
+    route.fulfill({ json: { user, spotifyAccess: true, terms: ACCEPTED_TERMS } }),
   )
 }
 
@@ -27,14 +30,16 @@ export async function mockRestrictedSession(
   user: UserDto | null = null,
 ): Promise<void> {
   await page.route('**/api/auth/me', (route) =>
-    route.fulfill({ json: { user, spotifyAccess: false } }),
+    route.fulfill({ json: { user, spotifyAccess: false, terms: ACCEPTED_TERMS } }),
   )
 }
 
 export async function mockLogout(page: Page): Promise<void> {
-  await page.route('**/api/auth/logout', (route) =>
-    route.fulfill({ json: { ok: true } }),
-  )
+  await page.route('**/api/auth/logout', async (route) => {
+    await page.unroute('**/api/auth/me')
+    await mockGuestSession(page)
+    await route.fulfill({ json: { ok: true } })
+  })
 }
 
 export async function mockGenres(

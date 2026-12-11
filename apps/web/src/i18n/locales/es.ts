@@ -497,6 +497,46 @@ export const es: Record<MessageKey, string> = {
     'Abrir en Spotify el origen de la portada',
   'footer.privacy':
     'Privacidad',
+  'footer.terms':
+    'Términos',
+  'footer.nonAffiliation':
+    'Blendify es un proyecto independiente. No está afiliado, patrocinado ni respaldado por Spotify.',
+  'terms.connectTitle':
+    'Antes de conectar Spotify',
+  'terms.connectIntro':
+    'Para crear tu cuenta de Blendify tienes que aceptar los Términos de uso (versión {version}). No se crea nada si no los aceptas.',
+  'terms.gateEyebrow':
+    'Términos de uso',
+  'terms.gateTitle':
+    'Acepta los Términos de uso para continuar',
+  'terms.gateIntro':
+    'Para usar Blendify tienes que aceptar los Términos de uso vigentes (versión {version}). Si cambiaron desde la última vez que los aceptaste, tienes que aceptar la nueva versión para seguir.',
+  'terms.checkbox':
+    'Leí y acepto los Términos de uso, y leí la Política de privacidad.',
+  'terms.readTerms':
+    'Leer los Términos de uso',
+  'terms.readPrivacy':
+    'Leer la Política de privacidad',
+  'terms.accept':
+    'Aceptar y continuar',
+  'terms.acceptConnect':
+    'Aceptar y conectar Spotify',
+  'terms.notNow':
+    'Ahora no',
+  'terms.working':
+    'Guardando…',
+  'authError.termsRequired':
+    'Para crear una cuenta de Blendify primero tienes que aceptar los Términos de uso. Vuelve a conectar Spotify y acéptalos cuando te lo pida.',
+  'terms.signInExisting':
+    '¿Ya tienes una cuenta y solo quieres gestionarla o eliminarla? Inicia sesión sin aceptar.',
+  'terms.declineNote':
+    'Si no aceptas, no se crea ni se modifica nada. Si ya tienes una cuenta, puedes cerrar sesión o desconectar Spotify y eliminar tu cuenta desde el menú de la cuenta.',
+  'terms.saveError':
+    'No pudimos guardar tu aceptación. Inténtalo de nuevo.',
+  'terms.errorRequired':
+    'Acepta los Términos de uso vigentes para continuar.',
+  'terms.errorVersion':
+    'Los Términos de uso se actualizaron. Recarga la página y revísalos de nuevo.',
   'spotify.openArtist':
     'Abrir {name} en Spotify',
   'transfer.title':

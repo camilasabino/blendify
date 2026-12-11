@@ -9,8 +9,7 @@ import {
   renderWithProviders,
   setAuthState,
   stubApi,
-  testUser,
-} from '@/test/app-harness'
+  testUser, ACCEPTED_TERMS } from '@/test/app-harness'
 import { jazzPreview } from '@/test/playlist-fixtures'
 
 function LocationProbe() {
@@ -41,7 +40,7 @@ describe('auth bootstrap', () => {
   it('probes the session once even with several capability consumers', async () => {
     setAuthState(null, false)
     const { calls } = stubApi({
-      'GET /api/auth/me': () => jsonResponse({ user: null }),
+      'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: null }),
     })
 
     renderApp('/app/mix', { strict: true })
@@ -354,7 +353,7 @@ describe('account deletion', () => {
           { statusCode: 401, code: 'UNAUTHORIZED', message: 'Unauthorized' },
           401,
         ),
-      'GET /api/auth/me': () => jsonResponse({ user: null, spotifyAccess: true }),
+      'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: null, spotifyAccess: true }),
     })
     await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
     await screen.findByRole('button', { name: 'Sign in with Spotify' })
@@ -454,6 +453,8 @@ describe('Spotify Mode routing', () => {
   ])('logs out from %s into the Guest app home', async (route) => {
     const user = userEvent.setup()
     const { calls } = stubApi({
+      'GET /api/auth/me': () =>
+        jsonResponse({ user: null, spotifyAccess: true, terms: ACCEPTED_TERMS }),
       'POST /api/auth/logout': () => jsonResponse({ ok: true }),
     })
     renderApp(route)
@@ -501,6 +502,8 @@ describe('Spotify Mode routing', () => {
     stubApi({
       'GET /api/ai/sessions/session-id': () =>
         jsonResponse({ statusCode: 500, code: 'INTERNAL_ERROR', message: 'Error' }, 500),
+      'GET /api/auth/me': () =>
+        jsonResponse({ user: null, spotifyAccess: true, terms: ACCEPTED_TERMS }),
       'POST /api/auth/logout': () => jsonResponse({ ok: true }),
     })
     renderApp('/app/ai')
@@ -521,6 +524,8 @@ describe('Spotify Mode routing', () => {
       'GET /api/genres': () =>
         jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'POST /api/previews/mix': () => pending.response,
+      'GET /api/auth/me': () =>
+        jsonResponse({ user: null, spotifyAccess: true, terms: ACCEPTED_TERMS }),
       'POST /api/auth/logout': () => jsonResponse({ ok: true }),
     })
     const { queryClient } = renderApp('/app/mix')

@@ -97,9 +97,18 @@ export const UserSchema = z.object({
   displayName: z.string(),
   imageUrl: z.string().nullable(),
 });
+export const TERMS_VERSION = '2026-12-11';
+export const TermsStatusSchema = z.object({
+  version: z.string().min(1),
+  accepted: z.boolean(),
+});
+export const AcceptTermsRequestSchema = z.object({
+  version: z.string().min(1).max(40),
+});
 export const AuthSessionSchema = z.object({
   user: UserSchema.nullable(),
   spotifyAccess: z.boolean(),
+  terms: TermsStatusSchema,
   reconnectRequired: z.literal(true).optional(),
 });
 export const OkResponseSchema = z.object({ ok: z.literal(true) });
@@ -1167,6 +1176,8 @@ export const TransferAiPlaylistRequestSchema = z.strictObject({
 export type ArtistDto = z.infer<typeof ArtistSchema>;
 export type UserDto = z.infer<typeof UserSchema>;
 export type AuthSession = z.infer<typeof AuthSessionSchema>;
+export type TermsStatus = z.infer<typeof TermsStatusSchema>;
+export type AcceptTermsRequest = z.infer<typeof AcceptTermsRequestSchema>;
 export type OkResponse = z.infer<typeof OkResponseSchema>;
 export type TrackDto = z.infer<typeof TrackSchema>;
 export type TrackSeedDto = z.infer<typeof TrackSeedSchema>;

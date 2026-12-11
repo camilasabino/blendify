@@ -84,9 +84,15 @@ describe('TokenCipher', () => {
     ).toBe(false);
   });
 
-  it('passes through a legacy plaintext token', () => {
-    expect(cipher.decrypt('AQlegacy-plaintext', context)).toBe(
-      'AQlegacy-plaintext',
+  it.each([
+    ['a bare token', 'AQlegacy-plaintext'],
+    ['an empty value', ''],
+    ['a token that merely starts with the version', 'v1'],
+    ['a different format version', 'v2.abcdef12.AAAA.AAAA.AAAA'],
+    ['a truncated ciphertext', 'v1.abcdef12.AAAA'],
+  ])('refuses %s instead of returning it', (_, stored) => {
+    expect(() => cipher.decrypt(stored, context)).toThrow(
+      CredentialsUnreadableError,
     );
   });
 });

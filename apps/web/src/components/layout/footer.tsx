@@ -29,6 +29,15 @@ export function Footer() {
         </p>
         <div className="flex items-center gap-5">
           <Link
+            to="/terms"
+            className={cn(
+              'rounded-control transition-colors hover:text-accent-fg',
+              focusRing,
+            )}
+          >
+            {t('footer.terms')}
+          </Link>
+          <Link
             to="/privacy"
             className={cn(
               'rounded-control transition-colors hover:text-accent-fg',
@@ -62,6 +71,14 @@ export function Footer() {
           </a>
         </div>
       </div>
+      <p
+        className={cn(
+          shellGutter,
+          'pb-5 text-center text-xs text-cream-500 sm:pb-6 sm:text-left',
+        )}
+      >
+        {t('footer.nonAffiliation')}
+      </p>
     </footer>
   )
 }

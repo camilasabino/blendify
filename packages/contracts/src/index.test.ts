@@ -1036,11 +1036,13 @@ describe('Spotify provider failure contracts', () => {
 
 describe('AuthSessionSchema', () => {
   const user = { id: 'user-1', displayName: 'Camila', imageUrl: null };
+  const terms = { version: contracts.TERMS_VERSION, accepted: true };
 
   it('carries no email address', () => {
     const parsed = contracts.AuthSessionSchema.parse({
       user: { ...user, email: 'listener@example.invalid' },
       spotifyAccess: true,
+      terms,
     });
 
     expect(parsed.user).toEqual(user);
@@ -1050,6 +1052,7 @@ describe('AuthSessionSchema', () => {
     const parsed = contracts.AuthSessionSchema.parse({
       user,
       spotifyAccess: true,
+      terms,
       reconnectRequired: true,
       reconnect: { deletionScheduledAt: '2026-12-20T12:00:00.000Z' },
     });
@@ -1060,8 +1063,45 @@ describe('AuthSessionSchema', () => {
 
   it('leaves the reconnect request out for a healthy session', () => {
     expect(
-      contracts.AuthSessionSchema.parse({ user, spotifyAccess: true })
+      contracts.AuthSessionSchema.parse({ user, spotifyAccess: true, terms })
         .reconnectRequired,
     ).toBeUndefined();
+  });
+});
+
+describe('terms acceptance contracts', () => {
+  it('publishes the agreement version as an ISO date', () => {
+    expect(contracts.TERMS_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('requires the terms status on every session', () => {
+    expect(
+      contracts.AuthSessionSchema.safeParse({ user: null, spotifyAccess: true })
+        .success,
+    ).toBe(false);
+    expect(
+      contracts.AuthSessionSchema.safeParse({
+        user: null,
+        spotifyAccess: true,
+        terms: { version: contracts.TERMS_VERSION, accepted: false },
+      }).success,
+    ).toBe(true);
+  });
+
+  it('accepts a bounded version string and nothing else', () => {
+    expect(
+      contracts.AcceptTermsRequestSchema.parse({
+        version: contracts.TERMS_VERSION,
+        extra: 'dropped',
+      }),
+    ).toEqual({ version: contracts.TERMS_VERSION });
+    expect(contracts.AcceptTermsRequestSchema.safeParse({}).success).toBe(false);
+    expect(
+      contracts.AcceptTermsRequestSchema.safeParse({ version: '' }).success,
+    ).toBe(false);
+    expect(
+      contracts.AcceptTermsRequestSchema.safeParse({ version: 'x'.repeat(41) })
+        .success,
+    ).toBe(false);
   });
 });

@@ -1,0 +1,13 @@
+import { TERMS_VERSION } from '@blendify/contracts'
+import { LegalDocumentView } from '@/components/legal/legal-document-view'
+import { TERMS_OF_USE, TERMS_OF_USE_EFFECTIVE } from './terms-of-use-content'
+
+export function TermsPage() {
+  return (
+    <LegalDocumentView
+      documents={TERMS_OF_USE}
+      updatedIso={TERMS_OF_USE_EFFECTIVE}
+      version={TERMS_VERSION}
+    />
+  )
+}

@@ -23,6 +23,10 @@ import {
   type PreviewErrorCode,
 } from '@/domain/errors/preview.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
+import {
+  TermsAcceptanceRequiredError,
+  TermsVersionMismatchError,
+} from '@/domain/errors/terms-acceptance.errors';
 import { SpotifyAccessRestrictedError } from '@/domain/errors/spotify-access-restricted.error';
 import {
   SpotifyProviderError,
@@ -103,6 +107,24 @@ export function toApiErrorResponse(exception: unknown): ApiErrorResponse {
         : HttpStatus.UNAUTHORIZED,
       code: exception.code,
       message: exception.message,
+    };
+  }
+
+  if (exception instanceof TermsAcceptanceRequiredError) {
+    return {
+      statusCode: HttpStatus.FORBIDDEN,
+      code: exception.code,
+      message: exception.message,
+      details: exception.details,
+    };
+  }
+
+  if (exception instanceof TermsVersionMismatchError) {
+    return {
+      statusCode: HttpStatus.CONFLICT,
+      code: exception.code,
+      message: exception.message,
+      details: exception.details,
     };
   }
 

@@ -4,6 +4,8 @@ export interface UserProps {
   displayName: string;
   imageUrl?: string;
   reconnectRequired?: boolean;
+  termsVersion?: string;
+  termsAcceptedAt?: Date;
 }
 
 export class User {
@@ -12,6 +14,8 @@ export class User {
   readonly displayName: string;
   readonly imageUrl?: string;
   readonly reconnectRequired: boolean;
+  readonly termsVersion?: string;
+  readonly termsAcceptedAt?: Date;
 
   private constructor(props: UserProps) {
     this.id = props.id;
@@ -19,6 +23,8 @@ export class User {
     this.displayName = props.displayName;
     this.imageUrl = props.imageUrl;
     this.reconnectRequired = props.reconnectRequired ?? false;
+    this.termsVersion = props.termsVersion;
+    this.termsAcceptedAt = props.termsAcceptedAt;
   }
 
   static create(props: UserProps): User {
@@ -38,6 +44,8 @@ export class User {
       displayName: props.displayName.trim(),
       imageUrl: props.imageUrl?.trim() || undefined,
       reconnectRequired: props.reconnectRequired,
+      termsVersion: props.termsVersion,
+      termsAcceptedAt: props.termsAcceptedAt,
     });
   }
 }

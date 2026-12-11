@@ -15,8 +15,7 @@ import {
   renderWithProviders,
   setAuthState,
   stubApi,
-  testUser,
-} from '@/test/app-harness'
+  testUser, ACCEPTED_TERMS } from '@/test/app-harness'
 
 const RETURN_TARGET_KEY = 'blendify.appReturnTo'
 const AI_SESSION_ROUTE = `GET /api/ai/sessions/${AI_SESSION_ID}`
@@ -164,7 +163,7 @@ describe('Landing entry', () => {
     stubApi({
       'GET /api/auth/me': async () => {
         await pending
-        return jsonResponse({ user: testUser })
+        return jsonResponse({ terms: ACCEPTED_TERMS, user: testUser })
       },
     })
     renderApp('/')

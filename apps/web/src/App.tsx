@@ -7,6 +7,8 @@ import { AppShell } from '@/components/layout/app-shell'
 import { PlaylistRunSafeguards } from '@/components/layout/playlist-run-safeguards'
 import { SpotifyAccessRoute } from '@/components/layout/spotify-access-route'
 import { SpotifyOnlyRoute } from '@/components/layout/spotify-only-route'
+import { ConnectTermsDialog } from '@/components/layout/connect-terms-dialog'
+import { TermsRoute } from '@/components/layout/terms-route'
 import { Spinner } from '@/components/ui/spinner'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import { APP_HOME_PATH, SPOTIFY_ACCESS_PATH } from '@/lib/app-routes'
@@ -46,6 +48,11 @@ const PrivacyPage = lazy(() =>
     default: module.PrivacyPage,
   })),
 )
+const TermsPage = lazy(() =>
+  import('@/pages/terms-page').then((module) => ({
+    default: module.TermsPage,
+  })),
+)
 const SpotifyAccessPage = lazy(() =>
   import('@/pages/spotify-access-page').then((module) => ({
     default: module.SpotifyAccessPage,
@@ -67,28 +74,34 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path={SPOTIFY_ACCESS_PATH} element={<SpotifyAccessPage />} />
           <Route path={APP_HOME_PATH} element={<AppShell />}>
-            <Route index element={<AppHomePage />} />
-            <Route element={<SpotifyAccessRoute />}>
-              <Route path="mix" element={<MixPlaylistPage />} />
-              <Route path="discover" element={<DiscoverPlaylistPage />} />
-              {isAiCreationEnabled() ? (
-                <Route path="ai" element={<AiPlaylistPage />} />
-              ) : null}
-              <Route
-                element={
-                  <SpotifyOnlyRoute capability="canUseLibrary" feature="library" />
-                }
-              >
-                <Route path="library" element={<LibraryPage />} />
-              </Route>
-              <Route
-                element={
-                  <SpotifyOnlyRoute capability="canUseStats" feature="stats" />
-                }
-              >
-                <Route path="stats" element={<StatsPage />} />
+            <Route element={<TermsRoute />}>
+              <Route index element={<AppHomePage />} />
+              <Route element={<SpotifyAccessRoute />}>
+                <Route path="mix" element={<MixPlaylistPage />} />
+                <Route path="discover" element={<DiscoverPlaylistPage />} />
+                {isAiCreationEnabled() ? (
+                  <Route path="ai" element={<AiPlaylistPage />} />
+                ) : null}
+                <Route
+                  element={
+                    <SpotifyOnlyRoute
+                      capability="canUseLibrary"
+                      feature="library"
+                    />
+                  }
+                >
+                  <Route path="library" element={<LibraryPage />} />
+                </Route>
+                <Route
+                  element={
+                    <SpotifyOnlyRoute capability="canUseStats" feature="stats" />
+                  }
+                >
+                  <Route path="stats" element={<StatsPage />} />
+                </Route>
               </Route>
             </Route>
           </Route>
@@ -96,6 +109,7 @@ export default function App() {
         </Routes>
       </Suspense>
       <PlaylistRunSafeguards />
+      <ConnectTermsDialog />
     </>
   )
 }

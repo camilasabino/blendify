@@ -19,8 +19,7 @@ import {
   stubApi,
   testUser,
   type FetchCall,
-  type PendingNdjsonStream,
-} from '@/test/app-harness'
+  type PendingNdjsonStream, ACCEPTED_TERMS } from '@/test/app-harness'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 
 vi.mock('@/lib/playlist-cover', () => ({
@@ -320,6 +319,8 @@ describe('Spotify generation lifecycle boundaries', () => {
   it('drops the run on logout so nothing survives into the next session', async () => {
     const user = userEvent.setup()
     const { streams } = stubSpotifyApi({
+      'GET /api/auth/me': () =>
+        jsonResponse({ user: null, spotifyAccess: true, terms: ACCEPTED_TERMS }),
       'POST /api/auth/logout': () => jsonResponse({ ok: true }),
     })
     renderApp('/app/mix')
@@ -393,7 +394,7 @@ describe('Spotify Discover generation across navigation', () => {
 describe('Guest generation across navigation', () => {
   function stubGuestApi() {
     const { streams, ...api } = stubSpotifyApi({
-      'GET /api/auth/me': () => jsonResponse({ user: null }),
+      'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: null }),
       'POST /api/generate/mix': (_call, signal) => {
         const stream = pendingNdjsonResponse(signal)
         streams.push(stream)
@@ -729,7 +730,11 @@ describe('Spotify preview save across navigation and reloads', () => {
 
   it('clears the reference and the preview when the listener logs out', async () => {
     const user = userEvent.setup()
-    const api = stubSpotifyApi({ 'POST /api/auth/logout': () => jsonResponse({ ok: true }) })
+    const api = stubSpotifyApi({
+      'GET /api/auth/me': () =>
+        jsonResponse({ user: null, spotifyAccess: true, terms: ACCEPTED_TERMS }),
+      'POST /api/auth/logout': () => jsonResponse({ ok: true }),
+    })
     renderApp('/app/mix')
     await reachMixPreview(user, api)
 

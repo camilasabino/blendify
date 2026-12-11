@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@blendify/contracts';
 import { Logger, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -24,6 +25,7 @@ import { OriginCsrfGuard } from '@/presentation/guards/origin-csrf.guard';
 import { createBodyParser } from '@/presentation/http/body-limits';
 import { AccountController } from './account.controller';
 import { inMemoryRequestLimitProviders } from '@/presentation/request-limits/request-limits.testing';
+import { termsAcceptanceProviders } from '@/presentation/terms-acceptance.testing';
 import { AuthController } from './auth.controller';
 import { StatsController } from './stats.controller';
 import { listenOnLoopback } from '@/presentation/http/loopback.testing';
@@ -112,6 +114,7 @@ function userRepository(db: FakeDatabase): UserRepositoryPort {
     },
     deleteById: (id) => Promise.resolve(db.deleteUser(id)),
     upsertWithTokens: (data) => Promise.resolve(toDomain(data)),
+    recordTermsAcceptance: () => Promise.resolve(true),
   };
 }
 
@@ -140,6 +143,7 @@ async function createApp(
         provide: SpotifyAccessPolicy,
         useValue: new SpotifyAccessPolicy(true, new Set()),
       },
+      ...termsAcceptanceProviders(),
       JwtStrategy,
       DeleteAccountUseCase,
       { provide: SpotifyAuthClient, useValue: {} },
@@ -310,7 +314,11 @@ describe('DELETE /api/account', () => {
       .get('/api/auth/me')
       .set('Cookie', sessionCookie)
       .expect(200);
-    expect(me.body).toEqual({ user: null, spotifyAccess: true });
+    expect(me.body).toEqual({
+      user: null,
+      spotifyAccess: true,
+      terms: { version: TERMS_VERSION, accepted: false },
+    });
     expect(db.users.has('user-1')).toBe(false);
 
     await http().get('/api/stats').set('Cookie', sessionCookie).expect(401);
@@ -351,6 +359,7 @@ describe('DELETE /api/account', () => {
     expect(me.body).toEqual({
       user: { id: 'user-1', displayName: 'Name user-1', imageUrl: null },
       spotifyAccess: true,
+      terms: { version: TERMS_VERSION, accepted: false },
       reconnectRequired: true,
     });
   });
@@ -384,7 +393,11 @@ describe('DELETE /api/account', () => {
       .get('/api/auth/me')
       .set('Cookie', sessionCookie)
       .expect(200);
-    expect(me.body).toEqual({ user: null, spotifyAccess: true });
+    expect(me.body).toEqual({
+      user: null,
+      spotifyAccess: true,
+      terms: { version: TERMS_VERSION, accepted: false },
+    });
 
     await http().get('/api/stats').set('Cookie', sessionCookie).expect(401);
     await http()
@@ -405,6 +418,7 @@ describe('DELETE /api/account', () => {
     expect(me.body).toEqual({
       user: { id: 'user-1', displayName: 'Name user-1', imageUrl: null },
       spotifyAccess: true,
+      terms: { version: TERMS_VERSION, accepted: false },
     });
   });
 
