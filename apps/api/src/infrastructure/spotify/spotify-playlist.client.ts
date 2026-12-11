@@ -1,5 +1,4 @@
 import { Logger } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { MAX_TRACKS } from '@/domain/constants';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
 import {
@@ -9,7 +8,6 @@ import {
 } from '@/domain/repositories/music-provider.port';
 import { readTrackPopularity } from '@/domain/track/track-popularity';
 import { Track } from '@/domain/track/track.entity';
-import { User } from '@/domain/user/user.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import type { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
@@ -330,6 +328,7 @@ export class SpotifyPlaylistClient {
       this.cacheKey('playlist-tracks', playlistId),
       tracks.map(serializeTrack),
       PLAYLIST_TRACKS_CACHE_TTL_MS,
+      this.userId ? { owner: this.userId } : {},
     );
   }
 
@@ -341,6 +340,7 @@ export class SpotifyPlaylistClient {
       this.cacheKey('playlist-cover', playlistId),
       { imageUrl } satisfies CachedCover,
       PLAYLIST_COVER_CACHE_TTL_MS,
+      this.userId ? { owner: this.userId } : {},
     );
   }
 
@@ -620,26 +620,6 @@ export class SpotifyPlaylistClient {
       }
       throw error;
     }
-  }
-
-  async getCurrentUser(): Promise<User> {
-    const token = await this.api.accessToken(this.userId);
-    const data = await this.api.request<{
-      id: string;
-      display_name: string;
-      email?: string;
-      images?: SpotifyImage[];
-    }>('getCurrentUser', token, {
-      method: 'GET',
-      url: '/me',
-    });
-    return User.create({
-      id: this.userId ?? randomUUID(),
-      spotifyId: data.id,
-      displayName: data.display_name || data.id,
-      email: data.email,
-      imageUrl: data.images?.[0]?.url,
-    });
   }
 }
 

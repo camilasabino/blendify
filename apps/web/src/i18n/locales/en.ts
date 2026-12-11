@@ -7,16 +7,21 @@ export const en = {
   'brand.descriptionWithAi':
     'Choose artists, genres, or a song, or describe what you want to hear.',
   'nav.logOut': 'Log out',
-  'nav.deleteAccount': 'Delete account',
-  'account.delete.title': 'Delete your Blendify account?',
+  'nav.deleteAccount': 'Disconnect Spotify',
+  'account.delete.title': 'Disconnect Spotify and delete your Blendify account?',
   'account.delete.body':
-    'This removes your Blendify account from the service: your profile, the Spotify tokens stored for you, your Blendify library and your usage stats. You cannot undo it.',
+    'Blendify deletes your account and everything it stores for you: your profile, your Spotify access, your Blendify library and your usage stats. To use Blendify again you will connect Spotify from scratch.',
   'account.delete.spotifyNote':
-    'Your Spotify account is not affected, and playlists already saved there stay in Spotify. Blendify deletes the Spotify access it stored. It does not disconnect Blendify in your Spotify account; you can remove that in Spotify’s settings.',
-  'account.delete.confirm': 'Delete my account',
-  'account.delete.working': 'Deleting your account…',
+    'Your Spotify account and the playlists already saved there are not touched. Blendify stays in your list of authorized apps until you remove it at spotify.com/account/apps.',
+  'account.delete.confirm': 'Disconnect and delete',
+  'account.delete.working': 'Disconnecting…',
   'account.delete.error':
-    'We couldn’t delete your account. Nothing was deleted — please try again.',
+    'We couldn’t finish disconnecting your account. Please try again.',
+  'reconnect.expired':
+    'Your Spotify connection is no longer valid. Reconnect to keep using Blendify.',
+  'account.delete.sessionExpired':
+    'Your session expired, so we couldn’t confirm that your account was deleted. Sign in again to finish disconnecting.',
+  'account.delete.signIn': 'Sign in with Spotify',
   'nav.account': 'Account menu',
   'nav.create': 'Mix',
   'nav.discover': 'Discover',
@@ -1041,7 +1046,7 @@ export const en = {
   'restricted.guestBody':
     'Right now Blendify only creates playlists for Spotify accounts authorized for this integration. If yours is one of them, connect it to continue. If you already have a Blendify account, connecting also lets you delete it.',
   'restricted.accountBody':
-    'The Spotify account you connected isn’t authorized to create playlists in Blendify. You can log out or delete your Blendify account from the account menu.',
+    'The Spotify account you connected isn’t authorized to create playlists in Blendify. You can log out or disconnect Spotify from the account menu.',
   'restricted.landingNote':
     'Creating playlists currently requires a Spotify account authorized for Blendify.',
   'restricted.accessIntro':

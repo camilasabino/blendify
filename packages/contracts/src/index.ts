@@ -95,12 +95,12 @@ export const ArtistSchema = z.object({
 export const UserSchema = z.object({
   id: z.string(),
   displayName: z.string(),
-  email: z.string().nullable(),
   imageUrl: z.string().nullable(),
 });
 export const AuthSessionSchema = z.object({
   user: UserSchema.nullable(),
   spotifyAccess: z.boolean(),
+  reconnectRequired: z.literal(true).optional(),
 });
 export const OkResponseSchema = z.object({ ok: z.literal(true) });
 

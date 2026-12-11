@@ -229,9 +229,9 @@ describe('account deletion', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Account menu: Camila' }),
     )
-    await user.click(screen.getByRole('menuitem', { name: 'Delete account' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Disconnect Spotify' }))
     await screen.findByRole('heading', {
-      name: 'Delete your Blendify account?',
+      name: 'Disconnect Spotify and delete your Blendify account?',
     })
     return { user, calls }
   }
@@ -252,13 +252,13 @@ describe('account deletion', () => {
     const { user, calls } = await openConfirmation()
 
     expect(
-      screen.getByText(/Your Spotify account is not affected/),
+      screen.getByText(/Your Spotify account and the playlists already saved there are not touched/),
     ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(
-      screen.queryByRole('heading', { name: 'Delete your Blendify account?' }),
+      screen.queryByRole('heading', { name: 'Disconnect Spotify and delete your Blendify account?' }),
     ).not.toBeInTheDocument()
     expect(calls.filter((call) => call.url === '/api/account')).toHaveLength(0)
     expect(
@@ -279,7 +279,7 @@ describe('account deletion', () => {
       },
     })
 
-    const confirm = screen.getByRole('button', { name: 'Delete my account' })
+    const confirm = screen.getByRole('button', { name: 'Disconnect and delete' })
     await user.click(confirm)
     expect(confirm).toBeDisabled()
     await user.click(confirm)
@@ -303,6 +303,69 @@ describe('account deletion', () => {
     ).toBeNull()
   })
 
+  it('does not report a deletion it could not verify when the session expired', async () => {
+    setAuthState(testUser)
+    const { user, calls } = await openConfirmation({
+      'DELETE /api/account': () =>
+        jsonResponse(
+          { statusCode: 401, code: 'UNAUTHORIZED', message: 'Unauthorized' },
+          401,
+        ),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'we couldn’t confirm that your account was deleted',
+    )
+    expect(screen.getByRole('button', { name: 'Sign in with Spotify' })).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Disconnect and delete' }),
+    ).toBeNull()
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/library')
+    expect(calls.filter((call) => call.url === '/api/account')).toHaveLength(1)
+  })
+
+  it('signs in again from the expired-session notice instead of retrying blindly', async () => {
+    setAuthState(testUser)
+    const loginUrl = vi.spyOn(api, 'loginUrl').mockReturnValue('#sign-in')
+    const { user, calls } = await openConfirmation({
+      'DELETE /api/account': () =>
+        jsonResponse(
+          { statusCode: 401, code: 'UNAUTHORIZED', message: 'Unauthorized' },
+          401,
+        ),
+    })
+    await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Sign in with Spotify' }),
+    )
+
+    expect(loginUrl).toHaveBeenCalled()
+    expect(calls.filter((call) => call.url === '/api/account')).toHaveLength(1)
+  })
+
+  it('returns to Guest mode only once the server confirms there is no session', async () => {
+    setAuthState(testUser)
+    const { user } = await openConfirmation({
+      'DELETE /api/account': () =>
+        jsonResponse(
+          { statusCode: 401, code: 'UNAUTHORIZED', message: 'Unauthorized' },
+          401,
+        ),
+      'GET /api/auth/me': () => jsonResponse({ user: null, spotifyAccess: true }),
+    })
+    await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
+    await screen.findByRole('button', { name: 'Sign in with Spotify' })
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Account menu: Camila' })).toBeNull(),
+    )
+  })
+
   it('keeps the user signed in and reports the failure', async () => {
     setAuthState(testUser)
     let failDelete: (() => void) | undefined
@@ -321,11 +384,11 @@ describe('account deletion', () => {
       },
     })
 
-    await user.click(screen.getByRole('button', { name: 'Delete my account' }))
+    await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
     failDelete?.()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'We couldn’t delete your account.',
+      'We couldn’t finish disconnecting your account.',
     )
     expect(
       screen.getByRole('button', { name: 'Account menu: Camila' }),

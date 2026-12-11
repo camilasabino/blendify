@@ -1,5 +1,5 @@
 import { useEffect, useId, type KeyboardEvent } from 'react'
-import { LogOut, Music2, Trash2 } from 'lucide-react'
+import { LogOut, Music2, Unplug } from 'lucide-react'
 import { SpotifyIcon } from '@/components/brand/spotify-mark'
 import { usePopover, popoverSurfaceClass } from '@/hooks/use-popover'
 import { useT } from '@/i18n/use-t'
@@ -131,7 +131,7 @@ export function AccountMenu({
             onClick={deleteAccount}
             className="mt-1 flex w-full items-center gap-2.5 border-t border-divider px-3 py-2 text-left text-sm text-danger transition-colors first:mt-0 hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
-            <Trash2 aria-hidden className="size-4" />
+            <Unplug aria-hidden className="size-4" />
             {t('nav.deleteAccount')}
           </button>
         </div>

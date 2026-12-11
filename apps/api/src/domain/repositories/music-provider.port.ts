@@ -1,5 +1,4 @@
 import { Track } from '@/domain/track/track.entity';
-import { User } from '@/domain/user/user.entity';
 import type {
   PlaybackDeviceDto,
   StartPlaybackRequest,
@@ -55,8 +54,6 @@ export interface MusicProviderPort {
   listPlaybackDevices(): Promise<PlaybackDevice[]>;
 
   startPlayback(input: StartPlaybackInput): Promise<void>;
-
-  getCurrentUser(accessToken?: string): Promise<User>;
 }
 
 export type PlaybackDevice = PlaybackDeviceDto;

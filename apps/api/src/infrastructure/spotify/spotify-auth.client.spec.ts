@@ -39,13 +39,21 @@ function client(): { auth: SpotifyAuthClient; api: { get: jest.Mock } } {
 }
 
 describe('SpotifyAuthClient', () => {
-  it('never logs token or profile bodies', () => {
-    client();
+  it('does not force the consent screen on a routine login', () => {
+    const authorizeUrl = new URL(
+      new SpotifyAuthClient(
+        new ConfigService({
+          SPOTIFY_CLIENT_ID: 'client',
+          SPOTIFY_REDIRECT_URI: 'http://127.0.0.1:3000/callback',
+          SPOTIFY_SCOPES: 'playlist-read-private',
+        }),
+      ).getAuthorizationUrl('state-1'),
+    );
 
-    expect(mockCreateOutboundHttp).toHaveBeenCalledTimes(2);
-    for (const call of mockCreateOutboundHttp.mock.calls.slice(-2)) {
-      expect(call[1]).toEqual({ logContent: false });
-    }
+    expect(authorizeUrl.searchParams.has('show_dialog')).toBe(false);
+    expect(authorizeUrl.searchParams.get('scope')).toBe(
+      'playlist-read-private',
+    );
   });
 
   it('flags a profile refused with 403 as a restricted account', async () => {

@@ -11,20 +11,14 @@ export class SpotifyAuthClient {
   private readonly api: AxiosInstance;
 
   constructor(private readonly config: ConfigService) {
-    this.accountsApi = createOutboundHttp(
-      {
-        baseURL: 'https://accounts.spotify.com',
-        timeout: SPOTIFY_HTTP_TIMEOUT_MS,
-      },
-      { logContent: false },
-    );
-    this.api = createOutboundHttp(
-      {
-        baseURL: 'https://api.spotify.com/v1',
-        timeout: SPOTIFY_HTTP_TIMEOUT_MS,
-      },
-      { logContent: false },
-    );
+    this.accountsApi = createOutboundHttp({
+      baseURL: 'https://accounts.spotify.com',
+      timeout: SPOTIFY_HTTP_TIMEOUT_MS,
+    });
+    this.api = createOutboundHttp({
+      baseURL: 'https://api.spotify.com/v1',
+      timeout: SPOTIFY_HTTP_TIMEOUT_MS,
+    });
   }
 
   getAuthorizationUrl(state: string): string {
@@ -38,7 +32,6 @@ export class SpotifyAuthClient {
       redirect_uri: redirectUri,
       scope: scopes,
       state,
-      show_dialog: 'false',
     });
 
     return `https://accounts.spotify.com/authorize?${params.toString()}`;
@@ -85,14 +78,12 @@ export class SpotifyAuthClient {
   async getProfile(accessToken: string): Promise<{
     spotifyId: string;
     displayName: string;
-    email?: string;
     imageUrl?: string;
   }> {
     const { data } = await this.api
       .get<{
         id: string;
         display_name: string;
-        email?: string;
         images?: { url: string }[];
       }>('/me', {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -109,7 +100,6 @@ export class SpotifyAuthClient {
     return {
       spotifyId: data.id,
       displayName: data.display_name || data.id,
-      email: data.email,
       imageUrl: data.images?.[0]?.url,
     };
   }

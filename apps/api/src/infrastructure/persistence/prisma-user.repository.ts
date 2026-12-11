@@ -4,56 +4,40 @@ import {
   type PersistableUser,
   type UserRepositoryPort,
 } from '@/domain/repositories/user.repository.port';
+import { TokenCipher } from '@/infrastructure/security/token-cipher';
 import { PrismaService } from './prisma.service';
 
 @Injectable()
 export class PrismaUserRepository implements UserRepositoryPort {
-  constructor(private readonly prisma: PrismaService) {}
-
-  async save(user: User): Promise<User> {
-    const existing = await this.prisma.user.findUnique({
-      where: { id: user.id },
-    });
-
-    if (!existing) {
-      throw new Error(
-        'Cannot save domain User without tokens. Use upsertWithTokens.',
-      );
-    }
-
-    const updated = await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        displayName: user.displayName,
-        email: user.email ?? null,
-        imageUrl: user.imageUrl ?? null,
-      },
-    });
-
-    return this.toDomain(updated);
-  }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cipher: TokenCipher,
+  ) {}
 
   async upsertWithTokens(data: PersistableUser): Promise<User> {
+    const { spotifyId } = data;
+    const account = {
+      displayName: data.displayName,
+      imageUrl: data.imageUrl ?? null,
+      accessToken: this.cipher.encrypt(data.accessToken, {
+        spotifyId,
+        field: 'access',
+      }),
+      refreshToken: this.cipher.encrypt(data.refreshToken, {
+        spotifyId,
+        field: 'refresh',
+      }),
+      tokenExpiresAt: data.tokenExpiresAt,
+      authorizedAt: data.authorizedAt,
+      authorizedClientId: data.authorizedClientId,
+      credentialsCheckedAt: data.authorizedAt,
+      credentialsRejectedAt: null,
+      refreshStartedAt: null,
+    };
     const row = await this.prisma.user.upsert({
-      where: { spotifyId: data.spotifyId },
-      create: {
-        id: data.id,
-        spotifyId: data.spotifyId,
-        displayName: data.displayName,
-        email: data.email ?? null,
-        imageUrl: data.imageUrl ?? null,
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-        tokenExpiresAt: data.tokenExpiresAt,
-      },
-      update: {
-        displayName: data.displayName,
-        email: data.email ?? null,
-        imageUrl: data.imageUrl ?? null,
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-        tokenExpiresAt: data.tokenExpiresAt,
-      },
+      where: { spotifyId },
+      create: { id: data.id, spotifyId, ...account },
+      update: account,
     });
 
     return this.toDomain(row);
@@ -74,48 +58,19 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return count > 0;
   }
 
-  async findCredentialsById(id: string): Promise<PersistableUser | null> {
-    const row = await this.prisma.user.findUnique({ where: { id } });
-    if (!row) {
-      return null;
-    }
-    return {
-      id: row.id,
-      spotifyId: row.spotifyId,
-      displayName: row.displayName,
-      email: row.email ?? undefined,
-      imageUrl: row.imageUrl ?? undefined,
-      accessToken: row.accessToken,
-      refreshToken: row.refreshToken,
-      tokenExpiresAt: row.tokenExpiresAt,
-    };
-  }
-
-  async updateTokens(
-    id: string,
-    accessToken: string,
-    refreshToken: string,
-    tokenExpiresAt: Date,
-  ): Promise<void> {
-    await this.prisma.user.update({
-      where: { id },
-      data: { accessToken, refreshToken, tokenExpiresAt },
-    });
-  }
-
   private toDomain(row: {
     id: string;
     spotifyId: string;
     displayName: string;
-    email: string | null;
     imageUrl: string | null;
+    refreshToken: string | null;
   }): User {
     return User.create({
       id: row.id,
       spotifyId: row.spotifyId,
       displayName: row.displayName,
-      email: row.email ?? undefined,
       imageUrl: row.imageUrl ?? undefined,
+      reconnectRequired: row.refreshToken === null,
     });
   }
 }

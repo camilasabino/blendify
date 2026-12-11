@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type Redis from 'ioredis';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
+import type { UserDataCachePort } from '@/domain/repositories/user-data-cache.port';
 import { RedisConnection } from './redis-connection';
 
 export { sanitizeRedisUrl } from './redis-connection';
@@ -50,11 +51,21 @@ return 1
 `;
 
 const MEMORY_SWEEP_INTERVAL_MS = 60 * 1000;
+const OWNER_INDEX_KEY_PREFIX = 'blendify:owner';
+// Longer than the longest TTL of any entry registered under an owner.
+const OWNER_INDEX_TTL_MS = 48 * 60 * 60 * 1000;
+const PURGE_CHUNK_SIZE = 500;
 
 export type CoordinationFallback = 'memory' | 'fail-closed';
 
 export interface CacheWriteOptions {
   coordination?: boolean;
+  owner?: string;
+}
+
+// Keys can embed user ids and raw search terms: logs carry the namespace only.
+export function cacheNamespace(key: string): string {
+  return key.split(':').slice(0, 2).join(':');
 }
 
 /**
@@ -66,12 +77,13 @@ export interface CacheWriteOptions {
  * would let two requests both believe they own the same operation.
  */
 @Injectable()
-export class RedisCacheService {
+export class RedisCacheService implements UserDataCachePort {
   private readonly logger = new Logger(RedisCacheService.name);
   private readonly memory = new Map<
     string,
     { value: string; expiresAt: number }
   >();
+  private readonly memoryOwners = new Map<string, Set<string>>();
   private sweeper?: NodeJS.Timeout;
 
   constructor(
@@ -95,7 +107,7 @@ export class RedisCacheService {
     } catch (error) {
       this.failIfCoordinated(error, options);
       this.logger.warn(
-        `Redis get failed for ${key}: ${
+        `Redis get failed for ${cacheNamespace(key)}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -130,18 +142,19 @@ export class RedisCacheService {
     try {
       if (client) {
         await client.set(key, encoded, 'EX', ttlSec);
+        await this.trackOwned(client, key, options);
         return;
       }
     } catch (error) {
       this.failIfCoordinated(error, options);
       this.logger.warn(
-        `Redis set failed for ${key}: ${
+        `Redis set failed for ${cacheNamespace(key)}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
     }
 
-    this.remember(key, encoded, ttlMs);
+    this.remember(key, encoded, ttlMs, options.owner);
   }
 
   async setIfAbsent(
@@ -155,12 +168,17 @@ export class RedisCacheService {
 
     try {
       if (client) {
-        return (await client.set(key, value, 'PX', ttl, 'NX')) === 'OK';
+        const acquired =
+          (await client.set(key, value, 'PX', ttl, 'NX')) === 'OK';
+        if (acquired) {
+          await this.trackOwned(client, key, options);
+        }
+        return acquired;
       }
     } catch (error) {
       this.failIfCoordinated(error, options);
       this.logger.warn(
-        `Redis set-if-absent failed for ${key}: ${
+        `Redis set-if-absent failed for ${cacheNamespace(key)}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -169,7 +187,7 @@ export class RedisCacheService {
     if (this.liveMemoryEntry(key)) {
       return false;
     }
-    this.remember(key, value, ttl);
+    this.remember(key, value, ttl, options.owner);
     return true;
   }
 
@@ -183,7 +201,7 @@ export class RedisCacheService {
     } catch (error) {
       this.failIfCoordinated(error, options);
       this.logger.warn(
-        `Redis exists failed for ${key}: ${
+        `Redis exists failed for ${cacheNamespace(key)}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -204,7 +222,7 @@ export class RedisCacheService {
       }
     } catch (error) {
       this.logger.warn(
-        `Redis delete-if-value failed for ${key}: ${
+        `Redis delete-if-value failed for ${cacheNamespace(key)}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -301,7 +319,52 @@ export class RedisCacheService {
     return true;
   }
 
-  private remember(key: string, value: string, ttlMs: number): void {
+  async purgeOwner(owner: string): Promise<void> {
+    const memoryKeys = this.memoryOwners.get(owner) ?? [];
+    for (const key of memoryKeys) {
+      this.memory.delete(key);
+    }
+    this.memoryOwners.delete(owner);
+
+    const client = this.connection.readyClient();
+    if (!client) {
+      return;
+    }
+    const index = ownerIndexKey(owner);
+    const keys = await client.smembers(index);
+    for (let i = 0; i < keys.length; i += PURGE_CHUNK_SIZE) {
+      await client.del(...keys.slice(i, i + PURGE_CHUNK_SIZE));
+    }
+    await client.del(index);
+  }
+
+  private async trackOwned(
+    client: Redis,
+    key: string,
+    options: CacheWriteOptions,
+  ): Promise<void> {
+    if (!options.owner) {
+      return;
+    }
+    const index = ownerIndexKey(options.owner);
+    await client
+      .multi()
+      .sadd(index, key)
+      .pexpire(index, OWNER_INDEX_TTL_MS)
+      .exec();
+  }
+
+  private remember(
+    key: string,
+    value: string,
+    ttlMs: number,
+    owner?: string,
+  ): void {
+    if (owner) {
+      const keys = this.memoryOwners.get(owner) ?? new Set<string>();
+      keys.add(key);
+      this.memoryOwners.set(owner, keys);
+    }
     this.memory.set(key, { value, expiresAt: Date.now() + ttlMs });
     this.sweeper ??= setInterval(
       () => this.sweepExpired(),
@@ -314,6 +377,16 @@ export class RedisCacheService {
     for (const [key, entry] of this.memory) {
       if (entry.expiresAt <= now) {
         this.memory.delete(key);
+      }
+    }
+    for (const [owner, keys] of this.memoryOwners) {
+      for (const key of keys) {
+        if (!this.memory.has(key)) {
+          keys.delete(key);
+        }
+      }
+      if (keys.size === 0) {
+        this.memoryOwners.delete(owner);
       }
     }
     if (this.memory.size === 0) {
@@ -331,7 +404,7 @@ export class RedisCacheService {
       throw new CoordinationUnavailableError();
     }
     this.logger.warn(
-      `Redis unavailable; coordinating ${key} in process memory (non-production only)`,
+      `Redis unavailable; coordinating ${cacheNamespace(key)} in process memory (non-production only)`,
     );
     return null;
   }
@@ -393,4 +466,8 @@ function memoryFieldsMatch(
     }
     return node === value;
   });
+}
+
+function ownerIndexKey(owner: string): string {
+  return `${OWNER_INDEX_KEY_PREFIX}:${owner}`;
 }

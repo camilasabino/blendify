@@ -36,6 +36,42 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
     await expect(cache.exists(key)).resolves.toBe(false);
   });
 
+  it('purges every key registered for an owner and nothing else', async () => {
+    const owner = randomUUID();
+    const other = randomUUID();
+    const prefix = `blendify:test:${randomUUID()}`;
+    await cache.setJson(`${prefix}:a`, 1, 60_000, { owner });
+    await cache.setIfAbsent(`${prefix}:lock`, 'x', 60_000, { owner });
+    await cache.setJson(`${prefix}:other`, 2, 60_000, { owner: other });
+    await cache.setJson(`${prefix}:shared`, 3, 60_000);
+
+    await cache.purgeOwner(owner);
+
+    await expect(cache.exists(`${prefix}:a`)).resolves.toBe(false);
+    await expect(cache.exists(`${prefix}:lock`)).resolves.toBe(false);
+    await expect(cache.exists(`${prefix}:other`)).resolves.toBe(true);
+    await expect(cache.exists(`${prefix}:shared`)).resolves.toBe(true);
+    await cache.purgeOwner(other);
+    await cache.deleteIfValue(`${prefix}:shared`, '3');
+  });
+
+  it('purges owners with more keys than one deletion chunk', async () => {
+    const owner = randomUUID();
+    const prefix = `blendify:test:${randomUUID()}`;
+    const keys = Array.from(
+      { length: 1_200 },
+      (_, index) => `${prefix}:${index}`,
+    );
+    for (const key of keys) {
+      await cache.setJson(key, 1, 60_000, { owner });
+    }
+
+    await cache.purgeOwner(owner);
+
+    const remaining = await Promise.all(keys.map((key) => cache.exists(key)));
+    expect(remaining.some(Boolean)).toBe(false);
+  });
+
   it('lets a new owner acquire after the lease expires, safe from the old owner', async () => {
     const key = `blendify:test:${randomUUID()}`;
 

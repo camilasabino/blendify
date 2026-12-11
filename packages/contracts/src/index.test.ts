@@ -1033,3 +1033,35 @@ describe('Spotify provider failure contracts', () => {
     expect(SpotifyFailureDetailsSchema.safeParse({ ...base, retryAfterSeconds: 0 }).success).toBe(false);
   });
 });
+
+describe('AuthSessionSchema', () => {
+  const user = { id: 'user-1', displayName: 'Camila', imageUrl: null };
+
+  it('carries no email address', () => {
+    const parsed = contracts.AuthSessionSchema.parse({
+      user: { ...user, email: 'listener@example.invalid' },
+      spotifyAccess: true,
+    });
+
+    expect(parsed.user).toEqual(user);
+  });
+
+  it('reports a reconnect request without any deletion deadline', () => {
+    const parsed = contracts.AuthSessionSchema.parse({
+      user,
+      spotifyAccess: true,
+      reconnectRequired: true,
+      reconnect: { deletionScheduledAt: '2026-12-20T12:00:00.000Z' },
+    });
+
+    expect(parsed.reconnectRequired).toBe(true);
+    expect(parsed).not.toHaveProperty('reconnect');
+  });
+
+  it('leaves the reconnect request out for a healthy session', () => {
+    expect(
+      contracts.AuthSessionSchema.parse({ user, spotifyAccess: true })
+        .reconnectRequired,
+    ).toBeUndefined();
+  });
+});

@@ -110,7 +110,6 @@ describe('AiServiceIntentInterpreterAdapter', () => {
           Authorization: `Bearer ${AI_SERVICE_TOKEN}`,
         }) as unknown,
       }),
-      { logContent: false },
     );
   });
 

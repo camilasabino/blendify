@@ -517,3 +517,74 @@ describe('RedisCacheService coordination writes', () => {
     ).rejects.toThrow('Command timed out');
   });
 });
+
+describe('RedisCacheService owner purge in memory', () => {
+  const create = () =>
+    new RedisCacheService({
+      readyClient: () => null,
+    } as unknown as RedisConnection);
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('removes only the entries registered for that owner', async () => {
+    const cache = create();
+    await cache.setJson('blendify:test:a', 1, 60_000, { owner: 'user-1' });
+    await cache.setJson('blendify:test:b', 2, 60_000, { owner: 'user-1' });
+    await cache.setJson('blendify:test:c', 3, 60_000, { owner: 'user-2' });
+    await cache.setJson('blendify:test:shared', 4, 60_000);
+
+    await cache.purgeOwner('user-1');
+
+    await expect(cache.getJson('blendify:test:a')).resolves.toBeNull();
+    await expect(cache.getJson('blendify:test:b')).resolves.toBeNull();
+    await expect(cache.getJson('blendify:test:c')).resolves.toBe(3);
+    await expect(cache.getJson('blendify:test:shared')).resolves.toBe(4);
+  });
+
+  it('removes owned locks and leaves nothing to reacquire', async () => {
+    const cache = create();
+    await cache.setIfAbsent('blendify:test:lock', 'x', 60_000, {
+      owner: 'user-1',
+    });
+
+    await cache.purgeOwner('user-1');
+
+    await expect(cache.exists('blendify:test:lock')).resolves.toBe(false);
+  });
+
+  it('is a no-op for an owner with nothing cached', async () => {
+    await expect(create().purgeOwner('nobody')).resolves.toBeUndefined();
+  });
+
+  it('forgets owner bookkeeping once the entries expire', async () => {
+    jest.useFakeTimers();
+    const cache = create();
+    await cache.setJson('blendify:test:a', 1, 30_000, { owner: 'user-1' });
+    const owners = (cache as unknown as { memoryOwners: Map<string, unknown> })
+      .memoryOwners;
+
+    jest.advanceTimersByTime(120_000);
+
+    expect(owners.size).toBe(0);
+  });
+});
+
+describe('RedisCacheService log hygiene', () => {
+  it('names the namespace, never the key, when a write fails', async () => {
+    const set = jest.fn().mockRejectedValue(new Error('boom'));
+    const cache = new RedisCacheService({
+      readyClient: () => ({ set }),
+    } as unknown as RedisConnection);
+    const logger = (
+      cache as unknown as { logger: { warn: (message: string) => void } }
+    ).logger;
+    const warn = jest.spyOn(logger, 'warn').mockImplementation();
+
+    await cache.setJson('blendify:preview:user-secret-id:abc', 1, 1_000);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).not.toContain('user-secret-id');
+  });
+});

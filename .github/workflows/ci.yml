@@ -77,6 +77,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -89,6 +98,7 @@ jobs:
         env:
           POSTGRES_TEST_URL: postgresql://postgres:ci-only@127.0.0.1:5432/postgres
           REQUIRE_POSTGRES_TESTS: 'true'
+          REDIS_TEST_URL: redis://127.0.0.1:6379
 
   test-web:
     name: test-web

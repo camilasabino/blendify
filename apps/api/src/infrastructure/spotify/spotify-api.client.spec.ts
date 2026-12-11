@@ -29,35 +29,24 @@ const adapter: AxiosAdapter = (config: InternalAxiosRequestConfig) =>
 describe('SpotifyApiClient outbound logging', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  async function logLine(options?: { logContent?: boolean }): Promise<string> {
+  it('logs request metadata but never bodies, terms or credentials', async () => {
     const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
-    const client = new SpotifyApiClient({} as SpotifyTokenService, options);
+    const client = new SpotifyApiClient({} as SpotifyTokenService);
     await client.raw('secret-access-token', {
       method: 'GET',
       url: '/search',
       params: { q: 'daft punk', type: 'artist' },
       adapter,
     });
-    return String(log.mock.calls[0][0]);
-  }
 
-  it('keeps logging response bodies by default', async () => {
-    const line = await logLine();
-
-    expect(line).toContain('Private Catalog Artist');
-  });
-
-  it('omits response bodies when disabled but keeps request metadata', async () => {
-    const line = await logLine({ logContent: false });
-
+    const line = String(log.mock.calls[0][0]);
     expect(JSON.parse(line)).toEqual({
       type: 'outbound_http',
       method: 'GET',
-      url: expect.stringContaining(
-        'https://api.spotify.com/v1/search?',
-      ) as string,
+      url: 'https://api.spotify.com/v1/search?q=***&type=artist',
       status: 200,
       durationMs: expect.any(Number) as number,
+      requestId: null,
     });
     expect(line).not.toContain('Private Catalog Artist');
     expect(line).not.toContain('secret-access-token');
@@ -119,7 +108,6 @@ function clientFor(
     (options.tokenService ?? {
       getValidAccessToken: () => Promise.resolve('user-token'),
     }) as SpotifyTokenService,
-    { logContent: false },
     {
       adapter: fake.adapter,
       random: () => 0,
@@ -570,5 +558,42 @@ describe('SpotifyApiClient provider failures', () => {
       requestId: null,
     });
     expect(line).not.toContain('secret-access-token');
+  });
+});
+
+describe('SpotifyApiClient playback errors', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  function playbackFailure(status: number, message: string, reason?: string) {
+    const config = {
+      headers: new AxiosHeaders(),
+    } as InternalAxiosRequestConfig;
+    return new AxiosError('Request failed', 'ERR_BAD_REQUEST', config, null, {
+      status,
+      statusText: 'Failed',
+      headers: {},
+      config,
+      data: { error: { status, message, reason } },
+    } as AxiosResponse);
+  }
+
+  it.each([
+    [404, 'PLAYBACK_NOT_FOUND'],
+    [403, 'PREMIUM_REQUIRED'],
+    [401, 'PLAYBACK_UNAUTHORIZED'],
+    [500, 'PLAYBACK_FAILED'],
+  ])('maps %s to %s without echoing Spotify text', (status, code) => {
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    const client = new SpotifyApiClient({} as SpotifyTokenService);
+
+    const mapped = client.toPlaybackError(
+      'startPlayback',
+      playbackFailure(status, 'provider text with spotify:user:private-id'),
+    );
+
+    expect(mapped).toBeInstanceOf(BusinessRuleError);
+    expect((mapped as BusinessRuleError).code).toBe(code);
+    expect(mapped.message).not.toContain('private-id');
+    expect(String(error.mock.calls.at(-1)?.[0])).not.toContain('private-id');
   });
 });

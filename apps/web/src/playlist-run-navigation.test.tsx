@@ -307,8 +307,8 @@ describe('Spotify generation lifecycle boundaries', () => {
     ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Account menu: Camila' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Delete account' }))
-    await user.click(await screen.findByRole('button', { name: 'Delete my account' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Disconnect Spotify' }))
+    await user.click(await screen.findByRole('button', { name: 'Disconnect and delete' }))
 
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Playlist creation' })).toBeNull(),

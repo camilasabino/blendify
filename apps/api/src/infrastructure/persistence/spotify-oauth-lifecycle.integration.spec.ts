@@ -1,0 +1,364 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PrismaClient } from '@prisma/client';
+import { TokenCipher } from '@/infrastructure/security/token-cipher';
+import { PrismaSpotifyCredentialRepository } from './prisma-spotify-credential.repository';
+import { PrismaUserRepository } from './prisma-user.repository';
+import type { PrismaService } from './prisma.service';
+
+const databaseUrl = process.env.POSTGRES_TEST_URL;
+if (!databaseUrl && process.env.REQUIRE_POSTGRES_TESTS === 'true') {
+  throw new Error('POSTGRES_TEST_URL is required to test the migrations');
+}
+const describeWithPostgres = databaseUrl ? describe : describe.skip;
+
+const PRISMA = join(__dirname, '../../../prisma');
+const PRISMA_CLI = require.resolve('prisma/build/index.js');
+const LIFECYCLE = '20261211000000_spotify_oauth_lifecycle';
+const PREVIOUS = [
+  '20260731211000_init',
+  '20260927043527_drop_missing_on_spotify',
+  '20261210000000_minimize_spotify_content',
+];
+
+const KEY = Buffer.alloc(32, 5);
+const OTHER_KEY = Buffer.alloc(32, 6);
+const LEGACY_ACCESS = 'legacy-access-token';
+const LEGACY_REFRESH = 'legacy-refresh-token';
+const EMAIL = 'listener@example.invalid';
+
+function migrationsCopy() {
+  const directory = mkdtempSync(join(tmpdir(), 'blendify-migrations-'));
+  const add = (path: string) =>
+    cpSync(join(PRISMA, path), join(directory, path), { recursive: true });
+  add('schema.prisma');
+  add('migrations/migration_lock.toml');
+  PREVIOUS.forEach((migration) => add(`migrations/${migration}`));
+  return {
+    directory,
+    include: (migration: string) => add(`migrations/${migration}`),
+  };
+}
+
+function migrateDeploy(directory: string, url: string): void {
+  execFileSync(
+    process.execPath,
+    [
+      PRISMA_CLI,
+      'migrate',
+      'deploy',
+      '--schema',
+      join(directory, 'schema.prisma'),
+    ],
+    { env: { ...process.env, DATABASE_URL: url }, stdio: 'pipe' },
+  );
+}
+
+describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
+  const schema = `oauth_${randomUUID().replaceAll('-', '')}`;
+  let prisma: PrismaClient;
+  let release: ReturnType<typeof migrationsCopy>;
+  let cipher: TokenCipher;
+  let credentials: PrismaSpotifyCredentialRepository;
+  let users: PrismaUserRepository;
+
+  const rows = <T>(query: string) => prisma.$queryRawUnsafe<T[]>(query);
+
+  const insertLegacy = (id: string, email: string | null = EMAIL) =>
+    prisma.$executeRawUnsafe(
+      `INSERT INTO "users" ("id", "spotifyId", "displayName", "email", "accessToken", "refreshToken", "tokenExpiresAt", "updatedAt")
+       VALUES ($1, $2, 'Synthetic', $3, '${LEGACY_ACCESS}', '${LEGACY_REFRESH}', now(), now())`,
+      id,
+      `spotify-${id}`,
+      email,
+    );
+
+  beforeAll(async () => {
+    const target = new URL(databaseUrl!);
+    target.searchParams.set('schema', schema);
+    release = migrationsCopy();
+    migrateDeploy(release.directory, target.toString());
+
+    target.searchParams.set('connection_limit', '5');
+    prisma = new PrismaClient({ datasourceUrl: target.toString() });
+    await insertLegacy('legacy-1');
+    await insertLegacy('legacy-2', null);
+
+    release.include(LIFECYCLE);
+    migrateDeploy(release.directory, target.toString());
+
+    cipher = new TokenCipher(KEY);
+    credentials = new PrismaSpotifyCredentialRepository(
+      prisma as unknown as PrismaService,
+      cipher,
+    );
+    users = new PrismaUserRepository(
+      prisma as unknown as PrismaService,
+      cipher,
+    );
+  }, 60_000);
+
+  afterAll(async () => {
+    await prisma.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);
+    await prisma.$disconnect();
+    rmSync(release.directory, { recursive: true, force: true });
+  });
+
+  describe('migration', () => {
+    it('keeps legacy plaintext tokens readable so nobody has to reconnect', async () => {
+      await expect(credentials.find('legacy-1')).resolves.toMatchObject({
+        accessToken: LEGACY_ACCESS,
+        refreshToken: LEGACY_REFRESH,
+        authorizedAt: null,
+        authorizedClientId: null,
+        refreshStartedAt: null,
+      });
+    });
+
+    it('scrubs every stored email address', async () => {
+      await expect(
+        rows('SELECT "id" FROM "users" WHERE "email" IS NOT NULL'),
+      ).resolves.toEqual([]);
+    });
+
+    it('lets the previous release keep inserting accounts while it drains', async () => {
+      await insertLegacy('old-release', EMAIL);
+
+      await expect(credentials.find('old-release')).resolves.not.toBeNull();
+      await prisma.user.deleteMany({ where: { id: 'old-release' } });
+    });
+  });
+
+  describe('legacy credential re-encryption', () => {
+    it('replaces plaintext with ciphertext without changing the tokens', async () => {
+      await expect(credentials.reencryptOutdated(25)).resolves.toEqual({
+        reencrypted: 2,
+        unreadable: 0,
+      });
+
+      const raw = JSON.stringify(
+        await rows('SELECT "accessToken", "refreshToken" FROM "users"'),
+      );
+      expect(raw).not.toContain(LEGACY_ACCESS);
+      expect(raw).not.toContain(LEGACY_REFRESH);
+      await expect(credentials.find('legacy-1')).resolves.toMatchObject({
+        accessToken: LEGACY_ACCESS,
+        refreshToken: LEGACY_REFRESH,
+      });
+    });
+
+    it('is idempotent', async () => {
+      await expect(credentials.reencryptOutdated(25)).resolves.toEqual({
+        reencrypted: 0,
+        unreadable: 0,
+      });
+    });
+
+    it('moves rows to a new key and counts the ones it cannot read', async () => {
+      const rotated = new PrismaSpotifyCredentialRepository(
+        prisma as unknown as PrismaService,
+        new TokenCipher(OTHER_KEY, KEY),
+      );
+      await expect(rotated.reencryptOutdated(25)).resolves.toEqual({
+        reencrypted: 2,
+        unreadable: 0,
+      });
+      await expect(rotated.find('legacy-1')).resolves.toMatchObject({
+        refreshToken: LEGACY_REFRESH,
+      });
+
+      await expect(credentials.reencryptOutdated(25)).resolves.toEqual({
+        reencrypted: 0,
+        unreadable: 2,
+      });
+    });
+  });
+
+  describe('account storage', () => {
+    const account = (id: string, spotifyId: string) => ({
+      id,
+      spotifyId,
+      displayName: 'Synthetic',
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+      tokenExpiresAt: new Date('2030-01-01T00:00:00Z'),
+      authorizedAt: new Date('2026-12-01T00:00:00Z'),
+      authorizedClientId: 'client-1',
+    });
+
+    it('never stores a token in plaintext', async () => {
+      await users.upsertWithTokens(account('store-1', 'spotify-store-1'));
+
+      const [row] = await rows<{ accessToken: string; refreshToken: string }>(
+        `SELECT "accessToken", "refreshToken" FROM "users" WHERE "id" = 'store-1'`,
+      );
+      expect(row.accessToken).toMatch(/^v1\./);
+      expect(row.refreshToken).toMatch(/^v1\./);
+      expect(JSON.stringify(row)).not.toContain('refresh-1');
+    });
+
+    it('does not decrypt a ciphertext moved onto another account', async () => {
+      await users.upsertWithTokens(account('store-2', 'spotify-store-2'));
+      await prisma.$executeRawUnsafe(
+        `UPDATE "users" SET "refreshToken" = (SELECT "refreshToken" FROM "users" WHERE "id" = 'store-1') WHERE "id" = 'store-2'`,
+      );
+
+      await expect(credentials.find('store-2')).rejects.toThrow();
+    });
+
+    it('clears the rejection when the account reconnects', async () => {
+      const id = 'store-3';
+      const spotifyId = 'spotify-store-3';
+      await users.upsertWithTokens(account(id, spotifyId));
+      const stored = await credentials.find(id);
+      await credentials.discard(id, stored!.revision, new Date());
+      await expect(users.findById(id)).resolves.toMatchObject({
+        reconnectRequired: true,
+      });
+
+      await users.upsertWithTokens(account(id, spotifyId));
+
+      await expect(users.findById(id)).resolves.toMatchObject({
+        reconnectRequired: false,
+      });
+      const [row] = await rows<{ rejected: Date | null }>(
+        `SELECT "credentialsRejectedAt" AS rejected FROM "users" WHERE "id" = '${id}'`,
+      );
+      expect(row.rejected).toBeNull();
+    });
+  });
+
+  describe('compare-and-set', () => {
+    const tokens = (suffix: string) => ({
+      accessToken: `access-${suffix}`,
+      refreshToken: `refresh-${suffix}`,
+      tokenExpiresAt: new Date('2030-01-01T00:00:00Z'),
+    });
+
+    async function connected(id: string) {
+      await users.upsertWithTokens({
+        id,
+        spotifyId: `spotify-${id}`,
+        displayName: 'Synthetic',
+        ...tokens('first'),
+        authorizedAt: new Date('2026-12-01T00:00:00Z'),
+        authorizedClientId: 'client-1',
+      });
+      return (await credentials.find(id))!;
+    }
+
+    it('lets exactly one concurrent instance claim the refresh', async () => {
+      await connected('cas-1');
+
+      const claims = await Promise.all(
+        Array.from({ length: 5 }, (_, index) =>
+          credentials.claimRefresh('cas-1', null, new Date(1_000 + index)),
+        ),
+      );
+
+      expect(claims.filter(Boolean)).toHaveLength(1);
+    });
+
+    it('rotates once and refuses a second writer holding the old revision', async () => {
+      const { revision } = await connected('cas-2');
+
+      await expect(
+        credentials.rotate('cas-2', revision, tokens('second'), new Date()),
+      ).resolves.toBe(true);
+      await expect(
+        credentials.rotate('cas-2', revision, tokens('third'), new Date()),
+      ).resolves.toBe(false);
+      await expect(credentials.find('cas-2')).resolves.toMatchObject({
+        refreshToken: 'refresh-second',
+      });
+    });
+
+    it('never recreates credentials of a deleted account', async () => {
+      const { revision } = await connected('cas-3');
+      await users.deleteById('cas-3');
+
+      await expect(
+        credentials.rotate('cas-3', revision, tokens('late'), new Date()),
+      ).resolves.toBe(false);
+      await expect(users.findById('cas-3')).resolves.toBeNull();
+    });
+
+    it('does not discard credentials that were replaced meanwhile', async () => {
+      const { revision } = await connected('cas-4');
+      await credentials.rotate('cas-4', revision, tokens('fresh'), new Date());
+
+      await expect(
+        credentials.discard('cas-4', revision, new Date()),
+      ).resolves.toBe(false);
+      await expect(credentials.find('cas-4')).resolves.not.toBeNull();
+    });
+  });
+
+  describe('rejected authorizations', () => {
+    it('keeps the account, only without credentials, however old the grant', async () => {
+      await users.upsertWithTokens({
+        id: 'rejected-1',
+        spotifyId: 'spotify-rejected-1',
+        displayName: 'Synthetic',
+        accessToken: 'a',
+        refreshToken: 'r',
+        tokenExpiresAt: new Date(),
+        authorizedAt: new Date('2020-01-01T00:00:00Z'),
+        authorizedClientId: 'client-1',
+      });
+      const stored = await credentials.find('rejected-1');
+
+      await credentials.discard(
+        'rejected-1',
+        stored!.revision,
+        new Date('2020-02-01T00:00:00Z'),
+      );
+
+      await expect(credentials.find('rejected-1')).resolves.toBeNull();
+      await expect(users.findById('rejected-1')).resolves.toMatchObject({
+        reconnectRequired: true,
+      });
+      await expect(
+        credentials.listDueForValidation(new Date(), 25),
+      ).resolves.not.toContain('rejected-1');
+    });
+  });
+
+  describe('restore quarantine', () => {
+    it('strips credentials from every restored account without deleting any', async () => {
+      await users.upsertWithTokens({
+        id: 'restored-1',
+        spotifyId: 'spotify-restored-1',
+        displayName: 'Synthetic',
+        accessToken: 'a',
+        refreshToken: 'r',
+        tokenExpiresAt: new Date(),
+        authorizedAt: new Date(),
+        authorizedClientId: 'client-1',
+      });
+      const sql = readFileSync(
+        join(PRISMA, 'maintenance', 'quarantine-restored-accounts.sql'),
+        'utf8',
+      );
+
+      await prisma.$executeRawUnsafe(
+        sql.replaceAll(/^--.*$/gm, '').replace(/;\s*$/, ''),
+      );
+
+      await expect(credentials.find('restored-1')).resolves.toBeNull();
+      const [row] = await rows<{ rejected: boolean }>(
+        `SELECT "credentialsRejectedAt" IS NOT NULL AS rejected FROM "users" WHERE "id" = 'restored-1'`,
+      );
+      expect(row.rejected).toBe(true);
+      await expect(users.findById('restored-1')).resolves.toMatchObject({
+        reconnectRequired: true,
+      });
+      await expect(
+        rows(`SELECT 1 FROM "users" WHERE "accessToken" IS NOT NULL`),
+      ).resolves.toEqual([]);
+    });
+  });
+});

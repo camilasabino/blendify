@@ -57,4 +57,25 @@ describe('production infrastructure containment', () => {
   it('keeps the allowlist out of the repository', () => {
     expect(env[SPOTIFY_ALLOWED_USER_IDS]).toEqual({ type: 'preserve' });
   });
+
+  it.each([
+    'SPOTIFY_TOKEN_ENCRYPTION_KEY',
+    'SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY',
+  ])('keeps %s out of the repository', (name) => {
+    expect(env[name]).toEqual({ type: 'preserve' });
+  });
+
+  it('requests only the Spotify scopes the product uses', () => {
+    const scopes = String(literal(env.SPOTIFY_SCOPES)).split(' ');
+
+    expect(scopes).not.toContain('user-read-email');
+    expect(scopes).not.toContain('user-read-private');
+    expect(scopes).toEqual(
+      expect.arrayContaining([
+        'playlist-read-private',
+        'playlist-modify-public',
+        'playlist-modify-private',
+      ]),
+    );
+  });
 });

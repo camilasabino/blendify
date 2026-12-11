@@ -11,10 +11,20 @@ import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { LastFmClient } from '@/infrastructure/lastfm/lastfm.client';
+import { PrismaSpotifyCredentialRepository } from '@/infrastructure/persistence/prisma-spotify-credential.repository';
 import { PrismaPlaylistRepository } from '@/infrastructure/persistence/prisma-playlist.repository';
 import { PrismaService } from '@/infrastructure/persistence/prisma.service';
 import { PrismaUsageStatsRepository } from '@/infrastructure/persistence/prisma-usage-stats.repository';
 import { PrismaUserRepository } from '@/infrastructure/persistence/prisma-user.repository';
+import {
+  parseTokenEncryptionKey,
+  TOKEN_ENCRYPTION_KEY,
+  TOKEN_ENCRYPTION_PREVIOUS_KEY,
+} from '@/config/token-encryption.config';
+import { SPOTIFY_AUTHORIZATION_VALIDATOR } from '@/domain/repositories/spotify-authorization.validator.port';
+import { SPOTIFY_CREDENTIAL_REPOSITORY } from '@/domain/repositories/spotify-credential.repository.port';
+import { USER_DATA_CACHE } from '@/domain/repositories/user-data-cache.port';
+import { TokenCipher } from '@/infrastructure/security/token-cipher';
 import { SpotifyAppTokenProvider } from '@/infrastructure/spotify/spotify-app-token.provider';
 import { SpotifyAuthClient } from '@/infrastructure/spotify/spotify-auth.client';
 import { SpotifyMusicProvider } from '@/infrastructure/spotify/spotify-music.provider';
@@ -23,6 +33,7 @@ import { SpotifyQuotaService } from '@/infrastructure/spotify/spotify-quota.serv
 const providers = [
   PrismaService,
   PrismaUserRepository,
+  PrismaSpotifyCredentialRepository,
   PrismaPlaylistRepository,
   PrismaUsageStatsRepository,
   RedisConnection,
@@ -34,7 +45,30 @@ const providers = [
   SpotifyQuotaService,
 ];
 
+function tokenCipher(config: ConfigService): TokenCipher {
+  const previous = config.get<string>(TOKEN_ENCRYPTION_PREVIOUS_KEY)?.trim();
+  return new TokenCipher(
+    parseTokenEncryptionKey(
+      config.get<string>(TOKEN_ENCRYPTION_KEY),
+      TOKEN_ENCRYPTION_KEY,
+    ),
+    previous
+      ? parseTokenEncryptionKey(previous, TOKEN_ENCRYPTION_PREVIOUS_KEY)
+      : undefined,
+  );
+}
+
 const bindings = [
+  { provide: TokenCipher, inject: [ConfigService], useFactory: tokenCipher },
+  {
+    provide: SPOTIFY_CREDENTIAL_REPOSITORY,
+    useExisting: PrismaSpotifyCredentialRepository,
+  },
+  {
+    provide: SPOTIFY_AUTHORIZATION_VALIDATOR,
+    useExisting: SpotifyTokenService,
+  },
+  { provide: USER_DATA_CACHE, useExisting: RedisCacheService },
   {
     provide: RedisCacheService,
     inject: [RedisConnection, ConfigService],

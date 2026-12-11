@@ -1,43 +1,59 @@
+import { Logger } from '@nestjs/common';
 import type { UserRepositoryPort } from '@/domain/repositories/user.repository.port';
-import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { DeleteAccountUseCase } from './delete-account.use-case';
 
-function useCase(deleteById: jest.Mock) {
-  const users: UserRepositoryPort = {
-    save: jest.fn(),
-    findById: jest.fn(),
-    findBySpotifyId: jest.fn(),
-    deleteById: deleteById as UserRepositoryPort['deleteById'],
-    upsertWithTokens: jest.fn(),
-    findCredentialsById: jest.fn(),
-    updateTokens: jest.fn(),
-  };
-  return new DeleteAccountUseCase(users);
+function setup(options: { deleted?: boolean; purge?: jest.Mock } = {}) {
+  const deleteById = jest.fn().mockResolvedValue(options.deleted ?? true);
+  const purgeOwner = options.purge ?? jest.fn().mockResolvedValue(undefined);
+  const useCase = new DeleteAccountUseCase(
+    { deleteById } as unknown as UserRepositoryPort,
+    { purgeOwner },
+  );
+  return { useCase, deleteById, purgeOwner };
 }
 
+let warnLog: jest.SpyInstance;
+
 describe('DeleteAccountUseCase', () => {
-  it('deletes only the account it was given', async () => {
-    const deleteById = jest.fn().mockResolvedValue(true);
-
-    await useCase(deleteById).execute('user-1');
-
-    expect(deleteById).toHaveBeenCalledTimes(1);
-    expect(deleteById).toHaveBeenCalledWith('user-1');
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    warnLog = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
   });
 
-  it('fails when the account no longer exists', async () => {
-    const deleteById = jest.fn().mockResolvedValue(false);
+  afterEach(() => jest.restoreAllMocks());
 
-    await expect(useCase(deleteById).execute('user-1')).rejects.toThrow(
-      BusinessRuleError,
-    );
+  it('deletes the account and its private cache entries, and nothing else', async () => {
+    const { useCase, deleteById, purgeOwner } = setup();
+
+    await useCase.execute('user-1');
+
+    expect(deleteById).toHaveBeenCalledWith('user-1');
+    expect(purgeOwner).toHaveBeenCalledWith('user-1');
+  });
+
+  it('is idempotent: repeating it for an account already gone still succeeds', async () => {
+    const { useCase, purgeOwner } = setup({ deleted: false });
+
+    await expect(useCase.execute('user-1')).resolves.toBeUndefined();
+    expect(purgeOwner).toHaveBeenCalledWith('user-1');
   });
 
   it('propagates persistence failures instead of reporting success', async () => {
-    const deleteById = jest.fn().mockRejectedValue(new Error('db down'));
+    const { useCase, deleteById, purgeOwner } = setup();
+    deleteById.mockRejectedValue(new Error('db down'));
 
-    await expect(useCase(deleteById).execute('user-1')).rejects.toThrow(
-      'db down',
+    await expect(useCase.execute('user-1')).rejects.toThrow('db down');
+    expect(purgeOwner).not.toHaveBeenCalled();
+  });
+
+  it('still deletes when the cache is unavailable', async () => {
+    const { useCase } = setup({
+      purge: jest.fn().mockRejectedValue(new Error('redis down')),
+    });
+
+    await expect(useCase.execute('user-1')).resolves.toBeUndefined();
+    expect(warnLog).toHaveBeenCalledWith(
+      JSON.stringify({ event: 'account.cache_purge_failed' }),
     );
   });
 });

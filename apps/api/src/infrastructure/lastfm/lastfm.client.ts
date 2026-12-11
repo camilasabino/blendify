@@ -124,17 +124,13 @@ export class LastFmClient implements DiscoveryCatalogPort {
   ) {
     const key = config.get<string>('LASTFM_API_KEY')?.trim();
     this.apiKey = key || null;
-    this.http = createOutboundHttp(
-      {
-        baseURL: 'https://ws.audioscrobbler.com/2.0/',
-        timeout: LASTFM_HTTP_TIMEOUT_MS,
-        headers: {
-          'User-Agent':
-            'Blendify/1.0 (https://github.com/camilasabino/blendify)',
-        },
+    this.http = createOutboundHttp({
+      baseURL: 'https://ws.audioscrobbler.com/2.0/',
+      timeout: LASTFM_HTTP_TIMEOUT_MS,
+      headers: {
+        'User-Agent': 'Blendify/1.0 (https://github.com/camilasabino/blendify)',
       },
-      { logContent: config.get<string>('NODE_ENV') !== 'production' },
-    );
+    });
   }
 
   isConfigured(): boolean {

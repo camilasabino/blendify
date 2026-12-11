@@ -165,8 +165,9 @@ cp apps/web/.env.example apps/web/.env
 The API reads `apps/api/.env` and falls back to a root `.env` (see the root
 `.env.example`, which mirrors the API file).
 
-Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `LASTFM_API_KEY`, and
-`JWT_SECRET` in `apps/api/.env`. Use
+Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `LASTFM_API_KEY`,
+`JWT_SECRET` and `SPOTIFY_TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) in
+`apps/api/.env`; the API will not start without the key. Use
 `http://127.0.0.1:3000/api/auth/spotify/callback` as the redirect URI —
 Spotify rejects `localhost`, and origins must match exactly. The scopes are in
 `SPOTIFY_SCOPES` in `apps/api/.env.example`.
@@ -245,8 +246,10 @@ variables, IaC, backups, and rollback are documented in
 
 ## Security and privacy
 
-- Spotify tokens live only in PostgreSQL; the browser holds only an
-  HTTP-only, `Secure` session cookie.
+- Spotify tokens live only in PostgreSQL, encrypted with AES-256-GCM; the
+  browser holds only an HTTP-only, `Secure` session cookie. Blendify stores no
+  email address. Disconnecting deletes the account and never touches Spotify
+  playlists ([OAuth lifecycle](docs/deployment.md#23-spotify-oauth-lifecycle-and-security)).
 - Spotify-backed API routes are deny-by-default and enforced on the server,
   before any provider call or cache read.
 - Create with AI sessions live in Redis for 30 minutes. A Guest session is

@@ -68,8 +68,8 @@ function secondsUntilHttpDate(header: string, nowMs: number): number | null {
 
 function readQuotaReason(error: AxiosError): string | undefined {
   const data = error.response?.data as
-    { error?: { reason?: string; message?: string } } | undefined;
-  return data?.error?.reason ?? data?.error?.message;
+    { error?: { reason?: string } } | undefined;
+  return data?.error?.reason;
 }
 
 function synthetic429(

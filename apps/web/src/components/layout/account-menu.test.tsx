@@ -41,7 +41,7 @@ describe('AccountMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus()
     expect(
       screen.getAllByRole('menuitem').map((item) => item.textContent),
-    ).toEqual(['Log out', 'Delete account'])
+    ).toEqual(['Log out', 'Disconnect Spotify'])
   })
 
   it('logs out through the provided handler', async () => {
@@ -60,7 +60,7 @@ describe('AccountMenu', () => {
     const { trigger, onDeleteAccount } = renderMenu()
 
     await user.click(trigger)
-    await user.click(screen.getByRole('menuitem', { name: 'Delete account' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Disconnect Spotify' }))
 
     expect(onDeleteAccount).toHaveBeenCalledOnce()
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()

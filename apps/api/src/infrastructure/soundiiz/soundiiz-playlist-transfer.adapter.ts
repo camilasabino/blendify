@@ -42,18 +42,14 @@ export class SoundiizPlaylistTransferAdapter implements PlaylistTransferGateway 
   private readonly http: AxiosInstance;
 
   constructor() {
-    this.http = createOutboundHttp(
-      {
-        timeout: SOUNDIIZ_TIMEOUT_MS,
-        maxRedirects: 0,
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent':
-            'Blendify/1.0 (https://github.com/camilasabino/blendify)',
-        },
+    this.http = createOutboundHttp({
+      timeout: SOUNDIIZ_TIMEOUT_MS,
+      maxRedirects: 0,
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Blendify/1.0 (https://github.com/camilasabino/blendify)',
       },
-      { logContent: false },
-    );
+    });
   }
 
   async createTransfer(playlist: TransferPlaylist): Promise<PlaylistTransfer> {

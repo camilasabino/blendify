@@ -605,9 +605,9 @@ version is **≥ 18** (the server runs PostgreSQL 18.6).
 4. Only then push the change that triggers `prisma migrate deploy`.
 5. Close the tunnel (Ctrl+C in terminal 1).
 
-Dumps contain account data and Spotify tokens: keep them in a private,
-backed-up location, never in the repository, and delete old ones when no
-longer needed. Never paste `railway run … printenv` output anywhere.
+Dumps contain account data and Spotify tokens. Section 23.7 sets the policy:
+encrypted, owner-only permissions, outside cloud sync and Time Machine, deleted
+within 5 days. Never paste `railway run … printenv` output anywhere.
 
 #### Restore drill (never against production)
 
@@ -707,7 +707,7 @@ PR runs only exercise `ci.yml`, which has no access to either.
 | `FRONTEND_URL` | Yes | `https://blendify.camilasabino.dev` — https origin, no trailing slash; drives CORS, the origin/CSRF guard, and OAuth redirects |
 | `SPOTIFY_CLIENT_ID` | Yes | Server-side only |
 | `SPOTIFY_REDIRECT_URI` | Yes | `https://api.blendify.camilasabino.dev/api/auth/spotify/callback` |
-| `SPOTIFY_SCOPES` | Yes | `user-read-email user-read-private playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state` |
+| `SPOTIFY_SCOPES` | Yes | `playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state` |
 | `SPOTIFY_CATALOG_MARKET` | Yes | ISO 3166-1 alpha-2, for example `AR` |
 | `TRUST_PROXY` | Yes | `1` (Express proxy trust; see section 5) |
 | `CLIENT_IP_SOURCE` | Yes | `railway-x-forwarded-for` (anonymous client identity; see section 5) |
@@ -723,6 +723,8 @@ PR runs only exercise `ci.yml`, which has no access to either.
 | `SPOTIFY_CLIENT_SECRET` | Yes | Never exposed to the web app |
 | `JWT_SECRET` | Yes | ≥ 32 random characters (`openssl rand -base64 48`). Signs session JWTs and derives the transfer-token key; rotating it signs everyone out and invalidates transfer tokens |
 | `LASTFM_API_KEY` | Yes | Required for Discover and similar-artist features |
+| `SPOTIFY_TOKEN_ENCRYPTION_KEY` | Yes, `preserve()`, sealed | 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts the stored Spotify tokens (section 23.2). Never reuse `JWT_SECRET` or another key |
+| `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY` | Only while rotating, `preserve()`, sealed | The retired key, decrypt-only. Remove it once section 23.2 step 5 passes |
 
 ### 8.4 Data stores (Railway references)
 
@@ -748,6 +750,9 @@ With `NODE_ENV=production` the API refuses to start
 - `FRONTEND_URL` is not an `https` origin without path or trailing slash;
 - `SPOTIFY_REDIRECT_URI` is not `https`;
 - `JWT_SECRET` is shorter than 32 characters or equals the example value;
+- `SPOTIFY_TOKEN_ENCRYPTION_KEY` is missing, or it or
+  `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY` is not exactly 32 bytes in canonical
+  base64 (the error never prints the value);
 - `TRUST_PROXY` is `false`/`0` or invalid (`true` is always rejected);
 - `CLIENT_IP_SOURCE` is not `express` or `railway-x-forwarded-for`;
 - `GUEST_SPOTIFY_ACCESS_ENABLED` is set to anything but `true` or `false`;
@@ -811,17 +816,25 @@ Structured JSON logs go to Railway's log view. They must never contain Spotify
 access/refresh tokens, session JWTs or cookies, transfer tokens, Soundiiz
 share URLs, full tracklists, or secrets.
 
-- Outbound Spotify accounts/profile calls (`/api/token`, `/me`), the AI
-  service and Soundiiz always run with `logContent: false`: method,
-  content-free URL, status and duration only.
-- The shared Spotify Web API client and the Last.fm client run with
-  `logContent: false` whenever `NODE_ENV=production`. No request or response
-  body is logged, and the URL is content-free: ID-like path segments become
-  `:id`, and every query value except operational keys (`method`, `type`,
-  `limit`, `offset`, `market`, `format`, `autocorrect`, `fields`,
-  `additional_types`, `include_groups`, `page`) becomes `***`, so search
-  terms and artist/track/genre names are not logged. Outside production the
-  full sanitized URL and redacted bodies are logged for debugging.
+- Every outbound call (Spotify accounts, profile and Web API, Last.fm, the AI
+  service, Soundiiz) logs the method, a content-free URL, the status, the
+  duration and the request id, in every environment. No request or response
+  body is ever logged, because token, profile and playlist responses carry
+  credentials and user content. The URL is content-free: ID-like path segments
+  become `:id`, and every query value except operational keys (`method`,
+  `type`, `limit`, `offset`, `market`, `format`, `autocorrect`, `fields`,
+  `additional_types`, `include_groups`, `page`) becomes `***`, so search terms
+  and artist/track/genre names are not logged.
+- Token refresh, rejected authorizations and maintenance log fixed event names
+  only (`spotify.token.refresh_failed`, `spotify.authorization.rejected`,
+  `spotify.credentials.unreadable`,
+  `spotify.credentials.reencrypted`, `spotify.authorization.checked`,
+  `spotify.maintenance.failed`), with counts and categories but never a user id,
+  Spotify id, token or provider error text.
+- Playback failures return fixed messages, never Spotify's error text, and
+  cache warnings name the key namespace, not the key (keys embed user ids).
+- The OAuth callback logs a failure by class name and stack frames, never the
+  `code`, `state` or the provider's message.
 - Soundiiz calls log no bodies; `transfer.created`/`transfer.failed` log
   counts, categories and durations only.
 - Generation diagnostics (Spotify catalog, Last.fm, genre and Discover
@@ -1019,7 +1032,7 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 | What | How |
 |---|---|
 | Frontend | Cloudflare → Workers → `blendify-web` → Deployments → roll back, or `npx wrangler@4 rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
-| API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization, see section 22.4. |
+| API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization, see section 22.4. Never target a deployment that predates token encryption once any account has been re-encrypted (section 23.6). |
 | AI service | Railway → `ai` → Deployments → redeploy/rollback the previous successful deployment. Stateless; nothing to migrate. |
 | Database | No down migrations. Keep migrations expand-only so the previous API version still works. Restore the pre-migration dump only for a destructive failure (section 7). |
 | Feature gates / limits | Change `GUEST_TRANSFER_ENABLED` or `RATE_LIMIT_OVERRIDES` in Railway; a variable change redeploys. Emergency brake for external transfer: `GUEST_TRANSFER_ENABLED=false`. Emergency brake for generation: `RATE_LIMIT_OVERRIDES=generation=1/3600`. |
@@ -1108,33 +1121,39 @@ the option.
 ## 18. Account deletion
 
 Deletion is self-service. A user signed in with Spotify opens the account menu,
-chooses **Delete account**, confirms the destructive dialog, and the API
+chooses **Disconnect Spotify**, confirms the destructive dialog, and the API
 handles the rest:
 
 `DELETE /api/account` (authenticated, Origin-checked) deletes the `users` row
 for the session owner in a single statement. The foreign-key cascades remove
-playlists, seed usage and usage stats in the same transaction, the
-`blendify_session` cookie is cleared, and the browser returns to Guest mode. No
+playlists, seed usage and usage stats in the same transaction, then the API
+purges the cache entries registered for that owner (section 23.5), the
+`blendify_session` cookie is cleared, and the browser returns to Guest mode. The
+call is idempotent: repeating it for an account that is already gone succeeds. No
 developer action is required, and the published contact address is only for
 privacy questions, not for routine deletions.
+
+Deleting never touches the user's Spotify account: no playlist is deleted,
+renamed or unfollowed, and Blendify stays in the user's list of authorized apps
+until they remove it at `https://www.spotify.com/account/apps/`.
 
 Operational notes:
 
 - The API logs `{"event":"account.deleted"}` and nothing else about the
   account; there is no identifier to correlate afterwards, by design.
 - Deletion is irreversible and there is no soft delete. A user who signs in
-  again gets a new, empty account.
-- Deleted data still exists in any earlier manual `pg_dump` (section 7). Delete
-  or rotate dumps that contain the account.
+  again gets a new, empty account with a new internal id.
+- Deleted data still exists in any earlier manual `pg_dump` (section 7) until it
+  is disposed of, within 5 days (section 23.7).
 - Restoring a backup during incident recovery resurrects accounts deleted after
-  the dump was taken. After such a restore, re-check any deletion the user
-  reported between the dump and the incident.
+  the dump was taken. After a restore run the quarantine script of section 23.7
+  before the API serves traffic.
 
 Account model (`apps/api/prisma/schema.prisma`):
 
 | Table | Identifies / holds | Relation to `users` |
 |---|---|---|
-| `users` | The account: `id` (internal), `spotifyId` (unique), `displayName`, `email`, `imageUrl`, Spotify `accessToken` / `refreshToken` / `tokenExpiresAt` | — |
+| `users` | The account: `id` (internal), `spotifyId` (unique), `displayName`, `imageUrl`, encrypted Spotify `accessToken` / `refreshToken`, `tokenExpiresAt`, and the lifecycle fields of section 23.1. `email` is a legacy column: it is never written and migration `20261211000000` nulled it | — |
 | `playlists` | Library playlists: name, description, Spotify ID/URL, song count, duration, seeds and recipe (IDs and names only) | `userId` → `users.id`, `ON DELETE CASCADE` |
 | `seed_usages` | Stats: artist/genre seeds used (ID and name), counts | `userId` → `users.id`, `ON DELETE CASCADE` |
 | `user_usage_stats` | Stats counters | `userId` → `users.id`, `ON DELETE CASCADE` |
@@ -1152,18 +1171,17 @@ Use the SQL procedure below only when the self-service flow cannot be used —
 for example the user has lost access to their Spotify account, or the frontend
 is down during an incident. It is not the normal workflow.
 
-1. **Verify the requester.** The request must come from the email address
-   stored on the account (`users.email`, the Spotify account email). If there
-   is no match, reply asking them to write from that address or to include
-   their Spotify display name for manual confirmation; do not delete on an
-   unverified request.
+1. **Verify the requester.** Blendify stores no email address, so ask for the
+   Spotify user ID (Spotify → Share → copy the profile link) and the display
+   name on the account, and have the request come from the contact address the
+   user already used with you. If they do not match, do not delete.
 2. **Find the account** through the CLI tunnel
    (`railway connect postgres --tunnel-only`, then `psql` against the tunnel):
 
    ```sql
    SELECT id, "spotifyId", "displayName", "createdAt"
    FROM users
-   WHERE lower(email) = lower('<requester email>');
+   WHERE "spotifyId" = '<Spotify user ID>';
    ```
 
 3. **Delete in one transaction** (cascades remove playlists, seed usage and
@@ -1189,12 +1207,14 @@ is down during an incident. It is not the normal workflow.
    signature-valid for up to 7 days, but every authenticated request resolves
    the user from PostgreSQL, so it authorizes nothing and the browser is
    treated as Guest. Signing in again creates a new, empty account.
-6. **Spotify authorization** is revoked separately by the user at
+6. **Cache:** previews, AI sessions and Library caches of that account expire on
+   their own (at most about 48 hours); nothing is read back after the row is gone.
+   **Spotify authorization** is revoked separately by the user at
    `https://www.spotify.com/account/apps/` (Blendify's stored tokens are
    already deleted in step 3). Playlists Blendify published remain in the
    user's Spotify account; the user deletes them in Spotify if wanted.
-7. **Backups:** deleted data remains in any earlier manual `pg_dump`
-   (section 7); delete or rotate dumps that contain the account.
+7. **Backups:** deleted data remains in any manual `pg_dump` (section 7) until it
+   is disposed of within 5 days (section 23.7).
 8. **Reply** to the requester confirming the deletion and mentioning steps 6
    and 7.
 
@@ -1905,7 +1925,7 @@ Signed out, no session cookie:
 
 With an existing account that is not allowlisted (only if one is available):
 signing in lands on `/app` with the access notice and the account menu offers
-`Delete account`.
+`Disconnect Spotify`.
 
 With an authorized account: `GET /api/auth/me` reports `spotifyAccess: true`,
 Mix, Library and the Create with AI form load. Do not submit a prompt without
@@ -1957,7 +1977,7 @@ again for as long as it serves.
 
 The dump holds the content being deleted, plus account data and tokens. Take
 one, keep it on the local encrypted disk only, outside cloud sync and Time
-Machine, and **delete it 7 days after the release at the latest**, or as soon as
+Machine, and **delete it within 5 days of the release at the latest**, or as soon as
 the checks of section 22.3 pass and no restore is needed.
 
 Open the tunnel of section 7, then dump with a PostgreSQL 18 client from Docker:
@@ -2050,3 +2070,282 @@ access policy (`76d5e9a`) and never to an older one:
 While rolled back, saving and syncing store Spotify content again, and Library
 previews stay empty until a sync. After fixing forward, run steps 5 to 7 again.
 
+## 23. Spotify OAuth lifecycle and security
+
+### 23.1 What is stored and how an account moves between states
+
+| Field (`users`) | Meaning |
+|---|---|
+| `accessToken`, `refreshToken` | AES-256-GCM ciphertext (`v1.<keyId>.<nonce>.<ciphertext>.<tag>`), bound to the Spotify id and the field. `NULL` when the account needs to reconnect |
+| `authorizedAt`, `authorizedClientId` | When and for which Spotify application the grant was issued. Used only to label a rejection in the logs (`cause`); nothing is decided from them |
+| `credentialsCheckedAt` | Last time Spotify accepted the refresh token (periodic check or normal use) |
+| `refreshStartedAt` | Cross-instance lease held while a refresh is in flight. A stale non-null value means a previous refresh ended with an unknown outcome |
+| `credentialsRejectedAt` | When Spotify last rejected the refresh token, or when a restore quarantined the account |
+
+Blendify requests no email address and no `user-read-private` scope; it reads
+only the profile id, display name and image. The authorize URL does not force
+Spotify's consent screen: Spotify shows it by itself when the app is not yet
+authorized or asks for a scope the user has not granted, and a returning user is
+signed in without it. Forcing it was only needed to restart a grant's age for a
+revocation inference that no longer exists.
+
+| Situation | What Blendify does |
+|---|---|
+| Spotify answers `invalid_grant` to a refresh (any grant age, any client id, any lease state) | **Reauthorization required**: the stored tokens are removed and the user is asked to reconnect. **The account, Library and Stats are kept.** The log line carries a diagnostic `cause` (`unexplained`, `near_assumed_expiry`, `other_client`, `unknown_grant_age`, `earlier_refresh_outcome_unknown`) |
+| `invalid_client` (wrong `SPOTIFY_CLIENT_SECRET` or client id) | Operational error, logged; nothing is discarded |
+| Network error, timeout, 429, 5xx, a response without a usable body, 401/403 from an API call | Transient: nothing is discarded. 401/403 on an API call is never read as revocation |
+| Ciphertext cannot be decrypted (wrong key, tampering) | Treated as "reconnect" for that request; the row is not modified or deleted, and the periodic check does not call Spotify for it |
+| The user chooses Disconnect Spotify | Immediate account deletion (section 23.5) |
+
+**Why nothing is deleted automatically.** Spotify answers `invalid_grant` alike
+for a refresh token the user revoked, one that expired, one that a later grant
+replaced, one that a refresh whose reply was lost rotated away, and one issued
+to a different Spotify application (a changed `SPOTIFY_CLIENT_ID`). Blendify
+cannot tell them apart, and the earlier heuristic (grant younger than 150 days,
+same client id, no interrupted refresh, then deletion after 3 days) did not
+prove a revocation: the 150 days came from an assumed 180-day refresh token
+lifetime that is not documented by Spotify and that the dashboard does not
+expose, grants of unknown age and replaced tokens fall outside it, and the
+two-rejections-per-day circuit breaker only limited the blast radius. It was
+removed together with the 3-day grace period; nothing irreversible depends on an
+ambiguous answer any more.
+
+**What this means for the five-day requirement.** Blendify can guarantee the
+five-day maximum for dumps (section 23.7) and immediate deletion when the user
+asks for it. It cannot guarantee that data is deleted within any period after
+the user revokes the app at Spotify, because Spotify does not signal revocation
+unambiguously. After a revocation Blendify stops using the tokens (they are
+removed at the next use or daily check) and keeps the Blendify account until the
+user deletes it. The privacy policy says exactly this.
+
+**Retention policy proposed for approval (not implemented).** Delete an account
+only when it has had no valid credentials for a fixed period, because only then
+is the ambiguity irrelevant: the owner has not come back for that whole time.
+Proposal: accounts whose `credentialsRejectedAt` is older than **180 days** (a
+sign-in clears it), found by the existing maintenance job in batches of 25 and
+deleted through `DeleteAccountUseCase`, with the period named in the privacy
+policy. A single rejection schedules nothing, and the period is long enough that
+an expired grant followed by a late return loses nothing. It does not cover
+accounts whose tokens still work but that never return. The threshold, and
+whether to have one at all, is the owner's decision; until it is approved no
+inactivity or invalid-authorization deletion exists.
+
+**Detection.** Rejection is found when the user returns, or by the daily
+validation pass, which asks Spotify to refresh every account whose last check is
+older than 24 hours (batches of 25, sequential, paused on a 429).
+
+### 23.2 Encryption key
+
+Generate and store the key outside the repository:
+
+```sh
+openssl rand -base64 32
+```
+
+Keep a copy in the password manager. Losing it does not lose data other than the
+tokens: every user is asked to reconnect.
+
+**Rotation:**
+
+1. Generate a new key.
+2. In Railway set `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY` to the current value
+   and `SPOTIFY_TOKEN_ENCRYPTION_KEY` to the new one (one variable change, one
+   redeploy).
+3. The maintenance job re-encrypts rows still under the previous key (batches of
+   25, hourly).
+4. Verify that the log event `spotify.credentials.reencrypted` reports
+   `"reencrypted":0` and `"unreadable":0`, and that every row shares one key id:
+
+   ```sql
+   SELECT substring("refreshToken" FROM '^v1\.[^.]+\.') AS key_prefix, count(*)
+   FROM users WHERE "refreshToken" IS NOT NULL GROUP BY 1;
+   ```
+
+   One row must come back. `unreadable` above zero means the previous key was
+   wrong; restore it before going on.
+5. Remove `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY`.
+
+### 23.3 Legacy plaintext tokens
+
+Rows written before encryption hold bare tokens. The API reads them as they are
+(bounded dual read) so nobody has to reconnect, and the maintenance job
+re-encrypts them in place using a compare-and-set, so a token rotated at the
+same moment is never overwritten. A row that cannot be read (wrong key,
+tampering) is counted as `unreadable`, left untouched and treated as "reconnect";
+it is never deleted.
+
+Aggregate checks (counts only, no token or email is selected):
+
+```sql
+SELECT count(*) AS total,
+       count(*) FILTER (WHERE "refreshToken" IS NULL) AS needs_reconnect,
+       count(*) FILTER (WHERE "refreshToken" LIKE 'v1.%') AS encrypted,
+       count(*) FILTER (
+         WHERE ("refreshToken" IS NOT NULL AND "refreshToken" NOT LIKE 'v1.%')
+            OR ("accessToken" IS NOT NULL AND "accessToken" NOT LIKE 'v1.%')
+       ) AS plaintext,
+       count(*) FILTER (
+         WHERE ("accessToken" IS NULL) <> ("refreshToken" IS NULL)
+       ) AS half_cleared,
+       count(*) FILTER (WHERE "email" IS NOT NULL) AS with_email
+FROM users;
+```
+
+Migration is complete when `plaintext`, `half_cleared` and `with_email` are all
+`0`.
+
+**Removing the compatibility.** Once the check above reports `plaintext = 0` in
+production and the previous `api` deployment is confirmed gone (section 23.6),
+the next release removes the legacy branch in `TokenCipher.decrypt` (a value
+without the `v1.` prefix then raises `CredentialsUnreadableError`, so a plaintext
+row that somehow survives means "reconnect", never a deletion) and the
+`passes through a legacy plaintext token` test becomes a refusal test. Do not
+wait for a fixed period: the condition is the check. A database restored from a
+pre-deploy dump may bring plaintext back; the quarantine script (section 23.7)
+removes every restored credential, so the check stays valid.
+
+### 23.4 Concurrency
+
+A refresh is single-flight per account in-process and across instances: the
+instance that takes the `refreshStartedAt` lease refreshes; the others wait and
+read the result. Spotify may return a new refresh token; the write is a
+compare-and-set on the stored refresh-token ciphertext (`updateMany`), so:
+
+- a deleted account is never recreated by a late refresh;
+- a reconnection that replaced the credentials is never overwritten by a refresh
+  or a rejection that started before it;
+- if the new refresh token cannot be persisted after Spotify issued it, the
+  lease is left stale on purpose: the next rejection is then classified as
+  "reauthorization required", never as revocation.
+
+### 23.5 Disconnection, sessions and cache cleanup
+
+Disconnect = account deletion (section 18), always on the user's explicit
+confirmation. The web app reports success only when `DELETE /api/account`
+answers 200. A `401` (missing or expired session) proves nothing about the data,
+so the dialog says the deletion could not be confirmed and offers to sign in
+again; cancelling it re-reads the session and returns to Guest mode without
+claiming a deletion. Playlists already saved in Spotify are never touched.
+
+Sessions are stateless 7-day JWTs, and every authenticated request loads the user
+row. Deleting the row therefore ends every session of that account at once, and
+signing in again creates a new row with a new random id, so an old cookie never
+matches the new account. Logging out only clears the browser cookie; a copied
+cookie stays signature-valid until it expires or the account is deleted. That is
+acceptable here (HttpOnly, Secure, host-only cookie; no server-side session
+store to operate); the emergency measure is rotating `JWT_SECRET`, which ends
+every session.
+
+Cache entries written for a user (previews, AI sessions, publish records,
+Library songs and covers) are registered in a per-owner Redis set (48 h TTL, no
+`KEYS`/`SCAN`) and deleted after the row is removed. The entries themselves live
+at most 30 minutes. If Redis is unavailable at that moment the deletion still
+succeeds, the remaining entries are unreachable (they are keyed by an id that no
+session can present again) and expire by TTL. A request in flight during the
+deletion cannot recreate the account or its credentials (writes are
+compare-and-set `updateMany`, never upserts, and rows reference the user), and
+at worst leaves cache entries with the same bounded lifetime.
+
+### 23.6 Deployment sequence, verification and rollback limits
+
+Required variables (Railway, `api`):
+
+| Variable | Value |
+|---|---|
+| `SPOTIFY_TOKEN_ENCRYPTION_KEY` | New, required, sealed: `openssl rand -base64 32`. Without it the new API refuses to start |
+| `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY` | Only during a rotation (section 23.2); absent otherwise |
+| `SPOTIFY_SCOPES` | Set by the IaC to the scopes without `user-read-email user-read-private`. A variable of the same name set by hand in the dashboard would override it: confirm with `railway variables -s api` that there is none (read-only) before merging |
+
+Existing grants keep the scopes they were issued with until the user signs in
+again, which is harmless. No other variable changes.
+
+**What each moment of the transition does**
+
+| Moment | State | Effect |
+|---|---|---|
+| Pre-deploy migration, previous `api` serving | Two nullable-token columns and five new columns; `email` set to `NULL` | Additive. The previous release ignores the new columns, reads `email` as empty and still finds a token in every row, so it keeps working |
+| New release starting | Fails closed without a valid key; the previous release keeps serving | No credential is touched. The maintenance job first runs 5 minutes after boot, longer than the 120 s health check, so a release that never receives traffic never rewrites credentials |
+| Traffic switch | The new release writes ciphertext at the next sign-in or token rotation. Railway stops the previous release right after the switch (`api` has no overlap or draining configured) | The only requests that can still meet ciphertext in the previous release are ones already in flight at that instant. That release sends it to Spotify, which refuses it; the request fails as "reauthorization required". It deletes nothing, discards nothing and persists nothing on that path (verified in the previous `SpotifyTokenService`: it only throws). It can write a plaintext token or an email at sign-in, which the steps below clean up |
+| Re-encryption | 25 rows per hourly run, one compare-and-set `UPDATE` per row (both tokens in one statement) | Idempotent and safe to interrupt; a token rotated at the same moment wins and is encrypted by the rotation. A row that cannot be read is counted, left as is and never deleted |
+| Wrong or lost key later | Rows become unreadable | Treated as "reconnect" per request; the periodic check skips Spotify for them; nothing is deleted. Restore the previous key, or users sign in again |
+
+This bounds, but does not make impossible, the previous release reading
+ciphertext: a hard guarantee would need a two-release rollout (release A reads
+both formats and writes plaintext; release B enables encrypted writes), at the
+cost of one more deploy. The single-release path was chosen because the exposure
+is limited to in-flight requests at the cutover and cannot lose data.
+
+**Sequence**
+
+1. Generate the key (section 23.2), keep a copy in the password manager and set
+   it sealed on `api` in Railway **before** merging. Confirm `SPOTIFY_SCOPES` is
+   not overridden by hand.
+2. Take the backup of section 7 under the policy of section 23.7.
+3. Merge. The pre-deploy runs `20261211000000_spotify_oauth_lifecycle` while the
+   previous API still serves.
+4. After the switch, confirm in Railway that the `api` deployment is the merge
+   commit and that the previous one is **removed**, not merely inactive. Do not
+   run step 5 before that.
+5. Wait for the first maintenance run (5 minutes after boot, then hourly) and run
+   the aggregate check of section 23.3 through the tunnel. `with_email` must be
+   `0`: if the previous API wrote an email during the cutover, run
+   `UPDATE users SET email = NULL WHERE email IS NOT NULL;`. `plaintext` reaches
+   `0` after enough hourly runs (25 rows each).
+6. Sign in with the owner account: the account menu reads `Disconnect Spotify`
+   and `GET /api/auth/me` has no `email` and no `reconnectRequired`.
+7. Dispose of the pre-deploy dump within 5 days (section 23.7): it holds
+   plaintext tokens and emails.
+8. When the check is clean, remove the plaintext compatibility in the next
+   release (section 23.3).
+
+| Failure | State | Action |
+|---|---|---|
+| The key is missing or malformed | The new API fails its start-up validation; the previous one serves | Fix the variable and redeploy |
+| The migration fails | Nothing changed (single transaction); later deploys stop with `P3009` | Fix it, then `prisma migrate resolve --rolled-back 20261211000000_spotify_oauth_lifecycle` through the tunnel before redeploying |
+| The new API does not start after the migration | The previous API serves the migrated database | Fix forward |
+| Re-encryption stops halfway | Rows are a mix of plaintext and ciphertext; both are readable | Nothing to do; the next run continues. Read `unreadable` in `spotify.credentials.reencrypted` |
+
+**Rollback limits.** Do not roll `api` back to a deployment that predates token
+encryption once a row has been re-encrypted: that release would send ciphertext
+to Spotify as if it were a refresh token and every user would be refused until
+they signed in again (nothing is deleted, but each sign-in writes plaintext
+again). Fix forward, or remove the active `api` deployment (section 21.5).
+Reverting the migration is never needed: it is additive, and the previous release
+tolerates every new column. Changing or losing `SPOTIFY_TOKEN_ENCRYPTION_KEY`
+without the previous key makes every stored token unreadable; users reconnect and
+nothing else is lost.
+
+### 23.7 Backup security and retention
+
+Dumps contain profile data and, before this release, plaintext tokens and emails.
+Policy for every dump (section 7, section 22.2):
+
+- written only to a directory with `chmod 700` on an encrypted disk, excluded
+  from Time Machine and cloud sync (`tmutil addexclusion`);
+- never in the repository, a chat or an issue;
+- deleted within **5 days** of being taken, or as soon as the change it protects
+  is verified, whichever comes first (`rm -P` is not meaningful on APFS; the
+  encrypted disk is what protects the deleted file);
+- a restore drill (section 7) uses disposable containers only and the drill
+  database is dropped afterwards.
+
+A restore into production is a deliberate recovery. Before the API serves traffic
+again:
+
+1. Rotate `JWT_SECRET` on `api`. A restored row keeps its old id, so a
+   still-valid session cookie of an account deleted after the dump would
+   otherwise act on it again; the rotation ends every session (everyone signs in
+   again).
+2. Run the quarantine script, so credentials restored from the dump are never
+   used:
+
+   ```sh
+   railway run -s postgres -- sh -c 'psql -h 127.0.0.1 -p 55432 -v ON_ERROR_STOP=1 \
+     -f apps/api/prisma/maintenance/quarantine-restored-accounts.sql'
+   ```
+
+Every account then has no credentials and must reconnect. Nothing is deleted:
+an account deleted after the dump comes back with its data but cannot be used
+until its owner signs in again, and the owner can delete it again. Blendify keeps
+no list of deleted accounts, so it cannot delete them on its own after a restore.
+Spotify playlists are not touched.

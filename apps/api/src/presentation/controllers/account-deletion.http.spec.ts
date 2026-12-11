@@ -12,10 +12,8 @@ import { GetUserStatsUseCase } from '@/application/use-cases/get-user-stats.use-
 import { GetStatsArtistImagesUseCase } from '@/application/use-cases/get-stats-artist-images.use-case';
 import { ResetUserStatsUseCase } from '@/application/use-cases/reset-user-stats.use-case';
 import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
-import type {
-  PersistableUser,
-  UserRepositoryPort,
-} from '@/domain/repositories/user.repository.port';
+import type { UserRepositoryPort } from '@/domain/repositories/user.repository.port';
+import { USER_DATA_CACHE } from '@/domain/repositories/user-data-cache.port';
 import { User } from '@/domain/user/user.entity';
 import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { AuthService } from '@/infrastructure/auth/auth.service';
@@ -33,7 +31,13 @@ import { listenOnLoopback } from '@/presentation/http/loopback.testing';
 const FRONTEND = 'http://localhost:5173';
 const JWT_SECRET = 'account-deletion-test-secret';
 
-type UserRow = PersistableUser;
+type UserRow = {
+  id: string;
+  spotifyId: string;
+  displayName: string;
+  accessToken: string | null;
+  refreshToken: string | null;
+};
 type PlaylistRow = { id: string; userId: string };
 type SeedUsageRow = { id: string; userId: string };
 type UsageStatsRow = { userId: string; artistMixCount: number };
@@ -50,10 +54,8 @@ class FakeDatabase {
       id,
       spotifyId: `spotify-${id}`,
       displayName: `Name ${id}`,
-      email: `${id}@example.com`,
       accessToken: `access-${id}`,
       refreshToken: `refresh-${id}`,
-      tokenExpiresAt: new Date(Date.now() + 3_600_000),
     });
     this.playlists.set(`playlist-${id}`, { id: `playlist-${id}`, userId: id });
     this.seedUsages.set(`seed-${id}`, { id: `seed-${id}`, userId: id });
@@ -96,11 +98,10 @@ function userRepository(db: FakeDatabase): UserRepositoryPort {
       id: row.id,
       spotifyId: row.spotifyId,
       displayName: row.displayName,
-      email: row.email,
+      reconnectRequired: row.refreshToken === null,
     });
 
   return {
-    save: (user) => Promise.resolve(user),
     findById: (id) => {
       const row = db.users.get(id);
       return Promise.resolve(row ? toDomain(row) : null);
@@ -111,12 +112,13 @@ function userRepository(db: FakeDatabase): UserRepositoryPort {
     },
     deleteById: (id) => Promise.resolve(db.deleteUser(id)),
     upsertWithTokens: (data) => Promise.resolve(toDomain(data)),
-    findCredentialsById: (id) => Promise.resolve(db.users.get(id) ?? null),
-    updateTokens: () => Promise.resolve(),
   };
 }
 
-async function createApp(db: FakeDatabase): Promise<INestApplication> {
+async function createApp(
+  db: FakeDatabase,
+  purgeOwner: jest.Mock,
+): Promise<INestApplication> {
   const module = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({
@@ -143,6 +145,7 @@ async function createApp(db: FakeDatabase): Promise<INestApplication> {
       { provide: SpotifyAuthClient, useValue: {} },
       { provide: APP_GUARD, useClass: OriginCsrfGuard },
       { provide: USER_REPOSITORY, useValue: userRepository(db) },
+      { provide: USER_DATA_CACHE, useValue: { purgeOwner } },
       {
         provide: GetUserStatsUseCase,
         useValue: { execute: () => Promise.resolve({ topArtists: [] }) },
@@ -169,6 +172,7 @@ async function createApp(db: FakeDatabase): Promise<INestApplication> {
 describe('DELETE /api/account', () => {
   let app: INestApplication;
   let db: FakeDatabase;
+  let purgeOwner: jest.Mock;
   let sessionCookie: string;
   let otherCookie: string;
 
@@ -180,7 +184,8 @@ describe('DELETE /api/account', () => {
     db = new FakeDatabase();
     db.seedAccount('user-1');
     db.seedAccount('user-2');
-    app = await createApp(db);
+    purgeOwner = jest.fn().mockResolvedValue(undefined);
+    app = await createApp(db, purgeOwner);
 
     const jwt = app.get(JwtService);
     const sign = async (sub: string) =>
@@ -233,6 +238,44 @@ describe('DELETE /api/account', () => {
     expect(db.rowsFor('user-1')).toEqual([]);
   });
 
+  it('purges only the private cache entries of the deleted account', async () => {
+    await http()
+      .delete('/api/account')
+      .set('Cookie', sessionCookie)
+      .set('Origin', FRONTEND)
+      .expect(200);
+
+    expect(purgeOwner).toHaveBeenCalledTimes(1);
+    expect(purgeOwner).toHaveBeenCalledWith('user-1');
+  });
+
+  it('answers every one of several simultaneous requests with success', async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        http()
+          .delete('/api/account')
+          .set('Cookie', sessionCookie)
+          .set('Origin', FRONTEND),
+      ),
+    );
+
+    expect(responses.map((response) => response.status)).not.toContain(500);
+    expect(responses.some((response) => response.status === 200)).toBe(true);
+    expect(db.users.has('user-1')).toBe(false);
+  });
+
+  it('still deletes the account when the cache is unreachable', async () => {
+    purgeOwner.mockRejectedValue(new Error('redis down'));
+
+    await http()
+      .delete('/api/account')
+      .set('Cookie', sessionCookie)
+      .set('Origin', FRONTEND)
+      .expect(200);
+
+    expect(db.users.has('user-1')).toBe(false);
+  });
+
   it('leaves other accounts untouched, even when the body names them', async () => {
     await http()
       .delete('/api/account')
@@ -268,6 +311,7 @@ describe('DELETE /api/account', () => {
       .set('Cookie', sessionCookie)
       .expect(200);
     expect(me.body).toEqual({ user: null, spotifyAccess: true });
+    expect(db.users.has('user-1')).toBe(false);
 
     await http().get('/api/stats').set('Cookie', sessionCookie).expect(401);
 
@@ -291,6 +335,77 @@ describe('DELETE /api/account', () => {
 
     db.failOnDelete = false;
     await http().get('/api/stats').set('Cookie', sessionCookie).expect(200);
+  });
+
+  it('tells an account without credentials to reconnect, with no deletion deadline', async () => {
+    Object.assign(db.users.get('user-1')!, {
+      accessToken: null,
+      refreshToken: null,
+    });
+
+    const me = await http()
+      .get('/api/auth/me')
+      .set('Cookie', sessionCookie)
+      .expect(200);
+
+    expect(me.body).toEqual({
+      user: { id: 'user-1', displayName: 'Name user-1', imageUrl: null },
+      spotifyAccess: true,
+      reconnectRequired: true,
+    });
+  });
+
+  it('lets an account without credentials delete itself immediately', async () => {
+    Object.assign(db.users.get('user-1')!, {
+      accessToken: null,
+      refreshToken: null,
+    });
+
+    await http()
+      .delete('/api/account')
+      .set('Cookie', sessionCookie)
+      .set('Origin', FRONTEND)
+      .expect(200);
+
+    expect(db.users.has('user-1')).toBe(false);
+    expect(db.rowsFor('user-1')).toEqual([]);
+  });
+
+  it('does not let the session of a deleted account act on the account created afterwards', async () => {
+    await http()
+      .delete('/api/account')
+      .set('Cookie', sessionCookie)
+      .set('Origin', FRONTEND)
+      .expect(200);
+    db.seedAccount('user-1-again');
+    db.users.get('user-1-again')!.spotifyId = 'spotify-user-1';
+
+    const me = await http()
+      .get('/api/auth/me')
+      .set('Cookie', sessionCookie)
+      .expect(200);
+    expect(me.body).toEqual({ user: null, spotifyAccess: true });
+
+    await http().get('/api/stats').set('Cookie', sessionCookie).expect(401);
+    await http()
+      .delete('/api/account')
+      .set('Cookie', sessionCookie)
+      .set('Origin', FRONTEND)
+      .expect(401);
+    expect(db.users.has('user-1-again')).toBe(true);
+    expect(db.rowsFor('user-1-again')).toHaveLength(3);
+  });
+
+  it('exposes neither an email address nor a reconnect request for a connected account', async () => {
+    const me = await http()
+      .get('/api/auth/me')
+      .set('Cookie', sessionCookie)
+      .expect(200);
+
+    expect(me.body).toEqual({
+      user: { id: 'user-1', displayName: 'Name user-1', imageUrl: null },
+      spotifyAccess: true,
+    });
   });
 
   it('never logs tokens, cookies or the email address', async () => {

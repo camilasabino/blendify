@@ -81,7 +81,8 @@ const BASE_ENV: Env = {
   SPOTIFY_CLIENT_ID: 'synthetic-client',
   SPOTIFY_CLIENT_SECRET: 'synthetic-secret',
   SPOTIFY_REDIRECT_URI: 'http://127.0.0.1:3000/api/auth/spotify/callback',
-  SPOTIFY_SCOPES: 'user-read-email',
+  SPOTIFY_SCOPES: 'playlist-read-private',
+  SPOTIFY_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 3).toString('base64'),
   SPOTIFY_CATALOG_MARKET: 'AR',
   LASTFM_API_KEY: 'synthetic-lastfm-key',
 };

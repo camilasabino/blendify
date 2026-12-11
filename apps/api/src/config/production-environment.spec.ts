@@ -10,11 +10,12 @@ const PRODUCTION = {
   SPOTIFY_CLIENT_SECRET: 'client-secret',
   SPOTIFY_REDIRECT_URI:
     'https://api.blendify.example.dev/api/auth/spotify/callback',
-  SPOTIFY_SCOPES: 'user-read-email',
+  SPOTIFY_SCOPES: 'playlist-read-private',
   SPOTIFY_CATALOG_MARKET: 'AR',
   LASTFM_API_KEY: 'lastfm-key',
   TRUST_PROXY: '1',
   CLIENT_IP_SOURCE: 'railway-x-forwarded-for',
+  SPOTIFY_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 };
 
 function expectInvalid(
@@ -137,5 +138,49 @@ describe('validateEnvironment', () => {
         );
       },
     );
+  });
+
+  describe('Spotify token encryption', () => {
+    const KEY_ERROR = 'must be 32 random bytes in base64';
+
+    it('requires the key', () => {
+      const { SPOTIFY_TOKEN_ENCRYPTION_KEY: _omitted, ...rest } = PRODUCTION;
+
+      expect(() => validateEnvironment(rest)).toThrow(KEY_ERROR);
+    });
+
+    it.each([
+      ['not base64', 'not a key'],
+      ['too short', Buffer.alloc(16, 1).toString('base64')],
+      ['too long', Buffer.alloc(48, 1).toString('base64')],
+    ])('rejects a key that is %s without echoing it', (_label, key) => {
+      expectInvalid({ SPOTIFY_TOKEN_ENCRYPTION_KEY: key }, KEY_ERROR);
+      try {
+        validateEnvironment({
+          ...PRODUCTION,
+          SPOTIFY_TOKEN_ENCRYPTION_KEY: key,
+        });
+      } catch (error) {
+        expect(String(error)).not.toContain(key);
+      }
+    });
+
+    it('accepts a previous key for rotation', () => {
+      const env = {
+        ...PRODUCTION,
+        SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY: Buffer.alloc(32, 9).toString(
+          'base64',
+        ),
+      };
+
+      expect(validateEnvironment(env)).toEqual(env);
+    });
+
+    it('rejects a malformed previous key', () => {
+      expectInvalid(
+        { SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY: 'short' },
+        'SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY must be 32 random bytes',
+      );
+    });
   });
 });

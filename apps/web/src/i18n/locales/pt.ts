@@ -7,16 +7,21 @@ export const pt: Record<MessageKey, string> = {
   'brand.descriptionWithAi':
     'Escolha artistas, gêneros ou uma música, ou descreva o que quer ouvir.',
   'nav.logOut': 'Sair',
-  'nav.deleteAccount': 'Excluir conta',
-  'account.delete.title': 'Excluir sua conta do Blendify?',
+  'nav.deleteAccount': 'Desconectar o Spotify',
+  'account.delete.title': 'Desconectar o Spotify e excluir sua conta do Blendify?',
   'account.delete.body':
-    'Isso remove sua conta do Blendify do serviço: seu perfil, os tokens do Spotify guardados para você, sua biblioteca do Blendify e suas estatísticas de uso. Não é possível desfazer.',
+    'O Blendify exclui sua conta e tudo o que guarda sobre você: seu perfil, seu acesso ao Spotify, sua biblioteca do Blendify e suas estatísticas de uso. Para usar o Blendify de novo, você vai conectar o Spotify do zero.',
   'account.delete.spotifyNote':
-    'Sua conta do Spotify não é afetada e as playlists já salvas lá continuam no Spotify. O Blendify apaga o acesso do Spotify que tinha guardado. Ele não desconecta o Blendify na sua conta do Spotify; você pode remover isso nas configurações do Spotify.',
-  'account.delete.confirm': 'Excluir minha conta',
-  'account.delete.working': 'Excluindo sua conta…',
+    'Sua conta do Spotify e as playlists já salvas lá não são tocadas. O Blendify continua na sua lista de apps autorizados até você removê-lo em spotify.com/account/apps.',
+  'account.delete.confirm': 'Desconectar e excluir',
+  'account.delete.working': 'Desconectando…',
   'account.delete.error':
-    'Não conseguimos excluir sua conta. Nada foi excluído; tente novamente.',
+    'Não conseguimos terminar de desconectar sua conta. Tente novamente.',
+  'reconnect.expired':
+    'Sua conexão com o Spotify não é mais válida. Reconecte para continuar usando o Blendify.',
+  'account.delete.sessionExpired':
+    'Sua sessão expirou, então não conseguimos confirmar que sua conta foi excluída. Entre novamente para terminar de desconectá-la.',
+  'account.delete.signIn': 'Entrar com o Spotify',
   'nav.account': 'Menu da conta',
   'nav.create': 'Misturar',
   'nav.discover': 'Descobrir',
@@ -1045,7 +1050,7 @@ export const pt: Record<MessageKey, string> = {
   'restricted.guestBody':
     'No momento, o Blendify só cria playlists para contas do Spotify autorizadas para esta integração. Se a sua for uma delas, conecte-a para continuar. Se você já tem uma conta do Blendify, ao conectar também pode excluí-la.',
   'restricted.accountBody':
-    'A conta do Spotify que você conectou não está autorizada a criar playlists no Blendify. Você pode sair ou excluir sua conta do Blendify pelo menu da conta.',
+    'A conta do Spotify que você conectou não está autorizada a criar playlists no Blendify. Você pode sair ou desconectar o Spotify pelo menu da conta.',
   'restricted.landingNote':
     'Atualmente, criar playlists exige uma conta do Spotify autorizada para o Blendify.',
   'restricted.accessIntro':
