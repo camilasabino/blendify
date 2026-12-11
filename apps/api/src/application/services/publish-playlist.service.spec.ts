@@ -47,7 +47,7 @@ function makePlaylist(): Playlist {
 }
 
 describe('PublishPlaylistService', () => {
-  it('publishes tracks and cover, enriches the playlist, and saves it', async () => {
+  it('publishes tracks and cover, and saves the playlist', async () => {
     const playlist = makePlaylist();
     const save = jest.fn().mockResolvedValue(playlist);
     const playlists = {
@@ -63,14 +63,6 @@ describe('PublishPlaylistService', () => {
       createPlaylist,
       addTracksToPlaylist,
       uploadPlaylistCover,
-      getPlaylistSnapshot: jest.fn().mockResolvedValue({
-        id: 'spotify-playlist-1',
-        name: 'Evening mix',
-        url: 'https://open.spotify.com/playlist/spotify-playlist-1',
-        trackCount: 1,
-        totalDurationMs: 250_000,
-        imageUrl: 'https://images.example/cover.jpg',
-      }),
     } as unknown as MusicProviderPort;
 
     const result = await new PublishPlaylistService(playlists).execute({
@@ -99,12 +91,11 @@ describe('PublishPlaylistService', () => {
       id: 'playlist-1',
       spotifyId: 'spotify-playlist-1',
       status: 'COMPLETED',
-      imageUrl: 'https://images.example/cover.jpg',
       trackCount: 1,
     });
   });
 
-  it('keeps no image and skips persistence when optional calls fail', async () => {
+  it('reports a failed cover upload and skips persistence', async () => {
     const playlist = makePlaylist();
     const save = jest.fn();
     const playlists = {
@@ -119,9 +110,6 @@ describe('PublishPlaylistService', () => {
       uploadPlaylistCover: jest
         .fn()
         .mockRejectedValue(new Error('upload failed')),
-      getPlaylistSnapshot: jest
-        .fn()
-        .mockRejectedValue(new Error('lookup failed')),
     } as unknown as MusicProviderPort;
 
     const result = await new PublishPlaylistService(playlists).execute({
@@ -134,7 +122,6 @@ describe('PublishPlaylistService', () => {
 
     expect(save).not.toHaveBeenCalled();
     expect(result.status).toBe('COMPLETED');
-    expect(result.imageUrl).toBeNull();
     expect(result.coverUploadFailed).toBe(true);
     expect(result.trackCount).toBe(1);
   });
@@ -155,7 +142,6 @@ describe('PublishPlaylistService', () => {
         return Promise.reject(new Error('add failed'));
       }),
       uploadPlaylistCover: jest.fn(),
-      getPlaylistSnapshot: jest.fn(),
     } as unknown as MusicProviderPort;
     const onRemotePlaylistCreated = jest.fn(() => {
       calls.push('created');
@@ -202,7 +188,6 @@ describe('PublishPlaylistService', () => {
         createPlaylist: jest.fn().mockResolvedValue(remote),
         addTracksToPlaylist: jest.fn().mockResolvedValue(undefined),
         uploadPlaylistCover: jest.fn().mockResolvedValue(undefined),
-        getPlaylistSnapshot: jest.fn().mockResolvedValue(null),
         ...overrides,
       };
       const save = jest.fn((playlist: Playlist) => Promise.resolve(playlist));

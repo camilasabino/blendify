@@ -8,7 +8,6 @@ export type SeedUsageInput = {
   kind: SeedUsageKind;
   seedKey: string;
   name: string;
-  imageUrl?: string | null;
 };
 
 export type { RankedSeedUsage } from '@blendify/contracts';

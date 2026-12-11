@@ -5,12 +5,18 @@ import {
   useId,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 import {
   Check,
   ChevronDown,
@@ -23,17 +29,22 @@ import {
 } from 'lucide-react'
 import {
   PLAYLIST_NAME_MAX_LENGTH,
+  type PlaylistDetail as PlaylistDetailDto,
   type PlaylistStatus,
   type PlaylistSummary,
 } from '@blendify/contracts'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
+import {
+  getApiErrorMessage,
+  SPOTIFY_PLAYLIST_UNAVAILABLE,
+} from '@/lib/api-error'
 import type { PendingLibraryConfirm } from '@/components/playlist/library-types'
 import {
   libraryDisplayTitle,
   libraryKindKey,
 } from '@/components/playlist/library-list-helpers'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { FieldError } from '@/components/ui/feedback'
+import { ErrorState, FieldError } from '@/components/ui/feedback'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { popoverSurfaceClass, usePopover } from '@/hooks/use-popover'
@@ -88,16 +99,19 @@ function itemBorderClass(selecting: boolean, selected: boolean) {
 function LibraryItemCover({
   imageUrl,
 }: Readonly<{
-  imageUrl: string | null
+  imageUrl: string | undefined
 }>) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+
   return (
     <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-control bg-charcoal-700">
-      {imageUrl ? (
+      {imageUrl && imageUrl !== failedUrl ? (
         <img
           src={imageUrl}
           alt=""
           className="size-full object-cover"
           loading="lazy"
+          onError={() => setFailedUrl(imageUrl)}
         />
       ) : (
         <Music2 aria-hidden className="size-6 text-cream-500" />
@@ -408,50 +422,102 @@ function LibraryItemActions({
   )
 }
 
+function PreviewSpinner() {
+  return (
+    <div className="flex justify-center py-8">
+      <Spinner />
+    </div>
+  )
+}
+
+function LibraryItemPlayer({
+  playlist,
+}: Readonly<{
+  playlist: ComponentProps<typeof PlaylistDetail>['playlist']
+}>) {
+  return (
+    <Suspense fallback={<PreviewSpinner />}>
+      <PlaylistDetail playlist={playlist} />
+    </Suspense>
+  )
+}
+
+function LibraryItemPreviewError({
+  playlist,
+  error,
+  onRetry,
+}: Readonly<{
+  playlist: PlaylistSummary
+  error: unknown
+  onRetry: () => void
+}>) {
+  const t = useT()
+  const unavailable =
+    error instanceof ApiError && error.code === SPOTIFY_PLAYLIST_UNAVAILABLE
+
+  return (
+    <div className="space-y-4">
+      <ErrorState
+        message={getApiErrorMessage(error, t, 'library.tracksError')}
+        messageRole="alert"
+        retryLabel={t('common.retry')}
+        onRetry={unavailable ? undefined : onRetry}
+      />
+      {unavailable ? null : (
+        <LibraryItemPlayer
+          playlist={{
+            spotifyId: playlist.spotifyId,
+            spotifyUrl: playlist.spotifyUrl,
+            tracks: [],
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
 function LibraryItemPreviewPanel({
   id,
-  loading,
-  detail,
+  playlist,
+  detailQuery,
 }: Readonly<{
   id: string
-  loading: boolean
-  detail: Awaited<ReturnType<typeof api.getPlaylist>> | undefined
+  playlist: PlaylistSummary
+  detailQuery: UseQueryResult<PlaylistDetailDto>
 }>) {
-  if (loading) {
-    return (
-      <div id={id} className="mt-4 border-t border-divider pt-4">
-        <div className="flex justify-center py-8">
-          <Spinner />
-        </div>
-      </div>
-    )
+  function content() {
+    if (detailQuery.data) {
+      return <LibraryItemPlayer playlist={detailQuery.data} />
+    }
+    if (detailQuery.isError) {
+      return (
+        <LibraryItemPreviewError
+          playlist={playlist}
+          error={detailQuery.error}
+          onRetry={() => void detailQuery.refetch()}
+        />
+      )
+    }
+    return <PreviewSpinner />
   }
-  if (!detail) {
-    return null
-  }
+
   return (
     <div id={id} className="mt-4 border-t border-divider pt-4">
-      <Suspense
-        fallback={
-          <div className="flex justify-center py-8">
-            <Spinner />
-          </div>
-        }
-      >
-        <PlaylistDetail playlist={detail} />
-      </Suspense>
+      {content()}
     </div>
   )
 }
 
 export function LibraryItem({
   playlist,
+  coverUrl,
   selecting,
   selected,
   onToggleSelect,
   onAskConfirm,
 }: Readonly<{
   playlist: PlaylistSummary
+  coverUrl?: string
   selecting: boolean
   selected: boolean
   onToggleSelect: (id: string) => void
@@ -486,6 +552,7 @@ export function LibraryItem({
     queryKey: ['playlists', 'detail', playlist.id],
     queryFn: () => api.getPlaylist(playlist.id),
     enabled: previewOpen && canPreview && !selecting,
+    retry: false,
   })
   const renameInFlight = useRef(false)
   const rename = useMutation({
@@ -544,7 +611,7 @@ export function LibraryItem({
   }
 
   const title = libraryDisplayTitle(playlist, t, genreLabel)
-  const cover = <LibraryItemCover imageUrl={playlist.imageUrl} />
+  const cover = <LibraryItemCover imageUrl={coverUrl} />
   const meta = (
     <LibraryItemMeta
       playlist={playlist}
@@ -635,8 +702,8 @@ export function LibraryItem({
       {!selecting && previewOpen && canPreview ? (
         <LibraryItemPreviewPanel
           id={previewId}
-          loading={detailQuery.isLoading}
-          detail={detailQuery.data}
+          playlist={playlist}
+          detailQuery={detailQuery}
         />
       ) : null}
     </li>

@@ -21,7 +21,6 @@ export function usageRecordFor(generated: UsagePlaylist): UsageRecord {
           kind: 'artist',
           seedKey: seed.id,
           name: seed.name,
-          imageUrl: seed.imageUrl ?? null,
         })),
       };
     case 'discover_artist':
@@ -32,7 +31,6 @@ export function usageRecordFor(generated: UsagePlaylist): UsageRecord {
             kind: 'artist',
             seedKey: generation.seed.id,
             name: generation.seed.name,
-            imageUrl: generation.seed.imageUrl ?? null,
           },
         ],
       };
@@ -44,7 +42,6 @@ export function usageRecordFor(generated: UsagePlaylist): UsageRecord {
             kind: 'artist',
             seedKey: generation.seed.artistId,
             name: generation.seed.artistName,
-            imageUrl: generation.seed.albumImageUrl ?? null,
           },
         ],
       };
@@ -58,7 +55,6 @@ export function usageRecordFor(generated: UsagePlaylist): UsageRecord {
                   kind: 'genre' as const,
                   seedKey: seed.id,
                   name: seed.name,
-                  imageUrl: seed.imageUrl ?? null,
                 },
               ]
             : [],

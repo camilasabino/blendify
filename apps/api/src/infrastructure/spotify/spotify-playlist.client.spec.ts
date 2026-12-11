@@ -1,3 +1,5 @@
+import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
+import type { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import type { SpotifyApiClient } from './spotify-api.client';
 import { SpotifyPlaylistClient } from './spotify-playlist.client';
 
@@ -15,10 +17,10 @@ function createApi(items: unknown[]) {
     isStatus: () => false,
     toSpotifyError: (_operation: string, error: unknown) => error,
   } as unknown as SpotifyApiClient;
-  return api;
+  return Object.assign(api, { calls: raw });
 }
 
-describe('SpotifyPlaylistClient.getPlaylistSnapshot', () => {
+describe('SpotifyPlaylistClient.getPlaylistTracks', () => {
   it('maps portable metadata of playlist items', async () => {
     const api = createApi([
       {
@@ -37,11 +39,11 @@ describe('SpotifyPlaylistClient.getPlaylistSnapshot', () => {
       },
     ]);
 
-    const snapshot = await new SpotifyPlaylistClient(
+    const tracks = await new SpotifyPlaylistClient(
       'user-1',
       api,
-    ).getPlaylistSnapshot('playlist-1');
-    const [track] = snapshot?.tracks ?? [];
+    ).getPlaylistTracks('playlist-1');
+    const [track] = tracks ?? [];
 
     expect(track.artistId.getValue()).toBe('kid-id');
     expect(track.artists).toEqual([
@@ -86,16 +88,12 @@ describe('SpotifyPlaylistClient.getPlaylistSnapshot', () => {
       },
     ]);
 
-    const snapshot = await new SpotifyPlaylistClient(
+    const tracks = await new SpotifyPlaylistClient(
       'user-1',
       api,
-    ).getPlaylistSnapshot('playlist-1');
+    ).getPlaylistTracks('playlist-1');
 
-    expect(snapshot?.tracks?.map((track) => track.popularity)).toEqual([
-      73,
-      0,
-      null,
-    ]);
+    expect(tracks?.map((track) => track.popularity)).toEqual([73, 0, null]);
   });
 
   it('falls back to the attributed artist when credits are unusable', async () => {
@@ -111,11 +109,11 @@ describe('SpotifyPlaylistClient.getPlaylistSnapshot', () => {
       },
     ]);
 
-    const snapshot = await new SpotifyPlaylistClient(
+    const tracks = await new SpotifyPlaylistClient(
       'user-1',
       api,
-    ).getPlaylistSnapshot('playlist-1');
-    const [track] = snapshot?.tracks ?? [];
+    ).getPlaylistTracks('playlist-1');
+    const [track] = tracks ?? [];
 
     expect(track.artists).toEqual([{ id: 'unknown', name: 'Unknown Artist' }]);
     expect(track.isrc).toBeUndefined();
@@ -261,5 +259,145 @@ describe('SpotifyPlaylistClient.createPlaylist', () => {
       failure: { operation: 'createPlaylist' },
     });
     expect(request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SpotifyPlaylistClient on-demand metadata', () => {
+  const item = {
+    item: {
+      id: 'track-1',
+      name: 'Stay',
+      uri: 'spotify:track:track-1',
+      duration_ms: 141_000,
+      artists: [{ id: 'artist-1', name: 'Artist' }],
+    },
+  };
+
+  const memoryCache = () =>
+    new RedisCacheService({
+      readyClient: () => null,
+    } as unknown as RedisConnection);
+
+  function coverApi(pages: Array<Array<{ id: string; url?: string }>>) {
+    const request = jest.fn(
+      (
+        _operation: string,
+        _token: string,
+        config: { params: { offset: number; limit: number } },
+      ) => {
+        const index = config.params.offset / config.params.limit;
+        return Promise.resolve({
+          items: (pages[index] ?? []).map(({ id, url }) => ({
+            id,
+            images: url ? [{ url }] : null,
+          })),
+          next: index + 1 < pages.length ? 'next' : null,
+        });
+      },
+    );
+    const api = {
+      request,
+      accessToken: jest.fn(() => Promise.resolve('user-token')),
+    } as unknown as SpotifyApiClient;
+    return { api, request };
+  }
+
+  afterEach(() => jest.useRealTimers());
+
+  it('serves playlist tracks from cache until the five minute lifetime ends', async () => {
+    jest.useFakeTimers();
+    const api = createApi([item]);
+    const client = new SpotifyPlaylistClient('user-1', api, memoryCache());
+
+    await client.getPlaylistTracks('playlist-1');
+    jest.advanceTimersByTime(5 * 60 * 1000 - 1);
+    const cached = await client.getPlaylistTracks('playlist-1');
+    expect(api.calls).toHaveBeenCalledTimes(1);
+    expect(cached?.map((track) => track.name)).toEqual(['Stay']);
+
+    jest.advanceTimersByTime(1);
+    await client.getPlaylistTracks('playlist-1');
+    expect(api.calls).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps cached tracks private to the account that fetched them', async () => {
+    const api = createApi([item]);
+    const cache = memoryCache();
+
+    await new SpotifyPlaylistClient('user-1', api, cache).getPlaylistTracks(
+      'playlist-1',
+    );
+    await new SpotifyPlaylistClient('user-2', api, cache).getPlaylistTracks(
+      'playlist-1',
+    );
+
+    expect(api.calls).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes the cached tracks when a playlist is synced', async () => {
+    const cache = memoryCache();
+    const stale = createApi([item]);
+    const fresh = createApi([{ item: { ...item.item, name: 'Renamed' } }]);
+
+    await new SpotifyPlaylistClient('user-1', stale, cache).getPlaylistTracks(
+      'playlist-1',
+    );
+    const client = new SpotifyPlaylistClient('user-1', fresh, cache);
+    await client.getPlaylistSnapshot('playlist-1');
+    fresh.calls.mockClear();
+    const tracks = await client.getPlaylistTracks('playlist-1');
+
+    expect(tracks?.map((track) => track.name)).toEqual(['Renamed']);
+    expect(fresh.calls).not.toHaveBeenCalled();
+  });
+
+  it('returns null for a playlist that Spotify no longer has', async () => {
+    const api = {
+      raw: jest.fn(() => Promise.reject(new Error('gone'))),
+      accessToken: jest.fn(() => Promise.resolve('user-token')),
+      isStatus: (_error: unknown, status: number) => status === 404,
+    } as unknown as SpotifyApiClient;
+
+    await expect(
+      new SpotifyPlaylistClient('user-1', api).getPlaylistTracks('gone'),
+    ).resolves.toBeNull();
+  });
+
+  it('resolves covers for many playlists from one listing and caches misses', async () => {
+    const { api, request } = coverApi([
+      [{ id: 'a', url: 'https://image-cdn.example/a' }, { id: 'b' }],
+    ]);
+    const client = new SpotifyPlaylistClient('user-1', api, memoryCache());
+
+    const first = await client.getPlaylistCovers(['a', 'b', 'deleted']);
+    const second = await client.getPlaylistCovers(['a', 'b', 'deleted']);
+
+    expect([...first]).toEqual([['a', 'https://image-cdn.example/a']]);
+    expect([...second]).toEqual([...first]);
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops paging as soon as every requested cover is found', async () => {
+    const { api, request } = coverApi([
+      [{ id: 'other' }],
+      [{ id: 'a', url: 'https://image-cdn.example/a' }],
+      [{ id: 'unrelated' }],
+    ]);
+
+    await new SpotifyPlaylistClient('user-1', api).getPlaylistCovers(['a']);
+
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('bounds the cover lookup to four pages', async () => {
+    const { api, request } = coverApi(
+      Array.from({ length: 10 }, (_, index) => [{ id: `p${index}` }]),
+    );
+
+    await new SpotifyPlaylistClient('user-1', api).getPlaylistCovers([
+      'missing',
+    ]);
+
+    expect(request).toHaveBeenCalledTimes(4);
   });
 });

@@ -49,6 +49,8 @@ redis.call('DEL', KEYS[1])
 return 1
 `;
 
+const MEMORY_SWEEP_INTERVAL_MS = 60 * 1000;
+
 export type CoordinationFallback = 'memory' | 'fail-closed';
 
 export interface CacheWriteOptions {
@@ -70,6 +72,7 @@ export class RedisCacheService {
     string,
     { value: string; expiresAt: number }
   >();
+  private sweeper?: NodeJS.Timeout;
 
   constructor(
     private readonly connection: RedisConnection,
@@ -138,10 +141,7 @@ export class RedisCacheService {
       );
     }
 
-    this.memory.set(key, {
-      value: encoded,
-      expiresAt: Date.now() + ttlMs,
-    });
+    this.remember(key, encoded, ttlMs);
   }
 
   async setIfAbsent(
@@ -169,7 +169,7 @@ export class RedisCacheService {
     if (this.liveMemoryEntry(key)) {
       return false;
     }
-    this.memory.set(key, { value, expiresAt: Date.now() + ttl });
+    this.remember(key, value, ttl);
     return true;
   }
 
@@ -270,7 +270,7 @@ export class RedisCacheService {
     if (!entry || !memoryFieldsMatch(entry.value, expected)) {
       return false;
     }
-    this.memory.set(key, { value: encoded, expiresAt: Date.now() + ttl });
+    this.remember(key, encoded, ttl);
     return true;
   }
 
@@ -299,6 +299,27 @@ export class RedisCacheService {
     }
     this.memory.delete(key);
     return true;
+  }
+
+  private remember(key: string, value: string, ttlMs: number): void {
+    this.memory.set(key, { value, expiresAt: Date.now() + ttlMs });
+    this.sweeper ??= setInterval(
+      () => this.sweepExpired(),
+      MEMORY_SWEEP_INTERVAL_MS,
+    ).unref();
+  }
+
+  private sweepExpired(): void {
+    const now = Date.now();
+    for (const [key, entry] of this.memory) {
+      if (entry.expiresAt <= now) {
+        this.memory.delete(key);
+      }
+    }
+    if (this.memory.size === 0) {
+      clearInterval(this.sweeper);
+      this.sweeper = undefined;
+    }
   }
 
   private clientFor(key: string, options: CacheWriteOptions): Redis | null {

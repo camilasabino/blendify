@@ -35,7 +35,6 @@ function makeTrack(
     uri: `spotify:track:track-${index}`,
     albumName: 'Random Access Memories',
     albumImageUrl: 'https://images.example/album.jpg',
-    previewUrl: 'https://previews.example/track.mp3',
     externalUrl: `https://open.spotify.com/track/track-${index}`,
     ...extra,
   });

@@ -286,6 +286,8 @@ export const en = {
     'Playlists saved in Blendify. Open them in Spotify, rename them, or remove them.',
   'library.loading': 'Loading library…',
   'library.loadError': 'Couldn’t load your library.',
+  'library.tracksError': 'We couldn’t load the songs from Spotify.',
+  'library.playlistUnavailable': 'This playlist is no longer available on Spotify. Sync your Library to update it.',
   'common.retry': 'Try again',
   'library.emptyTitle': 'Nothing saved yet',
   'library.emptyBody':

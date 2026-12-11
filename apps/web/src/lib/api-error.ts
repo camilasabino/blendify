@@ -50,6 +50,7 @@ export function interruptedGenerationError(): ApiError {
 
 export const SPOTIFY_OUTCOME_UNKNOWN = 'SPOTIFY_OUTCOME_UNKNOWN'
 export const SPOTIFY_ACCESS_RESTRICTED = 'SPOTIFY_ACCESS_RESTRICTED'
+export const SPOTIFY_PLAYLIST_UNAVAILABLE = 'SPOTIFY_PLAYLIST_UNAVAILABLE'
 export const PREVIEW_NOT_FOUND = 'PREVIEW_NOT_FOUND'
 export const PREVIEW_SAVE_IN_PROGRESS = 'PREVIEW_SAVE_IN_PROGRESS'
 
@@ -256,6 +257,7 @@ function mapNamedResolveMessage(
 
 const STATIC_ERROR_MESSAGES: Record<string, MessageKey> = {
   LASTFM_NOT_CONFIGURED: 'errors.lastfmMissing',
+  [SPOTIFY_PLAYLIST_UNAVAILABLE]: 'library.playlistUnavailable',
   LASTFM_SIMILAR_FAILED: 'errors.lastfmSimilar',
   GENRE_LOOKUP_UNAVAILABLE: 'errors.genreLookupUnavailable',
   REGION_LOOKUP_UNAVAILABLE: 'errors.regionLookupUnavailable',

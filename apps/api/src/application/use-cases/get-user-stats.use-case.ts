@@ -9,6 +9,7 @@ import {
   UserRepositoryPort,
 } from '@/domain/repositories/user.repository.port';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { STATS_TOP_LIMIT } from '@/application/services/usage-stats.policy';
 
 @Injectable()
 export class GetUserStatsUseCase {
@@ -23,6 +24,6 @@ export class GetUserStatsUseCase {
     if (!user) {
       throw new BusinessRuleError('User not found', 'USER_NOT_FOUND');
     }
-    return this.usage.getStats(userId, { topLimit: 10 });
+    return this.usage.getStats(userId, { topLimit: STATS_TOP_LIMIT });
   }
 }

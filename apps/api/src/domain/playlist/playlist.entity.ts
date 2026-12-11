@@ -17,14 +17,12 @@ export interface PlaylistProps {
   spotifyId?: string;
   spotifyUrl?: string;
   seeds: PlaylistSeedDto[];
-  tracks: Track[];
   generation: PlaylistGeneration;
   status: PlaylistStatus;
+  trackCount: number;
   totalDurationMs: number;
   createdAt: Date;
   updatedAt: Date;
-  syncedTrackCount?: number;
-  imageUrl?: string;
 }
 
 export interface PlaylistCreateInput {
@@ -42,20 +40,19 @@ export class Playlist {
   private readonly _description: string;
   private _spotifyId?: string;
   private _spotifyUrl?: string;
-  private _tracks: Track[];
+  private _trackCount: number;
   private _status: PlaylistStatus;
   private _totalDurationMs: number;
   private _updatedAt: Date;
-  private _syncedTrackCount?: number;
-  private _imageUrl?: string;
 
   readonly id: string;
   readonly userId: string;
   readonly seeds: readonly PlaylistSeedDto[];
   readonly generation: PlaylistGeneration;
   readonly createdAt: Date;
+  readonly tracks: readonly Track[];
 
-  private constructor(props: PlaylistProps) {
+  private constructor(props: PlaylistProps, tracks: readonly Track[]) {
     this.id = props.id;
     this.userId = props.userId;
     this._name = props.name;
@@ -63,14 +60,13 @@ export class Playlist {
     this._spotifyId = props.spotifyId;
     this._spotifyUrl = props.spotifyUrl;
     this.seeds = structuredClone(props.seeds);
-    this._tracks = [...props.tracks];
+    this.tracks = [...tracks];
+    this._trackCount = props.trackCount;
     this.generation = structuredClone(props.generation);
     this._status = props.status;
     this._totalDurationMs = props.totalDurationMs;
     this.createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
-    this._syncedTrackCount = props.syncedTrackCount;
-    this._imageUrl = props.imageUrl;
   }
 
   static create(input: PlaylistCreateInput): Playlist {
@@ -85,24 +81,29 @@ export class Playlist {
     }
 
     const now = new Date();
-    const tracks = [...input.tracks];
-    return new Playlist({
-      id: input.id,
-      userId: input.userId,
-      name: PlaylistName.create(input.name),
-      description: input.description?.trim() ?? '',
-      seeds: input.seeds,
-      tracks,
-      generation: input.generation,
-      status: PlaylistStatus.PENDING,
-      totalDurationMs: tracks.reduce((sum, track) => sum + track.durationMs, 0),
-      createdAt: now,
-      updatedAt: now,
-    });
+    return new Playlist(
+      {
+        id: input.id,
+        userId: input.userId,
+        name: PlaylistName.create(input.name),
+        description: input.description?.trim() ?? '',
+        seeds: input.seeds,
+        generation: input.generation,
+        status: PlaylistStatus.PENDING,
+        trackCount: input.tracks.length,
+        totalDurationMs: input.tracks.reduce(
+          (sum, track) => sum + track.durationMs,
+          0,
+        ),
+        createdAt: now,
+        updatedAt: now,
+      },
+      input.tracks,
+    );
   }
 
   static rehydrate(props: PlaylistProps): Playlist {
-    return new Playlist(props);
+    return new Playlist(props, []);
   }
 
   get name(): PlaylistName {
@@ -121,10 +122,6 @@ export class Playlist {
     return this._spotifyUrl;
   }
 
-  get tracks(): readonly Track[] {
-    return this._tracks;
-  }
-
   get kind(): PlaylistKind {
     return this.generation.kind;
   }
@@ -134,13 +131,7 @@ export class Playlist {
   }
 
   get totalDurationMs(): number {
-    if (this._totalDurationMs > 0) {
-      return this._totalDurationMs;
-    }
-    if (this._tracks.length === 0) {
-      return this._totalDurationMs;
-    }
-    return this._tracks.reduce((sum, track) => sum + track.durationMs, 0);
+    return this._totalDurationMs;
   }
 
   get updatedAt(): Date {
@@ -148,20 +139,7 @@ export class Playlist {
   }
 
   get trackCount(): number {
-    return this._syncedTrackCount ?? this._tracks.length;
-  }
-
-  get syncedTrackCount(): number | undefined {
-    return this._syncedTrackCount;
-  }
-
-  get imageUrl(): string | undefined {
-    return this._imageUrl;
-  }
-
-  setImageUrl(url: string | undefined): void {
-    this._imageUrl = url?.trim() || undefined;
-    this.touch();
+    return this._trackCount;
   }
 
   rename(name: string): void {
@@ -180,35 +158,14 @@ export class Playlist {
     url: string;
     trackCount: number;
     totalDurationMs: number;
-    imageUrl?: string;
-    tracks?: Track[];
   }): void {
     const safeName =
       snapshot.name.trim().slice(0, 100) || this._name.getValue();
     this._name = PlaylistName.create(safeName);
     this._spotifyUrl = snapshot.url;
-    this._syncedTrackCount = Math.max(0, snapshot.trackCount);
-
-    if (snapshot.tracks !== undefined) {
-      // Ignore empty payloads when Spotify still reports tracks — keeps local copy.
-      if (snapshot.tracks.length > 0 || snapshot.trackCount === 0) {
-        this._tracks = [...snapshot.tracks];
-      }
-      const fromTracks = snapshot.tracks.reduce(
-        (sum, track) => sum + track.durationMs,
-        0,
-      );
-      const nextDuration =
-        snapshot.totalDurationMs > 0 ? snapshot.totalDurationMs : fromTracks;
-      if (nextDuration > 0 || snapshot.trackCount === 0) {
-        this._totalDurationMs = nextDuration;
-      }
-    } else if (snapshot.totalDurationMs > 0 || snapshot.trackCount === 0) {
+    this._trackCount = Math.max(0, snapshot.trackCount);
+    if (snapshot.totalDurationMs > 0 || snapshot.trackCount === 0) {
       this._totalDurationMs = snapshot.totalDurationMs;
-    }
-
-    if (snapshot.imageUrl) {
-      this._imageUrl = snapshot.imageUrl;
     }
     this.touch();
   }

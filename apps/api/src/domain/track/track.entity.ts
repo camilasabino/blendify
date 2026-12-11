@@ -17,7 +17,6 @@ export interface TrackProps {
   uri: string;
   albumName?: string;
   albumImageUrl?: string;
-  previewUrl?: string;
   artists?: readonly TrackArtist[];
   isrc?: string;
   externalUrl?: string;
@@ -35,7 +34,6 @@ export class Track {
   readonly uri: string;
   readonly albumName?: string;
   readonly albumImageUrl?: string;
-  readonly previewUrl?: string;
   readonly artists: readonly TrackArtist[];
   readonly isrc?: string;
   readonly externalUrl?: string;
@@ -52,7 +50,6 @@ export class Track {
     this.uri = props.uri;
     this.albumName = props.albumName;
     this.albumImageUrl = props.albumImageUrl;
-    this.previewUrl = props.previewUrl;
     this.artists = props.artists;
     this.isrc = props.isrc;
     this.externalUrl = props.externalUrl;
@@ -87,7 +84,6 @@ export class Track {
       externalUrl: props.externalUrl?.trim() || undefined,
       albumName: props.albumName?.trim() || undefined,
       albumImageUrl: props.albumImageUrl?.trim() || undefined,
-      previewUrl: props.previewUrl?.trim() || undefined,
       releaseDate: props.releaseDate?.trim() || undefined,
       uri: props.uri.trim(),
     });

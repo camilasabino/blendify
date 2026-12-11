@@ -67,21 +67,15 @@ export class PublishPlaylistService {
     }
 
     playlist.linkToSpotify(remote.id, remote.url);
-    try {
-      const snapshot = await provider.getPlaylistSnapshot(remote.id);
-      playlist.setImageUrl(snapshot?.imageUrl);
-    } catch (error) {
-      this.logger.warn(`Playlist image lookup failed: ${errorMessage(error)}`);
-    }
     playlist.markCompleted();
 
-    const result = input.persistToLibrary
-      ? await this.completeStep(remote, 'save_to_library', () =>
-          this.playlists.save(playlist),
-        )
-      : playlist;
+    if (input.persistToLibrary) {
+      await this.completeStep(remote, 'save_to_library', () =>
+        this.playlists.save(playlist),
+      );
+    }
     return {
-      ...toPlaylistDetail(result),
+      ...toPlaylistDetail(playlist),
       ...(coverUploadFailed ? { coverUploadFailed } : {}),
     };
   }

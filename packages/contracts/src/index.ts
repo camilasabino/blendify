@@ -114,7 +114,6 @@ export const TrackSchema = z.object({
   uri: z.string().min(1),
   albumName: z.string().optional(),
   albumImageUrl: z.string().nullable().optional(),
-  previewUrl: z.string().nullable().optional(),
   artists: z
     .array(
       z.object({
@@ -455,7 +454,6 @@ export const PlaylistSummarySchema = z.object({
   spotifyUrl: z.string().nullable(),
   spotifyId: z.string().optional(),
   status: PlaylistStatusSchema,
-  imageUrl: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -504,6 +502,19 @@ export const PlaylistLibraryPageSchema = z.object({
   offset: z.number().int().nonnegative(),
 });
 
+export const MAX_PLAYLIST_COVER_IDS = 50;
+
+export const PlaylistCoversQuerySchema = z.object({
+  ids: z
+    .string()
+    .transform((value) => value.split(',').filter(Boolean))
+    .pipe(z.array(z.string()).min(1).max(MAX_PLAYLIST_COVER_IDS)),
+});
+
+export const PlaylistCoversSchema = z.object({
+  covers: z.record(z.string(), z.string()),
+});
+
 export const BulkLibraryResultSchema = z.object({
   action: BulkLibraryActionSchema,
   affected: z.number().int().nonnegative(),
@@ -518,7 +529,6 @@ export const LibrarySyncResultSchema = z.object({
 export const RankedSeedUsageSchema = z.object({
   seedKey: z.string(),
   name: z.string(),
-  imageUrl: z.string().nullable().optional(),
   useCount: z.number().int().nonnegative(),
   lastUsedAt: z.string(),
 });
@@ -530,6 +540,10 @@ export const UserUsageStatsSchema = z.object({
   uniqueGenres: z.number().int().nonnegative(),
   topArtists: z.array(RankedSeedUsageSchema),
   topGenres: z.array(RankedSeedUsageSchema),
+});
+
+export const ArtistImagesSchema = z.object({
+  images: z.record(z.string(), z.string()),
 });
 
 export const ApiErrorResponseSchema = z.object({
@@ -1175,6 +1189,9 @@ export type PlaylistTransferOfferDto = z.infer<
 export type CreateTransferRequest = z.infer<typeof CreateTransferRequestSchema>;
 export type PlaylistTransferDto = z.infer<typeof PlaylistTransferSchema>;
 export type PlaylistLibraryPage = z.infer<typeof PlaylistLibraryPageSchema>;
+export type PlaylistCoversQuery = z.output<typeof PlaylistCoversQuerySchema>;
+export type PlaylistCovers = z.infer<typeof PlaylistCoversSchema>;
+export type ArtistImages = z.infer<typeof ArtistImagesSchema>;
 export type BulkLibraryResult = z.infer<typeof BulkLibraryResultSchema>;
 export type LibrarySyncResult = z.infer<typeof LibrarySyncResultSchema>;
 export type PlaylistLibraryQuery = z.infer<

@@ -132,5 +132,7 @@ npm run build:api                          # contracts, Prisma client, Nest buil
 
 Tests use fakes and mocks for Spotify, Last.fm, Soundiiz, and the AI service.
 Redis integration specs run only when `REDIS_TEST_URL` is set and are skipped
-otherwise. No command here calls a real provider or model, and none should:
+otherwise. The migration spec runs only when `POSTGRES_TEST_URL` points to a
+disposable PostgreSQL; CI sets it and `REQUIRE_POSTGRES_TESTS=true`, which makes
+a missing URL fail. No command here calls a real provider or model, and none should:
 paid AI calls need explicit approval per run.

@@ -122,8 +122,6 @@ export class SyncLibraryUseCase {
       url: remote.url,
       trackCount: remote.trackCount,
       totalDurationMs: remote.totalDurationMs,
-      imageUrl: remote.imageUrl,
-      tracks: remote.tracks,
     });
     await this.playlists.save(playlist);
   }

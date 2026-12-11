@@ -4,7 +4,6 @@ import type { PrismaService } from './prisma.service';
 function makePrisma(overrides: Record<string, unknown> = {}) {
   const seedUsageUpsert = jest.fn().mockResolvedValue(undefined);
   const userUsageStatsUpsert = jest.fn().mockResolvedValue(undefined);
-  const playlistFindMany = jest.fn().mockResolvedValue([]);
   const tx = {
     userUsageStats: { upsert: userUsageStatsUpsert },
     seedUsage: { upsert: seedUsageUpsert },
@@ -16,44 +15,14 @@ function makePrisma(overrides: Record<string, unknown> = {}) {
       count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn().mockResolvedValue([]),
     },
-    playlist: { findMany: playlistFindMany },
     ...overrides,
   } as unknown as PrismaService;
-  return { prisma, seedUsageUpsert, userUsageStatsUpsert, playlistFindMany };
+  return { prisma, seedUsageUpsert, userUsageStatsUpsert };
 }
 
 describe('PrismaUsageStatsRepository.recordMix', () => {
-  it('persists the artist image when one is available', async () => {
-    const { prisma, seedUsageUpsert } = makePrisma();
-    const repo = new PrismaUsageStatsRepository(prisma);
-
-    await repo.recordMix({
-      userId: 'user-1',
-      kind: 'artist',
-      seeds: [
-        {
-          kind: 'artist',
-          seedKey: 'artist-1',
-          name: 'Sade',
-          imageUrl: 'https://i.scdn.co/image/sade',
-        },
-      ],
-    });
-
-    expect(seedUsageUpsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        create: expect.objectContaining({
-          imageUrl: 'https://i.scdn.co/image/sade',
-        }),
-        update: expect.objectContaining({
-          imageUrl: 'https://i.scdn.co/image/sade',
-        }),
-      }),
-    );
-  });
-
-  it('still records artist usage when no image is available', async () => {
-    const { prisma, seedUsageUpsert } = makePrisma();
+  it('persists the identifier, name and counters without provider artwork', async () => {
+    const { prisma, seedUsageUpsert, userUsageStatsUpsert } = makePrisma();
     const repo = new PrismaUsageStatsRepository(prisma);
 
     await repo.recordMix({
@@ -62,58 +31,37 @@ describe('PrismaUsageStatsRepository.recordMix', () => {
       seeds: [{ kind: 'artist', seedKey: 'artist-1', name: 'Sade' }],
     });
 
-    expect(seedUsageUpsert).toHaveBeenCalledWith(
+    const [{ create, update }] = seedUsageUpsert.mock.calls[0] as [
+      { create: object; update: object },
+    ];
+    expect(create).toEqual({
+      userId: 'user-1',
+      kind: 'ARTIST',
+      seedKey: 'artist-1',
+      name: 'Sade',
+      useCount: 1,
+      lastUsedAt: expect.any(Date) as Date,
+    });
+    expect(update).toEqual({
+      name: 'Sade',
+      useCount: { increment: 1 },
+      lastUsedAt: expect.any(Date) as Date,
+    });
+    expect(userUsageStatsUpsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        create: expect.objectContaining({ imageUrl: null, useCount: 1 }),
+        update: { artistMixCount: { increment: 1 } },
       }),
     );
-    const call = seedUsageUpsert.mock.calls[0][0] as {
-      update: Record<string, unknown>;
-    };
-    expect(call.update).not.toHaveProperty('imageUrl');
   });
 });
 
 describe('PrismaUsageStatsRepository.getStats', () => {
-  it('returns the persisted artist image as-is', async () => {
-    const { prisma, playlistFindMany } = makePrisma({
-      userUsageStats: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ artistMixCount: 1, genreMixCount: 0 }),
-      },
-      seedUsage: {
-        count: jest.fn().mockResolvedValue(1),
-        findMany: jest
-          .fn()
-          .mockResolvedValueOnce([
-            {
-              seedKey: 'artist-1',
-              name: 'Sade',
-              imageUrl: 'https://i.scdn.co/image/sade',
-              useCount: 2,
-              lastUsedAt: new Date('2026-01-01T00:00:00.000Z'),
-            },
-          ])
-          .mockResolvedValueOnce([]),
-      },
-    });
-    const repo = new PrismaUsageStatsRepository(prisma);
-
-    const stats = await repo.getStats('user-1');
-
-    expect(stats.topArtists[0]).toMatchObject({
-      imageUrl: 'https://i.scdn.co/image/sade',
-    });
-    expect(playlistFindMany).not.toHaveBeenCalled();
-  });
-
-  it('backfills a missing image from a previously stored playlist recipe', async () => {
+  it('returns counters and ranked seeds from stored data alone', async () => {
     const { prisma } = makePrisma({
       userUsageStats: {
         findUnique: jest
           .fn()
-          .mockResolvedValue({ artistMixCount: 1, genreMixCount: 0 }),
+          .mockResolvedValue({ artistMixCount: 3, genreMixCount: 1 }),
       },
       seedUsage: {
         count: jest.fn().mockResolvedValue(1),
@@ -123,64 +71,30 @@ describe('PrismaUsageStatsRepository.getStats', () => {
             {
               seedKey: 'artist-1',
               name: 'Sade',
-              imageUrl: null,
               useCount: 2,
               lastUsedAt: new Date('2026-01-01T00:00:00.000Z'),
             },
           ])
           .mockResolvedValueOnce([]),
       },
-      playlist: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            seeds: [
-              {
-                type: 'artist',
-                id: 'artist-1',
-                imageUrl: 'https://i.scdn.co/image/sade',
-              },
-            ],
-          },
-        ]),
-      },
     });
-    const repo = new PrismaUsageStatsRepository(prisma);
 
-    const stats = await repo.getStats('user-1');
+    const stats = await new PrismaUsageStatsRepository(prisma).getStats(
+      'user-1',
+    );
 
-    expect(stats.topArtists[0]).toMatchObject({
-      imageUrl: 'https://i.scdn.co/image/sade',
+    expect(stats).toMatchObject({
+      artistMixCount: 3,
+      genreMixCount: 1,
+      topArtists: [
+        {
+          seedKey: 'artist-1',
+          name: 'Sade',
+          useCount: 2,
+          lastUsedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
     });
-  });
-
-  it('leaves the artist without an image when no stored recipe has one', async () => {
-    const { prisma } = makePrisma({
-      userUsageStats: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ artistMixCount: 1, genreMixCount: 0 }),
-      },
-      seedUsage: {
-        count: jest.fn().mockResolvedValue(1),
-        findMany: jest
-          .fn()
-          .mockResolvedValueOnce([
-            {
-              seedKey: 'artist-1',
-              name: 'Sade',
-              imageUrl: null,
-              useCount: 2,
-              lastUsedAt: new Date('2026-01-01T00:00:00.000Z'),
-            },
-          ])
-          .mockResolvedValueOnce([]),
-      },
-      playlist: { findMany: jest.fn().mockResolvedValue([]) },
-    });
-    const repo = new PrismaUsageStatsRepository(prisma);
-
-    const stats = await repo.getStats('user-1');
-
-    expect(stats.topArtists[0]).toMatchObject({ imageUrl: null });
+    expect(stats.topArtists[0]).not.toHaveProperty('imageUrl');
   });
 });

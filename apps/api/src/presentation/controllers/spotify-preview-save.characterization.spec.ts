@@ -443,13 +443,11 @@ describe('Spotify Mode preview and save characterization', () => {
             kind: 'artist',
             seedKey: 'sade',
             name: 'Sade',
-            imageUrl: 'https://images.example/sade.jpg',
           },
           {
             kind: 'artist',
             seedKey: 'massive-attack',
             name: 'Massive Attack',
-            imageUrl: 'https://images.example/massive-attack.jpg',
           },
         ],
       });
@@ -795,7 +793,6 @@ describe('Spotify Mode preview and save characterization', () => {
             kind: 'artist',
             seedKey: 'sade',
             name: 'Sade',
-            imageUrl: 'https://images.example/sade.jpg',
           },
         ],
       });
@@ -882,7 +879,6 @@ describe('Spotify Mode preview and save characterization', () => {
             kind: 'artist',
             seedKey: 'sade',
             name: 'Sade',
-            imageUrl: seed.albumImageUrl,
           },
         ],
       });

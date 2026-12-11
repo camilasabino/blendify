@@ -12,11 +12,18 @@ import { Track } from '@/domain/track/track.entity';
 import { User } from '@/domain/user/user.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
+import type { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
+import { InFlightRequests } from './in-flight-requests';
 import { SpotifyApiClient } from './spotify-api.client';
 import {
   readSpotifyRelease,
   type SpotifyAlbumRelease,
 } from './spotify-track-release';
+import {
+  hydrateTrack,
+  serializeTrack,
+  type CachedTrack,
+} from './spotify-track-cache';
 
 const ADD_TRACKS_CHUNK_SIZE = 100;
 const MAX_COVER_IMAGE_BYTES = 256 * 1024;
@@ -28,6 +35,18 @@ const LIBRARY_PLAYLISTS_PAGE_SIZE = 50;
 // many pages, listLibraryPlaylistIds throws rather than return a partial
 // set — a caller must never treat "hit the cap" as "here is everything".
 const LIBRARY_PLAYLISTS_MAX_PAGES = 200;
+// Blendify playlists sit near the top of the account's list; older ones past
+// this cap show a placeholder rather than spend more of the request budget.
+const COVER_LOOKUP_MAX_PAGES = 4;
+const PLAYLIST_TRACKS_CACHE_TTL_MS = 5 * 60 * 1000;
+const PLAYLIST_COVER_CACHE_TTL_MS = 30 * 60 * 1000;
+
+type CachedCover = { imageUrl: string | null };
+
+interface SpotifyLibraryPlaylist {
+  id?: string;
+  images?: SpotifyImage[] | null;
+}
 
 interface SpotifyImage {
   url: string;
@@ -39,7 +58,6 @@ interface SpotifyPlaylistTrack {
   uri?: string;
   duration_ms?: number;
   popularity?: number;
-  preview_url?: string | null;
   artists?: Array<{ id?: string; name?: string }>;
   album?: SpotifyAlbumRelease & { name?: string; images?: SpotifyImage[] };
   external_ids?: { isrc?: string | null };
@@ -52,6 +70,8 @@ export class SpotifyPlaylistClient {
   constructor(
     private readonly userId: string | null,
     private readonly api: SpotifyApiClient,
+    private readonly cache?: RedisCacheService,
+    private readonly inFlight = new InFlightRequests(),
   ) {}
 
   async createPlaylist(
@@ -135,7 +155,7 @@ export class SpotifyPlaylistClient {
         id: string;
         name: string;
         external_urls?: { spotify?: string };
-        images?: SpotifyImage[];
+        images?: SpotifyImage[] | null;
         tracks?: { total?: number };
         items?: { total?: number };
       }>(token, {
@@ -156,9 +176,12 @@ export class SpotifyPlaylistClient {
       const totalDurationMs =
         items.totalDurationMs > 0 ? items.totalDurationMs : fromTracks;
 
-      // Never wipe stored tracks with an empty fetch when Spotify still has items.
-      const applyTracks =
+      const hasUsableTracks =
         items.fetched && (items.tracks.length > 0 || trackCount === 0);
+      if (hasUsableTracks) {
+        await this.cacheTracks(playlistId, items.tracks);
+      }
+      await this.cacheCover(playlistId, data.images?.[0]?.url ?? null);
 
       return {
         id: data.id,
@@ -167,10 +190,7 @@ export class SpotifyPlaylistClient {
           data.external_urls?.spotify ??
           `https://open.spotify.com/playlist/${data.id}`,
         trackCount,
-        totalDurationMs:
-          applyTracks || totalDurationMs > 0 ? totalDurationMs : 0,
-        imageUrl: data.images?.[0]?.url,
-        tracks: applyTracks ? items.tracks.slice(0, MAX_TRACKS) : undefined,
+        totalDurationMs,
       };
     } catch (error) {
       // Only 404 is authoritative evidence the playlist is gone. A 403
@@ -182,6 +202,146 @@ export class SpotifyPlaylistClient {
       }
       throw this.api.toSpotifyError('getPlaylistSnapshot', error);
     }
+  }
+
+  getPlaylistTracks(playlistId: string): Promise<Track[] | null> {
+    const key = this.cacheKey('playlist-tracks', playlistId);
+    return this.inFlight.share(key, async () => {
+      const cached = await this.cache?.getJson<CachedTrack[]>(key);
+      return cached
+        ? cached.map(hydrateTrack)
+        : this.fetchCurrentTracks(playlistId);
+    });
+  }
+
+  private async fetchCurrentTracks(
+    playlistId: string,
+  ): Promise<Track[] | null> {
+    const token = await this.api.accessToken(this.userId);
+    const tracks: Track[] = [];
+    try {
+      for (
+        let offset = 0;
+        offset < PLAYLIST_ITEMS_MAX_OFFSET && tracks.length < MAX_TRACKS;
+        offset += PLAYLIST_ITEMS_PAGE_SIZE
+      ) {
+        const page = await this.fetchPlaylistItemsPage(
+          token,
+          playlistId,
+          PLAYLIST_ITEMS_PAGE_SIZE,
+          offset,
+        );
+        appendMappedPlaylistTracks(page.items, tracks);
+        if (!page.next) {
+          break;
+        }
+      }
+    } catch (error) {
+      if (this.api.isStatus(error, 404)) {
+        return null;
+      }
+      throw this.api.toSpotifyError('getPlaylistTracks', error);
+    }
+    await this.cacheTracks(playlistId, tracks);
+    return tracks;
+  }
+
+  getPlaylistCovers(
+    playlistIds: readonly string[],
+    libraryPlaylistIds: readonly string[] = playlistIds,
+  ): Promise<ReadonlyMap<string, string>> {
+    return this.inFlight.queue(`playlist-covers:${this.userId}`, () =>
+      this.readCovers(playlistIds, new Set(libraryPlaylistIds)),
+    );
+  }
+
+  private async readCovers(
+    playlistIds: readonly string[],
+    library: ReadonlySet<string>,
+  ): Promise<ReadonlyMap<string, string>> {
+    const covers = new Map<string, string>();
+    const missing = new Set<string>();
+    for (const id of playlistIds) {
+      const cached = await this.cache?.getJson<CachedCover>(
+        this.cacheKey('playlist-cover', id),
+      );
+      if (!cached) {
+        missing.add(id);
+      } else if (cached.imageUrl) {
+        covers.set(id, cached.imageUrl);
+      }
+    }
+    if (missing.size > 0) {
+      await this.fetchCovers(missing, library, covers);
+    }
+    return covers;
+  }
+
+  private async fetchCovers(
+    missing: Set<string>,
+    library: ReadonlySet<string>,
+    covers: Map<string, string>,
+  ): Promise<void> {
+    const token = await this.api.accessToken(this.userId);
+    const limit = LIBRARY_PLAYLISTS_PAGE_SIZE;
+
+    for (let page = 0; page < COVER_LOOKUP_MAX_PAGES; page++) {
+      const data = await this.api.request<{
+        items?: Array<SpotifyLibraryPlaylist | null>;
+        next?: string | null;
+      }>('getPlaylistCovers', token, {
+        method: 'GET',
+        url: '/me/playlists',
+        params: { limit, offset: page * limit },
+      });
+      for (const item of data.items ?? []) {
+        if (!item?.id) {
+          continue;
+        }
+        const requested = missing.delete(item.id);
+        if (!requested && !library.has(item.id)) {
+          continue;
+        }
+        const imageUrl = item.images?.[0]?.url ?? null;
+        if (requested && imageUrl) {
+          covers.set(item.id, imageUrl);
+        }
+        await this.cacheCover(item.id, imageUrl);
+      }
+      if (missing.size === 0 || !data.next) {
+        break;
+      }
+    }
+
+    for (const id of missing) {
+      await this.cacheCover(id, null);
+    }
+  }
+
+  private cacheKey(namespace: string, playlistId: string): string {
+    return `spotify:${namespace}:${this.userId}:${playlistId}`;
+  }
+
+  private async cacheTracks(
+    playlistId: string,
+    tracks: readonly Track[],
+  ): Promise<void> {
+    await this.cache?.setJson(
+      this.cacheKey('playlist-tracks', playlistId),
+      tracks.map(serializeTrack),
+      PLAYLIST_TRACKS_CACHE_TTL_MS,
+    );
+  }
+
+  private async cacheCover(
+    playlistId: string,
+    imageUrl: string | null,
+  ): Promise<void> {
+    await this.cache?.setJson(
+      this.cacheKey('playlist-cover', playlistId),
+      { imageUrl } satisfies CachedCover,
+      PLAYLIST_COVER_CACHE_TTL_MS,
+    );
   }
 
   private async fetchPlaylistItems(
@@ -524,7 +684,6 @@ function mapPlaylistTrack(item?: SpotifyPlaylistTrack | null): Track | null {
     uri: item.uri,
     albumName: item.album?.name,
     albumImageUrl: item.album?.images?.[0]?.url,
-    previewUrl: item.preview_url ?? undefined,
     artists: item.artists?.map((credit) => ({
       id: credit.id,
       name: credit.name ?? '',

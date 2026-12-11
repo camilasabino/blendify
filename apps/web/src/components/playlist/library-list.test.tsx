@@ -40,6 +40,7 @@ function baseListState() {
       fetchNextPage: vi.fn(),
     },
     playlists: [activePlaylist],
+    covers: {},
     total: 1,
     isLibraryEmpty: false,
     selectedPlaylists: [],
