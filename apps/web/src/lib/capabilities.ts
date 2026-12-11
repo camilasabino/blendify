@@ -5,7 +5,7 @@ export type AppMode = 'guest' | 'spotify'
 export type AppCapabilities = {
   mode: AppMode
   isResolved: boolean
-  canGenerate: true
+  canGenerate: boolean
   canPublishToSpotify: boolean
   canUseLibrary: boolean
   canUseStats: boolean
@@ -16,13 +16,14 @@ export type SpotifyOnlyCapability = 'canUseLibrary' | 'canUseStats'
 
 export function deriveCapabilities(state: {
   user: User | null
+  spotifyAccess: boolean | null
   isInitialized: boolean
 }): AppCapabilities {
   const hasSpotifySession = state.user !== null
   return {
     mode: hasSpotifySession ? 'spotify' : 'guest',
     isResolved: state.isInitialized,
-    canGenerate: true,
+    canGenerate: state.spotifyAccess !== false,
     canPublishToSpotify: hasSpotifySession,
     canUseLibrary: hasSpotifySession,
     canUseStats: hasSpotifySession,

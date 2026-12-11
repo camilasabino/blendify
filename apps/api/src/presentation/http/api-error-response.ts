@@ -23,6 +23,7 @@ import {
   type PreviewErrorCode,
 } from '@/domain/errors/preview.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
+import { SpotifyAccessRestrictedError } from '@/domain/errors/spotify-access-restricted.error';
 import {
   SpotifyProviderError,
   type SpotifyProviderErrorCode,
@@ -92,6 +93,16 @@ export function toApiErrorResponse(exception: unknown): ApiErrorResponse {
       code: 'VALIDATION_ERROR',
       message: exception.issues.map((i) => i.message).join('; '),
       details: { issues: exception.issues },
+    };
+  }
+
+  if (exception instanceof SpotifyAccessRestrictedError) {
+    return {
+      statusCode: exception.isAuthenticated
+        ? HttpStatus.FORBIDDEN
+        : HttpStatus.UNAUTHORIZED,
+      code: exception.code,
+      message: exception.message,
     };
   }
 

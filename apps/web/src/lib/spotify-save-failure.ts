@@ -9,6 +9,7 @@ export type SaveFailureClass = 'definite' | 'in_progress' | 'not_found' | 'unkno
 const DEFINITE_FAILURE_CODES = new Set([
   'UNAUTHORIZED',
   'USER_NOT_FOUND',
+  'SPOTIFY_ACCESS_RESTRICTED',
   'VALIDATION_ERROR',
   'PAYLOAD_TOO_LARGE',
   'RATE_LIMITED',

@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
+import { SpotifyAccessActions } from '@/components/layout/spotify-access-restricted'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { useCapabilities } from '@/hooks/use-capabilities'
@@ -71,13 +72,21 @@ export function AppHomePage() {
   const capabilities = useCapabilities()
   useDocumentTitle(t('home.eyebrow'))
 
+  const isRestricted = capabilities.isResolved && !capabilities.canGenerate
+  const restrictedBodyKey =
+    capabilities.mode === 'guest'
+      ? 'restricted.guestBody'
+      : 'restricted.accountBody'
+
   return (
     <PageContainer>
       <PageHeader
         eyebrow={t('home.eyebrow')}
         title={t('home.title')}
-        description={t('home.subtitle')}
+        description={t(isRestricted ? restrictedBodyKey : 'home.subtitle')}
       />
+
+      {isRestricted ? <SpotifyAccessActions /> : null}
 
       <ul
         aria-label={t('home.actionsLabel')}
@@ -99,7 +108,7 @@ export function AppHomePage() {
         <SpotifySection />
       ) : null}
 
-      {capabilities.isResolved && capabilities.mode === 'guest' ? (
+      {capabilities.isResolved && capabilities.mode === 'guest' && !isRestricted ? (
         <ConnectSpotifySection />
       ) : null}
     </PageContainer>

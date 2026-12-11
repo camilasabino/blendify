@@ -2,6 +2,10 @@ import {
   parseClientIpSource,
   parseTrustProxy,
 } from '@/presentation/request-limits/request-limits.config';
+import {
+  GUEST_SPOTIFY_ACCESS_ENABLED,
+  parseGuestSpotifyAccessEnabled,
+} from './spotify-access.config';
 
 const EXAMPLE_JWT_SECRET = 'change-me-to-a-long-random-secret-in-production';
 const MIN_JWT_SECRET_LENGTH = 32;
@@ -61,6 +65,12 @@ export function validateEnvironment(env: Environment): Environment {
   }
 
   problems.push(...aiServiceProblems(env));
+
+  try {
+    parseGuestSpotifyAccessEnabled(read(env, GUEST_SPOTIFY_ACCESS_ENABLED));
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+  }
 
   const trustProxy = read(env, 'TRUST_PROXY');
   if (trustProxy) {

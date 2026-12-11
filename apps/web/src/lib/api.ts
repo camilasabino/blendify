@@ -20,6 +20,7 @@ import {
   type PublishAiPlaylistRequest,
   type TransferAiPlaylistRequest,
   type ArtistDto,
+  type AuthSession,
   type BulkLibraryAction,
   type BulkLibraryResult,
   type GenerateDiscoverRequest,
@@ -54,7 +55,11 @@ export {
   isSpotifyRateLimited,
 } from '@/lib/api-error'
 export type { EmptyResultFamily } from '@/lib/api-error'
-import { ApiError, invalidGenerationResponseError } from '@/lib/api-error'
+import {
+  ApiError,
+  invalidGenerationResponseError,
+  SPOTIFY_ACCESS_RESTRICTED,
+} from '@/lib/api-error'
 import {
   readGenerationStream,
   type GenerationContract,
@@ -96,6 +101,32 @@ type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
 }
 
+let accessRestrictedListener: (() => void) | null = null
+
+export function onSpotifyAccessRestricted(listener: () => void): () => void {
+  accessRestrictedListener = listener
+  return () => {
+    if (accessRestrictedListener === listener) {
+      accessRestrictedListener = null
+    }
+  }
+}
+
+function responseError(status: number, payload: unknown): ApiError {
+  const message =
+    typeof payload === 'object' &&
+    payload !== null &&
+    'message' in payload &&
+    typeof (payload as { message: unknown }).message === 'string'
+      ? (payload as { message: string }).message
+      : `Request failed (${status})`
+  const error = new ApiError(message, status, payload)
+  if (error.code === SPOTIFY_ACCESS_RESTRICTED) {
+    accessRestrictedListener?.()
+  }
+  return error
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, headers, ...rest } = options
   const response = await fetch(`${API_BASE}${path}`, {
@@ -118,14 +149,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     : await response.text()
 
   if (!response.ok) {
-    const message =
-      typeof payload === 'object' &&
-      payload !== null &&
-      'message' in payload &&
-      typeof (payload as { message: unknown }).message === 'string'
-        ? (payload as { message: string }).message
-        : `Request failed (${response.status})`
-    throw new ApiError(message, response.status, payload)
+    throw responseError(response.status, payload)
   }
 
   return payload as T
@@ -258,14 +282,7 @@ async function requestGeneration<T>(
     const payload = contentType.includes('application/json')
       ? await response.json()
       : await response.text()
-    const message =
-      typeof payload === 'object' &&
-      payload !== null &&
-      'message' in payload &&
-      typeof (payload as { message: unknown }).message === 'string'
-        ? (payload as { message: string }).message
-        : `Request failed (${response.status})`
-    throw new ApiError(message, response.status, payload)
+    throw responseError(response.status, payload)
   }
 
   if (contentType.includes('application/x-ndjson')) {
@@ -301,7 +318,7 @@ async function requestSpotifyPreviewState(
 }
 
 export const api = {
-  getMe: () => request<{ user: User | null }>('/api/auth/me'),
+  getMe: () => request<AuthSession>('/api/auth/me'),
 
   logout: () => request<OkResponse>('/api/auth/logout', { method: 'POST' }),
 

@@ -9,7 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="https://blendify.camilasabino.dev"><strong>Try it →</strong></a>
+  <a href="https://blendify.camilasabino.dev"><strong>Visit Blendify →</strong></a>
+</p>
+
+<p align="center">
+  Creating playlists on the hosted app requires an authorized Spotify account.
 </p>
 
 <p align="center">
@@ -45,14 +49,20 @@ in three ways to start:
 Every generation is a typed, versioned recipe (seeds, result filters,
 popularity preference, order, track budget), so a result can be reproduced and reviewed later.
 
-### Guest Mode and Spotify Mode
+### Access, Guest Mode and Spotify Mode
 
-| | Guest Mode | Spotify Mode |
+Which features a deployment offers is decided by the API configuration, and the
+web app follows what the API reports. Spotify-backed features are restricted to
+an allowlist of Spotify accounts unless anonymous access is explicitly enabled.
+Create with AI and Guest transfer have their own switches. See
+[`docs/deployment.md`](docs/deployment.md#21-spotify-access-containment).
+
+| | Guest Mode (when anonymous access is enabled) | Spotify Mode (authorized account) |
 |---|---|---|
-| Account | None | Connect Spotify (limited to authorized accounts while the Spotify app is in Development Mode) |
+| Account | None | Connect Spotify |
 | Mix, Discover, Create with AI | Yes | Yes |
 | Result | Temporary preview | Temporary preview, saved to Spotify as a private playlist only when you choose Save to Spotify |
-| Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com) | Explicit save, with the title you edit and an optional Blendify cover |
+| Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com), when enabled | Explicit save, with the title you edit and an optional Blendify cover |
 | Library, Stats, in-app playback | No | Yes (playback needs Spotify Premium) |
 
 ## Create with AI
@@ -173,6 +183,10 @@ npm run dev:web    # http://127.0.0.1:5173
 
 Or `npm run start` for a one-command local start (logs in `.blendify/logs/`).
 
+Spotify-backed features are closed by default. Set `SPOTIFY_ALLOWED_USER_IDS`
+in `apps/api/.env` to your Spotify user ID, or
+`GUEST_SPOTIFY_ACCESS_ENABLED=true` to use Guest Mode locally.
+
 ### AI service (optional)
 
 Mix and Discover run without it. Development builds show Create with AI at
@@ -236,6 +250,8 @@ variables, IaC, backups, and rollback are documented in
 
 - Spotify tokens live only in PostgreSQL; the browser holds only an
   HTTP-only, `Secure` session cookie.
+- Spotify-backed API routes are deny-by-default and enforced on the server,
+  before any provider call or cache read.
 - Create with AI sessions live in Redis for 30 minutes. A Guest session is
   opened only with a random access key sent in a request header, never in a
   URL.
@@ -260,7 +276,7 @@ variables, IaC, backups, and rollback are documented in
 ## External services
 
 Spotify Web API (catalog, playback, publishing), Last.fm API (discovery data),
-[Soundiiz](https://soundiiz.com) (Guest playlist transfer), and OpenAI
+[Soundiiz](https://soundiiz.com) (Guest playlist transfer, when enabled), and OpenAI
 (request interpretation, behind the private AI service). Blendify credits
 Spotify and Last.fm wherever their data is shown, per each provider's terms.
 

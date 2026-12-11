@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react'
-import { api, ApiError } from '@/lib/api'
+import { api, ApiError, onSpotifyAccessRestricted } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 
 type SessionProbe = 'authenticated' | 'anonymous' | 'unreachable'
@@ -18,25 +18,35 @@ function sleep(ms: number): Promise<void> {
 async function probeSession(): Promise<{
   status: SessionProbe
   user: Awaited<ReturnType<typeof api.getMe>>['user']
+  spotifyAccess: boolean | null
 }> {
   try {
-    const { user } = await api.getMe()
+    const { user, spotifyAccess } = await api.getMe()
     return {
       status: user ? 'authenticated' : 'anonymous',
       user,
+      spotifyAccess: spotifyAccess ?? null,
     }
   } catch (error) {
     // Definitive client errors → treat as logged out.
     if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-      return { status: 'anonymous', user: null }
+      return { status: 'anonymous', user: null, spotifyAccess: null }
     }
     // Network / 5xx while API is restarting — cookie may still be valid.
-    return { status: 'unreachable', user: null }
+    return { status: 'unreachable', user: null, spotifyAccess: null }
   }
 }
 
+async function endSession(): Promise<void> {
+  needsRetry = false
+  const { status, spotifyAccess } = await probeSession()
+  useAuthStore
+    .getState()
+    .setSession(null, status === 'anonymous' ? spotifyAccess : null)
+}
+
 async function runSessionRefresh(retries: boolean): Promise<void> {
-  const { setUser, setLoading, setInitialized } = useAuthStore.getState()
+  const { setSession, setLoading, setInitialized } = useAuthStore.getState()
   setLoading(true)
   const delays = retries ? RETRY_DELAYS_MS : [0]
 
@@ -47,13 +57,8 @@ async function runSessionRefresh(retries: boolean): Promise<void> {
     }
     const result = await probeSession()
     last = result.status
-    if (result.status === 'authenticated') {
-      setUser(result.user)
-      needsRetry = false
-      break
-    }
-    if (result.status === 'anonymous') {
-      setUser(null)
+    if (result.status !== 'unreachable') {
+      setSession(result.user, result.spotifyAccess)
       needsRetry = false
       break
     }
@@ -82,6 +87,14 @@ export function refreshSession(
 }
 
 export function useAuthBootstrap(): void {
+  useEffect(
+    () =>
+      onSpotifyAccessRestricted(() => {
+        void refreshSession({ retries: false })
+      }),
+    [],
+  )
+
   useEffect(() => {
     if (!useAuthStore.getState().isInitialized) {
       void refreshSession({ retries: true })
@@ -111,7 +124,6 @@ export function useAuth() {
   const user = useAuthStore((s) => s.user)
   const isLoading = useAuthStore((s) => s.isLoading)
   const isInitialized = useAuthStore((s) => s.isInitialized)
-  const clear = useAuthStore((s) => s.clear)
 
   const login = useCallback(() => {
     window.location.href = api.loginUrl()
@@ -121,16 +133,14 @@ export function useAuth() {
     try {
       await api.logout()
     } finally {
-      needsRetry = false
-      clear()
+      await endSession()
     }
-  }, [clear])
+  }, [])
 
   const deleteAccount = useCallback(async () => {
     await api.deleteAccount()
-    needsRetry = false
-    clear()
-  }, [clear])
+    await endSession()
+  }, [])
 
   return {
     user,

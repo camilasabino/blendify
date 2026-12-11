@@ -16,6 +16,7 @@ import { REFINEMENT_PLANNER } from '@/domain/repositories/refinement-planner.por
 import { AiServiceIntentInterpreterAdapter } from '@/infrastructure/ai/ai-service-intent-interpreter.adapter';
 import { RedisAiSessionRepository } from '@/infrastructure/ai/redis-ai-session.repository';
 import { AiSessionsController } from '@/presentation/controllers/ai-sessions.controller';
+import { AiCreationGate } from '@/presentation/guards/ai-creation.gate';
 import { GenerationModule } from './generation.module';
 import { PublicationModule } from './publication.module';
 import { TransferTokensModule } from './transfer-tokens.module';
@@ -30,6 +31,7 @@ import { TransfersModule } from './transfers.module';
   ],
   controllers: [AiSessionsController],
   providers: [
+    AiCreationGate,
     AiServiceIntentInterpreterAdapter,
     {
       provide: INTENT_INTERPRETER,

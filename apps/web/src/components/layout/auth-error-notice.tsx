@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { AlertCircle, X } from 'lucide-react'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
 import { buttonVariants } from '@/components/ui/button'
+import { useCapabilities } from '@/hooks/use-capabilities'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
 import type { AuthError } from '@/lib/auth-error'
@@ -15,6 +16,13 @@ const MESSAGE_KEYS: Record<AuthError, MessageKey> = {
   invalid_state: 'authError.expired',
 }
 
+const RESTRICTED_MESSAGE_KEYS: Record<AuthError, MessageKey> = {
+  ...MESSAGE_KEYS,
+  access_denied: 'restricted.authDenied',
+  access_restricted: 'restricted.authRestricted',
+  connection_failed: 'restricted.authFailed',
+}
+
 export function AuthErrorNotice({
   error,
   onDismiss,
@@ -23,6 +31,8 @@ export function AuthErrorNotice({
   onDismiss: () => void
 }>) {
   const t = useT()
+  const { canGenerate } = useCapabilities()
+  const messageKeys = canGenerate ? MESSAGE_KEYS : RESTRICTED_MESSAGE_KEYS
 
   return (
     <div
@@ -35,7 +45,7 @@ export function AuthErrorNotice({
           className="mt-0.5 size-4 shrink-0 text-accent-fg sm:mt-0"
         />
         <p className="min-w-0 text-sm text-cream-200">
-          {t(MESSAGE_KEYS[error])}
+          {t(messageKeys[error])}
         </p>
       </div>
       <div className="flex items-center gap-1">

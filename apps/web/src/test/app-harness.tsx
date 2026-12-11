@@ -92,8 +92,17 @@ export function stubApi(routes: Record<string, RouteHandler>) {
   return { calls, fetchMock }
 }
 
-export function setAuthState(user: User | null, isInitialized = true) {
-  useAuthStore.setState({ user, isInitialized, isLoading: !isInitialized })
+export function setAuthState(
+  user: User | null,
+  isInitialized = true,
+  spotifyAccess: boolean | null = null,
+) {
+  useAuthStore.setState({
+    user,
+    spotifyAccess,
+    isInitialized,
+    isLoading: !isInitialized,
+  })
 }
 
 export function renderWithProviders(

@@ -4,8 +4,10 @@ import { GenreCatalogService } from '@/application/services/genre-catalog.servic
 import { toGenreDto } from '@/domain/genre/genre-catalog';
 import { SearchQuerySchema, type SearchQuery } from '@blendify/contracts';
 import { ZodValidationPipe } from '@/presentation/pipes/zod-validation.pipe';
+import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
 
 @ApiTags('genres')
+@SpotifyIndependent()
 @Controller('api/genres')
 export class GenresController {
   constructor(private readonly catalog: GenreCatalogService) {}

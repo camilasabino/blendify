@@ -11,6 +11,7 @@ import { InfrastructureModule } from './modules/infrastructure.module';
 import { PlaybackModule } from './modules/playback.module';
 import { PlaylistsModule } from './modules/playlists.module';
 import { RequestLimitsModule } from './modules/request-limits.module';
+import { SpotifyAccessModule } from './modules/spotify-access.module';
 import { StatsModule } from './modules/stats.module';
 import { TransfersModule } from './modules/transfers.module';
 
@@ -24,6 +25,7 @@ import { TransfersModule } from './modules/transfers.module';
     InfrastructureModule,
     RequestLimitsModule,
     AuthModule,
+    SpotifyAccessModule,
     AccountModule,
     CatalogModule,
     GenerationModule,

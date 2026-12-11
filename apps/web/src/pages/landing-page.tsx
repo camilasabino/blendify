@@ -6,13 +6,14 @@ import { useCapabilities } from '@/hooks/use-capabilities'
 import { buttonVariants } from '@/components/ui/button'
 import { AuthErrorNotice } from '@/components/layout/auth-error-notice'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
+import { SpotifyAccessLink } from '@/components/layout/spotify-access-link'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { BlendifyMark } from '@/components/brand/blendify-mark'
 import { Footer } from '@/components/layout/footer'
 import { useT } from '@/i18n/use-t'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import { clearAppReturnTarget } from '@/lib/app-return-target'
-import { APP_HOME_PATH, SPOTIFY_ACCESS_PATH } from '@/lib/app-routes'
+import { APP_HOME_PATH } from '@/lib/app-routes'
 import type { AppCapabilities } from '@/lib/capabilities'
 import { buildDefaultPlaylistName } from '@/lib/playlist-name'
 import { formatSongCount } from '@/lib/song-count'
@@ -148,22 +149,20 @@ function LandingActions({
           to={APP_HOME_PATH}
           className={cn(buttonVariants({ size: 'lg' }), 'animate-pulse-glow')}
         >
-          {t('landing.ctaGuest')}
+          {t(
+            capabilities.canGenerate ? 'landing.ctaGuest' : 'landing.ctaOpenApp',
+          )}
           <ArrowRight aria-hidden className="size-4" />
         </Link>
         <ConnectSpotifyButton size="lg" variant="outline" />
       </div>
       <p className="text-sm leading-relaxed text-cream-400">
-        {t('landing.accessNote')}{' '}
-        <Link
-          to={SPOTIFY_ACCESS_PATH}
-          className={cn(
-            'whitespace-nowrap rounded-control font-medium text-accent-fg underline decoration-accent-fg/60 underline-offset-4 hover:text-amber-300',
-            focusRing,
-          )}
-        >
-          {t('landing.accessMore')}
-        </Link>
+        {t(
+          capabilities.canGenerate
+            ? 'landing.accessNote'
+            : 'restricted.landingNote',
+        )}{' '}
+        <SpotifyAccessLink />
       </p>
     </div>
   )

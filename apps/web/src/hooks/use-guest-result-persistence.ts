@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useCapabilities } from '@/hooks/use-capabilities'
+import { clearStoredAiSession } from '@/lib/ai-session-storage'
 import {
   clearStoredGuestResult,
   readStoredGuestResult,
@@ -43,7 +44,7 @@ function persist(run: PlaylistRun | null): boolean {
 }
 
 export function useGuestResultPersistence(): { isResultUnsaved: boolean } {
-  const { isResolved, mode } = useCapabilities()
+  const { isResolved, mode, canGenerate } = useCapabilities()
   const [isResultUnsaved, setIsResultUnsaved] = useState(false)
 
   useEffect(
@@ -65,7 +66,10 @@ export function useGuestResultPersistence(): { isResultUnsaved: boolean } {
       return
     }
     const runs = usePlaylistRunStore.getState()
-    if (mode !== 'guest') {
+    if (!canGenerate) {
+      clearStoredAiSession()
+    }
+    if (mode !== 'guest' || !canGenerate) {
       clearStoredGuestResult()
       if (runs.run?.spec.mode === 'guest') {
         runs.discard()
@@ -80,7 +84,7 @@ export function useGuestResultPersistence(): { isResultUnsaved: boolean } {
         stored.transfer,
       )
     }
-  }, [isResolved, mode])
+  }, [isResolved, mode, canGenerate])
 
   return { isResultUnsaved }
 }

@@ -437,7 +437,7 @@ export const pt: Record<MessageKey, string> = {
   'spotifyAccess.whyTitle':
     'Por que isso acontece',
   'spotifyAccess.whyBody':
-    'O Blendify usa o modo de desenvolvimento do Spotify. Nesse modo, só podem se conectar as contas do Spotify habilitadas para o Blendify.',
+    'O Blendify usa o Personal Tier do Spotify. Nesse nível, só podem se conectar as contas do Spotify habilitadas para o Blendify.',
   'spotifyAccess.retry':
     'Tentar de novo com a mesma conta não remove essa restrição.',
   'spotifyAccess.optionsTitle':
@@ -445,7 +445,7 @@ export const pt: Record<MessageKey, string> = {
   'spotifyAccess.withoutTitle':
     'Sem conectar o Spotify',
   'spotifyAccess.withoutBody':
-    'Você pode criar playlists no Blendify. Cada uma fica nesta aba do navegador até você fechar a aba ou criar outra, e você pode preparar uma transferência com o Soundiiz. Os dados das músicas ainda vêm do Spotify.',
+    'Você pode criar playlists no Blendify. Cada uma fica nesta aba do navegador até você fechar a aba ou criar outra, e, quando a transferência está disponível, você pode prepará-la com o Soundiiz. Os dados das músicas ainda vêm do Spotify.',
   'spotifyAccess.withTitle':
     'Com o Spotify conectado',
   'spotifyAccess.withBody':
@@ -945,7 +945,7 @@ export const pt: Record<MessageKey, string> = {
   'home.eyebrow': 'Início',
   'home.title': 'O que você quer criar?',
   'home.subtitle':
-    'Escolha por onde começar. Sem conectar o Spotify, o resultado é temporário e você pode preparar uma transferência com o Soundiiz. O Blendify não o guarda.',
+    'Escolha por onde começar. Sem conectar o Spotify, o resultado é temporário e, quando a transferência está disponível, você pode prepará-la com o Soundiiz. O Blendify não o guarda.',
   'home.actionsLabel': 'Formas de criar',
   'home.mixDescription': 'Combine artistas ou gêneros em uma playlist.',
   'home.discoverDescription': 'Comece por um artista ou uma música e explore músicas relacionadas.',
@@ -1038,4 +1038,24 @@ export const pt: Record<MessageKey, string> = {
     'A prévia do Descobrir expirou',
   'runStatus.viewPreview':
     'Ver prévia',
+  'restricted.title':
+    'Criar playlists exige acesso autorizado ao Spotify',
+  'restricted.guestBody':
+    'No momento, o Blendify só cria playlists para contas do Spotify autorizadas para esta integração. Se a sua for uma delas, conecte-a para continuar. Se você já tem uma conta do Blendify, ao conectar também pode excluí-la.',
+  'restricted.accountBody':
+    'A conta do Spotify que você conectou não está autorizada a criar playlists no Blendify. Você pode sair ou excluir sua conta do Blendify pelo menu da conta.',
+  'restricted.landingNote':
+    'Atualmente, criar playlists exige uma conta do Spotify autorizada para o Blendify.',
+  'restricted.accessIntro':
+    'Atualmente, criar playlists no Blendify exige uma conta do Spotify autorizada para esta integração.',
+  'restricted.accessWithoutBody':
+    'Você pode conhecer o Blendify, mas não pode criar playlists sem uma conta do Spotify autorizada.',
+  'restricted.accessWithBody':
+    'Criar playlists, salvá-las na sua conta do Spotify, usar sua biblioteca e ver suas estatísticas exige uma conta habilitada para esta integração.',
+  'restricted.authRestricted':
+    'Esta conta do Spotify não está habilitada para se conectar ao Blendify. O Spotify limita quais contas podem se conectar a esta integração.',
+  'restricted.authDenied':
+    'Você não concluiu a conexão da sua conta do Spotify. Pode tentar de novo.',
+  'restricted.authFailed':
+    'Não foi possível conectar ao Spotify. Tente de novo em instantes.',
 }

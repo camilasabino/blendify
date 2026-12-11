@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CookieOptions, Response } from 'express';
 import { randomUUID } from 'node:crypto';
+import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
+import { SpotifyAccessRestrictedError } from '@/domain/errors/spotify-access-restricted.error';
 import { SpotifyAuthClient } from '@/infrastructure/spotify/spotify-auth.client';
 import { User } from '@/domain/user/user.entity';
 import {
@@ -32,6 +34,7 @@ export class AuthService {
     private readonly spotifyAuth: SpotifyAuthClient,
     @Inject(USER_REPOSITORY) private readonly users: UserRepositoryPort,
     private readonly jwt: JwtService,
+    private readonly spotifyAccess: SpotifyAccessPolicy,
   ) {}
 
   getLoginUrl(state: string): string {
@@ -76,6 +79,14 @@ export class AuthService {
     const profile = await this.spotifyAuth.getProfile(tokens.accessToken);
 
     const existing = await this.users.findBySpotifyId(profile.spotifyId);
+    if (!this.spotifyAccess.allows(profile)) {
+      // An excluded account keeps a way in to delete itself, with nothing new stored.
+      if (!existing) {
+        throw new SpotifyAccessRestrictedError(false);
+      }
+      return this.startSession(existing);
+    }
+
     const userId = existing?.id ?? randomUUID();
 
     const user = await this.users.upsertWithTokens({
@@ -89,6 +100,12 @@ export class AuthService {
       tokenExpiresAt: new Date(Date.now() + tokens.expiresIn * 1000),
     });
 
+    return this.startSession(user);
+  }
+
+  private async startSession(
+    user: User,
+  ): Promise<{ user: User; token: string }> {
     const token = await this.jwt.signAsync({
       sub: user.id,
       spotifyId: user.spotifyId,

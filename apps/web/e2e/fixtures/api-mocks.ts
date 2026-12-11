@@ -10,7 +10,7 @@ export const testUser: UserDto = {
 
 export async function mockGuestSession(page: Page): Promise<void> {
   await page.route('**/api/auth/me', (route) =>
-    route.fulfill({ json: { user: null } }),
+    route.fulfill({ json: { user: null, spotifyAccess: true } }),
   )
 }
 
@@ -19,7 +19,16 @@ export async function mockAuthenticatedSession(
   user: UserDto = testUser,
 ): Promise<void> {
   await page.route('**/api/auth/me', (route) =>
-    route.fulfill({ json: { user } }),
+    route.fulfill({ json: { user, spotifyAccess: true } }),
+  )
+}
+
+export async function mockRestrictedSession(
+  page: Page,
+  user: UserDto | null = null,
+): Promise<void> {
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({ json: { user, spotifyAccess: false } }),
   )
 }
 

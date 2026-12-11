@@ -11,21 +11,27 @@ Product overview and setup: [root README](../../README.md). Deployment:
 
 `/` is the public landing (how to get in) and `/app` is the application home
 (what to do). They are different responsibilities: the landing is the
-acquisition surface, `/app` is the product home and works in both Guest and
-Spotify Mode.
+acquisition surface and `/app` is the product home.
+
+The API decides who can create playlists: `GET /api/auth/me` returns
+`spotifyAccess`. When it is `false`, navigation stays in place: `/app` keeps its
+options and explains access, every screen under it shows an access notice, and any stored Guest result or AI session is cleared. A
+`SPOTIFY_ACCESS_RESTRICTED` response re-reads the session, so an open tab
+catches up. This is presentation only; the API enforces access.
 
 | Route | Screen | Availability |
 |---|---|---|
 | `/` | Landing | Everyone; a valid Spotify session is sent to `/app` |
 | `/privacy` | Privacy policy | Everyone |
 | `/spotify-access` | Why a Spotify account cannot connect | Everyone; opening it does not start Spotify login |
-| `/app` | App Home (Mix, Discover, Create with AI) | Guest and Spotify |
-| `/app/mix`, `/app/discover` | Mix and Discover | Guest and Spotify |
-| `/app/ai` | Create with AI | Guest and Spotify, behind the feature flag below |
+| `/app` | App Home (Mix, Discover, Create with AI) | Everyone; explains access without `spotifyAccess` |
+| `/app/mix`, `/app/discover` | Mix and Discover | Callers with `spotifyAccess` |
+| `/app/ai` | Create with AI | Callers with `spotifyAccess`, behind the feature flag below |
 | `/app/library`, `/app/stats` | Library and Stats | Spotify only; Guests are redirected to `/app` with a notice |
 
 Routes live in `src/App.tsx` and are lazy-loaded. Access is derived from the
-current session in `src/lib/capabilities.ts` (`guest` or `spotify` mode).
+current session in `src/lib/capabilities.ts` (`guest` or `spotify` mode, plus
+`spotifyAccess`).
 
 `/app` is also where the app converges: the App Shell logo links to it, a
 successful Spotify callback lands there by default, and logout and account
@@ -51,9 +57,9 @@ Successful account deletion ends there too.
 
 ## Guest and Spotify capabilities
 
-Guests can generate, preview, and transfer playlists through Soundiiz. Signed-in
-users can also publish to Spotify, use the Library and Stats, and control
-playback. Spotify tokens never reach the browser: authentication is an
+With `spotifyAccess`, Guests can generate and preview playlists, and transfer
+them through Soundiiz when the API offers a transfer token. Signed-in users can
+also publish to Spotify, use the Library and Stats, and control playback. Spotify tokens never reach the browser: authentication is an
 HTTP-only session cookie set by the API, and requests use
 `credentials: 'include'`.
 
