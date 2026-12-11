@@ -98,7 +98,10 @@ export const UserSchema = z.object({
   email: z.string().nullable(),
   imageUrl: z.string().nullable(),
 });
-export const AuthSessionSchema = z.object({ user: UserSchema.nullable() });
+export const AuthSessionSchema = z.object({
+  user: UserSchema.nullable(),
+  spotifyAccess: z.boolean(),
+});
 export const OkResponseSchema = z.object({ ok: z.literal(true) });
 
 export const TrackSchema = z.object({

@@ -7,8 +7,10 @@ import { AuthService } from '@/infrastructure/auth/auth.service';
 import { DeleteAccountUseCase } from '@/application/use-cases/delete-account.use-case';
 import { CurrentUser } from '@/presentation/decorators/current-user.decorator';
 import { User } from '@/domain/user/user.entity';
+import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
 
 @ApiTags('account')
+@SpotifyIndependent()
 @ApiCookieAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('api/account')

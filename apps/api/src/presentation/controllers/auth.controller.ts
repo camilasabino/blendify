@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import type { Response, Request } from 'express';
 import { randomBytes } from 'node:crypto';
+import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { AuthService } from '@/infrastructure/auth/auth.service';
 import {
   authErrorRedirectUrl,
@@ -12,8 +13,13 @@ import {
   type AuthCallbackError,
 } from '@/presentation/http/auth-callback-outcome';
 import type { AuthSession, OkResponse } from '@blendify/contracts';
+import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
+import { RequestLimitError } from '@/presentation/http/request-limit.error';
+import { requestIdentity } from '@/presentation/request-limits/rate-limit.guard';
+import { RequestLimiter } from '@/presentation/request-limits/request-limiter';
 
 @ApiTags('auth')
+@SpotifyIndependent()
 @Controller('api/auth')
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
@@ -21,6 +27,8 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService,
+    private readonly spotifyAccess: SpotifyAccessPolicy,
+    private readonly limiter: RequestLimiter,
   ) {}
 
   @Get('spotify')
@@ -70,6 +78,11 @@ export class AuthController {
     }
 
     try {
+      // Consumed here, not by a guard, so a rejection still redirects the browser.
+      await this.limiter.consume(
+        'login',
+        requestIdentity(req, this.limiter.clientIpSource),
+      );
       const { token } = await this.auth.handleCallback(code);
       this.auth.setSessionCookie(res, token);
       this.auth.clearOAuthStateCookie(res);
@@ -77,7 +90,10 @@ export class AuthController {
     } catch (err) {
       const outcome = classifyCallbackFailure(err);
       this.logger.warn(`Spotify authorization unsuccessful: ${outcome}`);
-      if (outcome === 'connection_failed') {
+      if (
+        outcome === 'connection_failed' &&
+        !(err instanceof RequestLimitError)
+      ) {
         this.logger.error(
           'OAuth callback failed',
           err instanceof Error ? err.stack : undefined,
@@ -91,13 +107,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Current session user' })
   async me(@Req() req: Request): Promise<AuthSession> {
     const token = req.cookies?.[AuthService.cookieName] as string | undefined;
-    if (!token) {
-      return { user: null };
-    }
-
-    const found = await this.auth.getUserFromToken(token);
+    const found = token ? await this.auth.getUserFromToken(token) : null;
+    const spotifyAccess = this.spotifyAccess.allows(found);
     if (!found) {
-      return { user: null };
+      return { user: null, spotifyAccess };
     }
 
     return {
@@ -107,6 +120,7 @@ export class AuthController {
         email: found.email ?? null,
         imageUrl: found.imageUrl ?? null,
       },
+      spotifyAccess,
     };
   }
 

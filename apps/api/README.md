@@ -9,17 +9,33 @@ operations: [`docs/deployment.md`](../../docs/deployment.md).
 
 ## Responsibilities
 
-- Spotify OAuth and session management for Spotify Mode; Client Credentials
-  access to the catalog for Guest Mode.
+- Spotify OAuth and session management; catalog reads use a Client Credentials
+  app token.
+- Access to Spotify-backed routes (see below).
 - Playlist generation for Mix and Discover (streamed as NDJSON progress).
   Spotify Mode generates a temporary preview (`/api/previews`) and writes to
   Spotify only on an explicit save (`POST /api/previews/:previewId/save`).
 - Library, Stats, and playback control.
 - Create with AI sessions: interpretation, clarification, generation,
   refinement, publishing, and transfer (`/api/ai/sessions`).
-- Guest playlist transfer through Soundiiz.
+- Guest playlist transfer through Soundiiz, behind `GUEST_TRANSFER_ENABLED`.
 - Rate limits, generation concurrency, and the provider-content firewall
   toward the AI service.
+
+## Spotify access
+
+`SpotifyAccessGuard` is a global guard: every route requires an allowed caller
+unless its controller or handler is marked `@SpotifyIndependent()`. A caller is
+allowed when `GUEST_SPOTIFY_ACCESS_ENABLED=true`, or when the signed-in account's
+Spotify user ID is listed in `SPOTIFY_ALLOWED_USER_IDS`. Otherwise the request is
+rejected with `SPOTIFY_ACCESS_RESTRICTED` (401 signed out, 403 signed in) before
+validation, rate limiting, cache reads, or provider calls. Signing in, logging
+out and account deletion are independent of the list, and `GET /api/auth/me`
+reports the caller's `spotifyAccess`.
+
+A new route is gated unless marked. `src/spotify-access-containment.spec.ts`
+fails until the route is classified; mark it independent only if it can neither
+call Spotify nor return Spotify content.
 
 ## Architecture
 
@@ -41,10 +57,10 @@ Imports across directories use the `@/*` alias.
 
 | Dependency | Role |
 |---|---|
-| Spotify Web API | Catalog search and metadata, playlist publishing, playback. Guest calls use an app token; Spotify Mode calls use the signed-in user's token. |
+| Spotify Web API | Catalog search and metadata, playlist publishing, playback. Catalog calls use an app token; publishing, library and playback use the signed-in user's token. |
 | Last.fm API | Similar artists and tag-based discovery. |
 | Soundiiz | Guest transfer. Only the title, description, and per-track title, artists, and ISRC are sent. |
-| AI service | Reached through the `INTENT_INTERPRETER` port (`infrastructure/ai`) over the private network with a bearer token. Requests carry only user-authored text and AI-safe intent state. Optional: unset `AI_SERVICE_URL` and AI features report unavailable while everything else keeps working. |
+| AI service | Reached through the `INTENT_INTERPRETER` port (`infrastructure/ai`) over the private network with a bearer token. Requests carry only user-authored text and AI-safe intent state. Optional: without `AI_SERVICE_URL` and `AI_SERVICE_TOKEN` every `/api/ai/sessions` route, including existing sessions, answers `AI_UNAVAILABLE` while everything else keeps working. |
 | PostgreSQL (Prisma) | Users and their Spotify tokens, Library playlists and recipes, seed usage, and usage stats. Guests store nothing. |
 | Redis | Search and catalog cache, rate-limit and concurrency counters, and Create with AI sessions (30-minute TTL). Falls back to process memory for the cache when unreachable; some limits fail closed (see the runbook). |
 
@@ -85,7 +101,8 @@ npm run dev:api                              # http://127.0.0.1:3000
 API loads `apps/api/.env` first and falls back to a root `.env` (the root
 `.env.example` mirrors it). The groups are: application (`PORT`, `FRONTEND_URL`), data stores (`DATABASE_URL`,
 `REDIS_URL`), request protection (`TRUST_PROXY`, `CLIENT_IP_SOURCE`, rate-limit
-and concurrency settings), the Guest transfer gate, the optional AI service
+and concurrency settings), Spotify access (`GUEST_SPOTIFY_ACCESS_ENABLED`,
+`SPOTIFY_ALLOWED_USER_IDS`), the Guest transfer gate, the optional AI service
 (`AI_SERVICE_URL`, `AI_SERVICE_TOKEN`), `JWT_SECRET`, Spotify OAuth, and
 `LASTFM_API_KEY`. Production requirements are enforced at startup by
 `src/config/production-environment.ts`.

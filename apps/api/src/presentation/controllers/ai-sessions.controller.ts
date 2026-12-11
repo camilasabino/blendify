@@ -53,6 +53,7 @@ import { PublishAiPlaylistUseCase } from '@/application/use-cases/publish-ai-pla
 import { TransferAiPlaylistUseCase } from '@/application/use-cases/transfer-ai-playlist.use-case';
 import { AiSessionError } from '@/domain/errors/ai-session.error';
 import type { User } from '@/domain/user/user.entity';
+import { AiCreationGate } from '@/presentation/guards/ai-creation.gate';
 import { AiSessionKey } from '@/presentation/decorators/ai-session-key.decorator';
 import { CurrentUser } from '@/presentation/decorators/current-user.decorator';
 import { GuestTransferGate } from '@/presentation/guards/guest-transfer.gate';
@@ -67,7 +68,7 @@ import { RateLimit } from '@/presentation/request-limits/rate-limit.guard';
 type PublishAiPlaylistBody = z.output<typeof PublishAiPlaylistRequestSchema>;
 
 @ApiTags('ai')
-@UseGuards(OptionalJwtAuthGuard)
+@UseGuards(AiCreationGate, OptionalJwtAuthGuard)
 @Controller('api/ai/sessions')
 export class AiSessionsController {
   constructor(

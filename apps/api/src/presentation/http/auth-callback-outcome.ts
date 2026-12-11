@@ -1,3 +1,4 @@
+import { SpotifyAccessRestrictedError } from '@/domain/errors/spotify-access-restricted.error';
 import { SpotifyAccountRestrictedError } from '@/infrastructure/spotify/spotify-auth.errors';
 import { stripTrailingSlashes } from './strip-trailing-slashes';
 
@@ -30,11 +31,12 @@ export function classifyAuthorizeError(
 
 /**
  * Maps a failure raised while exchanging the code or reading the profile.
- * Only the explicit restricted-account signal becomes `access_restricted`;
- * everything else stays generic.
+ * Only an explicit restriction, from Spotify or from the access policy, becomes
+ * `access_restricted`; everything else stays generic.
  */
 export function classifyCallbackFailure(error: unknown): AuthCallbackError {
-  return error instanceof SpotifyAccountRestrictedError
+  return error instanceof SpotifyAccountRestrictedError ||
+    error instanceof SpotifyAccessRestrictedError
     ? 'access_restricted'
     : 'connection_failed';
 }

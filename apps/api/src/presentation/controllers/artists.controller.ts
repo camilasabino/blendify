@@ -10,6 +10,7 @@ import {
   type SearchQuery,
 } from '@blendify/contracts';
 import { RateLimit } from '@/presentation/request-limits/rate-limit.guard';
+import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
 
 const ResolveArtistsSchema = z.object({
   names: z.array(z.string().trim().min(1)).max(MAX_ARTISTS),
@@ -35,6 +36,7 @@ export class ArtistsController {
   }
 
   @Get('similar')
+  @SpotifyIndependent()
   @RateLimit('similar')
   @ApiOperation({
     summary:

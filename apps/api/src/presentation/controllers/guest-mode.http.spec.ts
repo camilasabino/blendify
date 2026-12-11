@@ -51,6 +51,7 @@ import { Track } from '@/domain/track/track.entity';
 import { User } from '@/domain/user/user.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
+import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { AuthService } from '@/infrastructure/auth/auth.service';
 import { JwtStrategy } from '@/infrastructure/auth/jwt.strategy';
 import { SpotifyAuthClient } from '@/infrastructure/spotify/spotify-auth.client';
@@ -271,6 +272,10 @@ async function createApp(
     ],
     providers: [
       AuthService,
+      {
+        provide: SpotifyAccessPolicy,
+        useValue: new SpotifyAccessPolicy(true, new Set()),
+      },
       JwtStrategy,
       { provide: SpotifyAuthClient, useValue: {} },
       { provide: APP_GUARD, useClass: OriginCsrfGuard },
@@ -592,7 +597,7 @@ describe('Guest Mode HTTP boundary', () => {
         .get('/api/auth/me')
         .expect(200);
 
-      expect(response.body).toEqual({ user: null });
+      expect(response.body).toEqual({ user: null, spotifyAccess: true });
     });
   });
 

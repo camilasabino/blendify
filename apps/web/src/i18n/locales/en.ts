@@ -434,7 +434,7 @@ export const en = {
   'spotifyAccess.whyTitle':
     'Why this happens',
   'spotifyAccess.whyBody':
-    'Blendify uses Spotify’s development mode. In that mode, only Spotify accounts enabled for Blendify can connect.',
+    'Blendify uses Spotify’s Personal Tier. In that tier, only Spotify accounts enabled for Blendify can connect.',
   'spotifyAccess.retry':
     'Trying again with the same account does not remove that restriction.',
   'spotifyAccess.optionsTitle':
@@ -442,7 +442,7 @@ export const en = {
   'spotifyAccess.withoutTitle':
     'Without connecting Spotify',
   'spotifyAccess.withoutBody':
-    'You can create playlists in Blendify. Each one stays in this browser tab until you close the tab or create another, and you can prepare a transfer with Soundiiz. Song details still come from Spotify.',
+    'You can create playlists in Blendify. Each one stays in this browser tab until you close the tab or create another, and, when transfer is available, you can prepare one with Soundiiz. Song details still come from Spotify.',
   'spotifyAccess.withTitle':
     'With Spotify connected',
   'spotifyAccess.withBody':
@@ -941,7 +941,7 @@ export const en = {
   'home.eyebrow': 'Home',
   'home.title': 'What do you want to create?',
   'home.subtitle':
-    'Choose where to start. Without connecting Spotify, the result is temporary and you can prepare a Soundiiz transfer. Blendify doesn’t save it.',
+    'Choose where to start. Without connecting Spotify, the result is temporary and, when transfer is available, you can prepare one with Soundiiz. Blendify doesn’t save it.',
   'home.actionsLabel': 'Ways to create',
   'home.mixDescription': 'Combine artists or genres into one playlist.',
   'home.discoverDescription': 'Start with one artist or song and explore related music.',
@@ -1034,6 +1034,26 @@ export const en = {
     'Your Discover preview expired',
   'runStatus.viewPreview':
     'View preview',
+  'restricted.title':
+    'Creating playlists requires authorized Spotify access',
+  'restricted.guestBody':
+    'Right now Blendify only creates playlists for Spotify accounts authorized for this integration. If yours is one of them, connect it to continue. If you already have a Blendify account, connecting also lets you delete it.',
+  'restricted.accountBody':
+    'The Spotify account you connected isn’t authorized to create playlists in Blendify. You can log out or delete your Blendify account from the account menu.',
+  'restricted.landingNote':
+    'Creating playlists currently requires a Spotify account authorized for Blendify.',
+  'restricted.accessIntro':
+    'Creating playlists in Blendify currently requires a Spotify account authorized for this integration.',
+  'restricted.accessWithoutBody':
+    'You can read about Blendify, but you can’t create playlists without an authorized Spotify account.',
+  'restricted.accessWithBody':
+    'Creating playlists, saving them to your Spotify account, using your Library and seeing your stats require an account enabled for this integration.',
+  'restricted.authRestricted':
+    'This Spotify account isn’t enabled to connect with Blendify. Spotify currently limits which accounts can connect to this integration.',
+  'restricted.authDenied':
+    'You didn’t finish connecting your Spotify account. You can try again.',
+  'restricted.authFailed':
+    'We couldn’t connect to Spotify. Try again in a moment.',
 } as const
 
 export type MessageKey = keyof typeof en

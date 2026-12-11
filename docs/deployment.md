@@ -4,9 +4,10 @@ This document is enough to recreate production from scratch. It covers the
 topology, every dashboard setting, environment variables, the deploy and
 migration workflow, smoke tests, and rollback.
 
-Guest transfer is enabled in production: `GUEST_TRANSFER_ENABLED=true`. The
-variable stays in place as a kill switch (see
-[Guest transfer gate](#16-guest-transfer-gate)).
+Spotify-backed features are restricted to authorized accounts, and Guest
+transfer is switched off while the app is on Spotify's Personal Tier (see
+[Spotify access containment](#21-spotify-access-containment)). Create with AI
+stays configured, behind the same access policy.
 
 ## 1. Topology
 
@@ -206,7 +207,7 @@ pinned as a root devDependency) declares:
 |---|---|
 | `postgres` | Railway PostgreSQL database (`postgres()` helper) |
 | `redis` | Railway Redis database (`redis()` helper) |
-| `api` | Source `github("camilasabino/blendify", { branch: "main" })`, repository root as build context; builder `RAILPACK`; build `npm run build:api`; watch patterns `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, excluding `apps/api/README.md` and `packages/contracts/README.md`; pre-deploy `npm run prisma:deploy -w @blendify/api`; start `npm run start:prod -w @blendify/api`; health check `/api/health`, timeout 120 s; 1 replica; restart `ON_FAILURE` (5 retries); `RAILPACK_NODE_NPM_INSTALL=npm ci`; `PORT=8080`; non-secret variables; `DATABASE_URL`/`REDIS_URL` as typed references to the databases; secrets as `preserve()`; AI integration: `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` as `preserve()` |
+| `api` | Source `github("camilasabino/blendify", { branch: "main" })`, repository root as build context; builder `RAILPACK`; build `npm run build:api`; watch patterns `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, excluding `apps/api/README.md` and `packages/contracts/README.md`; pre-deploy `npm run prisma:deploy -w @blendify/api`; start `npm run start:prod -w @blendify/api`; health check `/api/health`, timeout 120 s; 1 replica; restart `ON_FAILURE` (5 retries); `RAILPACK_NODE_NPM_INSTALL=npm ci`; `PORT=8080`; non-secret variables; `DATABASE_URL`/`REDIS_URL` as typed references to the databases; secrets as `preserve()`; access gates `GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false`, `SPOTIFY_ALLOWED_USER_IDS` as `preserve()` (section 21); AI integration: `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` as `preserve()` |
 | `ai` | Source `github("camilasabino/blendify", { branch: "main", rootDirectory: "apps/ai" })`; builder `RAILPACK`; watch patterns `apps/ai/**`, excluding `apps/ai/README.md`; start `python -m app.server`; health check `/health`; region `sfo` with 1 replica; draining 30 s; non-secret variables `AI_SERVICE_ENV`, `PORT`, `AI_PROVIDER`, `AI_MODEL`; `AI_PROVIDER_API_KEY` and `AI_SERVICE_TOKEN` as `preserve()` (section 19) |
 
 `PORT=8080` is set explicitly; when adding the custom domain in the
@@ -385,7 +386,7 @@ private key material to the repository or to logs.
 
 | Service | State |
 |---|---|
-| `api` | Railpack with `npm ci`, Node 22, 1 replica, `PORT=8080`, private connections to PostgreSQL and Redis, custom domain `api.blendify.camilasabino.dev` **ACTIVE** on port 8080 (the generated Railway domain was removed), `/api/health` 200, `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` sealed, `CLIENT_IP_SOURCE=railway-x-forwarded-for`, `GUEST_TRANSFER_ENABLED=true`, `CLIENT_IP_DIAGNOSTICS` not set |
+| `api` | Railpack with `npm ci`, Node 22, 1 replica, `PORT=8080`, private connections to PostgreSQL and Redis, custom domain `api.blendify.camilasabino.dev` **ACTIVE** on port 8080 (the generated Railway domain was removed), `/api/health` 200, `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` sealed, `CLIENT_IP_SOURCE=railway-x-forwarded-for`, `GUEST_TRANSFER_ENABLED=true`, `CLIENT_IP_DIAGNOSTICS` not set. The access variables and the transfer value of section 21 are applied by the rollout in section 21.3 |
 | `postgres` | PostgreSQL 18.6, 5 GB volume, private networking only (no public domain, no public TCP proxy), no Railway backups or PITR on Hobby; backups by manual `pg_dump` (section 7) |
 | `ai` | Railpack (Python 3.13, `uv`), root `apps/ai`, 1 replica in `sfo`, draining 30 s, `python -m app.server` on `PORT=8000`, `/health` 200, `AI_SERVICE_ENV=production`, `AI_PROVIDER=openai`, `AI_MODEL=gpt-5.6-luna`, `AI_PROVIDER_API_KEY` and `AI_SERVICE_TOKEN` sealed, private networking only (no public domain, no TCP proxy) |
 | `redis` | 512 MiB container memory limit, `maxmemory` 256 MiB, `noeviction`, RDB and AOF disabled, authenticated, private networking only (no public domain, no public TCP proxy) |
@@ -739,7 +740,9 @@ PR runs only exercise `ci.yml`, which has no access to either.
 
 | Variable | Required | Production value |
 |---|---|---|
-| `GUEST_TRANSFER_ENABLED` | Set explicitly | `true` |
+| `GUEST_SPOTIFY_ACCESS_ENABLED` | Set explicitly (unset means `false`) | `false` |
+| `SPOTIFY_ALLOWED_USER_IDS` | No (empty means nobody) | Comma-separated Spotify user IDs of the authorized accounts, set in Railway only |
+| `GUEST_TRANSFER_ENABLED` | Set explicitly | `false` |
 
 ### 8.6 Startup validation
 
@@ -752,6 +755,7 @@ With `NODE_ENV=production` the API refuses to start
 - `JWT_SECRET` is shorter than 32 characters or equals the example value;
 - `TRUST_PROXY` is `false`/`0` or invalid (`true` is always rejected);
 - `CLIENT_IP_SOURCE` is not `express` or `railway-x-forwarded-for`;
+- `GUEST_SPOTIFY_ACCESS_ENABLED` is set to anything but `true` or `false`;
 - `AI_SERVICE_URL` is set but is not an `http(s)` URL without credentials, or
   `AI_SERVICE_TOKEN` is shorter than 32 characters (both are optional; see
   [AI service](#19-ai-service)).
@@ -799,11 +803,12 @@ App settings:
 | Redirect URIs | `https://api.blendify.camilasabino.dev/api/auth/spotify/callback` and, for local development, `http://127.0.0.1:3000/api/auth/spotify/callback` |
 | Privacy policy URL (if the dashboard/quota form asks) | `https://blendify.camilasabino.dev/privacy` |
 | APIs used | Web API |
-| User Management | Add every Spotify account that will sign in (Development Mode allowlist) |
+| User Management | Add every Spotify account that will sign in (Personal Tier allowlist) |
 
-Redirect URIs must match exactly; `localhost` is not accepted. Guest Mode uses
-Client Credentials and does not depend on the allowlist. The client secret
-lives only in Railway.
+Redirect URIs must match exactly; `localhost` is not accepted. Catalog reads use
+Client Credentials, so the dashboard allowlist does **not** restrict them; the
+API's own access policy does (section 21). The client secret lives only in
+Railway.
 
 ## 11. Logging and privacy
 
@@ -891,7 +896,11 @@ a substitute for local functional validation: functional fixes are reproduced
 and validated locally first (see `docs/engineering/code-conventions.md` →
 Testing).
 
-### Guest (signed out, fresh browser profile)
+### Signed out, anonymous access disabled (production default)
+
+Run the checks of section 21.4.
+
+### Guest (only when `GUEST_SPOTIFY_ACCESS_ENABLED=true`)
 
 - [ ] `https://blendify.camilasabino.dev` loads; a hard reload on `/app`,
       `/app/discover` and `/privacy` returns the page (SPA fallback, no 404).
@@ -903,7 +912,7 @@ Testing).
 - [ ] Generate a Mix and a Discover playlist: NDJSON progress reaches the
       result; tracks link to Spotify; cover artwork (when shown) links to
       Spotify.
-- [ ] Transfer present: the Soundiiz card offers `Prepare transfer`; it calls
+- [ ] Only with `GUEST_TRANSFER_ENABLED=true`: the Soundiiz card offers `Prepare transfer`; it calls
       `POST /api/transfers` and then shows an explicit `Continue on Soundiiz`
       link. Nothing redirects or opens a window on its own.
 - [ ] `/app/library` redirects to `/app` with the Spotify-required notice.
@@ -918,7 +927,8 @@ Testing).
       then Save to Spotify with "Add a cover image" on; they appear in Spotify with the Blendify graphic cover (no Spotify artist or
       album artwork in it).
 - [ ] Library and Stats load.
-- [ ] Log out → the Guest App Home at `/app` works.
+- [ ] Log out → `/app` shows the access notice (or the Guest App Home when
+      anonymous access is enabled).
 
 ### Security and operations
 
@@ -1000,7 +1010,7 @@ Observe before changing anything (`RATE_LIMIT_OVERRIDES`,
 `GENERATION_CONCURRENCY_*`):
 
 - `request_limit.rejected` volume per bucket and reason;
-- Spotify `429` / quota errors and cooldowns (Development Mode budget is the
+- Spotify `429` / quota errors and cooldowns (Personal Tier budget is the
   real ceiling);
 - `CAPACITY_EXCEEDED` (global cap) versus `CONCURRENCY_LIMITED` (per client);
 - generation duration versus the 30 s lease/10 s renewal
@@ -1014,7 +1024,7 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 | What | How |
 |---|---|
 | Frontend | Cloudflare → Workers → `blendify-web` → Deployments → roll back, or `npx wrangler@4 rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
-| API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. |
+| API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). |
 | AI service | Railway → `ai` → Deployments → redeploy/rollback the previous successful deployment. Stateless; nothing to migrate. |
 | Database | No down migrations. Keep migrations expand-only so the previous API version still works. Restore the pre-migration dump only for a destructive failure (section 7). |
 | Feature gates / limits | Change `GUEST_TRANSFER_ENABLED` or `RATE_LIMIT_OVERRIDES` in Railway; a variable change redeploys. Emergency brake for external transfer: `GUEST_TRANSFER_ENABLED=false`. Emergency brake for generation: `RATE_LIMIT_OVERRIDES=generation=1/3600`. |
@@ -1023,18 +1033,19 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 
 ## 16. Guest transfer gate
 
-`GUEST_TRANSFER_ENABLED=true` is the production value. Guest results carry a
-signed, short-lived `transfer` token and `POST /api/transfers` is reachable.
+`GUEST_TRANSFER_ENABLED=false` is the production value. The adapter, contracts,
+UI and tests stay in the codebase. `POST /api/transfers` is also behind the
+access policy (section 21), so a signed-out caller gets `401` before the gate
+is evaluated.
 
-The variable remains the kill switch for the external integration:
+The variable switches the external integration:
 
 | Value | Effect |
 |---|---|
 | `true` | Guest results carry a `transfer` token; `POST /api/transfers` creates a Soundiiz import link |
-| `false` | Guest results carry `transfer: null`, the Soundiiz card disappears and `POST /api/transfers` returns `404`. Guest generation, catalog, search, Mix, Discover and all of Spotify Mode keep working |
+| `false` | Guest results carry `transfer: null`, the Soundiiz card disappears and `POST /api/transfers` returns `404`. Generation, search and Spotify Mode are unaffected by this gate |
 
-Set it to `false` in Railway to switch the Soundiiz path off without taking
-Guest playlist generation down. A variable change redeploys the API.
+A variable change redeploys the API.
 
 Operational notes:
 
@@ -1055,7 +1066,7 @@ Operational notes:
   the validated Spotify-destination transfer, the playlist Soundiiz created
   was public; Blendify cannot currently override that.
 - The `OriginCsrfGuard` runs before the feature gate: a request from the
-  production `Origin` when the gate is off still resolves to a clean `404`,
+  production `Origin` from an allowed caller when the gate is off resolves to `404`,
   but a missing or foreign `Origin` is rejected with `403` regardless of the
   gate's state.
 - Transfer tokens, Soundiiz request and response bodies and the temporary share
@@ -1319,7 +1330,7 @@ smoke (Guest and Spotify Mode) and the VoiceOver check had passed.
 | Hide the feature fast | Cloudflare → `blendify-web` → Deployments → roll back to the last version built without the flag, or `npx wrangler@4 rollback --config apps/web/wrangler.jsonc` | No rebuild; then remove the flag from `deploy-web.yml` so the next deploy keeps it hidden |
 | Hide the feature durably | Remove `VITE_AI_CREATION_ENABLED` from `deploy-web.yml` and push | Next web deploy has no `/app/ai` |
 | Too much AI traffic | `RATE_LIMIT_OVERRIDES=interpret=1/3600` on `api` | `api` redeploys; interpretations nearly stop |
-| `api` ↔ `ai` integration | Unset `AI_SERVICE_URL` on `api` | `api` redeploys and reports AI unavailable without any network call |
+| `api` ↔ `ai` integration | Unset `AI_SERVICE_URL` on `api` | `api` redeploys; every `/api/ai/sessions` route, including generate, publish, transfer and refinements of existing sessions, answers `503 AI_UNAVAILABLE` without any network call |
 | `ai` or model-provider problem | `AI_PROVIDER=disabled` on `ai`, or stop the `ai` deployment | Interpretation unavailable; `api` answers `AI_UNAVAILABLE`, Mix/Discover unaffected |
 | Bad `ai` release | Railway → `ai` → Deployments → roll back to the previous successful deployment | Previous image serves again; nothing to migrate |
 | Leaked or suspect provider key | Revoke the key in the provider dashboard (OpenAI today), then set a new sealed `AI_PROVIDER_API_KEY` on `ai` | Calls fail as unavailable until `ai` redeploys with the new key |
@@ -1783,7 +1794,7 @@ behavior is validated locally (see the section 13 intro).
 
 | Situation | Action |
 |---|---|
-| Problem after an API deploy | Roll back the API (Railway → `api` → Deployments → previous successful). The target must expose `/api/previews/*`, because the web uses only those routes. Preview and Create with AI records expire on their own (30 min / 24 h); a record written under another version is treated as missing |
+| Problem after an API deploy | Roll back the API (Railway → `api` → Deployments → previous successful). The target must include the access policy (section 21.5) and expose `/api/previews/*`, because the web uses only those routes. Preview and Create with AI records expire on their own (30 min / 24 h); a record written under another version is treated as missing |
 | Problem after a web deploy | Roll back the web to the previous successful deployment. The API does not depend on the web version |
 | Publish abuse or Spotify quota pressure | `RATE_LIMIT_OVERRIDES=publish=1/3600` on `api` (redeploys) |
 | Redis memory pressure | Section 6; previews and destinations expire on their own, nothing to purge |
@@ -1816,3 +1827,113 @@ There is no data rollback: Redis records expire and PostgreSQL is untouched.
 - **Account deletion** does not purge preview or destination keys; they
   expire on their own.
 - **Statistics** count published playlists only; an unsaved preview is not counted.
+
+## 21. Spotify access containment
+
+Temporary containment while the app is on Spotify's Personal Tier:
+Spotify-backed functionality, including Guest Mode, is closed to the public and
+Guest transfer is off. Spotify stays the main provider and every feature stays in
+the codebase. The goal is Business Tier, and lifting the containment is a
+configuration change (section 21.6).
+
+### 21.1 Configuration
+
+| Setting | Where | Value | Effect |
+|---|---|---|---|
+| `GUEST_SPOTIFY_ACCESS_ENABLED` | `api` | `false` | Only allowlisted accounts reach Spotify-backed routes. Unset or empty behaves as `false`; an invalid value stops the API at startup |
+| `SPOTIFY_ALLOWED_USER_IDS` | `api` | Spotify user IDs, comma-separated | The authorized accounts. Empty means nobody; the API logs a warning |
+| `GUEST_TRANSFER_ENABLED` | `api` | `false` | No Soundiiz transfer, for anyone |
+| `AI_SERVICE_URL` | `api` | `http://ai.railway.internal:8000` | Create with AI for allowed callers. Unset switches it off for everyone, including existing sessions (section 19) |
+| `VITE_AI_CREATION_ENABLED` | `deploy-web.yml` | `true` | `/app/ai` exists in the production web build |
+
+An account's Spotify user ID is the `spotifyId` stored for it in the `users`
+table. The list is application configuration, independent of the Spotify
+Dashboard's User Management, and an account needs both. Removing an ID takes
+effect on the redeploy that the variable change triggers; its session cookie
+stops granting access.
+
+### 21.2 What stays public
+
+Health, genre taxonomy, similar artists (Last.fm only), Spotify login and
+callback, `GET /api/auth/me`, logout, Stats reset and account deletion (both
+still require a session), the landing, privacy and `/spotify-access` pages.
+Every other API route requires an allowed caller.
+
+The login callback is the one path by which a signed-out caller still reaches
+Spotify. It validates the OAuth `state`, applies the `login` rate limit (10
+attempts per 10 minutes per client, fail-closed) and only then exchanges the code;
+an invalid code ends there. A valid code also reads the account's profile. No
+catalog content is returned.
+
+For an account outside the allowlist the callback stores nothing: no profile and
+no tokens. A new account is rejected with `auth_error=access_restricted`. An
+existing one gets a session without any change to its stored data, so it can
+still delete itself (or reset Stats) after its previous session expired; every
+Spotify-backed route keeps answering `403`. This needs Spotify to still serve
+`/me` for that account: if it answers `403` (for example after removal from User
+Management), the account cannot sign in and deletion has to be done by hand.
+
+### 21.3 Rollout
+
+1. On `api`, before merging: set `SPOTIFY_ALLOWED_USER_IDS` and
+   `GUEST_SPOTIFY_ACCESS_ENABLED=false` and `GUEST_TRANSFER_ENABLED=false`.
+   Skipping the allowlist locks every account out once the new code is live. The
+   AI variables and the `ai` service do not change.
+2. Merge to `main` with green CI. `api` and the web deploy independently.
+3. Confirm the new `api` deployment is the active one. If it fails to start,
+   Railway keeps serving the previous deployment, which is still public.
+4. Run section 21.4.
+5. `railway config plan` must not list `SPOTIFY_ALLOWED_USER_IDS`
+   (`preserve()` keeps the dashboard value). Do not apply it: besides the drift of
+   section 4.3, it currently proposes deleting the `AI_TELEMETRY_BACKEND` and
+   `OTEL_*` variables of `ai`.
+
+Between the two deploys, an old web bundle against the new API shows forms that
+answer with errors, and a new web bundle against the old API behaves as
+unrestricted. Neither widens what the API allows.
+
+### 21.4 Verification
+
+Signed out, no session cookie:
+
+- [ ] `GET /api/auth/me` returns `{"user":null,"spotifyAccess":false}`.
+- [ ] `GET /api/artists/search?q=test` and `GET /api/tracks/search?q=test`
+      return `401 SPOTIFY_ACCESS_RESTRICTED`.
+- [ ] `POST /api/transfers` with the production `Origin` returns `401`.
+- [ ] `GET /api/health` and `GET /api/genres` return `200`.
+- [ ] The landing explains that creating requires an authorized account; `/app`
+      keeps its options and explains access; `/app/mix` and `/app/ai` show the
+      access notice.
+
+With an existing account that is not allowlisted (only if one is available):
+signing in lands on `/app` with the access notice and the account menu offers
+`Delete account`.
+
+With an authorized account: `GET /api/auth/me` reports `spotifyAccess: true`,
+Mix, Library and the Create with AI form load. Do not submit a prompt without
+approval for that paid run.
+
+### 21.5 Rollback
+
+Do not roll `api` back to a deployment that predates the access policy: it
+restores anonymous access, whatever the variables say.
+
+| Problem | Action |
+|---|---|
+| The owner is locked out | Correct `SPOTIFY_ALLOWED_USER_IDS` |
+| A defect in the new API | Fix forward. If that cannot be done quickly, remove the active `api` deployment: the static pages stay up and nothing reaches Spotify |
+| A defect in the new web | Fix forward, or roll the web back; the API still enforces access, and an older bundle shows forms that answer with errors |
+
+### 21.6 Lifting it
+
+Once Business Tier is granted:
+
+1. Set `GUEST_SPOTIFY_ACCESS_ENABLED=true` on `api` and in
+   `.railway/railway.ts`, and update the expectation in
+   `apps/api/src/config/railway-iac.spec.ts`. The web follows what the API
+   reports; it needs no rebuild.
+2. Update the copy that names the current tier: `spotifyAccess.whyBody`
+   (EN/ES/PT-BR) and the access sentence under the link in the root README.
+
+`GUEST_TRANSFER_ENABLED` is a separate decision and stays `false` until it is
+taken; the same three places apply.

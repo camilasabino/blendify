@@ -9,6 +9,7 @@ import type { Server } from 'http';
 import request from 'supertest';
 import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
+import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { AuthService } from '@/infrastructure/auth/auth.service';
 import { JwtStrategy } from '@/infrastructure/auth/jwt.strategy';
 import { SpotifyAuthClient } from '@/infrastructure/spotify/spotify-auth.client';
@@ -16,6 +17,8 @@ import { SpotifyAccountRestrictedError } from '@/infrastructure/spotify/spotify-
 import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.filter';
 import { OriginCsrfGuard } from '@/presentation/guards/origin-csrf.guard';
 import { createBodyParser } from '@/presentation/http/body-limits';
+import { inMemoryRequestLimitProviders } from '@/presentation/request-limits/request-limits.testing';
+import { DEFAULT_RATE_LIMITS } from '@/presentation/request-limits/request-limits.config';
 import { AuthController } from './auth.controller';
 import { listenOnLoopback } from '@/presentation/http/loopback.testing';
 
@@ -50,7 +53,7 @@ function spotifyAuthDouble() {
 function userRepositoryDouble() {
   return {
     findById: jest.fn(() => Promise.resolve(null)),
-    findBySpotifyId: jest.fn(() => Promise.resolve(null)),
+    findBySpotifyId: jest.fn((): Promise<User | null> => Promise.resolve(null)),
     upsertWithTokens: jest.fn((input: { id: string; spotifyId: string }) =>
       Promise.resolve(
         User.create({
@@ -66,6 +69,7 @@ function userRepositoryDouble() {
 async function createApp(world: {
   spotifyAuth: ReturnType<typeof spotifyAuthDouble>;
   users: ReturnType<typeof userRepositoryDouble>;
+  access?: SpotifyAccessPolicy;
 }): Promise<INestApplication> {
   const module = await Test.createTestingModule({
     imports: [
@@ -83,6 +87,11 @@ async function createApp(world: {
     controllers: [AuthController],
     providers: [
       AuthService,
+      {
+        provide: SpotifyAccessPolicy,
+        useValue: world.access ?? new SpotifyAccessPolicy(true, new Set()),
+      },
+      ...inMemoryRequestLimitProviders(),
       JwtStrategy,
       { provide: APP_GUARD, useClass: OriginCsrfGuard },
       { provide: SpotifyAuthClient, useValue: world.spotifyAuth },
@@ -281,5 +290,85 @@ describe('GET /api/auth/spotify/callback', () => {
       `${FRONTEND}/?auth_error=invalid_state`,
     );
     expect(spotifyAuth.exchangeCode).not.toHaveBeenCalled();
+  });
+
+  it('stops calling Spotify once a client exhausts the login limit', async () => {
+    const { limit } = DEFAULT_RATE_LIMITS.login;
+    for (let attempt = 0; attempt < limit; attempt += 1) {
+      await callback({ code: `${CODE}-${attempt}`, state: STATE }).expect(302);
+    }
+
+    const response = await callback({ code: CODE, state: STATE }).expect(302);
+
+    expect(response.headers.location).toBe(
+      `${FRONTEND}/?auth_error=connection_failed`,
+    );
+    expect(sessionCookie(response)).toBeUndefined();
+    expect(clearsOAuthState(response)).toBe(true);
+    expect(spotifyAuth.exchangeCode).toHaveBeenCalledTimes(limit);
+  });
+
+  it('does not spend the login limit on a rejected state', async () => {
+    for (
+      let attempt = 0;
+      attempt <= DEFAULT_RATE_LIMITS.login.limit;
+      attempt += 1
+    ) {
+      await callback({ code: CODE, state: STATE }, { state: 'other' });
+    }
+
+    const response = await callback({ code: CODE, state: STATE }).expect(302);
+
+    expect(response.headers.location).toBe(`${FRONTEND}/app`);
+  });
+
+  describe('when access is restricted', () => {
+    async function restrictTo(...spotifyIds: string[]) {
+      await app.close();
+      app = await createApp({
+        spotifyAuth,
+        users,
+        access: new SpotifyAccessPolicy(false, new Set(spotifyIds)),
+      });
+    }
+
+    it('persists an allowlisted account', async () => {
+      await restrictTo('spotify-user');
+
+      const response = await callback({ code: CODE, state: STATE }).expect(302);
+
+      expect(sessionCookie(response)).toBeDefined();
+      expect(users.upsertWithTokens).toHaveBeenCalledTimes(1);
+    });
+
+    it('stores nothing and opens no session for a new outsider', async () => {
+      await restrictTo('someone-else');
+
+      const response = await callback({ code: CODE, state: STATE }).expect(302);
+
+      expect(response.headers.location).toBe(
+        `${FRONTEND}/?auth_error=access_restricted`,
+      );
+      expect(sessionCookie(response)).toBeUndefined();
+      expect(clearsOAuthState(response)).toBe(true);
+      expect(users.upsertWithTokens).not.toHaveBeenCalled();
+    });
+
+    it('signs an existing outsider in without storing the new tokens', async () => {
+      users.findBySpotifyId.mockResolvedValue(
+        User.create({
+          id: 'existing-id',
+          spotifyId: 'spotify-user',
+          displayName: 'Listener',
+        }),
+      );
+      await restrictTo('someone-else');
+
+      const response = await callback({ code: CODE, state: STATE }).expect(302);
+
+      expect(response.headers.location).toBe(`${FRONTEND}/app`);
+      expect(sessionCookie(response)).toBeDefined();
+      expect(users.upsertWithTokens).not.toHaveBeenCalled();
+    });
   });
 });

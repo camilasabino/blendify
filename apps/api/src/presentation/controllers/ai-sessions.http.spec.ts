@@ -72,6 +72,7 @@ import type { TransferPlaylist } from '@/domain/transfer/transfer-playlist';
 import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
 import { AiServiceIntentInterpreterAdapter } from '@/infrastructure/ai/ai-service-intent-interpreter.adapter';
+import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { AuthService } from '@/infrastructure/auth/auth.service';
 import { JwtStrategy } from '@/infrastructure/auth/jwt.strategy';
 import { SpotifyAuthClient } from '@/infrastructure/spotify/spotify-auth.client';
@@ -469,6 +470,8 @@ async function createApp(
             FRONTEND_URL: FRONTEND,
             JWT_SECRET,
             GUEST_TRANSFER_ENABLED: String(options.transferEnabled ?? true),
+            AI_SERVICE_URL: 'http://ai.invalid',
+            AI_SERVICE_TOKEN: 'ai-sessions-test-token',
             AI_REFINEMENTS_PER_SESSION: options.refinementsPerSession
               ? String(options.refinementsPerSession)
               : undefined,
@@ -485,6 +488,10 @@ async function createApp(
     controllers: [AiSessionsController],
     providers: [
       AuthService,
+      {
+        provide: SpotifyAccessPolicy,
+        useValue: new SpotifyAccessPolicy(true, new Set()),
+      },
       JwtStrategy,
       { provide: SpotifyAuthClient, useValue: {} },
       {

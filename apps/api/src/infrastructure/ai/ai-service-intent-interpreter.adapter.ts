@@ -11,6 +11,7 @@ import {
   PlanRefinementResponseSchema,
 } from '@blendify/contracts/ai-service';
 import type { z } from 'zod';
+import { readAiServiceSettings } from '@/config/ai-service.config';
 import { AiInterpretationError } from '@/domain/errors/ai-interpretation.error';
 import type {
   AiSafeIntentRequest,
@@ -73,13 +74,13 @@ export class AiServiceIntentInterpreterAdapter
   private readonly http: AxiosInstance | null;
 
   constructor(config: ConfigService) {
-    const baseURL = config.get<string>('AI_SERVICE_URL')?.trim();
-    const token = config.get<string>('AI_SERVICE_TOKEN')?.trim();
+    const settings = readAiServiceSettings((name) => config.get<string>(name));
 
-    if (!baseURL || !token) {
+    if (!settings) {
       this.http = null;
       return;
     }
+    const { baseURL, token } = settings;
 
     this.http = createOutboundHttp(
       {

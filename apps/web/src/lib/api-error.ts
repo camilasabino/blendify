@@ -49,6 +49,7 @@ export function interruptedGenerationError(): ApiError {
 }
 
 export const SPOTIFY_OUTCOME_UNKNOWN = 'SPOTIFY_OUTCOME_UNKNOWN'
+export const SPOTIFY_ACCESS_RESTRICTED = 'SPOTIFY_ACCESS_RESTRICTED'
 export const PREVIEW_NOT_FOUND = 'PREVIEW_NOT_FOUND'
 export const PREVIEW_SAVE_IN_PROGRESS = 'PREVIEW_SAVE_IN_PROGRESS'
 
@@ -267,6 +268,7 @@ const STATIC_ERROR_MESSAGES: Record<string, MessageKey> = {
   PLAYBACK_FAILED: 'preview.playError',
   CATALOG_UNAVAILABLE: 'errors.catalogUnavailable',
   SPOTIFY_REAUTH_REQUIRED: 'errors.spotifyReauthRequired',
+  [SPOTIFY_ACCESS_RESTRICTED]: 'restricted.title',
   SPOTIFY_UNAVAILABLE: 'errors.spotifyUnavailable',
   SPOTIFY_PERMISSION_DENIED: 'errors.spotifyPermissionDenied',
   SPOTIFY_REQUEST_REJECTED: 'errors.spotifyRequestRejected',

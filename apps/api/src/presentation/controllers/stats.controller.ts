@@ -5,6 +5,7 @@ import { CurrentUser } from '@/presentation/decorators/current-user.decorator';
 import { User } from '@/domain/user/user.entity';
 import { GetUserStatsUseCase } from '@/application/use-cases/get-user-stats.use-case';
 import { ResetUserStatsUseCase } from '@/application/use-cases/reset-user-stats.use-case';
+import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
 
 @ApiTags('stats')
 @ApiCookieAuth()
@@ -26,6 +27,7 @@ export class StatsController {
   }
 
   @Delete()
+  @SpotifyIndependent()
   @ApiOperation({
     summary: 'Reset usage insights (seed rankings and mix counters).',
   })

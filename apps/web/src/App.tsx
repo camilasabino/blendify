@@ -5,6 +5,7 @@ import { useRouteScrollRestoration } from '@/hooks/use-route-scroll-restoration'
 import { useT } from '@/i18n/use-t'
 import { AppShell } from '@/components/layout/app-shell'
 import { PlaylistRunSafeguards } from '@/components/layout/playlist-run-safeguards'
+import { SpotifyAccessRoute } from '@/components/layout/spotify-access-route'
 import { SpotifyOnlyRoute } from '@/components/layout/spotify-only-route'
 import { Spinner } from '@/components/ui/spinner'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
@@ -69,24 +70,26 @@ export default function App() {
           <Route path={SPOTIFY_ACCESS_PATH} element={<SpotifyAccessPage />} />
           <Route path={APP_HOME_PATH} element={<AppShell />}>
             <Route index element={<AppHomePage />} />
-            <Route path="mix" element={<MixPlaylistPage />} />
-            <Route path="discover" element={<DiscoverPlaylistPage />} />
-            {isAiCreationEnabled() ? (
-              <Route path="ai" element={<AiPlaylistPage />} />
-            ) : null}
-            <Route
-              element={
-                <SpotifyOnlyRoute capability="canUseLibrary" feature="library" />
-              }
-            >
-              <Route path="library" element={<LibraryPage />} />
-            </Route>
-            <Route
-              element={
-                <SpotifyOnlyRoute capability="canUseStats" feature="stats" />
-              }
-            >
-              <Route path="stats" element={<StatsPage />} />
+            <Route element={<SpotifyAccessRoute />}>
+              <Route path="mix" element={<MixPlaylistPage />} />
+              <Route path="discover" element={<DiscoverPlaylistPage />} />
+              {isAiCreationEnabled() ? (
+                <Route path="ai" element={<AiPlaylistPage />} />
+              ) : null}
+              <Route
+                element={
+                  <SpotifyOnlyRoute capability="canUseLibrary" feature="library" />
+                }
+              >
+                <Route path="library" element={<LibraryPage />} />
+              </Route>
+              <Route
+                element={
+                  <SpotifyOnlyRoute capability="canUseStats" feature="stats" />
+                }
+              >
+                <Route path="stats" element={<StatsPage />} />
+              </Route>
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

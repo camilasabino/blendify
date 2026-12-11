@@ -1,7 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom'
-import { Spinner } from '@/components/ui/spinner'
+import { RouteSpinner } from '@/components/layout/route-spinner'
 import { useCapabilities } from '@/hooks/use-capabilities'
-import { useT } from '@/i18n/use-t'
 import { APP_HOME_PATH } from '@/lib/app-routes'
 import type { SpotifyOnlyCapability } from '@/lib/capabilities'
 import type {
@@ -17,17 +16,9 @@ export function SpotifyOnlyRoute({
   feature: SpotifyOnlyFeature
 }>) {
   const capabilities = useCapabilities()
-  const t = useT()
 
   if (!capabilities.isResolved) {
-    return (
-      <output
-        className="flex min-h-64 items-center justify-center"
-        aria-label={t('common.loading')}
-      >
-        <Spinner size="lg" />
-      </output>
-    )
+    return <RouteSpinner />
   }
 
   if (!capabilities[capability]) {

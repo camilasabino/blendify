@@ -12,6 +12,7 @@ export const RATE_LIMIT_BUCKETS = [
   'transfer',
   'interpret',
   'publish',
+  'login',
 ] as const;
 export type RateLimitBucket = (typeof RATE_LIMIT_BUCKETS)[number];
 
@@ -49,6 +50,7 @@ export const DEFAULT_RATE_LIMITS: RateLimitPolicies = {
     windowMs: 600_000,
     onStoreUnavailable: 'fail-closed',
   },
+  login: { limit: 10, windowMs: 600_000, onStoreUnavailable: 'fail-closed' },
 };
 
 export interface GenerationConcurrencyConfig {

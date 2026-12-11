@@ -2,6 +2,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { AuthService, SESSION_TTL_SECONDS } from './auth.service';
+import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { sessionJwtOptions } from '@/modules/auth.module';
 import type { UserRepositoryPort } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
@@ -20,10 +21,12 @@ describe('AuthService cookie options', () => {
   };
 
   function service() {
-    return new AuthService(spotifyAuth as never, users, {
-      signAsync: jest.fn(),
-      verifyAsync: jest.fn(),
-    } as unknown as JwtService);
+    return new AuthService(
+      spotifyAuth as never,
+      users,
+      { signAsync: jest.fn(), verifyAsync: jest.fn() } as unknown as JwtService,
+      new SpotifyAccessPolicy(true, new Set()),
+    );
   }
 
   it('always sets Secure + HttpOnly session cookie flags', () => {
@@ -105,6 +108,7 @@ describe('AuthService cookie options', () => {
       spotifyAuth as never,
       users,
       jwt as unknown as JwtService,
+      new SpotifyAccessPolicy(true, new Set()),
     );
 
     await expect(auth.getUserFromToken('tok')).resolves.toBe(user);

@@ -16,6 +16,7 @@ import type {
   UserRepositoryPort,
 } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
+import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { AuthService } from '@/infrastructure/auth/auth.service';
 import { JwtStrategy } from '@/infrastructure/auth/jwt.strategy';
 import { SpotifyAuthClient } from '@/infrastructure/spotify/spotify-auth.client';
@@ -23,6 +24,7 @@ import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.f
 import { OriginCsrfGuard } from '@/presentation/guards/origin-csrf.guard';
 import { createBodyParser } from '@/presentation/http/body-limits';
 import { AccountController } from './account.controller';
+import { inMemoryRequestLimitProviders } from '@/presentation/request-limits/request-limits.testing';
 import { AuthController } from './auth.controller';
 import { StatsController } from './stats.controller';
 import { listenOnLoopback } from '@/presentation/http/loopback.testing';
@@ -130,6 +132,11 @@ async function createApp(db: FakeDatabase): Promise<INestApplication> {
     controllers: [AccountController, AuthController, StatsController],
     providers: [
       AuthService,
+      ...inMemoryRequestLimitProviders(),
+      {
+        provide: SpotifyAccessPolicy,
+        useValue: new SpotifyAccessPolicy(true, new Set()),
+      },
       JwtStrategy,
       DeleteAccountUseCase,
       { provide: SpotifyAuthClient, useValue: {} },
@@ -255,7 +262,7 @@ describe('DELETE /api/account', () => {
       .get('/api/auth/me')
       .set('Cookie', sessionCookie)
       .expect(200);
-    expect(me.body).toEqual({ user: null });
+    expect(me.body).toEqual({ user: null, spotifyAccess: true });
 
     await http().get('/api/stats').set('Cookie', sessionCookie).expect(401);
 

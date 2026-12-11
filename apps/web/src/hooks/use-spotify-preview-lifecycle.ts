@@ -82,7 +82,7 @@ function unsavedExpiryKey(run: PlaylistRun | null): string | null {
 
 export function useSpotifyPreviewLifecycle(): void {
   const queryClient = useQueryClient()
-  const { isResolved, mode } = useCapabilities()
+  const { isResolved, mode, canGenerate } = useCapabilities()
   const restoreStarted = useRef(false)
 
   useEffect(
@@ -104,7 +104,7 @@ export function useSpotifyPreviewLifecycle(): void {
       return
     }
     const runs = usePlaylistRunStore.getState()
-    if (mode !== 'spotify') {
+    if (mode !== 'spotify' || !canGenerate) {
       restoreStarted.current = false
       runs.abortRestore()
       clearStoredSpotifyPreview()
@@ -121,7 +121,7 @@ export function useSpotifyPreviewLifecycle(): void {
     if (stored) {
       void restoreSpotifyPreview(stored, queryClient)
     }
-  }, [isResolved, mode, queryClient])
+  }, [isResolved, mode, canGenerate, queryClient])
 
   const expiryKey = usePlaylistRunStore((state) => unsavedExpiryKey(state.run))
 
