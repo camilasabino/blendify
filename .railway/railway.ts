@@ -47,7 +47,7 @@ export default defineRailway(() => {
       SPOTIFY_REDIRECT_URI:
         'https://api.blendify.camilasabino.dev/api/auth/spotify/callback',
       SPOTIFY_SCOPES:
-        'user-read-email user-read-private playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state',
+        'playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state',
       SPOTIFY_CATALOG_MARKET: 'AR',
       TRUST_PROXY: '1',
       CLIENT_IP_SOURCE: 'railway-x-forwarded-for',
@@ -59,6 +59,8 @@ export default defineRailway(() => {
       SPOTIFY_CLIENT_ID: preserve(),
       SPOTIFY_CLIENT_SECRET: preserve(),
       JWT_SECRET: preserve(),
+      SPOTIFY_TOKEN_ENCRYPTION_KEY: preserve(),
+      SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY: preserve(),
       LASTFM_API_KEY: preserve(),
       AI_SERVICE_URL: 'http://ai.railway.internal:8000',
       AI_SERVICE_TOKEN: preserve(),

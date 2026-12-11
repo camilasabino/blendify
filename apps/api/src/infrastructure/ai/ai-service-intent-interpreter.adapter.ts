@@ -82,18 +82,15 @@ export class AiServiceIntentInterpreterAdapter
     }
     const { baseURL, token } = settings;
 
-    this.http = createOutboundHttp(
-      {
-        baseURL,
-        timeout: AI_SERVICE_TIMEOUT_MS,
-        maxRedirects: 0,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+    this.http = createOutboundHttp({
+      baseURL,
+      timeout: AI_SERVICE_TIMEOUT_MS,
+      maxRedirects: 0,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
       },
-      { logContent: false },
-    );
+    });
   }
 
   interpretIntent(

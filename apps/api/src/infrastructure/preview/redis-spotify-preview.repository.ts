@@ -24,12 +24,10 @@ export class RedisSpotifyPreviewRepository implements SpotifyPreviewRepositoryPo
   }
 
   create(preview: SpotifyPreview, ttlMs: number): Promise<void> {
-    return this.cache.setJson(
-      previewKey(preview.id),
-      preview,
-      ttlMs,
-      COORDINATED,
-    );
+    return this.cache.setJson(previewKey(preview.id), preview, ttlMs, {
+      ...COORDINATED,
+      owner: preview.ownerUserId,
+    });
   }
 
   async find(previewId: string): Promise<SpotifyPreview | null> {
@@ -58,7 +56,7 @@ export class RedisSpotifyPreviewRepository implements SpotifyPreviewRepositoryPo
       destinationKey(record.previewId),
       JSON.stringify(record),
       ttlMs,
-      COORDINATED,
+      { ...COORDINATED, owner: record.ownerUserId },
     );
   }
 

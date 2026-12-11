@@ -1,6 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
 import type { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
-import { SpotifyApiClient } from './spotify-api.client';
 import type { SpotifyAppTokenProvider } from './spotify-app-token.provider';
 import { SpotifyMusicProvider } from './spotify-music.provider';
 
@@ -81,25 +80,5 @@ describe('SpotifyMusicProvider', () => {
 
     expect(userProvider).not.toHaveProperty('searchArtists');
     expect(typeof userProvider.createPlaylist).toBe('function');
-  });
-
-  it('does not log Spotify response bodies in production', () => {
-    jest.mocked(SpotifyApiClient).mockClear();
-
-    createProvider('AR', 'production');
-
-    expect(jest.mocked(SpotifyApiClient).mock.calls[0][1]).toEqual({
-      logContent: false,
-    });
-  });
-
-  it('keeps Spotify response bodies outside production', () => {
-    jest.mocked(SpotifyApiClient).mockClear();
-
-    createProvider('AR', 'development');
-
-    expect(jest.mocked(SpotifyApiClient).mock.calls[0][1]).toEqual({
-      logContent: true,
-    });
   });
 });

@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
@@ -43,7 +43,6 @@ function spotifyAuthDouble() {
       Promise.resolve({
         spotifyId: 'spotify-user',
         displayName: 'Camila',
-        email: undefined,
         imageUrl: undefined,
       }),
     ),
@@ -75,7 +74,13 @@ async function createApp(world: {
     imports: [
       ConfigModule.forRoot({
         ignoreEnvFile: true,
-        load: [() => ({ FRONTEND_URL: FRONTEND, JWT_SECRET })],
+        load: [
+          () => ({
+            FRONTEND_URL: FRONTEND,
+            JWT_SECRET,
+            SPOTIFY_CLIENT_ID: 'client-1',
+          }),
+        ],
       }),
       PassportModule.register({ defaultStrategy: 'jwt' }),
       JwtModule.register({
@@ -171,6 +176,43 @@ describe('GET /api/auth/spotify/callback', () => {
     expect(users.upsertWithTokens).toHaveBeenCalledTimes(1);
   });
 
+  it('records when and for which Spotify app the authorization was granted', async () => {
+    const before = Date.now();
+
+    await callback({ code: CODE, state: STATE }).expect(302);
+
+    const [saved] = users.upsertWithTokens.mock.calls[0] as unknown as [
+      Record<string, unknown>,
+    ];
+    expect(saved).toMatchObject({
+      spotifyId: 'spotify-user',
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      authorizedClientId: 'client-1',
+    });
+    expect((saved.authorizedAt as Date).getTime()).toBeGreaterThanOrEqual(
+      before,
+    );
+    expect(saved).not.toHaveProperty('email');
+  });
+
+  it('never reuses the id of an account that may have been deleted meanwhile', async () => {
+    users.findBySpotifyId.mockResolvedValue(
+      User.create({
+        id: 'existing-id',
+        spotifyId: 'spotify-user',
+        displayName: 'Camila',
+      }),
+    );
+
+    await callback({ code: CODE, state: STATE }).expect(302);
+
+    const [saved] = users.upsertWithTokens.mock.calls[0] as unknown as [
+      { id: string },
+    ];
+    expect(saved.id).not.toBe('existing-id');
+  });
+
   it('reports a cancelled authorization without touching the session', async () => {
     const response = await callback({
       error: 'access_denied',
@@ -264,6 +306,27 @@ describe('GET /api/auth/spotify/callback', () => {
     );
     expect(spotifyAuth.getProfile).not.toHaveBeenCalled();
     expect(users.upsertWithTokens).not.toHaveBeenCalled();
+  });
+
+  it('logs a failed callback without the code, the state or the provider message', async () => {
+    const lines: string[] = [];
+    const capture = (...args: unknown[]) => {
+      lines.push(args.map((arg) => JSON.stringify(arg) ?? '').join(' '));
+    };
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(capture);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(capture);
+    spotifyAuth.exchangeCode.mockRejectedValueOnce(
+      new Error(`provider echoed ${CODE} and ${STATE} and secret-token`),
+    );
+
+    await callback({ code: CODE, state: STATE }).expect(302);
+
+    const logged = lines.join('\n');
+    expect(logged).toContain('connection_failed');
+    expect(logged).not.toContain(CODE);
+    expect(logged).not.toContain(STATE);
+    expect(logged).not.toContain('secret-token');
+    jest.restoreAllMocks();
   });
 
   it('rejects a mismatched state without contacting Spotify', async () => {

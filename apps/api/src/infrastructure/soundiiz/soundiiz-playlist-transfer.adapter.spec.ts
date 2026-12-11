@@ -114,7 +114,6 @@ describe('SoundiizPlaylistTransferAdapter', () => {
         timeout: SOUNDIIZ_TIMEOUT_MS,
         maxRedirects: 0,
       }),
-      { logContent: false },
     );
     expect(SOUNDIIZ_TIMEOUT_MS).toBe(10_000);
   });

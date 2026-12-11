@@ -91,7 +91,7 @@ describe('restricted Spotify access', () => {
     renderApp('/app/mix', { user: testUser })
 
     expect(await restrictedHeading()).toBeVisible()
-    expect(screen.getByText(/delete your Blendify account/)).toBeVisible()
+    expect(screen.getByText(/disconnect Spotify from the account menu/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Connect Spotify' })).toBeNull()
     expect(
       screen.getAllByRole('link', { name: 'Library' }).length,

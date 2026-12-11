@@ -14,6 +14,7 @@ import {
 } from '@/presentation/http/auth-callback-outcome';
 import type { AuthSession, OkResponse } from '@blendify/contracts';
 import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
+import { stackFrames } from '@/presentation/filters/global-exception.filter';
 import { RequestLimitError } from '@/presentation/http/request-limit.error';
 import { requestIdentity } from '@/presentation/request-limits/rate-limit.guard';
 import { RequestLimiter } from '@/presentation/request-limits/request-limiter';
@@ -94,10 +95,7 @@ export class AuthController {
         outcome === 'connection_failed' &&
         !(err instanceof RequestLimitError)
       ) {
-        this.logger.error(
-          'OAuth callback failed',
-          err instanceof Error ? err.stack : undefined,
-        );
+        this.logger.error('OAuth callback failed', stackFrames(err));
       }
       fail(outcome);
     }
@@ -117,10 +115,12 @@ export class AuthController {
       user: {
         id: found.id,
         displayName: found.displayName,
-        email: found.email ?? null,
         imageUrl: found.imageUrl ?? null,
       },
       spotifyAccess,
+      ...(found.reconnectRequired && spotifyAccess
+        ? { reconnectRequired: true as const }
+        : {}),
     };
   }
 

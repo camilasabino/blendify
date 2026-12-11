@@ -26,6 +26,7 @@ describe('AuthService cookie options', () => {
       users,
       { signAsync: jest.fn(), verifyAsync: jest.fn() } as unknown as JwtService,
       new SpotifyAccessPolicy(true, new Set()),
+      new ConfigService({ SPOTIFY_CLIENT_ID: 'client-1' }),
     );
   }
 
@@ -109,6 +110,7 @@ describe('AuthService cookie options', () => {
       users,
       jwt as unknown as JwtService,
       new SpotifyAccessPolicy(true, new Set()),
+      new ConfigService({ SPOTIFY_CLIENT_ID: 'client-1' }),
     );
 
     await expect(auth.getUserFromToken('tok')).resolves.toBe(user);

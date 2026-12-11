@@ -6,6 +6,11 @@ import {
   GUEST_SPOTIFY_ACCESS_ENABLED,
   parseGuestSpotifyAccessEnabled,
 } from './spotify-access.config';
+import {
+  parseTokenEncryptionKey,
+  TOKEN_ENCRYPTION_KEY,
+  TOKEN_ENCRYPTION_PREVIOUS_KEY,
+} from './token-encryption.config';
 
 const EXAMPLE_JWT_SECRET = 'change-me-to-a-long-random-secret-in-production';
 const MIN_JWT_SECRET_LENGTH = 32;
@@ -65,6 +70,7 @@ export function validateEnvironment(env: Environment): Environment {
   }
 
   problems.push(...aiServiceProblems(env));
+  problems.push(...tokenEncryptionProblems(env));
 
   try {
     parseGuestSpotifyAccessEnabled(read(env, GUEST_SPOTIFY_ACCESS_ENABLED));
@@ -111,6 +117,22 @@ function read(env: Environment, name: string): string | undefined {
     return String(value);
   }
   return undefined;
+}
+
+function tokenEncryptionProblems(env: Environment): string[] {
+  const problems: string[] = [];
+  for (const name of [TOKEN_ENCRYPTION_KEY, TOKEN_ENCRYPTION_PREVIOUS_KEY]) {
+    const value = read(env, name);
+    if (!value && name === TOKEN_ENCRYPTION_PREVIOUS_KEY) {
+      continue;
+    }
+    try {
+      parseTokenEncryptionKey(value, name);
+    } catch (error) {
+      problems.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  return problems;
 }
 
 function aiServiceProblems(env: Environment): string[] {

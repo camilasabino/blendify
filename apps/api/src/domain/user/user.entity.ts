@@ -2,23 +2,23 @@ export interface UserProps {
   id: string;
   spotifyId: string;
   displayName: string;
-  email?: string;
   imageUrl?: string;
+  reconnectRequired?: boolean;
 }
 
 export class User {
   readonly id: string;
   readonly spotifyId: string;
   readonly displayName: string;
-  readonly email?: string;
   readonly imageUrl?: string;
+  readonly reconnectRequired: boolean;
 
   private constructor(props: UserProps) {
     this.id = props.id;
     this.spotifyId = props.spotifyId;
     this.displayName = props.displayName;
-    this.email = props.email;
     this.imageUrl = props.imageUrl;
+    this.reconnectRequired = props.reconnectRequired ?? false;
   }
 
   static create(props: UserProps): User {
@@ -36,8 +36,8 @@ export class User {
       id: props.id.trim(),
       spotifyId: props.spotifyId.trim(),
       displayName: props.displayName.trim(),
-      email: props.email?.trim() || undefined,
       imageUrl: props.imageUrl?.trim() || undefined,
+      reconnectRequired: props.reconnectRequired,
     });
   }
 }

@@ -14,7 +14,6 @@ import type {
   StartPlaybackInput,
 } from '@/domain/repositories/music-provider.port';
 import type { Track } from '@/domain/track/track.entity';
-import { User } from '@/domain/user/user.entity';
 import { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { parseConfiguredMarket, resolveCatalogMarket } from './catalog-market';
@@ -39,9 +38,7 @@ export class SpotifyMusicProvider
     config: ConfigService,
     @Optional() private readonly cache?: RedisCacheService,
   ) {
-    this.api = new SpotifyApiClient(tokenService, {
-      logContent: config.get<string>('NODE_ENV') !== 'production',
-    });
+    this.api = new SpotifyApiClient(tokenService);
     this.configuredMarket = parseConfiguredMarket(
       config.get<string>('SPOTIFY_CATALOG_MARKET'),
     );
@@ -123,9 +120,5 @@ class SpotifyUserMusicProvider implements MusicProviderPort {
 
   startPlayback(input: StartPlaybackInput): Promise<void> {
     return this.playback.startPlayback(input);
-  }
-
-  getCurrentUser(): Promise<User> {
-    return this.playlists.getCurrentUser();
   }
 }

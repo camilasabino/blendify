@@ -67,7 +67,11 @@ Imports across directories use the `@/*` alias.
 ## Authentication
 
 Spotify OAuth authorization-code flow. Spotify tokens are stored server-side
-in PostgreSQL. The browser only holds the `blendify_session` cookie:
+in PostgreSQL, encrypted with AES-256-GCM (`SPOTIFY_TOKEN_ENCRYPTION_KEY`). A
+rejected (revoked, expired or replaced) authorization is detected on refresh and
+by a daily check; the tokens are removed and the user reconnects, and nothing is
+deleted automatically. See
+[`docs/deployment.md`](../../docs/deployment.md#23-spotify-oauth-lifecycle-and-security). The browser only holds the `blendify_session` cookie:
 `HttpOnly`, `Secure`, `SameSite=Lax`, host-only, a 7-day signed JWT. Requests
 that change state are checked by `OriginCsrfGuard` against `FRONTEND_URL`.
 
@@ -103,8 +107,8 @@ API loads `apps/api/.env` first and falls back to a root `.env` (the root
 `REDIS_URL`), request protection (`TRUST_PROXY`, `CLIENT_IP_SOURCE`, rate-limit
 and concurrency settings), Spotify access (`GUEST_SPOTIFY_ACCESS_ENABLED`,
 `SPOTIFY_ALLOWED_USER_IDS`), the Guest transfer gate, the optional AI service
-(`AI_SERVICE_URL`, `AI_SERVICE_TOKEN`), `JWT_SECRET`, Spotify OAuth, and
-`LASTFM_API_KEY`. Production requirements are enforced at startup by
+(`AI_SERVICE_URL`, `AI_SERVICE_TOKEN`), `JWT_SECRET`, Spotify OAuth
+(including `SPOTIFY_TOKEN_ENCRYPTION_KEY`), and `LASTFM_API_KEY`. Production requirements are enforced at startup by
 `src/config/production-environment.ts`.
 
 Swagger is served at `/api/docs` outside production only.

@@ -3,7 +3,6 @@ import { deriveCapabilities } from '@/lib/capabilities'
 const user = {
   id: 'user-1',
   displayName: 'Camila',
-  email: null,
   imageUrl: null,
 }
 

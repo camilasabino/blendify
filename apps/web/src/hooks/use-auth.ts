@@ -19,21 +19,33 @@ async function probeSession(): Promise<{
   status: SessionProbe
   user: Awaited<ReturnType<typeof api.getMe>>['user']
   spotifyAccess: boolean | null
+  reconnectRequired: boolean
 }> {
   try {
-    const { user, spotifyAccess } = await api.getMe()
+    const { user, spotifyAccess, reconnectRequired } = await api.getMe()
     return {
       status: user ? 'authenticated' : 'anonymous',
       user,
       spotifyAccess: spotifyAccess ?? null,
+      reconnectRequired: reconnectRequired ?? false,
     }
   } catch (error) {
     // Definitive client errors → treat as logged out.
     if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-      return { status: 'anonymous', user: null, spotifyAccess: null }
+      return {
+        status: 'anonymous',
+        user: null,
+        spotifyAccess: null,
+        reconnectRequired: false,
+      }
     }
     // Network / 5xx while API is restarting — cookie may still be valid.
-    return { status: 'unreachable', user: null, spotifyAccess: null }
+    return {
+      status: 'unreachable',
+      user: null,
+      spotifyAccess: null,
+      reconnectRequired: false,
+    }
   }
 }
 
@@ -58,7 +70,7 @@ async function runSessionRefresh(retries: boolean): Promise<void> {
     const result = await probeSession()
     last = result.status
     if (result.status !== 'unreachable') {
-      setSession(result.user, result.spotifyAccess)
+      setSession(result.user, result.spotifyAccess, result.reconnectRequired)
       needsRetry = false
       break
     }
@@ -124,6 +136,7 @@ export function useAuth() {
   const user = useAuthStore((s) => s.user)
   const isLoading = useAuthStore((s) => s.isLoading)
   const isInitialized = useAuthStore((s) => s.isInitialized)
+  const reconnectRequired = useAuthStore((s) => s.reconnectRequired)
 
   const login = useCallback(() => {
     window.location.href = api.loginUrl()
@@ -144,6 +157,7 @@ export function useAuth() {
 
   return {
     user,
+    reconnectRequired,
     isLoading,
     isInitialized,
     isAuthenticated: Boolean(user),

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { CookieOptions, Response } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -35,6 +36,7 @@ export class AuthService {
     @Inject(USER_REPOSITORY) private readonly users: UserRepositoryPort,
     private readonly jwt: JwtService,
     private readonly spotifyAccess: SpotifyAccessPolicy,
+    private readonly config: ConfigService,
   ) {}
 
   getLoginUrl(state: string): string {
@@ -87,17 +89,17 @@ export class AuthService {
       return this.startSession(existing);
     }
 
-    const userId = existing?.id ?? randomUUID();
-
+    const now = Date.now();
     const user = await this.users.upsertWithTokens({
-      id: userId,
+      id: randomUUID(),
       spotifyId: profile.spotifyId,
       displayName: profile.displayName,
-      email: profile.email,
       imageUrl: profile.imageUrl,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
-      tokenExpiresAt: new Date(Date.now() + tokens.expiresIn * 1000),
+      tokenExpiresAt: new Date(now + tokens.expiresIn * 1000),
+      authorizedAt: new Date(now),
+      authorizedClientId: this.config.getOrThrow<string>('SPOTIFY_CLIENT_ID'),
     });
 
     return this.startSession(user);

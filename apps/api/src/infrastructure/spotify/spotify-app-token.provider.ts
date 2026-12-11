@@ -26,13 +26,10 @@ export class SpotifyAppTokenProvider {
   private inFlight: Promise<string> | null = null;
 
   constructor(private readonly config: ConfigService) {
-    this.accountsApi = createOutboundHttp(
-      {
-        baseURL: 'https://accounts.spotify.com',
-        timeout: SPOTIFY_HTTP_TIMEOUT_MS,
-      },
-      { logContent: false },
-    );
+    this.accountsApi = createOutboundHttp({
+      baseURL: 'https://accounts.spotify.com',
+      timeout: SPOTIFY_HTTP_TIMEOUT_MS,
+    });
   }
 
   getAccessToken(): Promise<string> {

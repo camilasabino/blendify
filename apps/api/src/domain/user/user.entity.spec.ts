@@ -12,33 +12,29 @@ describe('User', () => {
       expect(user.id).toBe('user-1');
       expect(user.spotifyId).toBe('spotify-1');
       expect(user.displayName).toBe('Camila');
-      expect(user.email).toBeUndefined();
       expect(user.imageUrl).toBeUndefined();
+      expect(user.reconnectRequired).toBe(false);
     });
 
-    it('trims optional email and imageUrl when provided', () => {
+    it('trims optional imageUrl when provided', () => {
       const user = User.create({
         id: 'user-1',
         spotifyId: 'spotify-1',
         displayName: 'Camila',
-        email: '  camila@example.com  ',
         imageUrl: '  https://example.com/pic.png  ',
       });
 
-      expect(user.email).toBe('camila@example.com');
       expect(user.imageUrl).toBe('https://example.com/pic.png');
     });
 
-    it('treats blank optional email and imageUrl as absent', () => {
+    it('treats a blank imageUrl as absent', () => {
       const user = User.create({
         id: 'user-1',
         spotifyId: 'spotify-1',
         displayName: 'Camila',
-        email: '   ',
         imageUrl: '   ',
       });
 
-      expect(user.email).toBeUndefined();
       expect(user.imageUrl).toBeUndefined();
     });
 

@@ -8,19 +8,24 @@ datasource db {
 }
 
 model User {
-  id             String          @id @default(cuid())
-  spotifyId      String          @unique
-  displayName    String
-  email          String?
-  imageUrl       String?
-  accessToken    String
-  refreshToken   String
-  tokenExpiresAt DateTime
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  playlists      Playlist[]
-  seedUsages     SeedUsage[]
-  usageStats     UserUsageStats?
+  id                    String          @id @default(cuid())
+  spotifyId             String          @unique
+  displayName           String
+  email                 String?         @ignore
+  imageUrl              String?
+  accessToken           String?
+  refreshToken          String?
+  tokenExpiresAt        DateTime
+  authorizedAt          DateTime?
+  authorizedClientId    String?
+  credentialsCheckedAt  DateTime?
+  credentialsRejectedAt DateTime?
+  refreshStartedAt      DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  playlists             Playlist[]
+  seedUsages            SeedUsage[]
+  usageStats            UserUsageStats?
 
   @@map("users")
 }

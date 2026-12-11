@@ -18,10 +18,7 @@ import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-un
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import { SpotifyReauthRequiredError } from '@/domain/errors/spotify-reauth-required.error';
 import { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
-import {
-  attachOutboundHttpLogging,
-  type OutboundHttpLoggingOptions,
-} from '@/infrastructure/http/outbound-http.logging';
+import { attachOutboundHttpLogging } from '@/infrastructure/http/outbound-http.logging';
 import { createSpotifyQuotaError } from './spotify-quota-error';
 import {
   attachSpotifyRateLimit,
@@ -70,7 +67,6 @@ export class SpotifyApiClient {
 
   constructor(
     private readonly tokenService: SpotifyTokenService,
-    loggingOptions?: OutboundHttpLoggingOptions,
     options?: SpotifyApiClientOptions,
   ) {
     this.api = axios.create({
@@ -78,7 +74,7 @@ export class SpotifyApiClient {
       timeout: 20_000,
       ...(options?.adapter ? { adapter: options.adapter } : {}),
     });
-    attachOutboundHttpLogging(this.api, loggingOptions);
+    attachOutboundHttpLogging(this.api);
     attachSpotifyRateLimit(this.api, this.logger);
     this.sleep = options?.sleep ?? abortableSleep;
     this.random = options?.random ?? Math.random;
@@ -213,15 +209,9 @@ export class SpotifyApiClient {
     const ax = error as AxiosError<SpotifyErrorPayload>;
     const status = ax.response?.status;
     const reason = ax.response?.data?.error?.reason ?? '';
-    const message =
-      ax.response?.data?.error?.message ?? ax.message ?? 'Playback failed';
+    this.logFailure(ax, { operation, status: status ?? null, reason });
 
-    this.logger.warn(`Spotify ${operation} failed (${status}): ${message}`);
-
-    if (
-      reason === SPOTIFY_NO_ACTIVE_DEVICE_REASON ||
-      /no active device/i.test(message)
-    ) {
+    if (this.isNoActiveDeviceError(error)) {
       return new BusinessRuleError(
         'No active Spotify device. Open Spotify on your phone or computer, play anything once, then try again.',
         SPOTIFY_NO_ACTIVE_DEVICE_REASON,
@@ -229,15 +219,11 @@ export class SpotifyApiClient {
     }
     if (status === 404) {
       return new BusinessRuleError(
-        message || 'Spotify player not available right now.',
+        'Spotify player not available right now.',
         'PLAYBACK_NOT_FOUND',
       );
     }
-    if (
-      status === 403 ||
-      reason === 'PREMIUM_REQUIRED' ||
-      /premium/i.test(message)
-    ) {
+    if (status === 403 || reason === 'PREMIUM_REQUIRED') {
       return new BusinessRuleError(
         'Playing on Spotify devices requires Spotify Premium.',
         'PREMIUM_REQUIRED',
@@ -249,7 +235,7 @@ export class SpotifyApiClient {
         'PLAYBACK_UNAUTHORIZED',
       );
     }
-    return new BusinessRuleError(message, 'PLAYBACK_FAILED');
+    return new BusinessRuleError('Spotify playback failed.', 'PLAYBACK_FAILED');
   }
 
   toSpotifyError(operation: string, error: unknown): Error {

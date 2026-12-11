@@ -21,7 +21,12 @@ export class RedisAiSessionRepository implements AiSessionRepositoryPort {
   constructor(private readonly cache: RedisCacheService) {}
 
   async save(token: string, session: AiSession, ttlMs: number): Promise<void> {
-    await this.cache.setJson(sessionKey(token), session, ttlMs);
+    await this.cache.setJson(
+      sessionKey(token),
+      session,
+      ttlMs,
+      session.ownerUserId ? { owner: session.ownerUserId } : {},
+    );
   }
 
   async find(token: string): Promise<AiSession | null> {

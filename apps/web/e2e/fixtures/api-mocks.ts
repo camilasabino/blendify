@@ -4,7 +4,6 @@ import type { GenreDto, UserDto } from '@blendify/contracts'
 export const testUser: UserDto = {
   id: 'user-1',
   displayName: 'Camila',
-  email: null,
   imageUrl: null,
 }
 

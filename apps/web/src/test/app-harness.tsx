@@ -9,7 +9,6 @@ import { useAuthStore } from '@/stores/auth-store'
 export const testUser: User = {
   id: 'user-1',
   displayName: 'Camila',
-  email: null,
   imageUrl: null,
 }
 
@@ -96,10 +95,12 @@ export function setAuthState(
   user: User | null,
   isInitialized = true,
   spotifyAccess: boolean | null = null,
+  reconnectRequired = false,
 ) {
   useAuthStore.setState({
     user,
     spotifyAccess,
+    reconnectRequired,
     isInitialized,
     isLoading: !isInitialized,
   })

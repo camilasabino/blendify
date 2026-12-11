@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { AI_SESSION_QUERY_KEY } from '@/hooks/use-ai-session'
 import { useAuth } from '@/hooks/use-auth'
+import { ApiError } from '@/lib/api'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { PreferencesMenu } from '@/components/layout/preferences-menu'
@@ -19,8 +20,11 @@ import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button
 import { readSpotifyRequiredState } from '@/lib/spotify-required'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import { clearStoredAiSession } from '@/lib/ai-session-storage'
+import { clearStoredGuestResult } from '@/lib/guest-result-storage'
+import { clearStoredSpotifyPreview } from '@/lib/spotify-preview-storage'
 import { consumeAppReturnTarget } from '@/lib/app-return-target'
 import { APP_HOME_PATH } from '@/lib/app-routes'
+import { ReconnectNotice } from '@/components/layout/reconnect-notice'
 import { SpotifyRequiredNotice } from '@/components/layout/spotify-required-notice'
 import { Footer } from '@/components/layout/footer'
 import { ConfirmDialog } from '@/components/ui/dialog'
@@ -91,10 +95,13 @@ const tabLinkClass = ({ isActive }: { isActive: boolean }) =>
   )
 
 export function AppShell() {
-  const { user, logout, deleteAccount } = useAuth()
+  const { user, reconnectRequired, login, logout, deleteAccount, refresh } =
+    useAuth()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [deleteFailed, setDeleteFailed] = useState(false)
+  const [deleteFailure, setDeleteFailure] = useState<
+    'failed' | 'sessionExpired' | null
+  >(null)
   const capabilities = useCapabilities()
   const location = useLocation()
   const navigate = useNavigate()
@@ -142,7 +149,7 @@ export function AppShell() {
   }
 
   function openDeleteAccount() {
-    setDeleteFailed(false)
+    setDeleteFailure(null)
     setDeleteOpen(true)
   }
 
@@ -151,7 +158,10 @@ export function AppShell() {
       return
     }
     setDeleteOpen(false)
-    setDeleteFailed(false)
+    if (deleteFailure === 'sessionExpired') {
+      void refresh({ retries: false })
+    }
+    setDeleteFailure(null)
   }
 
   async function confirmDeleteAccount() {
@@ -159,7 +169,7 @@ export function AppShell() {
       return
     }
     setDeleting(true)
-    setDeleteFailed(false)
+    setDeleteFailure(null)
     try {
       await deleteAccount()
       // Only the deleted session navigates, and only once it is really gone.
@@ -169,8 +179,14 @@ export function AppShell() {
       setDeleteOpen(false)
       cancelActiveGenerations()
       forgetUserScopedQueries()
-    } catch {
-      setDeleteFailed(true)
+      clearStoredSpotifyPreview()
+      clearStoredGuestResult()
+    } catch (error) {
+      setDeleteFailure(
+        error instanceof ApiError && error.status === 401
+          ? 'sessionExpired'
+          : 'failed',
+      )
     } finally {
       setDeleting(false)
     }
@@ -266,6 +282,9 @@ export function AppShell() {
         tabIndex={-1}
         className={cn(pageGutter, 'relative z-10 flex-1 py-8 outline-none sm:py-10')}
       >
+        {capabilities.mode === 'spotify' && reconnectRequired ? (
+          <ReconnectNotice />
+        ) : null}
         {spotifyRequired ? (
           <SpotifyRequiredNotice
             feature={spotifyRequired}
@@ -284,14 +303,28 @@ export function AppShell() {
         title={t('account.delete.title')}
         description={t('account.delete.body')}
         details={t('account.delete.spotifyNote')}
-        error={deleteFailed ? t('account.delete.error') : null}
-        confirmLabel={t('account.delete.confirm')}
+        error={
+          deleteFailure === 'sessionExpired'
+            ? t('account.delete.sessionExpired')
+            : deleteFailure === 'failed'
+              ? t('account.delete.error')
+              : null
+        }
+        confirmLabel={
+          deleteFailure === 'sessionExpired'
+            ? t('account.delete.signIn')
+            : t('account.delete.confirm')
+        }
         cancelLabel={t('common.cancel')}
         workingLabel={t('account.delete.working')}
         danger
         busy={deleting}
         onCancel={cancelDeleteAccount}
-        onConfirm={() => void confirmDeleteAccount()}
+        onConfirm={() =>
+          deleteFailure === 'sessionExpired'
+            ? login()
+            : void confirmDeleteAccount()
+        }
       />
     </div>
   )
