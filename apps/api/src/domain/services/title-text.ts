@@ -1,8 +1,3 @@
-/**
- * Shared title/string helpers used by track normalization and Last.fm discovery.
- * Kept free of nested regexes so Sonar S8786 / CPD stay green.
- */
-
 export function isWordBoundary(ch: string): boolean {
   if (!ch) {
     return true;

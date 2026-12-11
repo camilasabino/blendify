@@ -20,9 +20,6 @@
   <a href="https://github.com/camilasabino/blendify/actions/workflows/ci.yml">
     <img alt="CI" src="https://github.com/camilasabino/blendify/actions/workflows/ci.yml/badge.svg" />
   </a>
-  <a href="https://sonarcloud.io/summary/new_code?id=camilasabino_Blendify">
-    <img alt="Coverage" src="https://sonarcloud.io/api/project_badges/measure?project=camilasabino_Blendify&metric=coverage&token=e6a94ec79ca3faaaad1b8770dbc7eb9fbcb47a45" />
-  </a>
 </p>
 
 <p align="center">
@@ -149,7 +146,7 @@ Each app has its own README: [`apps/api`](apps/api/README.md),
 | **API** | NestJS 11, Express 5, Prisma, PostgreSQL, Redis (ioredis), Passport, Zod |
 | **AI service** | Python 3.13, FastAPI, Pydantic, OpenAI SDK, uv, ruff, pytest |
 | **Integrations** | Spotify Web API, Last.fm API, Soundiiz, OpenAI (through the AI service only) |
-| **Testing** | Jest, Vitest, Testing Library, Playwright, pytest, SonarCloud coverage |
+| **Testing** | Jest, Vitest, Testing Library, Playwright, pytest |
 | **Infrastructure** | Cloudflare Workers (web), Railway (API, AI service, PostgreSQL, Redis), GitHub Actions |
 
 ## Local development
@@ -235,7 +232,7 @@ Jest (API), Vitest (web and contracts), pytest (AI service), and a Playwright
 suite that mocks Blendify's own API at the browser boundary, so no test calls
 Spotify, Last.fm, Soundiiz, or OpenAI. CI runs formatting, lint, each test
 suite, the AI-service checks, a full build, and the e2e suite on every pull
-request and on `main`; a separate workflow sends coverage to SonarCloud.
+request and on `main`.
 
 ## Deployment
 

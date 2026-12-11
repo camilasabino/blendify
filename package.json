@@ -24,7 +24,6 @@
     "test:web": "npm run test -w @blendify/web",
     "test:ai": "uv run --directory apps/ai pytest",
     "test:e2e": "npm run test:e2e -w @blendify/web",
-    "sonar:coverage": "node scripts/merge-sonar-coverage.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "lint:fix": "npm run lint:fix --workspaces --if-present",
     "lint:ai": "uv run --directory apps/ai ruff check . && uv run --directory apps/ai ruff format --check .",

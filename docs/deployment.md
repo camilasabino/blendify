@@ -133,11 +133,7 @@ its own group removes that risk entirely for "CI" and, by extension, for
 
 **Branch protection.** `main` is covered by a repository ruleset ("main
 required checks") requiring `quality`, `test-contracts`, `test-api`,
-`test-web`, `e2e`, and `sonar` to pass before a pull request can merge. The
-`sonar` check comes from `.github/workflows/sonar.yml`, whose SonarCloud scan
-step runs with `continue-on-error: true`: the check is required, but the scan
-result and the SonarCloud Quality Gate are currently non-blocking, so the gate
-can be `ERROR` while the check passes.
+`test-web`, and `e2e` to pass before a pull request can merge.
 `commitlint` (PR-only) and `Deploy Web` (downstream of CI) are intentionally
 not required checks, and Railway's own deploy is not a GitHub merge check.
 Direct pushes to `main` remain allowed; no PR-review count is required.
@@ -673,7 +669,6 @@ dashboard variables.
 
 | Name | Kind | Required for | Notes |
 |---|---|---|---|
-| `SONAR_TOKEN` | Secret | `sonar.yml` sonar job | Already configured |
 | `CLOUDFLARE_API_TOKEN` | Secret | `deploy-web.yml` | Scoped token, **not** account-wide (see below) |
 | `CLOUDFLARE_ACCOUNT_ID` | Repository **variable** (`vars`, not `secrets`) | `deploy-web.yml` | Not a credential — it grants no access by itself, it just tells Wrangler which account to target. Kept out of `wrangler.jsonc` only so the workflow stays copy-pasteable |
 

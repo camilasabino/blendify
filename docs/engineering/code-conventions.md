@@ -188,9 +188,7 @@ A comment/JSDoc is justified only for:
 - a non-obvious provider/protocol limitation forcing an otherwise strange
   implementation (e.g. Last.fm error code 6/4 meaning "not found", Spotify's
   256 KB cover-image limit, `/items` vs `/tracks` field-stub behavior);
-- a documented workaround for external-system or tooling behavior (e.g.
-  `title-text.ts`'s note on avoiding nested regexes for a specific Sonar
-  rule);
+- a documented workaround for external-system or tooling behavior;
 - an intentionally surprising implementation decision where the obvious
   alternative is wrong (e.g. matching by artist ID instead of name to avoid
   homonym collisions).
