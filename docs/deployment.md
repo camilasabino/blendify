@@ -87,7 +87,7 @@ is uploaded by CI:
   CI tested (`workflow_run.head_sha`), runs `npm run build:web` with
   `VITE_API_URL=https://api.blendify.camilasabino.dev` and
   `VITE_AI_CREATION_ENABLED=true`, then
-  `npx wrangler@4 deploy --config apps/web/wrangler.jsonc` using the
+  `npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc` using the
   `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repository secrets
   (section 8.1), followed by a non-destructive HTTP smoke check against
   `https://blendify.camilasabino.dev`. A `deploy-frontend-production`
@@ -144,7 +144,7 @@ Manual deploy from a local clean checkout is still available as a fallback:
 nvm use                      # Node 22 from .nvmrc
 npm ci
 VITE_API_URL=https://api.blendify.camilasabino.dev VITE_AI_CREATION_ENABLED=true npm run build:web
-npx wrangler@4 deploy --config apps/web/wrangler.jsonc
+npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc
 ```
 
 The uploaded version records `source: wrangler` and
@@ -158,7 +158,7 @@ short SHA as the deploy message.
 | Repository / branch | `camilasabino/blendify` / `main` |
 | Root directory | `/` (repository root, needed for npm workspaces) |
 | Build command | `npm ci && npm run build:web` |
-| Deploy command | `npx wrangler@4 deploy --config apps/web/wrangler.jsonc` |
+| Deploy command | `npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc` |
 | Build watch paths | `apps/web/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc` |
 | Build variable | `VITE_API_URL=https://api.blendify.camilasabino.dev` |
 | Node version | from `.nvmrc` (22) |
@@ -1029,7 +1029,7 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 
 | What | How |
 |---|---|
-| Frontend | Cloudflare → Workers → `blendify-web` → Deployments → roll back, or `npx wrangler@4 rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
+| Frontend | Cloudflare → Workers → `blendify-web` → Deployments → roll back, or `npm exec --no -- wrangler rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
 | API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization and the legacy column removal, see sections 22.4 and 22.5. Never target a deployment that predates token encryption once any account has been re-encrypted (section 23.6). |
 | AI service | Railway → `ai` → Deployments → redeploy/rollback the previous successful deployment. Stateless; nothing to migrate. |
 | Database | No down migrations. Keep migrations expand-only so the previous API version still works; the one exception is the legacy column removal (section 22.5). Restore the pre-migration dump only for a destructive failure (section 7). |
@@ -1362,7 +1362,7 @@ smoke (Guest and Spotify Mode) and the VoiceOver check had passed.
 
 | Problem | Action | Effect |
 |---|---|---|
-| Hide the feature fast | Cloudflare → `blendify-web` → Deployments → roll back to the last version built without the flag, or `npx wrangler@4 rollback --config apps/web/wrangler.jsonc` | No rebuild; then remove the flag from `deploy-web.yml` so the next deploy keeps it hidden |
+| Hide the feature fast | Cloudflare → `blendify-web` → Deployments → roll back to the last version built without the flag, or `npm exec --no -- wrangler rollback --config apps/web/wrangler.jsonc` | No rebuild; then remove the flag from `deploy-web.yml` so the next deploy keeps it hidden |
 | Hide the feature durably | Remove `VITE_AI_CREATION_ENABLED` from `deploy-web.yml` and push | Next web deploy has no `/app/ai` |
 | Too much AI traffic | `RATE_LIMIT_OVERRIDES=interpret=1/3600` on `api` | `api` redeploys; interpretations nearly stop |
 | `api` ↔ `ai` integration | Unset `AI_SERVICE_URL` on `api` | `api` redeploys; every `/api/ai/sessions` route, including generate, publish, transfer and refinements of existing sessions, answers `503 AI_UNAVAILABLE` without any network call |
