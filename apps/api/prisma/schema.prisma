@@ -50,7 +50,6 @@ model SeedUsage {
   kind       SeedKind
   seedKey    String
   name       String
-  imageUrl   String?  @ignore
   useCount   Int      @default(0)
   lastUsedAt DateTime
   createdAt  DateTime @default(now())
@@ -67,26 +66,23 @@ enum SeedKind {
 }
 
 model Playlist {
-  id               String         @id @default(cuid())
-  userId           String
-  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name             String
-  description      String         @default("")
-  spotifyId        String?
-  spotifyUrl       String?
-  kind             String
-  status           PlaylistStatus @default(PENDING)
-  totalDurationMs  Int            @default(0)
-  seedCount        Int            @default(0)
-  trackCount       Int            @default(0)
-  tracksPerSeed    Int?
-  seeds            Json
-  tracks           Json           @default("[]") @ignore
-  generation       Json
-  syncedTrackCount Int?           @ignore
-  imageUrl         String?        @ignore
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  id              String         @id @default(cuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  description     String         @default("")
+  spotifyId       String?
+  spotifyUrl      String?
+  kind            String
+  status          PlaylistStatus @default(PENDING)
+  totalDurationMs Int            @default(0)
+  seedCount       Int            @default(0)
+  trackCount      Int            @default(0)
+  tracksPerSeed   Int?
+  seeds           Json
+  generation      Json
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   @@index([userId, createdAt])
   @@map("playlists")

@@ -447,18 +447,6 @@ describeWithPostgres('Spotify content minimization against Postgres', () => {
     });
   });
 
-  it('restores the counts the previous release reads before a rollback', async () => {
-    await prisma.$executeRawUnsafe(
-      `UPDATE "playlists" SET "trackCount" = 12 WHERE "id" = 'artist-mix'`,
-    );
-
-    await runScript('prepare-api-rollback.sql');
-
-    await expect(playlist('artist-mix')).resolves.toMatchObject({
-      syncedTrackCount: 12,
-    });
-  });
-
   it('lets the previous release run its pre-deploy again', () => {
     const previous = migrationsCopy(PREVIOUS);
 
