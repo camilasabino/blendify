@@ -15,7 +15,7 @@ MANUAL_SCRIPTS = {
 AUTOMATION_PATHS = [
     *sorted((REPO_ROOT / ".github" / "workflows").glob("*.yml")),
     *sorted(path for path in (REPO_ROOT / ".husky").iterdir() if path.is_file()),
-    *sorted((REPO_ROOT / "scripts").iterdir()),
+    *sorted(path for path in (REPO_ROOT / "scripts").rglob("*") if path.is_file()),
 ]
 
 
@@ -34,8 +34,15 @@ def test_only_the_manual_script_runs_the_manual_operation(script: str) -> None:
     assert f"post{script}" not in scripts
 
 
-@pytest.mark.parametrize("path", AUTOMATION_PATHS, ids=lambda path: path.name)
+@pytest.mark.parametrize(
+    "path", AUTOMATION_PATHS, ids=lambda path: path.relative_to(REPO_ROOT).as_posix()
+)
 def test_automation_never_invokes_a_manual_operation(path: Path) -> None:
     content = path.read_text()
 
     assert not any(marker in content for marker in (*PAID_EVAL_MARKERS, *TELEMETRY_SMOKE_MARKERS))
+
+
+def test_automation_discovery_includes_nested_scripts() -> None:
+    assert all(path.is_file() for path in AUTOMATION_PATHS)
+    assert REPO_ROOT / "scripts" / "docs-screenshots" / "index.mjs" in AUTOMATION_PATHS
