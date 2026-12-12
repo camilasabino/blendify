@@ -53,6 +53,13 @@ screen needs, opens the page on the local dev server (`npm run dev:web`), waits
 for `document.fonts.status === "loaded"`, and captures the viewport. Do not log
 in with a real account, do not use production, and do not commit the script.
 
+Abort every request whose origin is not `http://127.0.0.1:5173`
+(`page.route('**/*', ...)` registered before the specific mocks), reuse the
+fixtures in `apps/web/e2e/fixtures/`, and never open the existing images in an
+AI session: they are pending owner review as synthetic. Replacing a file does
+not remove earlier versions from Git history. See
+[`docs/engineering/ai-development.md`](../engineering/ai-development.md).
+
 ## Hero mockup (`landing.webp` only)
 
 The hero is the flat landing screenshot composited into a branded frame

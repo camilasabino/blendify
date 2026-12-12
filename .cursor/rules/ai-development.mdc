@@ -1,0 +1,13 @@
+---
+description: Blendify AI development data-handling rules
+alwaysApply: true
+---
+
+Follow `docs/engineering/ai-development.md`. Essentials:
+
+- Work only with tracked source and synthetic fixtures; use provider fakes and disposable local infrastructure. Never call real providers from tests.
+- Never read or send real Spotify content, production credentials, user records, logs, database dumps, browser sessions or provider responses to AI context.
+- Never read files excluded by `.cursorignore`, or reach them through the terminal or MCP, as a workaround.
+- Never use production or authenticated Spotify browser sessions for agent-driven QA.
+- On accidental exposure, stop, do not repeat the content, and tell the owner.
+- Never commit secrets, private audit documents or session artifacts.
