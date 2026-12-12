@@ -580,30 +580,27 @@ version is **≥ 18** (the server runs PostgreSQL 18.6).
    railway connect postgres --tunnel-only --port 55432
    ```
 
-2. Terminal 2 — dump in custom format to a directory outside the repository
-   and outside Railway. `railway run -s postgres` injects `PGUSER`,
-   `PGPASSWORD` and `PGDATABASE` from the `postgres` service into the command
-   without printing them:
+2. Terminal 2 — back up with the script, which writes the dump and its manifest
+   (section 26.3) to a private directory outside the repository and outside
+   Railway. `railway run -s postgres` injects `PGUSER`, `PGPASSWORD` and
+   `PGDATABASE` from the `postgres` service into the command without printing
+   them; the script never takes credentials as arguments:
 
    ```sh
-   mkdir -p "$HOME/Backups/blendify"
-   railway run -s postgres -- sh -c 'pg_dump \
-     --host=127.0.0.1 --port=55432 \
-     --username="$PGUSER" --dbname="$PGDATABASE" \
-     --format=custom --no-owner \
-     --file="$HOME/Backups/blendify/blendify-prod-$(date -u +%Y%m%dT%H%M%SZ).dump"'
+   railway run -s postgres -- env PGHOST=127.0.0.1 PGPORT=55432 \
+     apps/api/scripts/backup/backup-database.sh --output-dir "$HOME/Backups/blendify"
    ```
 
-3. Verify the dump is non-empty and readable:
-
-   ```sh
-   DUMP="$(ls -t "$HOME"/Backups/blendify/blendify-prod-*.dump | head -1)"
-   test -s "$DUMP" && ls -lh "$DUMP"
-   pg_restore --list "$DUMP" | grep -E 'TABLE DATA public (users|playlists|seed_usages|user_usage_stats|_prisma_migrations)'
-   ```
+3. The script already checks that the archive is non-empty and readable
+   (`pg_restore --list`) and removes everything it wrote if any step fails. Look
+   at the two files it prints: `*.dump` and `*.manifest.json`.
 
 4. Only then push the change that triggers `prisma migrate deploy`.
 5. Close the tunnel (Ctrl+C in terminal 1).
+
+A dump taken before deletion coverage began (section 26.2) has no manifest and
+is **not** restorable with the procedure of section 26.4; keep it only as the
+deploy-time safety copy and dispose of it under section 23.7.
 
 Dumps contain account data and Spotify tokens. Section 23.7 sets the policy:
 encrypted, owner-only permissions, outside cloud sync and Time Machine, deleted
@@ -632,7 +629,8 @@ docker rm -f blendify-restore-drill
 
 The restored database must contain every applied migration and plausible row
 counts. Restoring into production is not part of the drill; a real restore
-is a separate, deliberate recovery operation.
+is a separate, deliberate recovery operation with its own procedure (section
+26.4). The drill of section 26.9 exercises that procedure end to end.
 
 #### Future upgrade path (not part of M10)
 
@@ -1162,9 +1160,11 @@ Operational notes:
   again gets a new, empty account with a new internal id.
 - Deleted data still exists in any earlier manual `pg_dump` (section 7) until it
   is disposed of, within 5 days (section 23.7).
-- Restoring a backup during incident recovery resurrects accounts deleted after
-  the dump was taken. After a restore run the quarantine script of section 23.7
-  before the API serves traffic.
+- A database trigger records the internal id of every deleted account in
+  `account_deletions` for 7 days, in the same transaction as the deletion, so a
+  restore can remove accounts deleted after its backup (section 26). The
+  application does not write or read that table apart from the hourly purge.
+- A restore follows section 26.4 only; it never runs by hand with `pg_restore`.
 
 Account model (`apps/api/prisma/schema.prisma`):
 
@@ -2422,8 +2422,10 @@ Policy for every dump (section 7, section 22.2):
 - a restore drill (section 7) uses disposable containers only and the drill
   database is dropped afterwards.
 
-A restore into production is a deliberate recovery. Before the API serves traffic
-again:
+A restore into production is a deliberate recovery with its own procedure
+(section 26.4), which applies the steps below itself and refuses backups that
+predate the deletion ledger or are older than 5 days. Before the API serves
+traffic again:
 
 1. Rotate `JWT_SECRET` on `api`. A restored row keeps its old id, so a
    still-valid session cookie of an account deleted after the dump would
@@ -2437,11 +2439,12 @@ again:
      -f apps/api/prisma/maintenance/quarantine-restored-accounts.sql'
    ```
 
-Every account then has no credentials and must reconnect. Nothing is deleted:
-an account deleted after the dump comes back with its data but cannot be used
-until its owner signs in again, and the owner can delete it again. Blendify keeps
-no list of deleted accounts, so it cannot delete them on its own after a restore.
-Spotify playlists are not touched.
+Every account then has no credentials and must reconnect. The restore script of
+section 26.4 runs the quarantine inside its transaction and, before it, deletes
+every restored account whose internal id is in the deletion ledger, so an account
+deleted after the backup does not come back. Spotify playlists are not touched.
+Without a ledger that covers the backup (section 26.8) no personal data is
+restored.
 
 ## 24. Terms of Use acceptance and legal documents
 
@@ -2618,7 +2621,8 @@ once the review is closed.
   (plaintext ones only for pre-23 dumps). Securely delete the remaining copies
   (section 23.7), rotate the encryption key if the dump and key could have been
   exposed together, and count the accounts it covers for the notice.
-- A restore is a deliberate recovery with the steps of section 23.7.
+- A restore is a deliberate recovery with the steps of section 26.4 (which include
+  those of section 23.7).
 
 ### 25.7 Third-party incidents
 
@@ -2675,3 +2679,312 @@ this runbook.
 4. Review within a week: what detection missed, what to change (limits, alerts,
    rotation cadence, this runbook) and open the work items. Update the
    prerequisite table of 25.1 with the date of each control confirmed.
+
+## 26. Account deletion ledger, backups and restores
+
+A restored backup holds accounts that users deleted after it was taken. Blendify
+keeps a minimal deletion ledger in the same PostgreSQL database, and a restore
+refuses to run unless that ledger can be checked against the backup.
+
+This design deliberately favors privacy, transactional consistency and
+operational simplicity over disaster recovery after losing the whole database
+volume (section 26.8). There is no external ledger and no new secret or service.
+
+### 26.1 Ledger model
+
+| Object | Purpose |
+|---|---|
+| `account_deletions("userId" PK, "deletedAt")` | One marker per deleted account: the internal `users.id` and the deletion time (UTC, database clock). No Spotify id, email, name or other metadata. No foreign key to `users` |
+| `deletion_ledger_coverage` | One row (`id = 1`): `"startedAt"` (when recording became effective) and a random `"lineageId"` that identifies this ledger |
+| trigger `users_record_deletion` | `AFTER DELETE ON users FOR EACH ROW`: inserts the marker with `ON CONFLICT DO NOTHING`, in the deleting transaction |
+| trigger `users_forbid_truncate` | `BEFORE TRUNCATE ON users`: raises, unless the session sets `blendify.allow_users_truncate = 'on'` |
+
+The marker is **pseudonymous personal data**, not anonymous data: it can be tied
+back to a person through the internal id. Its only purpose is to stop a restore
+from resurrecting a deleted account, and the Privacy Policy (EN, ES, PT-BR)
+says so.
+
+Guarantees, all covered by `account-deletion-ledger.integration.spec.ts`:
+
+- The marker and the deletion commit or roll back together; the trigger needs no
+  application code, so `DeleteAccountUseCase`, a manual `DELETE FROM users` and the
+  deploy-time previous API are all covered
+  without duplicated writes.
+- Repeated or concurrent deletion of one account yields exactly one marker.
+- Cascades (playlists, seed usage, usage stats) behave as before.
+- Re-registration creates a new internal id; the old marker never matches it.
+
+Not covered, and therefore prohibited outside a controlled maintenance
+procedure: `TRUNCATE users` (blocked by the guard above, but `blendify.allow_users_truncate`
+bypasses the ledger), `DROP TABLE users`, `ALTER TABLE users DISABLE TRIGGER`,
+`SET session_replication_role = replica`, `DROP SCHEMA public` and restoring with
+`pg_restore` by hand. A superuser can always bypass a trigger; the controls are
+procedural.
+
+### 26.2 Coverage activation and rollout
+
+Migration `20261214000000_account_deletion_ledger` is additive and runs in
+Railway's pre-deploy while the previous API serves. It first takes
+`SHARE ROW EXCLUSIVE` on `users`, creates the objects and, last, writes the
+coverage row. Consequences:
+
+- A deletion that committed before the lock predates `startedAt`; a deletion that
+  arrives during the migration (even from the previous API) waits for it and
+  fires the trigger afterwards. No deletion can commit without a marker after
+  `startedAt`. A migration finishing time alone is not used as proof.
+- The previous API never reads these tables and its `DELETE` is recorded by the
+  trigger. The new API only adds the hourly purge (26.7).
+- **Backups taken before `startedAt` are not eligible** for the restore script,
+  which rejects them; there is no exception path. After rollout, take a fresh
+  backup (26.3) and treat older dumps as disposable (section 23.7).
+
+Rollout, owner side:
+
+1. Take the usual safety dump before merging (section 7). It is not restorable
+   with section 26.4.
+2. Merge. Railway migrates, then switches traffic. Confirm in Railway that the
+   active `api` deployment is the merge commit and the previous one is removed.
+3. Verify coverage through the tunnel:
+
+   ```sql
+   SELECT "lineageId", "startedAt" FROM deletion_ledger_coverage;
+   SELECT tgname, tgenabled FROM pg_trigger WHERE tgrelid = 'users'::regclass AND NOT tgisinternal;
+   ```
+
+   Expect one coverage row and `users_record_deletion` and `users_forbid_truncate`
+   with `tgenabled = O`.
+4. Take a fresh backup with the script (26.3) and check that its manifest lists
+   the new migration. Only that backup is eligible for a restore.
+5. Dispose of the safety dump within 5 days.
+
+### 26.3 Backup and manifest
+
+`apps/api/scripts/backup/backup-database.sh` (section 7 has the tunnel):
+
+```sh
+railway run -s postgres -- env PGHOST=127.0.0.1 PGPORT=55432 \
+  apps/api/scripts/backup/backup-database.sh --output-dir "$HOME/Backups/blendify"
+```
+
+It needs `psql`, `pg_dump` and `pg_restore` of major version 18 or newer (set
+`PSQL`, `PG_DUMP` and `PG_RESTORE` to point at them) and Node 22. It reads the
+database clock, the coverage row and the applied migrations in one query; refuses
+if coverage is not active or a migration is unfinished; runs `pg_dump`
+(custom format, `--no-owner`) into a `.partial` file; checks it with
+`pg_restore --list`; renames it; and writes `<name>.manifest.json`. On any failure
+nothing remains. Directory `0700`, files `0600`. The scripts do not encrypt
+anything themselves: protection of the archive and manifest is the full-disk
+encryption (FileVault) of section 23.7, plus exclusion from Time Machine and cloud
+sync. Do not write them anywhere that is not on that encrypted volume, and delete
+them within 5 days.
+
+Manifest (format version 1, no personal data):
+
+```json
+{
+  "formatVersion": 1,
+  "backupStartedAt": "2026-12-14T12:00:00.123Z",
+  "archive": { "fileName": "blendify-20261214T120000Z.dump", "sha256": "<hex>", "bytes": 12345 },
+  "schema": { "migrations": ["20260731211000_init", "…", "20261214000000_account_deletion_ledger"] },
+  "coverage": { "lineageId": "<uuid>", "startedAt": "2026-12-14T09:00:00.000Z" }
+}
+```
+
+`backupStartedAt` is the database clock read **before** `pg_dump` starts, so it can
+only be earlier than the snapshot (conservative for both the age limit and the
+coverage test). It is not parsed from `Archive created at`. The restore checks
+the manifest against the archive (size and SHA-256) and, again inside the
+transaction, against what the archive contains (migration list and coverage row).
+
+### 26.4 Restore procedure
+
+Restoring replaces the whole `public` schema with the backup's. Everything
+written after the backup (new accounts, playlists, stats) is lost, like in any
+restore. The script takes no shortcuts:
+
+1. Stop every writer: remove the active `api` deployment (section 21.5), make sure
+   nothing else uses the database, and close consoles and tunnels other than the
+   one the script uses. The `ai` service does not touch the database.
+2. Open the tunnel (section 7), then, from the repository root at the release that
+   matches the backup (its migrations must be a prefix of that checkout's):
+
+   ```sh
+   railway run -s postgres -- env PGHOST=127.0.0.1 PGPORT=55432 \
+     apps/api/scripts/backup/restore-database.sh \
+       --archive "$HOME/Backups/blendify/<name>.dump" \
+       --manifest "$HOME/Backups/blendify/<name>.manifest.json" \
+       --target-database <database name> \
+       --confirm-writers-stopped
+   ```
+
+   The database name is the `PGDATABASE` of the `postgres` service (Railway's
+   default is `railway`); the script refuses if it differs from the connection.
+
+   `--target-database` is required and must equal the connected database;
+   `--confirm-writers-stopped` is an explicit statement, not a check.
+3. On success the script prints what to do next. Then, **before the API serves
+   traffic**:
+   1. Rotate `JWT_SECRET` on `api` (section 8.3). A restored row keeps its old id,
+      so a still-valid cookie of a restored account would act on it again;
+      rotation ends every session.
+   2. If the script lists pending migrations (the backup predates a later
+      release), apply them through the tunnel and check the result:
+
+      ```sh
+      railway run -s postgres -- sh -c 'DATABASE_URL="postgresql://$PGUSER:$PGPASSWORD@127.0.0.1:55432/$PGDATABASE" \
+        npm exec -w @blendify/api -- prisma migrate deploy'
+      ```
+   3. Redeploy `api`, then run the checks of section 21.4.
+
+What the script does, in order:
+
+1. Refuses without `--archive`, `--manifest`, `--target-database` and
+   `--confirm-writers-stopped`, or if `PGDATABASE` differs from the target.
+2. Verifies the manifest (strict shape, UTC timestamps, unique sorted migrations),
+   archive size and SHA-256, that coverage began no later than the backup, that
+   the backup schema is a prefix of this checkout's migrations and includes the
+   ledger migration.
+3. Checks the live database read-only: right database, no other session
+   connected, backup not older than 5 days and not dated in the future (database
+   clock), live ledger tables, coverage row and an enabled `users_record_deletion`
+   trigger exist, the ledger is readable, the ledger **lineage equals the
+   backup's**, the live coverage began no later than the backup started, no
+   migration is unfinished and the backup history is a prefix of the live history.
+4. Runs `pg_restore` **to a private file**, never into a pipe, and requires exit
+   status 0 and the completion footer before anything else happens.
+5. Opens one transaction (`psql --single-transaction`, `ON_ERROR_STOP`): locks
+   `users`, `account_deletions` and the coverage table in `ACCESS EXCLUSIVE` mode
+   (so no deletion can slip in between the live ledger copy and the restore),
+   repeats the live checks under the lock, copies the live ledger and coverage to
+   temporary tables, drops and recreates `public`, replays the SQL, verifies that
+   the restored migrations and coverage match the manifest and the live lineage,
+   merges the preserved live ledger into the restored one, deletes every restored
+   user whose internal id is in the merged ledger (cascading), runs
+   `quarantine-restored-accounts.sql`, and verifies that no user matches a marker,
+   every live marker survived, no credential remains and the deletion trigger is
+   enabled. It commits only if all of that succeeded.
+6. Deletes its temporary files (a `0700` directory from `mktemp -d` under
+   `TMPDIR`, holding the SQL of the whole backup in plaintext, so `TMPDIR` must be
+   on the encrypted volume; the default `/tmp` of macOS is) as soon as the
+   transaction ends, and again on exit. It runs a final read-only check after the
+   commit; if that check fails it exits with status 2 and says **not** to start the
+   API.
+
+Matching uses the internal id only. A person who deleted and later signed up again
+has a new id: that account is kept, and the old marker stays.
+
+### 26.5 Failure handling
+
+The script never drops or recreates the database, never starts the API and never
+changes secrets. Every refusal before step 5, and any failure inside it, leaves the
+database as it was (PostgreSQL rolls the DDL back too); the message ends with "The
+database was not modified".
+
+| Failure | State | Action |
+|---|---|---|
+| Manifest, checksum, age, coverage or schema refused | Unmodified | Use a newer eligible backup, or the matching release checkout. Do not edit the manifest |
+| Live ledger missing, unreadable or its trigger disabled; lineage differs | Unmodified | Stop. Do not restore personal data. The owner decides how to recover (26.8); nothing in this runbook authorizes working around it |
+| Other sessions connected | Unmodified | Find and stop them, then retry |
+| `pg_restore` fails or its SQL is incomplete | Unmodified | Check the client version (≥ 18) and the archive, then retry |
+| Transaction fails (lock timeout after 15 s, SQL error, mismatch) | Rolled back | Read the message; retry once the cause is fixed |
+| Exit status 2 | Committed but unverified | Keep the API stopped and inspect `account_deletions` against `users` |
+
+Keep the API stopped on any non-zero exit.
+
+### 26.6 Manual account deletion
+
+Delete with a plain statement through the tunnel; the trigger records the marker:
+
+```sql
+DELETE FROM users WHERE id = '<internal id>';
+```
+
+Never `TRUNCATE`, drop or disable anything listed in 26.1. External revocation
+is unchanged: deleting an account (by the user or by hand) never removes Blendify
+from the user's authorized apps at Spotify, and Blendify cannot do it for them
+(section 18, section 23.5).
+
+### 26.7 Retention and cleanup
+
+| Copy | Retention | Where it is enforced |
+|---|---|---|
+| Active ledger markers | 7 days | The hourly maintenance job (first run 5 minutes after boot) deletes `"deletedAt" < clock - 7 days` with the database clock, the one that stamps them |
+| Backups and manifests, and what they contain | 5 days | Owner procedure, section 23.7; the restore script refuses older backups |
+| Restore temporary files | The restore itself | The script removes them when the transaction ends |
+
+The purge can never invalidate an eligible backup: a marker an eligible backup
+needs belongs to an account deleted **after** the backup, so it is younger than
+5 days at any allowed restore, and the 2-day margin absorbs clock differences and
+a slow operator. A test pins `retention > restore age limit`; if you change either
+number, change both and the Privacy Policy. Markers stamped in the future (clock
+inconsistency) are kept until the clock catches up. Restores run with the API
+stopped, so the purge cannot run during one, and a restore merges the backup's own
+markers, so an older one expired live still counts. Repeated restores are safe: the
+second run finds the same state.
+
+No other automatic account deletion exists or is introduced.
+
+### 26.8 Limitations
+
+- **Losing the whole database volume prevents a guaranteed restore of personal
+  data.** The ledger lives in the same database as the data it protects. If the
+  live ledger is gone, a fresh database has a new coverage record that began after
+  every backup, so the script refuses; there is deliberately no external mirror.
+  Recovery then needs a decision by the owner (for example restoring nothing, or
+  an explicit manual exception outside this runbook, with the Privacy Policy in
+  mind).
+- A restore still loses everything written after the backup and every user must
+  reconnect Spotify.
+- Spotify revocation stays as documented in sections 18 and 23.5: Blendify cannot
+  remove itself from a user's authorized apps.
+- Backups hold personal data for up to 5 days and are not rewritten (Privacy Policy).
+- The restore script does not run against a database whose schema is not `public`.
+- A readable ledger is necessary, not sufficient. The script checks that the
+  ledger, its coverage record, its lineage and its trigger exist and are
+  consistent; it cannot prove that no marker was deleted or altered by an
+  administrator, or lost by partial corruption, while the trigger was bypassed or
+  disabled. A superuser can always bypass the trigger, and the integrity of the
+  ledger relies on the procedural controls of section 26.1.
+
+### 26.9 Local restore drill
+
+Never against production. `apps/api/scripts/backup/restore-drill.sh` runs the
+real scripts against a disposable PostgreSQL 18 container on port 55433 (the
+production tunnel uses 55432) with synthetic rows only, checks every outcome and
+removes the container and its temporary files on exit. From the repository root,
+with PostgreSQL 18 client tools first on `PATH` (or `PSQL`, `PG_DUMP` and
+`PG_RESTORE` set):
+
+```sh
+apps/api/scripts/backup/restore-drill.sh
+```
+
+The manual equivalent, step by step:
+
+```sh
+docker run --rm -d --name blendify-drill -e POSTGRES_PASSWORD=drill -p 127.0.0.1:55433:5432 postgres:18-alpine
+export PGHOST=127.0.0.1 PGPORT=55433 PGUSER=postgres PGPASSWORD=drill PGDATABASE=postgres
+DATABASE_URL="postgresql://postgres:drill@127.0.0.1:55433/postgres" npm run prisma:deploy -w @blendify/api
+# insert a few synthetic users, then:
+apps/api/scripts/backup/backup-database.sh --output-dir "$(mktemp -d)"
+# delete one user with plain SQL, then restore with the files the script printed:
+apps/api/scripts/backup/restore-database.sh --archive … --manifest … --target-database postgres --confirm-writers-stopped
+unset PGPASSWORD; docker rm -f blendify-drill
+```
+
+Expect the deleted user to stay deleted, the other users to have no credentials
+and `account_deletions` to hold the marker. Verified result (2026-12-12): the script passed end to end (`DRILL PASSED`) with
+PostgreSQL 18 client tools and server, including the real `pg_restore` completion
+footer, rollback of a restore that fails inside the transaction, and cleanup of the
+container and temporary files. It ran against a disposable container as a
+superuser, so it does **not** verify the Railway-specific assumptions that remain
+open: privileges for `DROP SCHEMA public` on Railway's `postgres` role, absence of
+foreign sessions on the Railway database, and `psql` on the CI runner. Run the
+restore of section 26.4 for the first time only as a deliberate recovery or with a
+disposable copy, and expect to adjust if one of those assumptions fails (the script
+fails safe, leaving the database unmodified).
+
+The automated suites
+(`account-deletion-ledger.integration.spec.ts`, `backup-restore.integration.spec.ts`,
+`backup-manifest.spec.ts`) run the same scripts with `pg_dump`/`pg_restore` replaced
+by stubs; this drill is what exercises the real client tools.

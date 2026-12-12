@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ACCOUNT_DELETION_LEDGER } from '@/domain/repositories/account-deletion-ledger.port';
 import { CATALOG_PROVIDER_FACTORY } from '@/domain/repositories/catalog-provider.port';
 import { MUSIC_PROVIDER_FACTORY } from '@/domain/repositories/music-provider.factory.port';
 import { PLAYLIST_REPOSITORY } from '@/domain/repositories/playlist.repository.port';
@@ -12,6 +13,7 @@ import { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { LastFmClient } from '@/infrastructure/lastfm/lastfm.client';
 import { PrismaSpotifyCredentialRepository } from '@/infrastructure/persistence/prisma-spotify-credential.repository';
+import { PrismaAccountDeletionLedgerRepository } from '@/infrastructure/persistence/prisma-account-deletion-ledger.repository';
 import { PrismaPlaylistRepository } from '@/infrastructure/persistence/prisma-playlist.repository';
 import { PrismaService } from '@/infrastructure/persistence/prisma.service';
 import { PrismaUsageStatsRepository } from '@/infrastructure/persistence/prisma-usage-stats.repository';
@@ -33,6 +35,7 @@ import { SpotifyQuotaService } from '@/infrastructure/spotify/spotify-quota.serv
 const providers = [
   PrismaService,
   PrismaUserRepository,
+  PrismaAccountDeletionLedgerRepository,
   PrismaSpotifyCredentialRepository,
   PrismaPlaylistRepository,
   PrismaUsageStatsRepository,
@@ -84,6 +87,10 @@ const bindings = [
   { provide: CATALOG_PROVIDER_FACTORY, useExisting: SpotifyMusicProvider },
   { provide: PLAYLIST_REPOSITORY, useExisting: PrismaPlaylistRepository },
   { provide: USER_REPOSITORY, useExisting: PrismaUserRepository },
+  {
+    provide: ACCOUNT_DELETION_LEDGER,
+    useExisting: PrismaAccountDeletionLedgerRepository,
+  },
   {
     provide: USAGE_STATS_REPOSITORY,
     useExisting: PrismaUsageStatsRepository,

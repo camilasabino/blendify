@@ -121,6 +121,14 @@ describe('PRIVACY_POLICY reconciliation with the application', () => {
     expect(text).not.toMatch(/até o Blendify excluir a conta/)
   })
 
+  it.each(LOCALES)('describes the 7-day deletion marker and the 5-day backup limit (%s)', (locale) => {
+    const text = JSON.stringify(PRIVACY_POLICY[locale])
+    expect(text).toContain('7 ')
+    expect(text).toContain('5 ')
+    expect(text).not.toContain('180')
+    expect(text).toMatch(/internal identifier|identificador interno/)
+  })
+
   it.each(LOCALES)('does not claim a self-service data export (%s)', (locale) => {
     const text = JSON.stringify(PRIVACY_POLICY[locale])
     expect(text).not.toMatch(/download your data|descargar tus datos|baixar seus dados/i)

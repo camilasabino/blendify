@@ -1,17 +1,18 @@
 import { Logger } from '@nestjs/common';
 import type { MaintainSpotifyAuthorizationsUseCase } from '@/application/use-cases/maintain-spotify-authorizations.use-case';
+import type { PurgeExpiredAccountDeletionsUseCase } from '@/application/use-cases/purge-expired-account-deletions.use-case';
 import {
+  AccountMaintenanceScheduler,
   FIRST_RUN_DELAY_MS,
   RUN_INTERVAL_MS,
-  SpotifyAuthorizationScheduler,
-} from './spotify-authorization.scheduler';
+} from './account-maintenance.scheduler';
 
 // The delay must outlast the deployment health check (120 s in .railway/railway.ts).
 const HEALTHCHECK_TIMEOUT_MS = 120_000;
 
 let errorLog: jest.SpyInstance;
 
-describe('SpotifyAuthorizationScheduler', () => {
+describe('AccountMaintenanceScheduler', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     errorLog = jest.spyOn(Logger.prototype, 'error').mockImplementation();
@@ -23,10 +24,12 @@ describe('SpotifyAuthorizationScheduler', () => {
 
   function setup(execute: () => Promise<void> = () => Promise.resolve()) {
     const run = jest.fn(execute);
-    const scheduler = new SpotifyAuthorizationScheduler({
-      execute: run,
-    } as unknown as MaintainSpotifyAuthorizationsUseCase);
-    return { run, scheduler };
+    const purge = jest.fn(() => Promise.resolve());
+    const scheduler = new AccountMaintenanceScheduler(
+      { execute: run } as unknown as MaintainSpotifyAuthorizationsUseCase,
+      { execute: purge } as unknown as PurgeExpiredAccountDeletionsUseCase,
+    );
+    return { run, purge, scheduler };
   }
 
   it('waits longer than the health check before the first run, then repeats hourly', async () => {
@@ -78,6 +81,32 @@ describe('SpotifyAuthorizationScheduler', () => {
       }),
     );
     scheduler.onModuleDestroy();
+  });
+
+  it('purges expired deletion markers on every run, even when Spotify maintenance crashes', async () => {
+    const { run, purge, scheduler } = setup();
+    run.mockRejectedValueOnce(new Error('boom'));
+
+    await scheduler.tick();
+    await scheduler.tick();
+
+    expect(purge).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps Spotify maintenance and the schedule when the purge crashes', async () => {
+    const { run, purge, scheduler } = setup();
+    purge.mockRejectedValueOnce(new Error('boom'));
+
+    await scheduler.tick();
+    await scheduler.tick();
+
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(errorLog).toHaveBeenCalledWith(
+      JSON.stringify({
+        event: 'account_deletions.purge.crashed',
+        errorName: 'Error',
+      }),
+    );
   });
 
   it('stops scheduling when the module shuts down', async () => {
