@@ -78,7 +78,7 @@ the model does not choose tracks. Details:
 
 <p align="center">
   <a href="docs/media/create-with-ai-review.webp"><img src="docs/media/create-with-ai-review.webp" alt="Create with AI: the interpreted request, ready to confirm" width="49%" /></a>
-  <a href="docs/media/create-with-ai-result.webp"><img src="docs/media/create-with-ai-result.webp" alt="Create with AI: a generated preview with refine and transfer options" width="49%" /></a>
+  <a href="docs/media/create-with-ai-result.webp"><img src="docs/media/create-with-ai-result.webp" alt="Create with AI: a generated preview with refine and save options" width="49%" /></a>
 </p>
 
 ## Product tour
@@ -88,11 +88,13 @@ the model does not choose tracks. Details:
   <a href="docs/media/discover-track.webp"><img src="docs/media/discover-track.webp" alt="Discover result from a song" width="49%" /></a>
 </p>
 <p align="center">
-  <a href="docs/media/guest-transfer.webp"><img src="docs/media/guest-transfer.webp" alt="Guest result with Soundiiz transfer" width="49%" /></a>
   <a href="docs/media/library.webp"><img src="docs/media/library.webp" alt="Library, Spotify-connected" width="49%" /></a>
+  <a href="docs/media/stats.webp"><img src="docs/media/stats.webp" alt="Stats, Spotify-connected" width="49%" /></a>
 </p>
 
-More captures live in [`docs/media/`](docs/media/README.md).
+The screenshots use fictional artists, songs and placeholder artwork, and show
+Spotify Mode, the currently available flow. More captures live in
+[`docs/media/`](docs/media/README.md).
 
 ## Architecture
 
