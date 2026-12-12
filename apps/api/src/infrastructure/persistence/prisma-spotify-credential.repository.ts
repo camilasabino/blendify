@@ -125,6 +125,7 @@ export class PrismaSpotifyCredentialRepository implements SpotifyCredentialRepos
     const rows = await this.prisma.user.findMany({
       where: {
         refreshToken: { not: null },
+        refreshStartedAt: null,
         OR: [
           { NOT: { accessToken: { startsWith: current } } },
           { NOT: { refreshToken: { startsWith: current } } },
@@ -149,7 +150,7 @@ export class PrismaSpotifyCredentialRepository implements SpotifyCredentialRepos
       try {
         const tokens = this.decrypt(row.spotifyId, accessToken, refreshToken);
         const { count } = await this.prisma.user.updateMany({
-          where: { id: row.id, refreshToken },
+          where: { id: row.id, refreshToken, refreshStartedAt: null },
           data: this.encrypt(row.spotifyId, tokens),
         });
         reencrypted += count;

@@ -206,6 +206,71 @@ describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
     });
   });
 
+  describe('re-encryption during a refresh lease', () => {
+    const rotatedRepository = () =>
+      new PrismaSpotifyCredentialRepository(
+        prisma as unknown as PrismaService,
+        new TokenCipher(OTHER_KEY, KEY),
+      );
+    const renewedTokens = {
+      accessToken: 'renewed-access-token',
+      refreshToken: 'renewed-refresh-token',
+      tokenExpiresAt: new Date('2030-06-01T00:00:00Z'),
+    };
+
+    beforeAll(async () => {
+      await prisma.user.deleteMany({
+        where: { id: { startsWith: 'lease-' } },
+      });
+    });
+
+    it('leaves a leased row alone so the in-flight rotation still lands', async () => {
+      await users.upsertWithTokens({
+        id: 'lease-1',
+        spotifyId: 'spotify-lease-1',
+        displayName: 'Synthetic',
+        accessToken: ROTATING_ACCESS,
+        refreshToken: ROTATING_REFRESH,
+        tokenExpiresAt: new Date('2030-01-01T00:00:00Z'),
+        authorizedAt: new Date('2026-12-01T00:00:00Z'),
+        authorizedClientId: 'client-1',
+      });
+      const stored = (await credentials.find('lease-1'))!;
+      const startedAt = new Date();
+      await expect(
+        credentials.claimRefresh('lease-1', null, startedAt),
+      ).resolves.toBe(true);
+
+      await expect(rotatedRepository().reencryptOutdated(25)).resolves.toEqual({
+        reencrypted: 0,
+        unreadable: 0,
+      });
+
+      await expect(
+        credentials.rotate(
+          'lease-1',
+          stored.revision,
+          renewedTokens,
+          new Date(),
+        ),
+      ).resolves.toBe(true);
+      await expect(credentials.find('lease-1')).resolves.toMatchObject({
+        refreshToken: renewedTokens.refreshToken,
+        refreshStartedAt: null,
+      });
+    });
+
+    it('re-encrypts the same row once the lease is released', async () => {
+      await expect(rotatedRepository().reencryptOutdated(25)).resolves.toEqual({
+        reencrypted: 1,
+        unreadable: 0,
+      });
+      await expect(rotatedRepository().find('lease-1')).resolves.toMatchObject({
+        refreshToken: renewedTokens.refreshToken,
+      });
+    });
+  });
+
   describe('account storage', () => {
     const account = (id: string, spotifyId: string) => ({
       id,
