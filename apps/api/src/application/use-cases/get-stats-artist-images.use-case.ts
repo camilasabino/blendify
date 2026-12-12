@@ -29,12 +29,16 @@ export class GetStatsArtistImagesUseCase {
     });
     const catalog = this.catalogs.forMarket();
     const images: Record<string, string> = {};
+    const urls: Record<string, string> = {};
 
     for (const { seedKey } of topArtists) {
       try {
         const [artist] = await catalog.getArtistsByIds([seedKey]);
         if (artist?.imageUrl) {
           images[seedKey] = artist.imageUrl;
+        }
+        if (artist?.externalUrl) {
+          urls[seedKey] = artist.externalUrl;
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -47,6 +51,6 @@ export class GetStatsArtistImagesUseCase {
         }
       }
     }
-    return { images };
+    return { images, urls };
   }
 }

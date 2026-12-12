@@ -57,6 +57,14 @@ describe('SpotifyPreviewResult', () => {
     expect(actions.save).toHaveBeenCalledOnce()
   })
 
+  it('credits Spotify for the track details of the preview next to the Last.fm credit', () => {
+    setup({ phase: 'idle' })
+
+    expect(screen.getByText('Track details from')).toBeVisible()
+    expect(screen.getByRole('img', { name: 'Spotify' })).toBeVisible()
+    expect(screen.getByRole('link', { name: /Last\.fm/ })).toBeVisible()
+  })
+
   it('passes the cover option and the edited title to the session', async () => {
     const { actions, user } = setup({ phase: 'idle' })
 

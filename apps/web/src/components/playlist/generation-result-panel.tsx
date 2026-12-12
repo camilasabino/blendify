@@ -7,7 +7,8 @@ import type {
 } from '@blendify/contracts'
 import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
-import { SpotifyLogo } from '@/components/brand/spotify-mark'
+import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
+import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import {
   guestArtwork,
@@ -200,12 +201,11 @@ export function GuestCover({ artwork }: Readonly<{ artwork: GuestArtwork | null 
         rel="noopener noreferrer"
         aria-label={t('guestResult.openArtworkInSpotify')}
         title={t('guestResult.openArtworkInSpotify')}
-        className={cn('shrink-0 rounded-control', focusRing)}
+        className={cn('shrink-0 rounded-[4px] lg:rounded-[8px]', focusRing)}
       >
-        <img
+        <SpotifyArtwork
           src={artwork.imageUrl}
-          alt=""
-          className="size-20 rounded-control object-cover ring-1 ring-divider sm:size-24"
+          className="size-20 sm:size-24"
         />
       </a>
     )
@@ -262,14 +262,13 @@ function GuestReadyResult({
               isNearCompleteFill={isNearCompleteFill}
               isShortFill={isShortFill}
             />
-            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-cream-400">
-              <span>
-                {artwork
+            <SpotifyAttribution
+              label={
+                artwork
                   ? t('guestResult.attributionWithArtwork')
-                  : t('guestResult.attribution')}
-              </span>
-              <SpotifyLogo />
-            </p>
+                  : t('guestResult.attribution')
+              }
+            />
           </div>
         </div>
         <p className="flex items-start gap-2 text-sm leading-relaxed text-cream-300">

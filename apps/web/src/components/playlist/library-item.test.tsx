@@ -223,3 +223,75 @@ describe('LibraryItem rename', () => {
     expect(input).not.toHaveAttribute('aria-invalid')
   })
 })
+
+describe('LibraryItem cover link-back', () => {
+  function coverLink(container: HTMLElement) {
+    return container.querySelector('a[aria-label^="Open"][href*="open.spotify.com/playlist"]')
+  }
+
+  it('links the Spotify cover to the playlist on Spotify', () => {
+    const { container } = renderItem(summary(), {}, COVER_URL)
+
+    const link = coverLink(container) as HTMLElement
+    expect(link).toHaveAccessibleName(/^Open .+ in Spotify$/)
+    expect(link).toHaveAttribute('href', spotifyJazzPlaylist.spotifyUrl)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link.querySelector(`img[src="${COVER_URL}"]`)).not.toBeNull()
+  })
+
+  it('renders the cover whole, with the documented radius and no overlay', () => {
+    const { container } = renderItem(summary(), {}, COVER_URL)
+
+    const image = container.querySelector(`img[src="${COVER_URL}"]`) as HTMLImageElement
+    expect(image).toHaveClass('object-contain', 'rounded-[4px]', 'lg:rounded-[8px]')
+    expect(image).not.toHaveClass('object-cover')
+    expect(image.parentElement?.children).toHaveLength(1)
+  })
+
+  it('does not link a placeholder cover', () => {
+    const { container } = renderItem(summary())
+
+    expect(coverLink(container)).toBeNull()
+  })
+
+  it('drops the link when the cover fails to load', () => {
+    const { container } = renderItem(summary(), {}, COVER_URL)
+
+    fireEvent.error(container.querySelector(`img[src="${COVER_URL}"]`) as HTMLImageElement)
+
+    expect(coverLink(container)).toBeNull()
+  })
+
+  it('does not link an unsafe playlist URL', () => {
+    const { container } = renderItem(
+      { ...summary(), spotifyUrl: 'javascript:alert(1)' },
+      {},
+      COVER_URL,
+    )
+
+    expect(container.querySelector('a[href^="javascript:"]')).toBeNull()
+    expect(coverLink(container)).toBeNull()
+  })
+
+  it('keeps the cover unlinked while selecting so the row stays a single control', () => {
+    setAuthState(testUser)
+    stubApi({})
+    const { container } = renderWithProviders(
+      <ul>
+        <LibraryItem
+          playlist={summary()}
+          coverUrl={COVER_URL}
+          selecting
+          selected={false}
+          onToggleSelect={vi.fn()}
+          onAskConfirm={vi.fn()}
+        />
+      </ul>,
+      { route: '/app/library' },
+    )
+
+    expect(coverLink(container)).toBeNull()
+    expect(container.querySelector('button a')).toBeNull()
+  })
+})

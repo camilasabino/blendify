@@ -18,6 +18,8 @@ import {
   type TrackDto,
 } from '@blendify/contracts'
 import { ArtistSearch } from '@/components/artists/artist-search'
+import { TrackTitle } from '@/components/brand/explicit-badge'
+import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
 import { SpotifyLink } from '@/components/brand/spotify-link'
 import { TrackSearch } from '@/components/tracks/track-search'
 import { GenerationResultPanel } from '@/components/playlist/generation-result-panel'
@@ -46,6 +48,7 @@ import { RangeSlider } from '@/components/ui/range-slider'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useT } from '@/i18n/use-t'
+import { artistSpotifyUrl, trackSpotifyUrl } from '@/lib/spotify-links'
 import { cn, focusRing, formatCreditedArtists } from '@/lib/utils'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useCopiedLink } from '@/hooks/use-generation-feedback'
@@ -130,7 +133,7 @@ function DiscoverSeedField({
             title={artist.name}
             action={
               <SpotifyLink
-                href={artist.externalUrl}
+                href={artistSpotifyUrl(artist)}
                 label={t('spotify.openArtist', { name: artist.name })}
               />
             }
@@ -158,10 +161,11 @@ function DiscoverSeedField({
         <SelectedSeed
           imageUrl={track.albumImageUrl}
           title={track.name}
-          subtitle={track.artistName}
+          subtitle={formatCreditedArtists(track)}
+          explicit={track.explicit}
           action={
             <SpotifyLink
-              href={track.externalUrl}
+              href={trackSpotifyUrl(track)}
               label={t('guestResult.openTrackInSpotify', {
                 track: track.name,
                 artists: formatCreditedArtists(track),
@@ -529,6 +533,7 @@ function SelectedSeed({
   imageUrl,
   title,
   subtitle,
+  explicit,
   action,
   imageRounded,
   removeLabel,
@@ -537,6 +542,7 @@ function SelectedSeed({
   imageUrl?: string | null
   title: string
   subtitle?: string
+  explicit?: boolean
   action?: ReactNode
   imageRounded?: boolean
   removeLabel: string
@@ -545,13 +551,10 @@ function SelectedSeed({
   return (
     <div className="flex items-center gap-3 rounded-card border border-accent-line bg-accent-soft px-3 py-2.5">
       {imageUrl ? (
-        <img
+        <SpotifyArtwork
           src={imageUrl}
-          alt=""
-          className={cn(
-            'size-11 shrink-0 object-cover',
-            imageRounded ? 'rounded-full' : 'rounded-control',
-          )}
+          shape={imageRounded ? 'circle' : 'square'}
+          className="size-11"
         />
       ) : (
         <span
@@ -564,9 +567,15 @@ function SelectedSeed({
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-cream-50">{title}</p>
+        <TrackTitle
+          name={title}
+          explicit={explicit}
+          className="text-sm font-medium text-cream-50"
+        />
         {subtitle ? (
-          <p className="truncate text-xs text-cream-400">{subtitle}</p>
+          <p className="truncate text-xs text-cream-400" title={subtitle}>
+            {subtitle}
+          </p>
         ) : null}
       </div>
       {action}

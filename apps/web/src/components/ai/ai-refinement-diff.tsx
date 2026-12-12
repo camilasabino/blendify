@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, ArrowUpDown, Minus, Plus } from 'lucide-react'
 import type { AiRefinementDiffDto, TrackDto } from '@blendify/contracts'
+import { TrackTitle } from '@/components/brand/explicit-badge'
+import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { useGenreLabel } from '@/components/genres/genre-labels'
+import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
 import { useT } from '@/i18n/use-t'
 import { formatCreditedArtists, formatListeningTime } from '@/lib/utils'
 import { AiRefinementBadge } from './ai-refinement-badge'
@@ -136,6 +139,7 @@ export function AiRefinementDiff({
                 ),
               }))}
             />
+            <SpotifyAttribution label={t('guestResult.attribution')} />
           </div>
         </details>
       ) : null}
@@ -226,14 +230,26 @@ function TrackChanges({ title, items }: Readonly<{ title: string; items: TrackCh
               {item.position}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-cream-50">{item.track?.name ?? '—'}</span>
               {item.track ? (
-                <span className="block truncate text-xs text-cream-400">
+                <TrackTitle
+                  name={item.track.name}
+                  explicit={item.track.explicit}
+                  className="text-cream-50"
+                />
+              ) : (
+                <span className="block truncate text-cream-50">—</span>
+              )}
+              {item.track ? (
+                <span
+                  className="block truncate text-xs text-cream-400"
+                  title={formatCreditedArtists(item.track)}
+                >
                   {formatCreditedArtists(item.track)}
                 </span>
               ) : null}
             </span>
             {item.badge}
+            {item.track ? <TrackSpotifyLink track={item.track} /> : null}
           </li>
         ))}
       </ul>

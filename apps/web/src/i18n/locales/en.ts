@@ -531,6 +531,16 @@ export const en = {
     'The Terms of Use were updated. Reload the page and review them again.',
   'spotify.openArtist':
     'Open {name} in Spotify',
+  'spotify.openPlaylist':
+    'Open {name} in Spotify',
+  'attribution.searchResults':
+    'Search results from',
+  'attribution.artistImages':
+    'Artist details and images from',
+  'attribution.libraryCovers':
+    'Playlist covers and track details from',
+  'track.explicit':
+    'Explicit content',
   'transfer.title':
     'Transfer with Soundiiz',
   'transfer.explainer':

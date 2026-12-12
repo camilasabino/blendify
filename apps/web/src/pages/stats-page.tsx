@@ -84,6 +84,7 @@ export function StatsPage() {
         <UsageStatsView
           stats={data}
           artistImages={artistImagesQuery.data?.images}
+          artistUrls={artistImagesQuery.data?.urls}
         />
       )}
 

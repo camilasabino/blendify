@@ -107,3 +107,47 @@ describe('Spotify artist link-back', () => {
     ).toBeVisible()
   })
 })
+
+describe('Spotify artist results presentation', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('credits Spotify for the search results outside the option list', async () => {
+    vi.spyOn(api, 'searchArtists').mockResolvedValue({ artists: [sade] })
+    const user = userEvent.setup()
+    renderSearch()
+
+    await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sad')
+    await screen.findByRole('option', { name: 'Sade' })
+
+    expect(screen.getByText('Search results from')).toBeVisible()
+    expect(screen.getByRole('img', { name: 'Spotify' })).toBeVisible()
+    expect(within(screen.getByRole('listbox')).queryByText('Search results from')).toBeNull()
+  })
+
+  it('builds the artist link from the stable id when the provider sent no URL', async () => {
+    vi.spyOn(api, 'searchArtists').mockResolvedValue({
+      artists: [{ id: '4Z8W4fKeB5YxbusRsdQVPb', name: 'Sade', imageUrl: null }],
+    })
+    const user = userEvent.setup()
+    renderSearch()
+
+    await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sad')
+    await screen.findByRole('option', { name: /Sade/ })
+
+    expect(screen.getByRole('link', { name: 'Open Sade in Spotify' })).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb',
+    )
+  })
+
+  it('keeps artist photos circular and cropped only by the mask', async () => {
+    vi.spyOn(api, 'searchArtists').mockResolvedValue({ artists: [sade] })
+    const user = userEvent.setup()
+    renderSearch()
+
+    await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sad')
+    await screen.findByRole('option', { name: 'Sade' })
+
+    expect(document.querySelector(`img[src="${sade.imageUrl}"]`)).toHaveClass('rounded-full')
+  })
+})

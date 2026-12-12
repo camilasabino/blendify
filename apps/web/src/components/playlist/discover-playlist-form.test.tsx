@@ -340,3 +340,51 @@ describe('DiscoverPlaylistForm validation errors', () => {
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
   })
 })
+
+describe('DiscoverPlaylistForm seed presentation', () => {
+  beforeEach(() => usePlaylistRunStore.getState().discard())
+
+  it('shows the credited artists, the explicit mark and a Spotify link for a song seed', async () => {
+    setAuthState(testUser)
+    stubApi({
+      'GET /api/tracks/search': () =>
+        jsonResponse({
+          tracks: [
+            {
+              id: 'stay1',
+              name: 'Stay',
+              artistId: 'kid1',
+              artistName: 'The Kid LAROI',
+              artists: [
+                { id: 'kid1', name: 'The Kid LAROI' },
+                { id: 'bieber1', name: 'Justin Bieber' },
+              ],
+              durationMs: 141_000,
+              popularity: 90,
+              uri: 'spotify:track:stay1',
+              albumImageUrl: 'https://i.scdn.co/image/stay',
+              explicit: true,
+            },
+          ],
+        }),
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+
+    await user.click(screen.getByRole('radio', { name: 'Song' }))
+    await user.type(screen.getByRole('combobox'), 'stay')
+    await user.click(
+      (await screen.findByRole('option', { name: /Stay/ })).firstElementChild!,
+    )
+
+    expect(screen.getByText('The Kid LAROI, Justin Bieber')).toBeVisible()
+    expect(screen.getByRole('img', { name: 'Explicit content' })).toBeVisible()
+    expect(
+      screen.getByRole('link', {
+        name: 'Open Stay by The Kid LAROI, Justin Bieber in Spotify',
+      }),
+    ).toHaveAttribute('href', 'https://open.spotify.com/track/stay1')
+    const artwork = document.querySelector('img[src="https://i.scdn.co/image/stay"]')
+    expect(artwork).toHaveClass('object-contain', 'rounded-[4px]')
+  })
+})

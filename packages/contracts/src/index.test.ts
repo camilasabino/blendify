@@ -35,6 +35,7 @@ import {
   PlaylistTransferSchema,
   TRANSFER_TOKEN_MAX_LENGTH,
   TrackSchema,
+  ArtistImagesSchema,
   TrackSeedSchema,
 } from './index';
 
@@ -1103,5 +1104,45 @@ describe('terms acceptance contracts', () => {
       contracts.AcceptTermsRequestSchema.safeParse({ version: 'x'.repeat(41) })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('explicit classification contract', () => {
+  const base = {
+    id: 'track-1',
+    name: 'Stay',
+    artistId: 'artist-1',
+    artistName: 'The Kid LAROI',
+    durationMs: 141_000,
+    popularity: null,
+    uri: 'spotify:track:track-1',
+  };
+
+  it.each([true, false])('keeps an explicit classification of %s', (explicit) => {
+    expect(TrackSchema.parse({ ...base, explicit }).explicit).toBe(explicit);
+  });
+
+  it('keeps an unreported classification unreported instead of defaulting it', () => {
+    const parsed = TrackSchema.parse(base);
+
+    expect(parsed.explicit).toBeUndefined();
+    expect('explicit' in parsed).toBe(false);
+  });
+
+  it('rejects a non-boolean classification', () => {
+    expect(TrackSchema.safeParse({ ...base, explicit: 'yes' }).success).toBe(false);
+    expect(TrackSchema.safeParse({ ...base, explicit: null }).success).toBe(false);
+  });
+
+  it('accepts artist image responses from an API that predates profile links', () => {
+    expect(ArtistImagesSchema.parse({ images: { a: 'https://i.scdn.co/image/a' } })).toEqual({
+      images: { a: 'https://i.scdn.co/image/a' },
+    });
+    expect(
+      ArtistImagesSchema.parse({
+        images: {},
+        urls: { a: 'https://open.spotify.com/artist/a' },
+      }).urls,
+    ).toEqual({ a: 'https://open.spotify.com/artist/a' });
   });
 });

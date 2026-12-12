@@ -28,6 +28,7 @@ export function toTrackResponse(track: Track): TrackDto {
     externalUrl: track.externalUrl,
     releaseDate: track.releaseDate,
     releaseDatePrecision: track.releaseDatePrecision,
+    explicit: track.explicit,
   };
 }
 
@@ -47,6 +48,7 @@ export function fromTrackResponse(track: TrackDto): Track {
     externalUrl: track.externalUrl,
     releaseDate: track.releaseDate,
     releaseDatePrecision: track.releaseDatePrecision,
+    explicit: track.explicit,
   });
 }
 

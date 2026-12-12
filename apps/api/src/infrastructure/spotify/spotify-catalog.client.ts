@@ -12,6 +12,7 @@ import {
   type ResolveTrackOptions,
   type SearchTracksOptions,
 } from '@/domain/repositories/catalog-provider.port';
+import { readExplicit } from '@/domain/track/track-explicit';
 import { readTrackPopularity } from '@/domain/track/track-popularity';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
@@ -51,6 +52,7 @@ interface SpotifyTrack {
   name: string;
   duration_ms: number;
   popularity?: number;
+  explicit?: boolean;
   uri: string;
   artists: { id: string; name: string }[];
   album?: SpotifyAlbumRelease & { name: string; images?: SpotifyImage[] };
@@ -399,6 +401,7 @@ function mapTrack(
     artists: item.artists,
     isrc: item.external_ids?.isrc ?? undefined,
     externalUrl: item.external_urls?.spotify ?? undefined,
+    explicit: readExplicit(item.explicit),
     ...readSpotifyRelease(item.album),
   });
 }

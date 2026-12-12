@@ -49,6 +49,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { popoverSurfaceClass, usePopover } from '@/hooks/use-popover'
 import { useLocaleStore } from '@/i18n/use-locale'
+import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useT } from '@/i18n/use-t'
 import { formatSongCount } from '@/lib/song-count'
@@ -58,6 +59,7 @@ import {
   focusRing,
   formatListeningTime,
   formatShortDate,
+  toSpotifyUrl,
 } from '@/lib/utils'
 
 const PlaylistDetail = lazy(
@@ -98,18 +100,21 @@ function itemBorderClass(selecting: boolean, selected: boolean) {
 
 function LibraryItemCover({
   imageUrl,
+  href,
+  label,
 }: Readonly<{
   imageUrl: string | undefined
+  href: string | null | undefined
+  label: string
 }>) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
-
-  return (
-    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-control bg-charcoal-700">
-      {imageUrl && imageUrl !== failedUrl ? (
-        <img
+  const showImage = Boolean(imageUrl) && imageUrl !== failedUrl
+  const frame = (
+    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-charcoal-700 lg:rounded-[8px]">
+      {showImage && imageUrl ? (
+        <SpotifyArtwork
           src={imageUrl}
-          alt=""
-          className="size-full object-cover"
+          className="size-full"
           loading="lazy"
           onError={() => setFailedUrl(imageUrl)}
         />
@@ -117,6 +122,22 @@ function LibraryItemCover({
         <Music2 aria-hidden className="size-6 text-cream-500" />
       )}
     </div>
+  )
+  const url = showImage ? toSpotifyUrl(href) : null
+  if (!url) {
+    return frame
+  }
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className={cn('shrink-0 rounded-[4px] lg:rounded-[8px]', focusRing)}
+    >
+      {frame}
+    </a>
   )
 }
 
@@ -394,11 +415,11 @@ function LibraryItemActions({
           />
         </Button>
       ) : null}
-      {spotifyUrl ? (
+      {toSpotifyUrl(spotifyUrl) ? (
         <a
-          href={spotifyUrl}
+          href={toSpotifyUrl(spotifyUrl) ?? undefined}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className={cn(buttonVariants({ size: 'sm', variant: 'secondary' }))}
         >
           <ExternalLink aria-hidden className="size-3.5" />
@@ -611,7 +632,13 @@ export function LibraryItem({
   }
 
   const title = libraryDisplayTitle(playlist, t, genreLabel)
-  const cover = <LibraryItemCover imageUrl={coverUrl} />
+  const cover = (
+    <LibraryItemCover
+      imageUrl={coverUrl}
+      href={selecting ? null : playlist.spotifyUrl}
+      label={t('spotify.openPlaylist', { name: title })}
+    />
+  )
   const meta = (
     <LibraryItemMeta
       playlist={playlist}

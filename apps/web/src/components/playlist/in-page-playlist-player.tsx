@@ -1,9 +1,11 @@
 import { useId, useState } from 'react'
 import type { TrackDto } from '@blendify/contracts'
+import { TrackTitle } from '@/components/brand/explicit-badge'
+import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
-import { cn, focusRing, formatDuration } from '@/lib/utils'
+import { cn, focusRing, formatCreditedArtists, formatDuration } from '@/lib/utils'
 
 export function InPagePlaylistPlayer({
   tracks,
@@ -44,31 +46,37 @@ export function InPagePlaylistPlayer({
             {disclosure.visible.map((track, trackIndex) => {
               const selected = trackIndex === index
               return (
-                <li key={`${track.id}-${trackIndex}`}>
+                <li
+                  key={`${track.id}-${trackIndex}`}
+                  className={cn('flex items-center', selected && 'bg-accent-soft')}
+                >
                   <button
                     type="button"
                     onClick={() => selectTrack(trackIndex)}
                     aria-current={selected ? 'true' : undefined}
                     className={cn(
-                      'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors',
+                      'flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors',
                       focusRing,
-                      selected ? 'bg-accent-soft' : 'hover:bg-hover',
+                      !selected && 'hover:bg-hover',
                     )}
                   >
                     <span className="w-6 shrink-0 text-right text-xs tabular-nums text-cream-400">
                       {trackIndex + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span
+                      <TrackTitle
+                        name={track.name}
+                        explicit={track.explicit}
                         className={cn(
-                          'block truncate text-sm',
+                          'text-sm',
                           selected ? 'text-accent-fg' : 'text-cream-50',
                         )}
+                      />
+                      <span
+                        className="block truncate text-xs text-cream-400"
+                        title={formatCreditedArtists(track)}
                       >
-                        {track.name}
-                      </span>
-                      <span className="block truncate text-xs text-cream-400">
-                        {track.artistName}
+                        {formatCreditedArtists(track)}
                         {track.albumName ? ` · ${track.albumName}` : ''}
                       </span>
                     </span>
@@ -76,6 +84,7 @@ export function InPagePlaylistPlayer({
                       {formatDuration(track.durationMs)}
                     </span>
                   </button>
+                  <TrackSpotifyLink track={track} />
                 </li>
               )
             })}

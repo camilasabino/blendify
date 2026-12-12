@@ -127,8 +127,8 @@ function pickPalette(kind: PlaylistCoverKind, seed: string): CoverPalette {
             bar: '#f5efe4',
             barText: '#14110d',
             mark: '#f5efe4',
-            fieldA: '#0f1f1a',
-            fieldB: '#1f4a3a',
+            fieldA: '#1c130d',
+            fieldB: '#6b4423',
             fieldText: '#f5efe4',
           },
           {
@@ -166,12 +166,12 @@ function pickPalette(kind: PlaylistCoverKind, seed: string): CoverPalette {
             fieldText: '#fef3c7',
           },
           {
-            bar: '#34d399',
-            barText: '#0a1210',
-            mark: '#34d399',
-            fieldA: '#0d1512',
-            fieldB: '#1a3d30',
-            fieldText: '#ecfdf5',
+            bar: '#e7d3b0',
+            barText: '#14110d',
+            mark: '#e7d3b0',
+            fieldA: '#15100c',
+            fieldB: '#4a3320',
+            fieldText: '#fbf3e2',
           },
         ]
 
@@ -223,21 +223,22 @@ function paintBrandMark(
   palette: CoverPalette,
 ): void {
   const display = 'Syne, "DM Sans", ui-sans-serif, system-ui, sans-serif'
-  // Solid chip — high contrast like Spotify’s corner mark.
   const padX = 14
   ctx.font = `800 18px ${display}`
   const label = 'BLENDIFY'
   const textW = ctx.measureText(label).width
   const chipW = textW + padX * 2
   const chipH = 36
-  const x = 28
-  const y = 28
+  const margin = 28
+  const x = COVER_SIZE - margin - chipW
+  const y = margin
 
-  roundRect(ctx, x, y, chipW, chipH, 8)
+  roundRect(ctx, x, y, chipW, chipH, chipH / 2)
+  ctx.strokeStyle = palette.mark
+  ctx.lineWidth = 3
+  ctx.stroke()
+
   ctx.fillStyle = palette.mark
-  ctx.fill()
-
-  ctx.fillStyle = '#14110d'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   ctx.fillText(label, x + padX, y + chipH / 2 + 1)

@@ -534,6 +534,16 @@ export const pt: Record<MessageKey, string> = {
     'Os Termos de Uso foram atualizados. Recarregue a página e revise-os novamente.',
   'spotify.openArtist':
     'Abrir {name} no Spotify',
+  'spotify.openPlaylist':
+    'Abrir {name} no Spotify',
+  'attribution.searchResults':
+    'Resultados do',
+  'attribution.artistImages':
+    'Dados e imagens dos artistas do',
+  'attribution.libraryCovers':
+    'Capas das playlists e dados das músicas do',
+  'track.explicit':
+    'Conteúdo explícito',
   'transfer.title':
     'Transferir com o Soundiiz',
   'transfer.explainer':

@@ -55,6 +55,31 @@ describe('SpotifyPlaylistClient.getPlaylistTracks', () => {
     expect(track.popularity).toBeNull();
   });
 
+  it('maps the explicit classification of playlist items without inferring a missing one', async () => {
+    const item = (id: string, explicit?: boolean) => ({
+      item: {
+        id,
+        name: id,
+        uri: `spotify:track:${id}`,
+        duration_ms: 1_000,
+        artists: [{ id: 'a', name: 'A' }],
+        explicit,
+      },
+    });
+    const api = createApi([item('t1', true), item('t2', false), item('t3')]);
+
+    const tracks = await new SpotifyPlaylistClient(
+      'user-1',
+      api,
+    ).getPlaylistTracks('playlist-1');
+
+    expect(tracks?.map((track) => track.explicit)).toEqual([
+      true,
+      false,
+      undefined,
+    ]);
+  });
+
   it('keeps playlist-item popularity of 73, zero, and omitted distinct', async () => {
     const api = createApi([
       {

@@ -1,7 +1,9 @@
 import { api, getApiErrorMessage, isRequestLimited, isSpotifyRateLimited, type Artist } from '@/lib/api'
+import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { SpotifyLink } from '@/components/brand/spotify-link'
 import { SearchCombobox } from '@/components/ui/search-combobox'
 import { useT } from '@/i18n/use-t'
+import { artistSpotifyUrl } from '@/lib/spotify-links'
 
 type ArtistSearchProps = Readonly<{
   selectedIds: Set<string>
@@ -34,6 +36,7 @@ export function ArtistSearch(props: ArtistSearchProps) {
       }
       disabled={props.disabled}
       className={props.className}
+      footer={<SpotifyAttribution label={t('attribution.searchResults')} />}
       renderOption={(artist, selected) => (
         <>
           {artist.imageUrl ? (
@@ -57,7 +60,7 @@ export function ArtistSearch(props: ArtistSearchProps) {
       )}
       renderOptionAction={(artist) => (
         <SpotifyLink
-          href={artist.externalUrl}
+          href={artistSpotifyUrl(artist)}
           label={t('spotify.openArtist', { name: artist.name })}
         />
       )}
