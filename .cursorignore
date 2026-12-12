@@ -1,0 +1,64 @@
+# Sensitive categories excluded from Cursor indexing and agent context.
+# Policy and limits: docs/engineering/ai-development.md
+# Best-effort: terminal commands and MCP tools can bypass this file.
+
+# Environment and secrets (templates stay visible)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets/
+.auth/
+storage-state*.json
+storageState*.json
+
+# Database dumps and backups
+*.dump
+*.pgdump
+*.sql.gz
+*.bak
+backups/
+dumps/
+
+# Logs and telemetry exports
+*.log
+logs/
+.blendify/
+apps/ai/evals/results/
+
+# Browser, Playwright and MCP artifacts
+.playwright-mcp/
+playwright-report/
+blob-report/
+test-results/
+traces/
+*.har
+.chrome-profile/
+
+# Real provider payloads
+recordings/
+cassettes/
+provider-responses/
+
+# Private audit and planning documents
+docs/specs/
+docs/followups/
+docs/audits/
+docs/compliance/
+docs/private/
+.local-design/
+.claude/handoffs/
+.superpowers/
+.impeccable/
+
+# Documentation screenshots not yet verified as synthetic
+docs/media/*.webp
+docs/brand/social-preview.png
+
+# Project MCP configuration may hold tokens
+.cursor/mcp.json
