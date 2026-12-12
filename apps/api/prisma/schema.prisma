@@ -93,3 +93,21 @@ enum PlaylistStatus {
   COMPLETED
   FAILED
 }
+
+/// Pseudonymous marker (internal account id only) kept for 7 days so a restored backup cannot resurrect a deleted account. Written by a database trigger, never by the application; deliberately no relation to User.
+model AccountDeletion {
+  userId    String   @id
+  deletedAt DateTime
+
+  @@index([deletedAt])
+  @@map("account_deletions")
+}
+
+/// Single row stating when the deletion trigger became effective and which ledger lineage this database belongs to.
+model DeletionLedgerCoverage {
+  id        Int      @id
+  lineageId String   @db.Uuid
+  startedAt DateTime
+
+  @@map("deletion_ledger_coverage")
+}
