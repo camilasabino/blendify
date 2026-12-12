@@ -520,6 +520,66 @@ describe('SpotifyCatalogClient.searchTracks portable metadata', () => {
   });
 });
 
+describe('SpotifyCatalogClient explicit classification', () => {
+  const base = {
+    id: 'track-1',
+    name: 'Stay',
+    duration_ms: 141_000,
+    uri: 'spotify:track:track-1',
+    artists: [{ id: 'kid-id', name: 'The Kid LAROI' }],
+  };
+
+  it.each([
+    ['explicit', true, true],
+    ['clean', false, false],
+    ['unreported', undefined, undefined],
+    ['malformed', 'yes', undefined],
+    ['null', null, undefined],
+  ])('maps a %s Spotify classification', async (_case, raw, expected) => {
+    const { api } = createApi({
+      tracks: { items: [{ ...base, explicit: raw }] },
+    });
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR');
+
+    const [track] = await client.searchTracks('Stay');
+
+    expect(track.explicit).toBe(expected);
+  });
+
+  it('keeps a clean classification distinct from an unknown one through the cache', async () => {
+    const { api, raw } = createApi({
+      tracks: {
+        items: [
+          { ...base, explicit: false },
+          { ...base, id: 'track-2', uri: 'spotify:track:track-2' },
+        ],
+      },
+    });
+    const { cache } = createCache();
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
+
+    await client.searchTracks('Stay');
+    const cached = await client.searchTracks('Stay');
+
+    expect(raw).toHaveBeenCalledTimes(1);
+    expect(cached.map((track) => track.explicit)).toEqual([false, undefined]);
+  });
+
+  it('carries the classification of a resolved track through the resolve cache', async () => {
+    const { api, raw } = createApi({
+      tracks: { items: [{ ...base, explicit: true }] },
+    });
+    const { cache } = createCache();
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
+
+    await client.resolveTrack('The Kid LAROI', 'Stay');
+    const cached = await client.resolveTrack('The Kid LAROI', 'Stay');
+
+    expect(raw).toHaveBeenCalledTimes(1);
+    expect(cached?.explicit).toBe(true);
+  });
+});
+
 describe('SpotifyCatalogClient.resolveTrack', () => {
   it('attributes collaborations to the selected Spotify artist id', async () => {
     const { api } = createApi({
@@ -551,6 +611,45 @@ describe('SpotifyCatalogClient.resolveTrack', () => {
       { id: 'guest-id', name: 'Guest' },
       { id: 'duffy-id', name: 'Duffy' },
     ]);
+  });
+
+  it('keeps the provider title, album and credit order when matching on a featured artist', async () => {
+    const { api } = createApi({
+      tracks: {
+        items: [
+          {
+            id: 'track-1',
+            name: 'Mercy (Live at Abbey Road)',
+            duration_ms: 200_000,
+            uri: 'spotify:track:track-1',
+            artists: [
+              { id: 'lead-id', name: 'Lead' },
+              { id: 'duffy-id', name: 'Duffy' },
+              { id: 'third-id', name: 'Third' },
+            ],
+            album: {
+              name: 'Rockferry (Deluxe)',
+              images: [{ url: 'https://i.scdn.co/image/album' }],
+            },
+          },
+        ],
+      },
+    });
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR');
+
+    const track = await client.resolveTrack('Duffy', 'Mercy', {
+      artistId: 'duffy-id',
+    });
+
+    expect(track?.name).toBe('Mercy (Live at Abbey Road)');
+    expect(track?.albumName).toBe('Rockferry (Deluxe)');
+    expect(track?.albumImageUrl).toBe('https://i.scdn.co/image/album');
+    expect(track?.artists.map((credit) => credit.name)).toEqual([
+      'Lead',
+      'Duffy',
+      'Third',
+    ]);
+    expect(track?.artistId.getValue()).toBe('duffy-id');
   });
 
   it('returns null for a successful search without a usable match', async () => {

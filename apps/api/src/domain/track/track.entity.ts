@@ -22,6 +22,7 @@ export interface TrackProps {
   externalUrl?: string;
   releaseDate?: string;
   releaseDatePrecision?: ReleaseDatePrecision;
+  explicit?: boolean;
 }
 
 export class Track {
@@ -39,6 +40,7 @@ export class Track {
   readonly externalUrl?: string;
   readonly releaseDate?: string;
   readonly releaseDatePrecision?: ReleaseDatePrecision;
+  readonly explicit?: boolean;
 
   private constructor(props: TrackProps & { artists: TrackArtist[] }) {
     this.id = props.id;
@@ -55,6 +57,7 @@ export class Track {
     this.externalUrl = props.externalUrl;
     this.releaseDate = props.releaseDate;
     this.releaseDatePrecision = props.releaseDatePrecision;
+    this.explicit = props.explicit;
   }
 
   static create(props: TrackProps): Track {

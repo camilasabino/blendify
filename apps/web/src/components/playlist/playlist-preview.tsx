@@ -3,11 +3,14 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { ExternalLink, Play, Speaker } from 'lucide-react'
 import type { StartPlaybackRequest, TrackDto } from '@blendify/contracts'
 import { api, ApiError } from '@/lib/api'
+import { TrackTitle } from '@/components/brand/explicit-badge'
+import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useT } from '@/i18n/use-t'
 import { getApiErrorMessage } from '@/lib/api-error'
-import { cn, focusRing, formatDuration } from '@/lib/utils'
+import { resolveSpotifyUrl } from '@/lib/spotify-links'
+import { cn, focusRing, formatCreditedArtists, formatDuration } from '@/lib/utils'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
@@ -44,15 +47,11 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-function playlistWebUrl(playlistId: string, spotifyUrl?: string | null) {
-  return (
-    spotifyUrl?.trim() ||
-    `https://open.spotify.com/playlist/${encodeURIComponent(playlistId)}`
-  )
-}
-
 function openSpotifyPlaylist(playlistId: string, spotifyUrl?: string | null) {
-  const webUrl = playlistWebUrl(playlistId, spotifyUrl)
+  const webUrl = resolveSpotifyUrl('playlist', spotifyUrl, playlistId)
+  if (!webUrl) {
+    return
+  }
 
   const deepLink = document.createElement('a')
   deepLink.href = `spotify:playlist:${playlistId}`
@@ -180,15 +179,20 @@ function PlaybackTrackList({
           const isActive = activeUri === track.uri && isPending
           const isPlaying = activeUri === track.uri && isSuccess && !playError
           return (
-            <li key={`${track.id}-${trackIndex}`}>
+            <li
+              key={`${track.id}-${trackIndex}`}
+              className={cn(
+                'flex items-center border-b border-divider last:border-b-0',
+                isPlaying && 'bg-accent-soft',
+              )}
+            >
               <button
                 type="button"
                 onClick={() => onPlayTrack(track)}
                 disabled={isPending}
                 className={cn(
-                  'flex w-full items-center gap-3 border-b border-divider px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-hover disabled:opacity-50',
+                  'flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-hover disabled:opacity-50',
                   focusRing,
-                  isPlaying && 'bg-accent-soft',
                 )}
               >
                 <span className="w-6 shrink-0 text-right text-xs tabular-nums text-cream-400">
@@ -202,11 +206,16 @@ function PlaybackTrackList({
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-cream-50">
-                    {track.name}
-                  </p>
-                  <p className="truncate text-xs text-cream-400">
-                    {track.artistName}
+                  <TrackTitle
+                    name={track.name}
+                    explicit={track.explicit}
+                    className="text-sm text-cream-50"
+                  />
+                  <p
+                    className="truncate text-xs text-cream-400"
+                    title={formatCreditedArtists(track)}
+                  >
+                    {formatCreditedArtists(track)}
                     {track.albumName ? ` · ${track.albumName}` : ''}
                   </p>
                 </div>
@@ -214,6 +223,7 @@ function PlaybackTrackList({
                   {formatDuration(track.durationMs)}
                 </span>
               </button>
+              <TrackSpotifyLink track={track} />
             </li>
           )
         })}

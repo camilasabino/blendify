@@ -135,6 +135,7 @@ export const TrackSchema = z.object({
   externalUrl: z.string().min(1).optional(),
   releaseDate: z.string().min(1).max(10).optional(),
   releaseDatePrecision: ReleaseDatePrecisionSchema.optional(),
+  explicit: z.boolean().optional(),
 });
 
 export const TrackSeedSchema = TrackSchema.pick({
@@ -553,6 +554,7 @@ export const UserUsageStatsSchema = z.object({
 
 export const ArtistImagesSchema = z.object({
   images: z.record(z.string(), z.string()),
+  urls: z.record(z.string(), z.string()).optional(),
 });
 
 export const ApiErrorResponseSchema = z.object({

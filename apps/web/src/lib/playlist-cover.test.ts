@@ -1,6 +1,8 @@
 import { renderPlaylistCoverBase64 } from './playlist-cover'
 
-function fakeContext(calls: string[]) {
+type Paints = { colors: string[]; texts: Array<{ text: string; x: number }> }
+
+function fakeContext(calls: string[], paints?: Paints) {
   const gradient = { addColorStop: () => undefined }
   return new Proxy(
     {},
@@ -15,11 +17,24 @@ function fakeContext(calls: string[]) {
         ) {
           return () => gradient
         }
+        if (property === 'fillText') {
+          return (text: string, x: number) => {
+            calls.push('fillText')
+            paints?.texts.push({ text, x })
+          }
+        }
         return () => {
           calls.push(String(property))
         }
       },
-      set() {
+      set(_target, property, value) {
+        if (
+          paints &&
+          (property === 'fillStyle' || property === 'strokeStyle') &&
+          typeof value === 'string'
+        ) {
+          paints.colors.push(value)
+        }
         return true
       },
     },
@@ -65,5 +80,40 @@ describe('renderPlaylistCoverBase64', () => {
     // @ts-expect-error Spotify artwork must not be passed to the cover renderer.
     const invalid: Input = { title: 'Mix', imageUrls: ['https://i.scdn.co/image/a'] }
     expect(invalid.title).toBe('Mix')
+  })
+
+  it('keeps the Blendify mark clear of the top-left corner and avoids green palettes', async () => {
+    const paints: Paints = { colors: [], texts: [] }
+    const canvas = document.createElement('canvas')
+    vi.spyOn(canvas, 'getContext').mockReturnValue(
+      fakeContext([], paints) as unknown as ReturnType<typeof canvas.getContext>,
+    )
+    vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:image/jpeg;base64,AAAA')
+    const createElement = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation(
+      (tag: string, options?: ElementCreationOptions) =>
+        tag === 'canvas' ? canvas : createElement(tag, options),
+    )
+
+    for (const kind of ['mix', 'discover'] as const) {
+      for (let seed = 0; seed < 40; seed += 1) {
+        await renderPlaylistCoverBase64({ title: `Seed ${seed}`, kind })
+      }
+    }
+
+    const mark = paints.texts.find((entry) => entry.text === 'BLENDIFY')
+    expect(mark).toBeDefined()
+    expect(mark!.x).toBeGreaterThan(320)
+    const greenish = paints.colors.filter((color) => {
+      const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color)
+      if (!match) {
+        return false
+      }
+      const [r, g, b] = [match[1], match[2], match[3]].map((hex) =>
+        Number.parseInt(hex, 16),
+      )
+      return g > r + 20 && g > b + 20
+    })
+    expect(greenish).toEqual([])
   })
 })

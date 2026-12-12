@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Check, Clock, Copy } from 'lucide-react'
 import type { SpotifyPreviewPlaylistDto } from '@blendify/contracts'
 import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
+import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import {
   FillStatusMessages,
@@ -30,7 +31,7 @@ import {
   type SettledSpotifyDestination,
   type SpotifySession,
 } from '@/stores/playlist-run-store'
-import { toSafeHttpsUrl } from '@/lib/utils'
+import { toSpotifyUrl } from '@/lib/utils'
 
 const COVER_HINT_KEYS = {
   artist_mix: 'create.coverHintArtists',
@@ -182,7 +183,7 @@ export function SpotifyPreviewResult({
   const isUnsaved = isUnsavedSave(save)
   const meta = resultMeta(outcome, t)
   const settledUrl =
-    save.phase === 'settled' ? toSafeHttpsUrl(save.destination.spotifyUrl) : null
+    save.phase === 'settled' ? toSpotifyUrl(save.destination.spotifyUrl) : null
 
   useEffect(() => {
     if (arrivalFocus.current && isUnsaved) {
@@ -318,6 +319,7 @@ export function SpotifyPreviewResult({
         {inFlight ? null : (
           <NextStepActions onAdjust={onAdjust} onCreateAnother={onCreateAnother} />
         )}
+        <SpotifyAttribution label={t('guestResult.attribution')} />
         <LastFmAttribution />
       </div>
 

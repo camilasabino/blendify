@@ -1083,22 +1083,38 @@ Operational notes:
 
 ## 17. Spotify attribution
 
-Guest and search surfaces that show Spotify metadata or artwork link back to
-the Spotify object that the data came from, using URLs returned by Spotify
-(`external_urls.spotify`); the web app never builds Spotify URLs from IDs and
-only renders `https://open.spotify.com/…` links:
+Every surface that shows Spotify metadata or artwork credits Spotify and links
+back to the Spotify object it came from. Links use the validated URL returned by
+Spotify (`external_urls.spotify`) when there is one; otherwise the web app builds
+the canonical `https://open.spotify.com/{artist|track|playlist}/{id}` URL from
+the stable Spotify identifier it already holds, without any extra request. Only
+`https://open.spotify.com/…` destinations are rendered; anything else, and
+identifiers that are not alphanumeric, produce no link. Last.fm and MusicBrainz
+content is never linked as Spotify content.
 
-- artist search results, selected artist chips, the Discover seed artist;
-- track search results, the Discover seed track, and every Guest track;
-- the Guest cover: shown only when the artwork carries its own Spotify link
-  (the artist for artist images, the track for album art); otherwise the
-  Blendify fallback tile is shown.
-- Library covers show only the image Spotify reports for the playlist itself;
-  seed artwork is never used as a playlist cover.
-- Custom playlist covers are Blendify-owned graphics (title, palette, mark);
-  they are never composed from Spotify artist or album artwork.
-- Stats lists top artists without their Spotify photos (no link source is
-  stored for them).
+| Surface | Link-back | Attribution |
+|---|---|---|
+| Artist and track search | Icon link beside each option (never nested in it) | Footer inside the results popup |
+| Selected seeds and artist chips, Discover seed | Icon link | Per-item icon link |
+| Guest, AI and Spotify Mode previews | Icon link per track; cover links to its source | "Track details from" (+ "and artwork" with Spotify artwork) and the full logo |
+| AI refinement diff | Icon link per proposed or removed track | "Track details from" and the full logo |
+| Library list | Cover links to the playlist | "Playlist covers and track details from" and the full logo |
+| Library preview, "Listen here" and "Play on a device" lists | Icon link beside each row's play button | "Track details from" and the full logo |
+| Stats | Artist photo and name link to the artist profile | "Artist details and images from" and the full logo |
+
+Metadata is shown as Spotify provides it: titles are never rewritten, every
+credited artist is listed in Spotify's order (`artists`), and truncated text is
+available in full through its tooltip. `artistId` and `artistName` on the wire
+identify the artist a track was matched for and drive generation and refinement;
+they are not display metadata. Explicit tracks (`explicit: true`) show a compact
+"E" mark with a localized label; a missing classification is shown as nothing
+and is never treated as clean.
+
+Spotify artwork is shown whole (`object-contain`, square) with a 4 px corner
+radius, 8 px on large screens, and nothing is drawn over it. Artist photos keep
+the circular mask used across the product. Blendify-generated playlist covers
+(title, palette and an outlined Blendify mark) are never composed from Spotify
+artwork and do not reuse Spotify's green.
 
 Brand assets are the unmodified official files from Spotify's Design &
 Branding Guidelines, kept in `apps/web/src/assets/spotify/` (see its
@@ -1108,13 +1124,14 @@ used:
 
 | Place | Asset | Size |
 |---|---|---|
-| Guest attribution line ("Track details from" + logo) | Full logo, white | 72 px wide (minimum 70 px) |
+| Attribution lines ("Track details from" and similar + logo) | Full logo, white | 72 px wide (minimum 70 px) |
 | Connect Spotify buttons, account menu | Icon, white (brand context already clear from the label/account) | 21 px, 11 px gap (half icon height) |
-| Per-artist / per-track links (search results, chips, seeds, Guest tracks) | Icon, white | 21 px inside a 43 px target (11 px exclusion zone) |
+| Per-artist / per-track links (search results, chips, seeds, track rows) | Icon, white | 21 px inside a 43 px target (11 px exclusion zone) |
 
 Search-result links sit next to (not inside) the `role="option"` element, are
 reachable with Tab while the list is open, and activating them never selects
-the option.
+the option. Playback rows keep the play button and the Spotify link as sibling
+controls.
 
 <a id="18-data-deletion-requests"></a>
 

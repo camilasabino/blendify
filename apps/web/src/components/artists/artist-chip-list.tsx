@@ -2,6 +2,7 @@ import type { Artist } from '@/lib/api'
 import { SpotifyLink } from '@/components/brand/spotify-link'
 import { RemovableChip } from '@/components/ui/chip'
 import { useT } from '@/i18n/use-t'
+import { artistSpotifyUrl } from '@/lib/spotify-links'
 import { cn } from '@/lib/utils'
 
 type ArtistChipListProps = Readonly<{
@@ -30,7 +31,7 @@ export function ArtistChipList({
           imageUrl={artist.imageUrl}
           action={
             <SpotifyLink
-              href={artist.externalUrl}
+              href={artistSpotifyUrl(artist)}
               label={t('spotify.openArtist', { name: artist.name })}
               className="-my-1 size-7"
             />

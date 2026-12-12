@@ -6,6 +6,7 @@ import {
   PlaylistRemoteSnapshot,
   ProviderPlaylist,
 } from '@/domain/repositories/music-provider.port';
+import { readExplicit } from '@/domain/track/track-explicit';
 import { readTrackPopularity } from '@/domain/track/track-popularity';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
@@ -56,6 +57,7 @@ interface SpotifyPlaylistTrack {
   uri?: string;
   duration_ms?: number;
   popularity?: number;
+  explicit?: boolean;
   artists?: Array<{ id?: string; name?: string }>;
   album?: SpotifyAlbumRelease & { name?: string; images?: SpotifyImage[] };
   external_ids?: { isrc?: string | null };
@@ -670,6 +672,7 @@ function mapPlaylistTrack(item?: SpotifyPlaylistTrack | null): Track | null {
     })),
     isrc: item.external_ids?.isrc ?? undefined,
     externalUrl: item.external_urls?.spotify ?? undefined,
+    explicit: readExplicit(item.explicit),
     ...readSpotifyRelease(item.album),
   });
 }

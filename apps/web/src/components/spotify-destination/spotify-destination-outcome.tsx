@@ -6,7 +6,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
-import { cn, toSafeHttpsUrl } from '@/lib/utils'
+import { cn, toSpotifyUrl } from '@/lib/utils'
 
 type IncompleteDestination = Extract<SpotifyDestinationDto, { status: 'publish_incomplete' }>
 
@@ -31,7 +31,7 @@ export function SpotifyDestinationOutcome({
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isSettled = destination.status !== 'publishing'
   const spotifyUrl =
-    destination.status === 'publishing' ? null : toSafeHttpsUrl(destination.spotifyUrl)
+    destination.status === 'publishing' ? null : toSpotifyUrl(destination.spotifyUrl)
 
   useEffect(() => {
     if (focusOnSettle && isSettled) {

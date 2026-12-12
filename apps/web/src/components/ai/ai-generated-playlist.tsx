@@ -2,7 +2,7 @@ import { useId, type ReactNode, type RefObject } from 'react'
 import { CircleCheck } from 'lucide-react'
 import type { AiIntentSummary, AiSessionDestinationDto, TrackDto } from '@blendify/contracts'
 import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
-import { SpotifyLogo } from '@/components/brand/spotify-mark'
+import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { guestArtwork } from '@/components/playlist/generation-result-helpers'
 import { GuestCover } from '@/components/playlist/generation-result-panel'
@@ -98,12 +98,11 @@ export function AiGeneratedPlaylist({
         {isSpotifyDestination(destination) ? null : (
           <p className="text-sm text-cream-300">{t('ai.result.previewNote')}</p>
         )}
-        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-cream-400">
-          <span>
-            {artwork ? t('guestResult.attributionWithArtwork') : t('guestResult.attribution')}
-          </span>
-          <SpotifyLogo />
-        </p>
+        <SpotifyAttribution
+          label={
+            artwork ? t('guestResult.attributionWithArtwork') : t('guestResult.attribution')
+          }
+        />
       </div>
 
       {children}

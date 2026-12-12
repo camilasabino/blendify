@@ -464,6 +464,24 @@ describe('GenerationResultPanel in Guest Mode', () => {
     expect(container.querySelectorAll('img[src^="https://i.scdn.co"]')).toHaveLength(1)
   })
 
+  it('presents the Spotify artwork uncropped, uncovered and with the documented radius', () => {
+    const { container } = renderGuest({
+      ...guestJazzPlaylist,
+      coverArtwork: {
+        imageUrl: 'https://i.scdn.co/image/cover',
+        spotifyUrl: 'https://open.spotify.com/track/track-1',
+      },
+    })
+
+    const artwork = container.querySelector(
+      'img[src^="https://i.scdn.co"]',
+    ) as HTMLImageElement
+    expect(artwork).toHaveClass('aspect-square', 'object-contain', 'rounded-[4px]', 'lg:rounded-[8px]')
+    expect(artwork).not.toHaveClass('object-cover')
+    expect(artwork.parentElement?.children).toHaveLength(1)
+    expect(artwork.parentElement?.querySelector('svg, span')).toBeNull()
+  })
+
   it('does not show Spotify artwork without a Spotify link', () => {
     const { container } = renderGuest({
       ...guestJazzPlaylist,

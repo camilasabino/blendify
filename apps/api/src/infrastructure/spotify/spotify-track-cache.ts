@@ -3,6 +3,7 @@ import { Track, type TrackArtist } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import type { ReleaseDatePrecision } from '@blendify/contracts';
+import { readExplicit } from '@/domain/track/track-explicit';
 
 export type CachedTrack = {
   id: string;
@@ -19,6 +20,7 @@ export type CachedTrack = {
   externalUrl?: string;
   releaseDate?: string;
   releaseDatePrecision?: ReleaseDatePrecision;
+  explicit?: boolean;
 };
 
 export function serializeTrack(track: Track): CachedTrack {
@@ -37,6 +39,7 @@ export function serializeTrack(track: Track): CachedTrack {
     externalUrl: track.externalUrl,
     releaseDate: track.releaseDate,
     releaseDatePrecision: track.releaseDatePrecision,
+    explicit: track.explicit,
   };
 }
 
@@ -56,5 +59,6 @@ export function hydrateTrack(track: CachedTrack): Track {
     externalUrl: track.externalUrl,
     releaseDate: track.releaseDate,
     releaseDatePrecision: track.releaseDatePrecision,
+    explicit: readExplicit(track.explicit),
   });
 }

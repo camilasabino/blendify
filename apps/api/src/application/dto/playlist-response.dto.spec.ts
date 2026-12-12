@@ -8,6 +8,7 @@ import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import {
+  fromTrackResponse,
   toGeneratedPlaylistResponse,
   toTrackResponse,
 } from './playlist-response.dto';
@@ -59,6 +60,37 @@ describe('toTrackResponse', () => {
       isrc: 'USUM72105936',
       externalUrl: 'https://open.spotify.com/track/track-1',
     });
+  });
+
+  it('keeps explicit, clean and unreported classifications distinct', () => {
+    expect(toTrackResponse(makeTrack({ explicit: true })).explicit).toBe(true);
+    expect(toTrackResponse(makeTrack({ explicit: false })).explicit).toBe(
+      false,
+    );
+
+    const unreported = toTrackResponse(makeTrack());
+
+    expect(unreported.explicit).toBeUndefined();
+    expect(TrackSchema.parse(unreported)).toEqual(unreported);
+  });
+
+  it('round-trips the classification and the credited order through the wire shape', () => {
+    const track = makeTrack({
+      explicit: true,
+      artists: [
+        { id: 'kid-id', name: 'The Kid LAROI' },
+        { id: 'bieber-id', name: 'Justin Bieber' },
+      ],
+    });
+
+    const rebuilt = fromTrackResponse(toTrackResponse(track));
+
+    expect(rebuilt.explicit).toBe(true);
+    expect(rebuilt.artistId.getValue()).toBe('bieber-id');
+    expect(rebuilt.artists.map((credit) => credit.name)).toEqual([
+      'The Kid LAROI',
+      'Justin Bieber',
+    ]);
   });
 
   it('exposes the attributed artist as credit when none are known', () => {

@@ -72,6 +72,7 @@ function SearchComboboxOptions<T extends { id: string }>({
   onSelect,
   renderOption,
   renderOptionAction,
+  footer,
 }: Readonly<{
   isError: boolean
   isFetching: boolean
@@ -90,6 +91,7 @@ function SearchComboboxOptions<T extends { id: string }>({
   onSelect: (item: T) => void
   renderOption: (item: T, selected: boolean) => ReactNode
   renderOptionAction?: (item: T) => ReactNode
+  footer?: ReactNode
 }>) {
   return (
     <div className="absolute z-20 mt-2 max-h-72 w-full overflow-auto rounded-card border border-divider bg-raised py-1 shadow-xl shadow-charcoal-950/60 animate-fade-in">
@@ -142,6 +144,9 @@ function SearchComboboxOptions<T extends { id: string }>({
           )
         })}
       </ul>
+      {footer && showOptions ? (
+        <div className="border-t border-divider px-3 pb-1 pt-2">{footer}</div>
+      ) : null}
     </div>
   )
 }
@@ -153,6 +158,7 @@ export function SearchCombobox<T extends { id: string }>({
   onSelect,
   renderOption,
   renderOptionAction,
+  footer,
   inputId,
   label,
   resultsLabel,
@@ -170,6 +176,7 @@ export function SearchCombobox<T extends { id: string }>({
   onSelect: (item: T) => void
   renderOption: (item: T, selected: boolean) => ReactNode
   renderOptionAction?: (item: T) => ReactNode
+  footer?: ReactNode
   inputId?: string
   label?: string
   resultsLabel: string
@@ -381,6 +388,7 @@ export function SearchCombobox<T extends { id: string }>({
           onSelect={select}
           renderOption={renderOption}
           renderOptionAction={renderOptionAction}
+          footer={footer}
         />
       ) : null}
     </div>

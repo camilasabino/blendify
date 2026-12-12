@@ -201,6 +201,21 @@ describe('AiServiceIntentInterpreterAdapter', () => {
       expect(mockPost).not.toHaveBeenCalled();
     });
 
+    it('refuses content classifications smuggled in through a widened object', async () => {
+      const execution = {
+        prompt: PROMPT,
+        explicit: true,
+        currentTracks: [{ name: 'Teardrop', explicit: false }],
+      };
+
+      const code = await interpretationErrorCode(
+        createAdapter().interpretIntent(execution),
+      );
+
+      expect(code).toBe('AI_REQUEST_REJECTED');
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
     it('refuses an empty prompt before calling the AI service', async () => {
       const code = await interpretationErrorCode(
         createAdapter().interpretIntent({ prompt: '   ' }),

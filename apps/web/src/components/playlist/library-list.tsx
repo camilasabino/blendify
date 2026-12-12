@@ -1,5 +1,6 @@
 import { ListChecks, RefreshCw, Trash2, X } from 'lucide-react'
 import type { PlaylistSummary } from '@blendify/contracts'
+import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { LibraryItem } from '@/components/playlist/library-item'
 import {
   toBulkPending,
@@ -232,6 +233,9 @@ function LibraryPlaylistList({
           />
         ))}
       </ul>
+      {Object.keys(covers).length > 0 ? (
+        <SpotifyAttribution label={t('attribution.libraryCovers')} />
+      ) : null}
       {hasNextPage ? (
         <div className="flex justify-center">
           <Button

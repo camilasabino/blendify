@@ -1,24 +1,22 @@
 import { useId, type ReactNode } from 'react'
 import type { TrackDto } from '@blendify/contracts'
+import { TrackTitle } from '@/components/brand/explicit-badge'
 import { SpotifyLink } from '@/components/brand/spotify-link'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
-import {
-  cn,
-  formatCreditedArtists,
-  formatDuration,
-  toSpotifyUrl,
-} from '@/lib/utils'
+import { trackSpotifyUrl } from '@/lib/spotify-links'
+import { cn, formatCreditedArtists, formatDuration } from '@/lib/utils'
 
-function TrackSpotifyLink({ track }: Readonly<{ track: TrackDto }>) {
+export function TrackSpotifyLink({ track }: Readonly<{ track: TrackDto }>) {
   const t = useT()
-  if (!toSpotifyUrl(track.externalUrl)) {
+  const href = trackSpotifyUrl(track)
+  if (!href) {
     return <span aria-hidden className="size-[43px] shrink-0" />
   }
   return (
     <SpotifyLink
-      href={track.externalUrl}
+      href={href}
       label={t('guestResult.openTrackInSpotify', {
         track: track.name,
         artists: formatCreditedArtists(track),
@@ -56,8 +54,15 @@ export function GeneratedTrackList({
               {trackIndex + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm text-cream-50">{track.name}</p>
-              <p className="truncate text-xs text-cream-400">
+              <TrackTitle
+                name={track.name}
+                explicit={track.explicit}
+                className="text-sm text-cream-50"
+              />
+              <p
+                className="truncate text-xs text-cream-400"
+                title={formatCreditedArtists(track)}
+              >
                 {formatCreditedArtists(track)}
                 {track.albumName ? ` · ${track.albumName}` : ''}
               </p>

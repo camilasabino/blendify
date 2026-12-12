@@ -1,11 +1,15 @@
 import { type ReactNode, useState } from 'react'
 import { Music2 } from 'lucide-react'
 import type { RankedSeedUsage, UserUsageStats } from '@/lib/api'
+import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
+import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { EmptyState } from '@/components/ui/feedback'
 import { useT } from '@/i18n/use-t'
+import { resolveSpotifyUrl } from '@/lib/spotify-links'
 import { barWidthPercent, isUsageStatsEmpty } from '@/lib/usage-stats'
+import { cn, focusRing } from '@/lib/utils'
 
 function StatCard({
   label,
@@ -43,13 +47,65 @@ function ArtistAvatar({ imageUrl }: Readonly<{ imageUrl: string | undefined }>) 
   }
 
   return (
-    <img
+    <SpotifyArtwork
       src={imageUrl}
-      alt=""
+      shape="circle"
       loading="lazy"
-      className="size-8 shrink-0 rounded-full object-cover ring-1 ring-divider"
+      className="size-8"
       onError={() => setFailedUrl(imageUrl)}
     />
+  )
+}
+
+function ArtistLeading({
+  imageUrl,
+  href,
+  label,
+}: Readonly<{
+  imageUrl: string | undefined
+  href: string | null
+  label: string
+}>) {
+  const avatar = <ArtistAvatar imageUrl={imageUrl} />
+  if (!href || !imageUrl) {
+    return avatar
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className={cn('shrink-0 rounded-full', focusRing)}
+    >
+      {avatar}
+    </a>
+  )
+}
+
+function ArtistName({
+  name,
+  href,
+  label,
+}: Readonly<{ name: string; href: string | null; label: string }>) {
+  if (!href) {
+    return name
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className={cn(
+        'rounded-control underline-offset-4 transition-colors hover:text-accent-fg hover:underline',
+        focusRing,
+      )}
+    >
+      {name}
+    </a>
   )
 }
 
@@ -75,7 +131,7 @@ function RankBarRow({
   index: number
   max: number
   leading: (item: RankedSeedUsage) => ReactNode
-  displayName: (item: RankedSeedUsage) => string
+  displayName: (item: RankedSeedUsage) => ReactNode
 }>) {
   const t = useT()
   const countLabel =
@@ -115,12 +171,14 @@ function RankBars({
   empty,
   leading,
   displayName,
+  footer,
 }: Readonly<{
   title: string
   items: RankedSeedUsage[]
   empty: string
   leading: (item: RankedSeedUsage) => ReactNode
-  displayName: (item: RankedSeedUsage) => string
+  displayName: (item: RankedSeedUsage) => ReactNode
+  footer?: ReactNode
 }>) {
   const max = items.reduce((highest, item) => Math.max(highest, item.useCount), 0)
 
@@ -143,6 +201,7 @@ function RankBars({
           ))}
         </ol>
       )}
+      {items.length > 0 ? footer : null}
     </section>
   )
 }
@@ -150,12 +209,16 @@ function RankBars({
 export function UsageStatsView({
   stats,
   artistImages = {},
+  artistUrls = {},
 }: Readonly<{
   stats: UserUsageStats
   artistImages?: Readonly<Record<string, string>>
+  artistUrls?: Readonly<Record<string, string>>
 }>) {
   const t = useT()
   const genreLabel = useGenreLabel()
+  const artistHref = (item: RankedSeedUsage) =>
+    resolveSpotifyUrl('artist', artistUrls[item.seedKey], item.seedKey)
 
   if (isUsageStatsEmpty(stats)) {
     return (
@@ -196,9 +259,20 @@ export function UsageStatsView({
           items={stats.topArtists}
           empty={t('stats.topEmpty')}
           leading={(item) => (
-            <ArtistAvatar imageUrl={artistImages[item.seedKey]} />
+            <ArtistLeading
+              imageUrl={artistImages[item.seedKey]}
+              href={artistHref(item)}
+              label={t('spotify.openArtist', { name: item.name })}
+            />
           )}
-          displayName={(item) => item.name}
+          displayName={(item) => (
+            <ArtistName
+              name={item.name}
+              href={artistHref(item)}
+              label={t('spotify.openArtist', { name: item.name })}
+            />
+          )}
+          footer={<SpotifyAttribution label={t('attribution.artistImages')} />}
         />
         <RankBars
           title={t('stats.topGenres')}

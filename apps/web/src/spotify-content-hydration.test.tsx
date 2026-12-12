@@ -102,7 +102,7 @@ describe('Stats artist images', () => {
     await vi.waitFor(() => {
       expect(calls.some((call) => call.url.includes('/artist-images'))).toBe(true)
     })
-    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('img:not([alt="Spotify"])')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
