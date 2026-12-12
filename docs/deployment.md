@@ -1032,9 +1032,9 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 | What | How |
 |---|---|
 | Frontend | Cloudflare → Workers → `blendify-web` → Deployments → roll back, or `npx wrangler@4 rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
-| API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization, see section 22.4. Never target a deployment that predates token encryption once any account has been re-encrypted (section 23.6). |
+| API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization and the legacy column removal, see sections 22.4 and 22.5. Never target a deployment that predates token encryption once any account has been re-encrypted (section 23.6). |
 | AI service | Railway → `ai` → Deployments → redeploy/rollback the previous successful deployment. Stateless; nothing to migrate. |
-| Database | No down migrations. Keep migrations expand-only so the previous API version still works. Restore the pre-migration dump only for a destructive failure (section 7). |
+| Database | No down migrations. Keep migrations expand-only so the previous API version still works; the one exception is the legacy column removal (section 22.5). Restore the pre-migration dump only for a destructive failure (section 7). |
 | Feature gates / limits | Change `GUEST_TRANSFER_ENABLED` or `RATE_LIMIT_OVERRIDES` in Railway; a variable change redeploys. Emergency brake for external transfer: `GUEST_TRANSFER_ENABLED=false`. Emergency brake for generation: `RATE_LIMIT_OVERRIDES=generation=1/3600`. |
 | Create with AI | See [section 19.6](#196-feature-gate-and-kill-switches). Config-only; no database rollback. |
 | Spotify previews | See [section 20.7](#207-rollback). Roll back the API; previews are Redis-only and expire. |
@@ -1979,9 +1979,9 @@ taken; the same three places apply.
 ## 22. Releasing the Spotify content minimization
 
 Migration `20261210000000_minimize_spotify_content` deletes stored track lists,
-covers, artist images and preview links. The columns stay, so the previous
-release keeps working on the migrated database, but it can write that content
-again for as long as it serves.
+covers, artist images and preview links. That migration kept the columns so the
+previous release kept working; migration `20261213000000` later dropped them
+(section 22.5). Sections 22.1 to 22.4 describe the first release.
 
 ### 22.1 Compatibility
 
@@ -2077,18 +2077,107 @@ railway run -s postgres -- sh -c 'DATABASE_URL="postgresql://$PGUSER:$PGPASSWORD
 
 ### 22.4 Rollback
 
-Fix forward. If that cannot be done quickly, either remove the active `api`
-deployment (section 21.5), or roll back to the release that introduced the
-access policy (`76d5e9a`) and never to an older one:
+Fix forward. If that cannot be done quickly, remove the active `api` deployment
+(section 21.5). Rolling `api` back to a release that predates the content
+minimization (commit `f06207f`) stopped being possible with section 22.5: that
+release reads the dropped columns and fails on every playlist query.
 
-1. Run `apps/api/prisma/maintenance/prepare-api-rollback.sql` through the tunnel,
-   or playlists saved by the new API show zero songs.
-2. Roll back `api`. If Railway no longer offers it, redeploy that deployment,
-   which rebuilds it with its variables.
-3. Do not restore the dump: users and playlists are intact.
+### 22.5 Dropping the legacy columns
 
-While rolled back, saving and syncing store Spotify content again, and Library
-previews stay empty until a sync. After fixing forward, run steps 5 to 7 again.
+Migration `20261213000000_drop_legacy_spotify_content_columns` removes the
+columns that migration `20261210000000` emptied and the Prisma schema ignored
+(`@ignore`) since commit `f06207f`:
+
+| Column | Original purpose |
+|---|---|
+| `playlists.tracks` | The stored track list of a playlist |
+| `playlists.imageUrl` | The stored playlist cover |
+| `playlists.syncedTrackCount` | Song count that releases before the minimization preferred over `trackCount` |
+| `seed_usages.imageUrl` | The stored artist image of a Stats seed |
+
+`users.imageUrl` (the profile image, read and written by the sign-in) and
+`users.email` (emptied by migration `20261211000000`, a separate legacy column
+outside this change) are not touched.
+
+The migration is one transaction. It first counts residual data: any
+`tracks` other than `[]`, any non-null `imageUrl`, and any `syncedTrackCount`
+that differs from `trackCount`. If a count is above zero it raises an error that
+names the counts and drops nothing. Only then does it drop the four columns.
+Accounts, encrypted credentials, playlist rows and recipes, Stats counters and
+Terms acceptance records are not read or written by it.
+
+**Why the running release keeps serving.** Every release from `f06207f` on
+excludes these columns from its Prisma queries (`@ignore`) and writes none of
+them, so dropping them changes nothing it does. The pre-deploy runs the migration while that release
+serves, so it must be one of them; `git merge-base --is-ancestor f06207f <sha of
+the active api deployment>` must succeed. A release older than that reads the
+columns and would fail. This is the only contracting migration of the project:
+an older release cannot serve afterwards.
+
+**Preflight (owner, before merging).** Read-only aggregate counts; no
+row, identifier, token or Spotify content is selected. Run it through the tunnel
+of section 7 with the session forced read-only:
+
+```sh
+railway run -s postgres -- sh -c 'PGOPTIONS="-c default_transaction_read_only=on" \
+  psql -h 127.0.0.1 -p 55432 -v ON_ERROR_STOP=1 \
+  -f apps/api/prisma/maintenance/preflight-drop-legacy-columns.sql'
+```
+
+The statement is the single `SELECT` of that file. Expected result:
+
+- `latest_migration` is `20261212000000_terms_acceptance` and
+  `unfinished_migrations` is `0`;
+- the four `residual_*` columns are all `0`.
+
+Anything else means: stop. If a residual count is above zero, the owner must
+first investigate where the data came from (a release that still writes it, a
+restored dump, a manual change). Do not assume it is safe to delete, and do not
+run `apps/api/prisma/maintenance/scrub-spotify-content.sql` until that origin is
+understood and deleting it has been decided; then run the preflight again. Do not rely on an earlier cleanup check: the state is
+whatever this query returns now. Keep the remaining columns (`users`,
+`users_with_credentials`, `users_with_terms`, `playlists`, `songs`,
+`seed_usages`, `seed_uses`, `artist_mixes`, `genre_mixes`) to compare after the
+deploy; they must be identical, since nobody writes between the preflight and the
+switch (authorized accounts are the only writers).
+
+**Sequence**
+
+1. Take the backup of section 7 under the policy of section 23.7. It is the only
+   way back for the dropped columns, which are empty by the preflight; take it
+   anyway because the migration is not reversible.
+2. Run the preflight above.
+3. Confirm that the active `api` deployment contains `f06207f`.
+4. Merge. Railway runs `prisma migrate deploy` as the pre-deploy command while
+   the previous `api` serves, and switches after `/api/health` answers. The
+   `ALTER TABLE` takes a short exclusive lock on `playlists` and `seed_usages`;
+   in-flight queries finish first.
+5. Confirm that the active `api` deployment is the merge commit.
+6. Run the postflight (read-only, same command as the preflight with
+   `postflight-drop-legacy-columns.sql`). Expected: `legacy_columns_present` is
+   `0` (checked in `information_schema`), `drop_migration_applied` is `true`,
+   `latest_migration` is `20261213000000_drop_legacy_spotify_content_columns`,
+   `unfinished_migrations` is `0`, and every total equals the preflight's. It
+   never reads a dropped column, so it keeps working afterwards.
+7. With an authorized account, open Library, one preview and Stats.
+8. Dispose of the dump within 5 days (section 23.7).
+
+| Failure | State | Action |
+|---|---|---|
+| The precondition finds residual data | Nothing changed; the previous API serves. Later deploys stop with `P3009` | Run the scrub script, then `prisma migrate resolve --rolled-back 20261213000000_drop_legacy_spotify_content_columns` through the tunnel (see section 22.3) and redeploy |
+| The migration succeeds, the new API does not start | The previous API still serves the migrated database | Fix forward |
+
+**Rollback limits.** Two independent limits apply. The credential encryption of
+Spec 03 (section 23.6) still forbids rolling `api` back to a deployment that
+predates token encryption once a row has been re-encrypted; dropping the columns
+neither lifts nor changes it. Separately, the drop forbids rolling back to a
+release older than `f06207f`; encryption does not affect that. A rollback target
+must satisfy both. The columns cannot be brought back by a down migration and
+their content, if any, only from a dump. Rolling `api` back to a release older
+than `f06207f` is not possible (section 22.4). A database restored from a dump
+taken before this migration has the columns again, and the pre-deploy refuses to
+drop them while they hold content: run the scrub script first, and the
+quarantine script of section 23.7.
 
 ## 23. Spotify OAuth lifecycle and security
 
@@ -2137,18 +2226,6 @@ the user revokes the app at Spotify, because Spotify does not signal revocation
 unambiguously. After a revocation Blendify stops using the tokens (they are
 removed at the next use or daily check) and keeps the Blendify account until the
 user deletes it. The privacy policy says exactly this.
-
-**Retention policy proposed for approval (not implemented).** Delete an account
-only when it has had no valid credentials for a fixed period, because only then
-is the ambiguity irrelevant: the owner has not come back for that whole time.
-Proposal: accounts whose `credentialsRejectedAt` is older than **180 days** (a
-sign-in clears it), found by the existing maintenance job in batches of 25 and
-deleted through `DeleteAccountUseCase`, with the period named in the privacy
-policy. A single rejection schedules nothing, and the period is long enough that
-an expired grant followed by a late return loses nothing. It does not cover
-accounts whose tokens still work but that never return. The threshold, and
-whether to have one at all, is the owner's decision; until it is approved no
-inactivity or invalid-authorization deletion exists.
 
 **Detection.** Rejection is found when the user returns, or by the daily
 validation pass, which asks Spotify to refresh every account whose last check is

@@ -1,5 +1,9 @@
--- Run after the new API takes over: the previous release can write Spotify
--- content again while it still serves. Safe to repeat.
+-- Only for a database that still has the legacy Spotify columns, such as one
+-- restored from a dump taken before migration
+-- 20261213000000_drop_legacy_spotify_content_columns. Run it before the API's
+-- pre-deploy: that migration refuses to drop columns that still hold content.
+-- Against a database where they are already dropped it fails and changes nothing.
+-- Safe to repeat.
 BEGIN;
 
 UPDATE "playlists"
