@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ArrowDown, ArrowRight, Blend } from 'lucide-react'
+import { ArrowRight, Lock } from 'lucide-react'
 import { useAuthError } from '@/hooks/use-auth-error'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { buttonVariants } from '@/components/ui/button'
@@ -8,25 +8,22 @@ import { AuthErrorNotice } from '@/components/layout/auth-error-notice'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
 import { SpotifyAccessLink } from '@/components/layout/spotify-access-link'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
-import { BlendifyMark } from '@/components/brand/blendify-mark'
+import { BlendifyLogo } from '@/components/brand/blendify-mark'
+import { LandingPreview } from '@/components/landing/landing-preview'
 import { Footer } from '@/components/layout/footer'
 import { useT } from '@/i18n/use-t'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import { clearAppReturnTarget } from '@/lib/app-return-target'
 import { APP_HOME_PATH } from '@/lib/app-routes'
 import type { AppCapabilities } from '@/lib/capabilities'
-import { buildDefaultPlaylistName } from '@/lib/playlist-name'
-import { formatSongCount } from '@/lib/song-count'
+import { CREATION_METHODS, creationMethodLimit } from '@/lib/creation-methods'
 import { cn, focusRing, shellGutter } from '@/lib/utils'
-
-const DEMO_ARTISTS = ['Nina Simone', 'Bill Withers', 'Aretha Franklin']
-const DEMO_TRACK_WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3']
-const DEMO_TRACK_COUNT = 30
 
 export function LandingPage() {
   const capabilities = useCapabilities()
   const isAuthenticated = capabilities.mode === 'spotify'
-  const showConnect = capabilities.isResolved && !isAuthenticated
+  const showConnect =
+    capabilities.isResolved && !isAuthenticated && capabilities.canGenerate
   const {
     error: authError,
     hasReport: hasAuthReport,
@@ -46,15 +43,10 @@ export function LandingPage() {
 
   return (
     <div className="bg-atmosphere relative flex min-h-svh flex-col overflow-x-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-24 top-10 z-0 size-112 rounded-full bg-amber-500/15 blur-3xl animate-drift"
-      />
-
       <header
         className={cn(
           shellGutter,
-          'relative z-20 flex items-center justify-between gap-4 py-6',
+          'relative z-20 flex h-14 items-center justify-between gap-4 lg:h-17',
         )}
       >
         <Link
@@ -64,9 +56,9 @@ export function LandingPage() {
             focusRing,
           )}
         >
-          <BlendifyMark />
+          <BlendifyLogo />
         </Link>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-0.5 sm:gap-1">
           <LanguageSwitcher />
           {showConnect ? <ConnectSpotifyButton compact /> : null}
         </div>
@@ -78,45 +70,33 @@ export function LandingPage() {
         </div>
       ) : null}
 
-      <main
-        tabIndex={-1}
-        className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pb-16 pt-4 outline-none sm:px-6 lg:flex-row lg:items-center lg:gap-16"
-      >
-        <div className="max-w-xl flex-1 space-y-6">
-          <h1 className="animate-fade-up font-display text-5xl font-extrabold leading-[0.95] tracking-tight text-cream-50 min-[400px]:text-6xl sm:text-7xl lg:text-8xl">
-            Blendify
-          </h1>
-          <p
-            className="animate-fade-up font-display text-2xl font-semibold text-accent-fg sm:text-3xl"
-            style={{ animationDelay: '80ms' }}
-          >
-            {t('brand.tagline')}
-          </p>
-          <p
-            className="animate-fade-up max-w-md text-base leading-relaxed text-cream-300 sm:text-lg"
-            style={{ animationDelay: '140ms' }}
-          >
-            {t(
-              isAiCreationEnabled()
-                ? 'brand.descriptionWithAi'
-                : 'brand.description',
-            )}
-          </p>
-          <div
-            className="animate-fade-up pt-2"
-            style={{ animationDelay: '200ms' }}
-          >
+      <main tabIndex={-1} className="relative z-10 flex-1 outline-none">
+        <section
+          className={cn(
+            shellGutter,
+            'grid items-center gap-12 pb-16 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,36rem)] lg:pb-24 lg:pt-16',
+          )}
+        >
+          <div className="max-w-xl space-y-6 animate-fade-up lg:max-w-none">
+            <h1 className="type-display max-w-[16ch] text-ink">
+              {t('brand.tagline')}
+            </h1>
+            <p className="type-lede max-w-[46ch] text-ink-secondary">
+              {t(
+                isAiCreationEnabled()
+                  ? 'brand.descriptionWithAi'
+                  : 'brand.description',
+              )}
+            </p>
             <LandingActions capabilities={capabilities} />
           </div>
-        </div>
 
-        <div
-          className="relative mt-14 flex flex-1 items-center justify-center animate-fade-in lg:mt-0"
-          style={{ animationDelay: '120ms' }}
-          aria-hidden
-        >
-          <HeroDemo />
-        </div>
+          <div className="flex justify-center animate-fade-in lg:justify-end">
+            <LandingPreview />
+          </div>
+        </section>
+
+        <WaysToStart />
       </main>
 
       <Footer />
@@ -135,9 +115,9 @@ function LandingActions({
 
   if (capabilities.mode === 'spotify') {
     return (
-      <Link to={APP_HOME_PATH} className={cn(buttonVariants({ size: 'lg' }))}>
+      <Link to={APP_HOME_PATH} className={buttonVariants({ size: 'lg' })}>
         {t('landing.ctaOpenApp')}
-        <ArrowRight aria-hidden className="size-4" />
+        <ArrowRight aria-hidden className="size-4.5" />
       </Link>
     )
   }
@@ -145,88 +125,67 @@ function LandingActions({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Link
-          to={APP_HOME_PATH}
-          className={cn(buttonVariants({ size: 'lg' }), 'animate-pulse-glow')}
-        >
-          {t(
-            capabilities.canGenerate ? 'landing.ctaGuest' : 'landing.ctaOpenApp',
-          )}
-          <ArrowRight aria-hidden className="size-4" />
-        </Link>
-        <ConnectSpotifyButton size="lg" variant="outline" />
+        {capabilities.canGenerate ? (
+          <>
+            <Link to={APP_HOME_PATH} className={buttonVariants({ size: 'lg' })}>
+              {t('landing.ctaGuest')}
+              <ArrowRight aria-hidden className="size-4.5" />
+            </Link>
+            <ConnectSpotifyButton size="lg" variant="outline" />
+          </>
+        ) : (
+          <ConnectSpotifyButton size="lg" variant="default" />
+        )}
       </div>
-      <p className="text-sm leading-relaxed text-cream-400">
-        {t(
-          capabilities.canGenerate
-            ? 'landing.accessNote'
-            : 'restricted.landingNote',
-        )}{' '}
-        <SpotifyAccessLink />
+      <p className="flex max-w-[52ch] items-start gap-2.5 text-label font-normal text-ink-secondary">
+        <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>
+          {t(
+            capabilities.canGenerate
+              ? 'landing.accessNote'
+              : 'restricted.landingNote',
+          )}{' '}
+          <SpotifyAccessLink />
+        </span>
       </p>
     </div>
   )
 }
 
-function HeroDemo() {
+function WaysToStart() {
   const t = useT()
-  const playlistName = buildDefaultPlaylistName({
-    names: DEMO_ARTISTS,
-    translate: t,
-  })
 
   return (
-    <div className="w-full max-w-md rounded-feature border border-accent-line/40 bg-panel bg-linear-to-br from-amber-500/[0.12] to-transparent to-60% p-5 shadow-[0_0_80px_-24px_rgb(232_168_56_/_0.45)] sm:p-6">
-      <ul className="flex flex-wrap gap-2">
-        {DEMO_ARTISTS.map((name) => (
-          <li
-            key={name}
-            className="inline-flex items-center gap-2 rounded-full border border-divider bg-card py-1 pl-1 pr-3 text-sm text-cream-50"
-          >
-            <span className="flex size-6 items-center justify-center rounded-full bg-charcoal-600 text-xs text-cream-200">
-              {name.slice(0, 1)}
-            </span>
-            {name}
-          </li>
-        ))}
-      </ul>
-
-      <div className="my-4 flex items-center gap-3 text-accent-fg">
-        <span className="h-px flex-1 bg-divider" />
-        <span className="flex size-8 items-center justify-center rounded-full border border-accent-line bg-accent-soft">
-          <ArrowDown className="size-4" />
-        </span>
-        <span className="h-px flex-1 bg-divider" />
+    <section
+      aria-labelledby="landing-ways"
+      className="border-t border-divider bg-surface/60"
+    >
+      <div className={cn(shellGutter, 'space-y-8 py-12 sm:py-14')}>
+        <h2 id="landing-ways" className="type-title text-ink">
+          {t('landing.waysTitle')}
+        </h2>
+        <ul
+          className={cn(
+            'm-0 grid list-none gap-8 p-0',
+            CREATION_METHODS.length > 2 ? 'md:grid-cols-3' : 'md:grid-cols-2',
+          )}
+        >
+          {CREATION_METHODS.map((method) => {
+            const limit = creationMethodLimit(method.id, t)
+            return (
+              <li key={method.id} className="min-w-0 space-y-2">
+                <h3 className="type-title text-ink">{t(method.labelKey)}</h3>
+                <p className="max-w-[40ch] text-ink-secondary">
+                  {t(method.descriptionKey)}
+                </p>
+                {limit ? (
+                  <p className="type-caption text-ink-muted">{limit}</p>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
       </div>
-
-      <div className="rounded-card border border-divider bg-card p-3">
-        <div className="flex items-center gap-3">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-linear-to-br from-amber-400 to-amber-700 text-on-accent">
-            <Blend className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-cream-50">
-              {playlistName}
-            </p>
-            <p className="mt-0.5 text-xs text-cream-400">
-              {formatSongCount(DEMO_TRACK_COUNT, t)}
-            </p>
-          </div>
-        </div>
-        <ol className="mt-3 space-y-2 border-t border-divider pt-3">
-          {DEMO_TRACK_WIDTHS.map((width, index) => (
-            <li key={width} className="flex items-center gap-3">
-              <span className="w-3 text-right text-xs tabular-nums text-cream-500">
-                {index + 1}
-              </span>
-              <span className="flex-1 space-y-1">
-                <span className={cn('block h-2 rounded-full bg-cream-200/25', width)} />
-                <span className="block h-1.5 w-1/3 rounded-full bg-cream-200/10" />
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>
+    </section>
   )
 }

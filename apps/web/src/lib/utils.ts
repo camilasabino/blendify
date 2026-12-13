@@ -20,7 +20,7 @@ export const focusRing =
 
 export const pageGutter = 'mx-auto w-full max-w-4xl px-4 sm:px-6'
 
-export const shellGutter = 'mx-auto w-full max-w-6xl px-4 sm:px-6'
+export const shellGutter = 'mx-auto w-full max-w-310 px-4.5 sm:px-6 lg:px-10'
 
 export const fieldFocus =
   'focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-soft aria-invalid:not-focus-visible:border-danger-line'

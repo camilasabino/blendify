@@ -168,7 +168,7 @@ describe('Landing entry', () => {
     })
     renderApp('/')
 
-    await screen.findByRole('heading', { level: 1, name: 'Blendify' })
+    await screen.findByRole('heading', { level: 1, name: 'Blend the music you love into new playlists.' })
     expect(
       screen.queryByRole('link', { name: 'Continue without Spotify' }),
     ).toBeNull()

@@ -7,7 +7,7 @@ export const es: Record<MessageKey, string> = {
   'brand.descriptionWithAi':
     'Elige artistas, géneros o una canción, o describe lo que quieres escuchar.',
   'nav.logOut': 'Cerrar sesión',
-  'nav.deleteAccount': 'Desconectar Spotify',
+  'nav.deleteAccount': 'Desconectar Spotify y eliminar la cuenta…',
   'account.delete.title': '¿Desconectar Spotify y eliminar tu cuenta de Blendify?',
   'account.delete.body':
     'Blendify elimina tu cuenta y todo lo que guarda sobre ti: tu perfil, tu acceso de Spotify, tu biblioteca de Blendify y tus estadísticas de uso. Para volver a usar Blendify tendrás que conectar Spotify desde cero.',
@@ -23,7 +23,6 @@ export const es: Record<MessageKey, string> = {
     'Tu sesión venció, así que no pudimos confirmar que tu cuenta se haya eliminado. Inicia sesión de nuevo para terminar de desconectarla.',
   'account.delete.signIn': 'Iniciar sesión con Spotify',
   'nav.account': 'Menú de cuenta',
-  'nav.create': 'Mezclar',
   'nav.discover': 'Descubrir',
   'nav.library': 'Biblioteca',
   'nav.stats': 'Estadísticas',
@@ -1006,7 +1005,6 @@ export const es: Record<MessageKey, string> = {
     'Ver detalles',
   'runStatus.dismiss':
     'Cerrar',
-  'home.eyebrow': 'Inicio',
   'home.title': '¿Qué quieres crear?',
   'home.subtitle':
     'Elige por dónde empezar. Sin conectar Spotify, el resultado es temporal y, cuando la transferencia está disponible, puedes prepararla con Soundiiz. Blendify no lo guarda.',
@@ -1014,9 +1012,6 @@ export const es: Record<MessageKey, string> = {
   'home.mixDescription': 'Combina artistas o géneros en una playlist.',
   'home.discoverDescription': 'Empieza con un artista o una canción y explora música relacionada.',
   'home.aiDescription': 'Describe la playlist que tienes en mente.',
-  'home.secondaryTitle': 'También en Blendify',
-  'home.libraryDescription': 'Las playlists que guardaste en Blendify.',
-  'home.statsDescription': 'Tus artistas y géneros más usados.',
   'home.connectTitle': '¿Quieres guardar tus playlists directo en Spotify?',
   'home.connectBody':
     'Conecta Spotify para guardar playlists privadas en tu cuenta, tener una biblioteca y ver tus estadísticas. Las opciones de arriba funcionan sin conectar.',
@@ -1122,4 +1117,20 @@ export const es: Record<MessageKey, string> = {
     'No terminaste de conectar tu cuenta de Spotify. Puedes intentarlo de nuevo.',
   'restricted.authFailed':
     'No pudimos conectar con Spotify. Inténtalo de nuevo en un momento.',
+  'nav.createSection': 'Crear',
+  'nav.mix': 'Mezclar',
+  'nav.libraryPlaylists': 'Playlists',
+  'nav.createMenu': 'Secciones de Crear',
+  'nav.libraryMenu': 'Secciones de la biblioteca',
+  'account.connectedWithSpotify': 'Conectado con Spotify',
+  'landing.waysTitle': 'Formas de empezar',
+  'landing.exampleNote': 'Ejemplo con artistas ficticios',
+  'home.mixLimit': 'Hasta {artists} artistas o {genres} géneros',
+  'home.discoverLimit': 'Un artista o una canción',
+  'home.aiExample': '“Canciones animadas para salir a correr”',
+  'home.subtitleSpotify': 'Empieza con música que ya te encanta. Siempre ves una vista previa primero, y no se crea ninguna playlist en tu cuenta de Spotify hasta que la guardes.',
+  'home.recentTitle': 'Guardadas recientemente',
+  'home.recentViewAll': 'Ver biblioteca',
+  'home.resumeAi': 'Tu pedido de Crear con IA',
+  'home.resumeAiAction': 'Continuar',
 }

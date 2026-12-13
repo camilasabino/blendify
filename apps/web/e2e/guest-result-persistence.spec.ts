@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures/test'
+import { goTo } from './fixtures/navigation'
 import {
   mockGenerationStream,
   mockGenres,
@@ -39,13 +40,6 @@ function countRequests(page: Page, path: string): () => number {
 
 function storedResult(page: Page) {
   return page.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)
-}
-
-function mainMenuLink(page: Page, name: string) {
-  return page
-    .getByRole('navigation', { name: 'Main menu' })
-    .first()
-    .getByRole('link', { name })
 }
 
 test.describe('Guest result persistence', () => {
@@ -106,7 +100,7 @@ test.describe('Guest result persistence', () => {
       page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
     ).toBeVisible()
 
-    await mainMenuLink(page, 'Discover').click()
+    await goTo(page, 'Discover')
     await expect(page).toHaveURL(/\/app\/discover$/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
@@ -161,14 +155,14 @@ test.describe('Guest leave protection', () => {
   }) => {
     mockPendingGeneration(page, '**/api/generate/mix')
     await page.goto('/app')
-    await mainMenuLink(page, 'Mix').click()
+    await goTo(page, 'Mix')
     await expect(page).toHaveURL(/\/app\/mix$/)
     await startJazzMix(page, { navigate: false })
 
     const dialog = page.getByRole('dialog', {
       name: 'Leave while your playlist is being generated?',
     })
-    await mainMenuLink(page, 'Discover').click()
+    await goTo(page, 'Discover')
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Stay on this page' }).click()
     await expect(dialog).toBeHidden()
@@ -181,7 +175,7 @@ test.describe('Guest leave protection', () => {
     await dialog.getByRole('button', { name: 'Leave' }).click()
     await expect(page).toHaveURL(/\/app$/)
 
-    await mainMenuLink(page, 'Mix').click()
+    await goTo(page, 'Mix')
     await expect(page.getByRole('button', { name: 'Generate playlist' })).toBeVisible()
     await expect(page.getByText('Generating your playlist')).toHaveCount(0)
   })

@@ -4,6 +4,6 @@ import { useT } from '@/i18n/use-t'
 
 export function MixPlaylistPage() {
   const t = useT()
-  useDocumentTitle(t('nav.create'))
+  useDocumentTitle(t('nav.mix'))
   return <MixPlaylistForm />
 }

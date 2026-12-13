@@ -7,7 +7,7 @@ export const en = {
   'brand.descriptionWithAi':
     'Choose artists, genres, or a song, or describe what you want to hear.',
   'nav.logOut': 'Log out',
-  'nav.deleteAccount': 'Disconnect Spotify',
+  'nav.deleteAccount': 'Disconnect Spotify and delete account…',
   'account.delete.title': 'Disconnect Spotify and delete your Blendify account?',
   'account.delete.body':
     'Blendify deletes your account and everything it stores for you: your profile, your Spotify access, your Blendify library and your usage stats. To use Blendify again you will connect Spotify from scratch.',
@@ -23,7 +23,6 @@ export const en = {
     'Your session expired, so we couldn’t confirm that your account was deleted. Sign in again to finish disconnecting.',
   'account.delete.signIn': 'Sign in with Spotify',
   'nav.account': 'Account menu',
-  'nav.create': 'Mix',
   'nav.discover': 'Discover',
   'nav.library': 'Library',
   'nav.stats': 'Stats',
@@ -995,7 +994,6 @@ export const en = {
     'View details',
   'runStatus.dismiss':
     'Close',
-  'home.eyebrow': 'Home',
   'home.title': 'What do you want to create?',
   'home.subtitle':
     'Choose where to start. Without connecting Spotify, the result is temporary and, when transfer is available, you can prepare one with Soundiiz. Blendify doesn’t save it.',
@@ -1003,9 +1001,6 @@ export const en = {
   'home.mixDescription': 'Combine artists or genres into one playlist.',
   'home.discoverDescription': 'Start with one artist or song and explore related music.',
   'home.aiDescription': 'Describe the playlist you have in mind.',
-  'home.secondaryTitle': 'Also in Blendify',
-  'home.libraryDescription': 'Playlists you saved in Blendify.',
-  'home.statsDescription': 'Your most-used artists and genres.',
   'home.connectTitle': 'Want to save playlists straight to Spotify?',
   'home.connectBody':
     'Connect Spotify to save private playlists to your account, keep a Library and see your stats. The options above work without connecting.',
@@ -1111,6 +1106,22 @@ export const en = {
     'You didn’t finish connecting your Spotify account. You can try again.',
   'restricted.authFailed':
     'We couldn’t connect to Spotify. Try again in a moment.',
+  'nav.createSection': 'Create',
+  'nav.mix': 'Mix',
+  'nav.libraryPlaylists': 'Playlists',
+  'nav.createMenu': 'Create sections',
+  'nav.libraryMenu': 'Library sections',
+  'account.connectedWithSpotify': 'Connected with Spotify',
+  'landing.waysTitle': 'Ways to start',
+  'landing.exampleNote': 'Example with fictional artists',
+  'home.mixLimit': 'Up to {artists} artists or {genres} genres',
+  'home.discoverLimit': 'One artist or one song',
+  'home.aiExample': '“Upbeat songs for a long run”',
+  'home.subtitleSpotify': 'Start from music you already love. You always see a preview first, and no playlist is created in your Spotify account until you save it.',
+  'home.recentTitle': 'Recently saved',
+  'home.recentViewAll': 'View Library',
+  'home.resumeAi': 'Your Create with AI request',
+  'home.resumeAiAction': 'Continue',
 } as const
 
 export type MessageKey = keyof typeof en

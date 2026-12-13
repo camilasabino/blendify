@@ -4,6 +4,7 @@ import type {
   SpotifyPreviewStateDto,
 } from '@blendify/contracts'
 import { expect, test } from './fixtures/test'
+import { goTo } from './fixtures/navigation'
 import {
   mockAuthenticatedSession,
   mockEmptyLibrary,
@@ -321,11 +322,7 @@ test.describe('Spotify Mix preview and save', () => {
     const stream = previewStream(page)
     await chooseJazz(page)
     await page.getByRole('button', { name: 'Generate preview' }).click()
-    await page
-      .getByRole('navigation', { name: 'Main menu' })
-      .first()
-      .getByRole('link', { name: 'Library' })
-      .click()
+    await goTo(page, 'Library')
     const status = page.getByRole('region', { name: 'Playlist creation' })
     await expect(status.getByText('Creating your Mix')).toBeVisible()
 
@@ -333,11 +330,7 @@ test.describe('Spotify Mix preview and save', () => {
     await expect(status.getByText('Your Mix preview is ready · not saved')).toBeVisible()
     await status.getByRole('link', { name: 'View preview' }).click()
     await saveButton(page).click()
-    await page
-      .getByRole('navigation', { name: 'Main menu' })
-      .first()
-      .getByRole('link', { name: 'Stats' })
-      .click()
+    await goTo(page, 'Stats')
     await expect(status.getByText('Saving your Mix to Spotify')).toBeVisible()
 
     release()
@@ -358,11 +351,7 @@ test.describe('Spotify Mix preview and save', () => {
     )
     await generateJazzPreview(page)
 
-    await page
-      .getByRole('navigation', { name: 'Main menu' })
-      .first()
-      .getByRole('link', { name: 'Discover' })
-      .click()
+    await goTo(page, 'Discover')
     await page.getByRole('combobox').fill('sade')
     await page.getByRole('option', { name: 'Sade' }).click()
     await page.getByRole('button', { name: 'Generate preview' }).click()
@@ -373,11 +362,7 @@ test.describe('Spotify Mix preview and save', () => {
     await expect(dialog).toHaveCount(0)
     expect(generations).toHaveLength(1)
 
-    await page
-      .getByRole('navigation', { name: 'Main menu' })
-      .first()
-      .getByRole('link', { name: 'Mix' })
-      .click()
+    await goTo(page, 'Mix')
     await expect(page.getByText('Preview · not saved yet')).toBeVisible()
   })
 
@@ -405,12 +390,8 @@ test.describe('Spotify Mix preview and save', () => {
   test('does not ask when navigating between pages with an unsaved preview', async ({ page }) => {
     await generateJazzPreview(page)
 
-    for (const name of ['Library', 'Stats', 'Mix']) {
-      await page
-        .getByRole('navigation', { name: 'Main menu' })
-        .first()
-        .getByRole('link', { name })
-        .click()
+    for (const destination of ['Library', 'Stats', 'Mix'] as const) {
+      await goTo(page, destination)
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
     await expect(page.getByText('Preview · not saved yet')).toBeVisible()

@@ -81,7 +81,8 @@ describe('restricted Spotify access', () => {
       await screen.findByRole('heading', { name: 'What do you want to create?' }),
     ).toBeVisible()
     const options = screen.getByRole('list', { name: 'Ways to create' })
-    expect(within(options).getAllByRole('link').length).toBeGreaterThanOrEqual(2)
+    expect(within(options).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
+    expect(within(options).queryByRole('link')).toBeNull()
     expect(screen.getByText(/authorized for this integration/)).toBeVisible()
     expect(screen.queryByText(/options above work without/)).toBeNull()
   })
@@ -92,9 +93,9 @@ describe('restricted Spotify access', () => {
     expect(await restrictedHeading()).toBeVisible()
     expect(screen.getByText(/disconnect Spotify from the account menu/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Connect Spotify' })).toBeNull()
-    expect(
-      screen.getAllByRole('link', { name: 'Library' }).length,
-    ).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Library' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Create' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save to Library' })).toBeNull()
   })
 
   it('keeps the landing entry and drops the claim that no account is needed', async () => {
@@ -107,17 +108,15 @@ describe('restricted Spotify access', () => {
       ),
     ).toBeVisible()
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Blendify' }),
+      screen.getByRole('heading', { level: 1, name: 'Blend the music you love into new playlists.' }),
     ).toBeVisible()
     expect(
       screen.queryByRole('link', { name: 'Continue without Spotify' }),
     ).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Go to Blendify' })).toBeNull()
     expect(
-      screen.getByRole('link', { name: 'Go to Blendify' }),
-    ).toHaveAttribute('href', '/app')
-    expect(
-      screen.getAllByRole('button', { name: 'Connect Spotify' }).length,
-    ).toBeGreaterThan(0)
+      screen.getAllByRole('button', { name: 'Connect Spotify' }),
+    ).toHaveLength(1)
   })
 
   it('describes the restriction on the access page', async () => {

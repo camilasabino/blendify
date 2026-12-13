@@ -62,7 +62,10 @@ function currentHref(): string {
 
 function focusMainContent() {
   const main = document.querySelector<HTMLElement>('main')
-  if (!main || main.contains(document.activeElement)) {
+  const active = document.activeElement
+  const activeIsContent =
+    active !== null && main?.contains(active) === true && !active.closest('nav')
+  if (!main || activeIsContent) {
     return
   }
   main.focus({ preventScroll: true })

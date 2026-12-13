@@ -295,7 +295,9 @@ describe('accepting the current version while signed in', () => {
 
     expect(await screen.findByRole('menuitem', { name: 'Log out' })).toBeVisible()
     expect(
-      screen.getByRole('menuitem', { name: 'Disconnect Spotify' }),
+      screen.getByRole('menuitem', {
+        name: 'Disconnect Spotify and delete account…',
+      }),
     ).toBeVisible()
   })
 

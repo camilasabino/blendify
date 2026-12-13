@@ -1,5 +1,6 @@
 import { redactQaUrl } from './fixtures/qa-redaction'
 import { expect, test } from './fixtures/test'
+import { goTo } from './fixtures/navigation'
 import {
   mockAuthenticatedSession,
   mockEmptyLibrary,
@@ -38,11 +39,7 @@ test.describe('Spotify generation across navigation', () => {
     await page.getByRole('button', { name: 'Generate preview' }).click()
     await expect(page.getByText('Generating your preview')).toBeVisible()
 
-    await page
-      .getByRole('navigation', { name: 'Main menu' })
-      .first()
-      .getByRole('link', { name: 'Library' })
-      .click()
+    await goTo(page, 'Library')
     await expect(page.getByRole('heading', { name: 'Your Library' })).toBeVisible()
 
     const status = page.getByRole('region', { name: 'Playlist creation' })
@@ -59,16 +56,8 @@ test.describe('Spotify generation across navigation', () => {
     ).toBeVisible()
     await expect(status).toHaveCount(0)
 
-    await page
-      .getByRole('navigation', { name: 'Main menu' })
-      .first()
-      .getByRole('link', { name: 'Stats' })
-      .click()
-    await page
-      .getByRole('navigation', { name: 'Main menu' })
-      .first()
-      .getByRole('link', { name: 'Mix' })
-      .click()
+    await goTo(page, 'Stats')
+    await goTo(page, 'Mix')
     await expect(
       page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
     ).toBeVisible()

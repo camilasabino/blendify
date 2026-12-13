@@ -29,6 +29,11 @@ function Harness() {
       <main tabIndex={-1}>
         <p>{location.pathname}</p>
         <button type="button">Inside</button>
+        <nav aria-label="Section">
+          <button type="button" onClick={() => void navigate('/app/stats')}>
+            Section link
+          </button>
+        </nav>
       </main>
     </>
   )
@@ -141,6 +146,16 @@ describe('useRouteScrollRestoration', () => {
 
     expect(screen.getByText('/app/library')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Inside' })).toHaveFocus()
+  })
+
+  it('moves focus to the main content after a navigation control inside it is used', async () => {
+    const user = userEvent.setup()
+    renderHarness()
+
+    await user.click(screen.getByRole('button', { name: 'Section link' }))
+
+    expect(screen.getByText('/app/stats')).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveFocus()
   })
 
   it('saves positions for the session when the page is hidden', async () => {

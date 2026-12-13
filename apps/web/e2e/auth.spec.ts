@@ -22,13 +22,12 @@ test.describe('Authenticated shell', () => {
     ).toBeVisible()
 
     const mainNav = page.getByRole('navigation', { name: 'Main menu' }).first()
-    await expect(mainNav.getByRole('link')).toHaveText([
-      'Mix',
-      'Discover',
-      'Create with AI',
-      'Library',
-      'Stats',
-    ])
+    await expect(mainNav.getByRole('link')).toHaveText(['Create', 'Library'])
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Create sections' })
+        .getByRole('link'),
+    ).toHaveText(['Mix', 'Discover', 'Create with AI'])
     await expect(
       page.getByRole('button', { name: 'Account menu: Camila' }),
     ).toBeVisible()

@@ -1,2 +1,7 @@
 export const APP_HOME_PATH = '/app'
+export const MIX_PATH = '/app/mix'
+export const DISCOVER_PATH = '/app/discover'
+export const AI_PATH = '/app/ai'
+export const LIBRARY_PATH = '/app/library'
+export const STATS_PATH = '/app/stats'
 export const SPOTIFY_ACCESS_PATH = '/spotify-access'

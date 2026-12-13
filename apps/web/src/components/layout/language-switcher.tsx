@@ -1,16 +1,10 @@
 import { useEffect, useId, type KeyboardEvent } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Globe } from 'lucide-react'
 import { usePopover, popoverSurfaceClass } from '@/hooks/use-popover'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
 import { LOCALES, type Locale } from '@/i18n/messages'
-
-const LOCALE_FLAG: Record<Locale, string> = {
-  en: '🇬🇧',
-  es: '🇪🇸',
-  pt: '🇧🇷',
-}
 
 const LOCALE_CODE_KEY = {
   en: 'lang.en',
@@ -79,19 +73,17 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
         onClick={popover.toggle}
         onKeyDown={onTriggerKeyDown}
         className={cn(
-          'inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-sm font-medium text-cream-200 transition-colors hover:bg-hover hover:text-cream-50',
-          open && 'bg-hover text-cream-50',
+          'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
+          open && 'bg-hover text-ink',
           focusRing,
         )}
       >
-        <span aria-hidden className="text-base leading-none">
-          {LOCALE_FLAG[locale]}
-        </span>
-        <span>{t(LOCALE_CODE_KEY[locale])}</span>
+        <Globe aria-hidden className="size-4.5 shrink-0" />
+        <span className="max-sm:sr-only">{t(LOCALE_CODE_KEY[locale])}</span>
         <ChevronDown
           aria-hidden
           className={cn(
-            'size-3.5 text-cream-400 transition-transform motion-reduce:transition-none',
+            'size-3.5 text-ink-muted transition-transform max-sm:hidden motion-reduce:transition-none',
             open && 'rotate-180',
           )}
         />
@@ -122,13 +114,10 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
                   data-popover-item
                   onClick={() => select(code)}
                   className={cn(
-                    'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
-                    selected ? 'text-accent-fg' : 'text-cream-100',
+                    'flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+                    selected ? 'text-accent-fg' : 'text-ink',
                   )}
                 >
-                  <span aria-hidden className="text-base leading-none">
-                    {LOCALE_FLAG[code]}
-                  </span>
                   <span className="flex-1">{t(LOCALE_NAME_KEY[code])}</span>
                   <Check
                     aria-hidden

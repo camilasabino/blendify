@@ -1,5 +1,6 @@
 import { redactQaUrl } from './fixtures/qa-redaction'
 import { expect, test } from './fixtures/test'
+import { goTo } from './fixtures/navigation'
 import { mockGuestSession } from './fixtures/api-mocks'
 
 test.describe('Guest bootstrap and shell', () => {
@@ -34,11 +35,16 @@ test.describe('Guest bootstrap and shell', () => {
     ).toBeVisible()
 
     const mainNav = page.getByRole('navigation', { name: 'Main menu' }).first()
-    await expect(mainNav.getByRole('link')).toHaveText([
-      'Mix',
-      'Discover',
-      'Create with AI',
-    ])
+    await expect(mainNav.getByRole('link')).toHaveText(['Create'])
+    await expect(mainNav.getByRole('link', { name: 'Create' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Create sections' })
+        .getByRole('link'),
+    ).toHaveText(['Mix', 'Discover', 'Create with AI'])
     await expect(page.getByRole('link', { name: 'Library' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Stats' })).toHaveCount(0)
 
@@ -63,11 +69,7 @@ test.describe('Guest bootstrap and shell', () => {
       .toBeGreaterThan(0)
     const mixScroll = await page.evaluate(() => window.scrollY)
 
-    await page
-      .getByRole('navigation', { name: 'Main menu' })
-      .first()
-      .getByRole('link', { name: 'Discover' })
-      .click()
+    await goTo(page, 'Discover')
 
     await expect(page).toHaveURL(/\/app\/discover$/)
     expect(await page.evaluate(() => window.scrollY)).toBe(0)

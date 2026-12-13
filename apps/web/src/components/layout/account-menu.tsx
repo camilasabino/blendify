@@ -1,33 +1,61 @@
-import { useEffect, useId, type KeyboardEvent } from 'react'
-import { LogOut, Music2, Unplug } from 'lucide-react'
+import { useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { LogOut, Music2, Trash2 } from 'lucide-react'
 import { SpotifyIcon } from '@/components/brand/spotify-mark'
+import { SwitchIndicator } from '@/components/ui/switch'
 import { usePopover, popoverSurfaceClass } from '@/hooks/use-popover'
 import { useT } from '@/i18n/use-t'
+import {
+  readPersistToLibraryPreference,
+  writePersistToLibraryPreference,
+} from '@/lib/persist-to-library-preference'
 import { cn, focusRing } from '@/lib/utils'
 
 type AccountMenuProps = Readonly<{
   displayName?: string
   imageUrl?: string | null
+  showPreferences?: boolean
   onLogOut: () => void
   onDeleteAccount: () => void
 }>
 
+const menuItemClass =
+  'flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left text-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
+
+function initialsOf(displayName: string | undefined): string | null {
+  const words = displayName?.trim().split(/\s+/).filter(Boolean) ?? []
+  if (words.length === 0) {
+    return null
+  }
+  const letters = words.length === 1 ? [words[0]] : [words[0], words[1]]
+  return letters
+    .map((word) => Array.from(word)[0])
+    .join('')
+    .toLocaleUpperCase()
+}
+
 export function AccountMenu({
   displayName,
   imageUrl,
+  showPreferences = true,
   onLogOut,
   onDeleteAccount,
 }: AccountMenuProps) {
   const t = useT()
   const menuId = useId()
+  const preferencesId = useId()
   const popover = usePopover<HTMLDivElement>({ align: 'end' })
   const { open, focusItem } = popover
+  const [persistToLibrary, setPersistToLibrary] = useState(() =>
+    readPersistToLibraryPreference(),
+  )
   const label = displayName
     ? `${t('nav.account')}: ${displayName}`
     : t('nav.account')
+  const initials = initialsOf(displayName)
 
   useEffect(() => {
     if (open) {
+      setPersistToLibrary(readPersistToLibraryPreference())
       focusItem('first')
     }
   }, [open, focusItem])
@@ -45,15 +73,26 @@ export function AccountMenu({
     }
   }
 
+  function togglePersistToLibrary() {
+    const next = !persistToLibrary
+    setPersistToLibrary(next)
+    writePersistToLibraryPreference(next)
+  }
+
   function logOut() {
-    popover.close(false)
+    popover.close(true)
     onLogOut()
   }
 
   function deleteAccount() {
-    popover.close(false)
+    popover.close(true)
     onDeleteAccount()
   }
+
+  const ring = cn(
+    'ring-1 transition-shadow',
+    open ? 'ring-2 ring-accent-line' : 'ring-divider',
+  )
 
   return (
     <div ref={popover.rootRef} className="relative inline-flex">
@@ -68,7 +107,7 @@ export function AccountMenu({
         onClick={popover.toggle}
         onKeyDown={onTriggerKeyDown}
         className={cn(
-          'relative inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-85',
+          'relative inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-85',
           focusRing,
         )}
       >
@@ -76,19 +115,16 @@ export function AccountMenu({
           <img
             src={imageUrl}
             alt=""
-            className={cn(
-              'size-8 rounded-full object-cover ring-1 transition-shadow',
-              open ? 'ring-2 ring-accent-line' : 'ring-divider',
-            )}
+            className={cn('size-9 rounded-full object-cover', ring)}
           />
         ) : (
           <span
             className={cn(
-              'flex size-8 items-center justify-center rounded-full bg-charcoal-700 ring-1 transition-shadow',
-              open ? 'ring-2 ring-accent-line' : 'ring-divider',
+              'flex size-9 items-center justify-center rounded-full bg-selected-strong font-display text-sm font-semibold text-ink',
+              ring,
             )}
           >
-            <Music2 aria-hidden className="size-4 text-accent-fg" />
+            {initials ?? <Music2 aria-hidden className="size-4 text-accent-fg" />}
           </span>
         )}
       </button>
@@ -104,36 +140,79 @@ export function AccountMenu({
           data-placement={popover.placement}
           style={popover.panelStyle}
           onKeyDown={popover.onPanelKeyDown}
-          className={cn(popoverSurfaceClass, 'w-max min-w-44 max-w-64 rounded-card py-1')}
+          className={cn(popoverSurfaceClass, 'w-72 rounded-card py-2')}
         >
           {displayName ? (
-            <p className="flex items-center gap-[11px] border-b border-divider px-3 pb-2 pt-1.5 text-xs text-cream-400">
-              <SpotifyIcon alt="Spotify" />
-              <span className="min-w-0 truncate">{displayName}</span>
-            </p>
+            <div className="space-y-1 px-4 pb-3 pt-1">
+              <p className="truncate text-control font-semibold text-ink">
+                {displayName}
+              </p>
+              <p className="flex items-center gap-2.5 text-caption text-ink-secondary">
+                <SpotifyIcon />
+                {t('account.connectedWithSpotify')}
+              </p>
+            </div>
           ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            data-popover-item
-            onClick={logOut}
-            className="mt-1 flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-cream-100 transition-colors first:mt-0 hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
-          >
-            <LogOut aria-hidden className="size-4 text-cream-400" />
-            {t('nav.logOut')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            data-popover-item
-            onClick={deleteAccount}
-            className="mt-1 flex w-full items-center gap-2.5 border-t border-divider px-3 py-2 text-left text-sm text-danger transition-colors first:mt-0 hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
-          >
-            <Unplug aria-hidden className="size-4" />
-            {t('nav.deleteAccount')}
-          </button>
+
+          {showPreferences ? (
+            <div
+              role="group"
+              aria-labelledby={preferencesId}
+              className="border-t border-divider pt-1"
+            >
+              <p
+                id={preferencesId}
+                className="px-4 pb-0.5 pt-2 text-caption font-semibold text-ink-muted"
+              >
+                {t('preferences.title')}
+              </p>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={persistToLibrary}
+                tabIndex={-1}
+                data-popover-item
+                onClick={togglePersistToLibrary}
+                className={cn(menuItemClass, 'items-start justify-between py-2.5')}
+              >
+                <span className="min-w-0 space-y-0.5">
+                  <span className="block text-ink">{t('preferences.persistToLibrary')}</span>
+                  <span className="block text-caption text-ink-secondary">
+                    {t('preferences.persistToLibraryHint')}
+                  </span>
+                </span>
+                <SwitchIndicator checked={persistToLibrary} className="mt-0.5" />
+              </button>
+            </div>
+          ) : null}
+
+          <div className="mt-1 border-t border-divider pt-1">
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              data-popover-item
+              onClick={logOut}
+              className={cn(menuItemClass, 'text-ink')}
+            >
+              <LogOut aria-hidden className="size-4.5 shrink-0 text-ink-secondary" />
+              {t('nav.logOut')}
+            </button>
+          </div>
+
+          <div className="mt-1 border-t border-divider pt-1">
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              data-popover-item
+              onClick={deleteAccount}
+              className={cn(menuItemClass, 'text-danger')}
+            >
+              <Trash2 aria-hidden className="size-4.5 shrink-0" />
+              {t('nav.deleteAccount')}
+            </button>
+          </div>
         </div>
       ) : null}
     </div>

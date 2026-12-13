@@ -39,10 +39,15 @@ export function BlendifyMark({
 
 type BlendifyLogoProps = Readonly<{
   className?: string
+  wordmarkClassName?: string
   decorative?: boolean
 }>
 
-export function BlendifyLogo({ className, decorative = false }: BlendifyLogoProps) {
+export function BlendifyLogo({
+  className,
+  wordmarkClassName,
+  decorative = false,
+}: BlendifyLogoProps) {
   return (
     <span
       aria-hidden={decorative || undefined}
@@ -52,7 +57,7 @@ export function BlendifyLogo({ className, decorative = false }: BlendifyLogoProp
       )}
     >
       <BlendifyMark decorative className="size-[1.43em]" />
-      <span>Blendify</span>
+      <span className={wordmarkClassName}>Blendify</span>
     </span>
   )
 }

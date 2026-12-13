@@ -9,7 +9,10 @@ test.describe('Restricted Spotify access', () => {
     await page.goto('/?lang=en')
 
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Blendify' }),
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Blend the music you love into new playlists.',
+      }),
     ).toBeVisible()
     await expect(
       page.getByText('Creating playlists currently requires'),

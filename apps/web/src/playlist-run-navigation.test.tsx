@@ -122,9 +122,35 @@ async function startSadeDiscover(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByText('Generating your preview')
 }
 
-async function goTo(user: ReturnType<typeof userEvent.setup>, name: string) {
-  const nav = screen.getAllByRole('navigation', { name: 'Main menu' })[0]
-  await user.click(within(nav).getByRole('link', { name }))
+type User = ReturnType<typeof userEvent.setup>
+
+async function clickIn(user: User, navigation: string, name: string) {
+  await user.click(
+    within(screen.getByRole('navigation', { name: navigation })).getByRole(
+      'link',
+      { name },
+    ),
+  )
+}
+
+async function goTo(user: User, name: 'Library' | 'Stats' | 'Mix' | 'Discover') {
+  if (name === 'Library') {
+    await clickIn(user, 'Main menu', 'Library')
+    return
+  }
+  if (name === 'Stats') {
+    if (!screen.queryByRole('navigation', { name: 'Library sections' })) {
+      await clickIn(user, 'Main menu', 'Library')
+    }
+    await clickIn(user, 'Library sections', 'Stats')
+    return
+  }
+  if (!screen.queryByRole('navigation', { name: 'Create sections' })) {
+    await clickIn(user, 'Main menu', 'Create')
+    await user.click(await screen.findByRole('link', { name: new RegExp(`^${name}`) }))
+    return
+  }
+  await clickIn(user, 'Create sections', name)
 }
 
 function statusRegion() {
@@ -306,7 +332,9 @@ describe('Spotify generation lifecycle boundaries', () => {
     ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Account menu: Camila' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Disconnect Spotify' }))
+    await user.click(screen.getByRole('menuitem', {
+        name: 'Disconnect Spotify and delete account…',
+      }))
     await user.click(await screen.findByRole('button', { name: 'Disconnect and delete' }))
 
     await waitFor(() =>

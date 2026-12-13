@@ -1,15 +1,21 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { useLocaleStore } from '@/i18n/use-locale'
+import { readPersistToLibraryPreference } from '@/lib/persist-to-library-preference'
 import { AccountMenu } from './account-menu'
 
-function renderMenu(onLogOut = vi.fn(), onDeleteAccount = vi.fn()) {
+function renderMenu(
+  onLogOut = vi.fn(),
+  onDeleteAccount = vi.fn(),
+  showPreferences = true,
+) {
   render(
     <MemoryRouter>
       <AccountMenu
         displayName="camila"
         imageUrl="https://example.com/avatar.jpg"
+        showPreferences={showPreferences}
         onLogOut={onLogOut}
         onDeleteAccount={onDeleteAccount}
       />
@@ -26,9 +32,10 @@ function renderMenu(onLogOut = vi.fn(), onDeleteAccount = vi.fn()) {
 describe('AccountMenu', () => {
   beforeEach(() => {
     useLocaleStore.getState().setLocale('en')
+    localStorage.clear()
   })
 
-  it('opens a menu anchored to the avatar with the log out action focused', async () => {
+  it('opens a menu anchored to the avatar with the first item focused', async () => {
     const user = userEvent.setup()
     const { trigger } = renderMenu()
 
@@ -38,10 +45,65 @@ describe('AccountMenu', () => {
     expect(screen.getByRole('menu', { name: 'Account menu' })).toHaveTextContent(
       'camila',
     )
-    expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus()
+    expect(screen.getByRole('menu')).toHaveTextContent('Connected with Spotify')
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: /Save to Library/ }),
+    ).toHaveFocus()
     expect(
       screen.getAllByRole('menuitem').map((item) => item.textContent),
-    ).toEqual(['Log out', 'Disconnect Spotify'])
+    ).toEqual(['Log out', 'Disconnect Spotify and delete account…'])
+  })
+
+  it('keeps Preferences inside the menu and persists the Library choice', async () => {
+    const user = userEvent.setup()
+    const { trigger } = renderMenu()
+
+    await user.click(trigger)
+    const group = screen.getByRole('group', { name: 'Preferences' })
+    const saveToLibrary = within(group).getByRole('menuitemcheckbox', {
+      name: /Save to Library/,
+    })
+    expect(saveToLibrary).toHaveAttribute('aria-checked', 'true')
+
+    await user.click(saveToLibrary)
+
+    expect(saveToLibrary).toHaveAttribute('aria-checked', 'false')
+    expect(readPersistToLibraryPreference()).toBe(false)
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    await user.click(trigger)
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: /Save to Library/ }),
+    ).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('leaves out Preferences for accounts that cannot create playlists', async () => {
+    const user = userEvent.setup()
+    const { trigger } = renderMenu(vi.fn(), vi.fn(), false)
+
+    await user.click(trigger)
+
+    expect(screen.queryByRole('menuitemcheckbox')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Preferences' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus()
+  })
+
+  it('shows initials instead of an image when the profile has none', () => {
+    render(
+      <MemoryRouter>
+        <AccountMenu
+          displayName="Demo Listener"
+          imageUrl={null}
+          onLogOut={vi.fn()}
+          onDeleteAccount={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Account menu: Demo Listener' }),
+    ).toHaveTextContent('DL')
   })
 
   it('logs out through the provided handler', async () => {
@@ -60,7 +122,11 @@ describe('AccountMenu', () => {
     const { trigger, onDeleteAccount } = renderMenu()
 
     await user.click(trigger)
-    await user.click(screen.getByRole('menuitem', { name: 'Disconnect Spotify' }))
+    await user.click(
+      screen.getByRole('menuitem', {
+        name: 'Disconnect Spotify and delete account…',
+      }),
+    )
 
     expect(onDeleteAccount).toHaveBeenCalledOnce()
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
@@ -71,6 +137,10 @@ describe('AccountMenu', () => {
     const { trigger } = renderMenu()
 
     trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: /Save to Library/ }),
+    ).toHaveFocus()
     await user.keyboard('{ArrowDown}')
     expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus()
 

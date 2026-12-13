@@ -1,5 +1,5 @@
 type PageHeaderProps = Readonly<{
-  eyebrow: string
+  eyebrow?: string
   title: string
   description?: string
 }>
@@ -7,7 +7,7 @@ type PageHeaderProps = Readonly<{
 export function PageHeader({ eyebrow, title, description }: PageHeaderProps) {
   return (
     <header className="space-y-2">
-      <p className="text-eyebrow text-accent-fg">{eyebrow}</p>
+      {eyebrow ? <p className="text-eyebrow text-accent-fg">{eyebrow}</p> : null}
       <h1 className="type-headline text-ink">
         {title}
       </h1>

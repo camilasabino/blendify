@@ -28,7 +28,13 @@ function renderApp(route: string, options: { strict?: boolean } = {}) {
 }
 
 function mainNav() {
-  return screen.getAllByRole('navigation', { name: 'Main menu' })[0]
+  return screen.getByRole('navigation', { name: 'Main menu' })
+}
+
+function linkLabels(nav: HTMLElement) {
+  return within(nav)
+    .getAllByRole('link')
+    .map((link) => link.textContent)
 }
 
 afterEach(() => {
@@ -178,12 +184,10 @@ describe('Guest routing', () => {
     renderApp('/app/mix')
     await screen.findByRole('heading', { name: 'Create your mix' })
 
-    const links = within(mainNav()).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual([
-      'Mix',
-      'Discover',
-      'Create with AI',
-    ])
+    expect(linkLabels(mainNav())).toEqual(['Create'])
+    expect(
+      linkLabels(screen.getByRole('navigation', { name: 'Create sections' })),
+    ).toEqual(['Mix', 'Discover', 'Create with AI'])
     expect(screen.queryByRole('link', { name: 'Library' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Stats' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Account menu/ })).toBeNull()
@@ -228,7 +232,9 @@ describe('account deletion', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Account menu: Camila' }),
     )
-    await user.click(screen.getByRole('menuitem', { name: 'Disconnect Spotify' }))
+    await user.click(screen.getByRole('menuitem', {
+        name: 'Disconnect Spotify and delete account…',
+      }))
     await screen.findByRole('heading', {
       name: 'Disconnect Spotify and delete your Blendify account?',
     })
@@ -406,14 +412,11 @@ describe('Spotify Mode routing', () => {
     renderApp('/app/mix')
     await screen.findByRole('heading', { name: 'Create your mix' })
 
-    const links = within(mainNav()).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual([
-      'Mix',
-      'Discover',
-      'Create with AI',
-      'Library',
-      'Stats',
-    ])
+    expect(linkLabels(mainNav())).toEqual(['Create', 'Library'])
+    expect(
+      linkLabels(screen.getByRole('navigation', { name: 'Create sections' })),
+    ).toEqual(['Mix', 'Discover', 'Create with AI'])
+    expect(mainNav().querySelector('[aria-current]')).toHaveTextContent('Create')
     expect(
       screen.getByRole('button', { name: 'Account menu: Camila' }),
     ).toBeVisible()
