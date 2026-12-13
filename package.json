@@ -17,6 +17,7 @@
     "build:api": "npm run build:contracts && npm run prisma:generate -w @blendify/api && npm run build -w @blendify/api",
     "build:web": "npm run build:contracts && npm run build -w @blendify/web",
     "check:railway": "tsc -p .railway/tsconfig.json",
+    "test:scripts": "node --test scripts/*.test.mjs",
     "pretest": "npm run build:contracts",
     "test": "npm run test --workspaces --if-present",
     "pretest:api": "npm run build:contracts",
@@ -45,7 +46,7 @@
     "prepare": "husky"
   },
   "engines": {
-    "node": ">=22"
+    "node": "^22"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.1",

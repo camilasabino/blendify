@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+function read(relativePath) {
+  return readFileSync(join(ROOT, relativePath), 'utf8');
+}
+
+describe('runtime pins', () => {
+  test('Node 22 is declared once in .nvmrc and engines matches that major', () => {
+    assert.equal(read('.nvmrc').trim(), '22');
+
+    const pkg = JSON.parse(read('package.json'));
+    assert.equal(pkg.engines.node, '^22');
+  });
+
+  test('Python 3.13 is declared in apps/ai for uv, pyproject and Railway', () => {
+    assert.equal(read('apps/ai/.python-version').trim(), '3.13');
+    assert.match(read('apps/ai/pyproject.toml'), /requires-python\s*=\s*">=3\.13,<3\.14"/);
+    assert.match(read('apps/ai/pyproject.toml'), /target-version\s*=\s*"py313"/);
+  });
+
+  test('local Compose PostgreSQL matches CI on 18 with the PG 18 volume layout', () => {
+    const compose = read('docker-compose.yml');
+    const ci = read('.github/workflows/ci.yml');
+
+    assert.match(compose, /^\s+image:\s*postgres:18-alpine\s*$/m);
+    assert.match(ci, /^\s+image:\s*postgres:18-alpine\s*$/m);
+    assert.match(compose, /blendify_pg18_data:\/var\/lib\/postgresql\s*$/m);
+    assert.match(compose, /^ {2}blendify_pg18_data:\s*$/m);
+    assert.doesNotMatch(compose, /\/var\/lib\/postgresql\/data/);
+    assert.doesNotMatch(compose, /postgres:16/);
+    assert.doesNotMatch(compose, /^ {2}blendify_pg_data:\s*$/m);
+  });
+
+  test('local Compose Redis stays on 7-alpine like CI', () => {
+    const compose = read('docker-compose.yml');
+    const ci = read('.github/workflows/ci.yml');
+
+    assert.match(compose, /^\s+image:\s*redis:7-alpine\s*$/m);
+    assert.match(ci, /^\s+image:\s*redis:7-alpine\s*$/m);
+  });
+
+  test('local database ports bind to loopback only', () => {
+    const compose = read('docker-compose.yml');
+    assert.match(compose, /127\.0\.0\.1:5432:5432/);
+    assert.match(compose, /127\.0\.0\.1:6379:6379/);
+    assert.doesNotMatch(compose, /^\s+-\s+"5432:5432"\s*$/m);
+    assert.doesNotMatch(compose, /^\s+-\s+"6379:6379"\s*$/m);
+  });
+});

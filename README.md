@@ -157,14 +157,16 @@ Each app has its own README: [`apps/api`](apps/api/README.md),
 
 ## Local development
 
-Requirements: Node 22 (`.nvmrc`; CI and deploy read the same file), npm 10+,
-Docker (PostgreSQL 16 + Redis 7 locally; production PostgreSQL is 18),
-a [Spotify Developer app](https://developer.spotify.com/dashboard), and a
+Requirements: Node 22 (`.nvmrc` is the source for local shells, CI, Cloudflare,
+and Railpack; `package.json` `engines.node` is `^22`), npm 10+, Docker
+(PostgreSQL 18 + Redis 7 locally, matching CI; production PostgreSQL is also
+18), a [Spotify Developer app](https://developer.spotify.com/dashboard), and a
 [Last.fm API key](https://www.last.fm/api/account/create). The AI service
-additionally needs [uv](https://docs.astral.sh/uv/).
+additionally needs [uv](https://docs.astral.sh/uv/) and Python 3.13
+(`apps/ai/.python-version`).
 
 ```bash
-npm install
+npm ci
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 ```
@@ -185,6 +187,12 @@ npm run db:generate && npm run db:migrate
 npm run dev:api    # http://127.0.0.1:3000
 npm run dev:web    # http://127.0.0.1:5173
 ```
+
+PostgreSQL and Redis listen on `127.0.0.1` only. Compose uses a new volume,
+`blendify_pg18_data`, mounted at `/var/lib/postgresql` because the official
+PostgreSQL 18 image stores the cluster at `/var/lib/postgresql/18/docker`.
+It does not reuse a PostgreSQL 16 `blendify_pg_data` volume. Existing local
+installs: [PostgreSQL 16 → 18](#postgresql-16--18-local-data).
 
 Or `npm run start` for a one-command local start (logs in `.blendify/logs/`).
 
@@ -218,12 +226,64 @@ local `.env`.
 Production builds show Create with AI only when `VITE_AI_CREATION_ENABLED=true`
 is set at build time.
 
+### PostgreSQL 16 → 18 local data
+
+Compose no longer mounts or starts the PostgreSQL 16 volume
+`blendify_pg_data` (on disk that is usually `blendify_blendify_pg_data`,
+Compose project plus volume name). The 18 image will not start on that
+volume: its `PGDATA` is `/var/lib/postgresql/18/docker`, and mounting leftover
+16 files at the old `/var/lib/postgresql/data` path makes the entrypoint
+refuse to boot. Do not point a 18 container at the old volume, rename it onto
+`blendify_pg18_data`, or run `docker compose down -v` as the upgrade step
+(`-v` would delete Redis data as well as Postgres).
+
+**Disposable local database** (usual for this repo; local data is synthetic):
+
+```bash
+docker compose down
+docker compose up -d
+npm run db:generate && npm run db:migrate
+```
+
+`npm run reset` also recreates the *current* Compose volumes after a
+confirmation. Neither command removes an unreferenced PostgreSQL 16 volume.
+Drop it only after you no longer need the 16 cluster:
+
+```bash
+docker volume ls
+docker volume rm blendify_blendify_pg_data   # typical name; confirm in the list
+```
+
+**Keep a local 16 database** (still synthetic/dev data only — never a
+production dump):
+
+1. While the 16 container is still running, dump it with that server's
+   `pg_dump`:
+
+   ```bash
+   docker compose exec -T postgres pg_dump -U blendify -Fc --no-owner blendify > blendify-local.dump
+   ```
+
+2. Stop Compose without deleting volumes: `docker compose down`.
+3. Start this revision: `docker compose up -d`. Wait until `postgres` is
+   healthy (empty 18 cluster on `blendify_pg18_data`).
+4. Restore with the 18 client inside the new container:
+
+   ```bash
+   docker compose exec -T postgres pg_restore -U blendify -d blendify --no-owner --clean --if-exists < blendify-local.dump
+   ```
+
+If restore reports object errors, fall back to the disposable path and
+re-run Prisma migrations. Prisma migrations are portable across 16 and 18;
+this upgrade does not rewrite them.
+
 ## Commands
 
 ```bash
 npm run build        # build contracts, API, and web
 npm test             # contract, API, and web tests
 npm run test:e2e     # Playwright browser suite (mocked API)
+npm run test:scripts # CI gate and runtime-pin checks
 npm run lint         # ESLint + oxlint
 npm run format:check # Prettier (API)
 npm run test:ai      # AI service tests (pytest)
@@ -239,16 +299,23 @@ pre-push also run lint.
 Jest (API), Vitest (web and contracts), pytest (AI service), and a Playwright
 suite that mocks Blendify's own API at the browser boundary, so no test calls
 Spotify, Last.fm, Soundiiz, or OpenAI. CI runs Railway IaC validation,
-formatting, lint, each test suite (including the AI service), a full build,
-and the e2e suite on every pull request and on `main`, then an aggregate `CI`
-gate that rejects failed, cancelled, missing, or unexpectedly skipped jobs.
-Commit messages are linted on pull requests. SonarCloud is not part of the
-pipeline.
+script checks for the aggregate gate and runtime pins, formatting, lint, each
+test suite (including the AI service), a full build, and the e2e suite on
+every pull request and on `main`, then an aggregate `CI` gate that rejects
+failed, cancelled, missing, or unexpectedly skipped jobs. Commit messages are
+linted on pull requests. SonarCloud is not part of the pipeline.
 
 Dependabot opens weekly version-update PRs for npm (workspace root), uv
 (`apps/ai`), and GitHub Actions. Minor and patch updates are grouped;
 majors stay independent except for coordinated sets (Prisma, React,
-OpenTelemetry). There is no automerge.
+OpenTelemetry). GitHub Actions are pinned to full-length commit SHAs with a
+version comment (`owner/action@<sha> # vX.Y.Z`) so Dependabot can still bump
+the pin. There is no automerge, and Compose images (`postgres:18-alpine`,
+`redis:7-alpine`) are not a Dependabot ecosystem: a major bump is a runtime
+migration, and the floating `*-alpine` tags would not give useful patch PRs.
+Review those images with the runtime policy, not as routine dependency PRs.
+Major `@types/node` updates stay ignored until a Node runtime migration;
+the resolved types today track Node 24 while the runtime stays Node 22.
 
 ## Deployment
 

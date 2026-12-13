@@ -77,3 +77,10 @@ export function readWorkflow() {
     'utf8',
   );
 }
+
+export function readDeployWorkflow() {
+  return readFileSync(
+    new URL('../.github/workflows/deploy-web.yml', import.meta.url),
+    'utf8',
+  );
+}

@@ -78,11 +78,12 @@ is uploaded by CI:
 
 - `.github/workflows/ci.yml` ("CI") runs on every pull request and on every
   push to `main`. Jobs: `commitlint` (pull requests only), `quality`
-  (Railway IaC check, format, lint, full build), `test-contracts`,
+  (Railway IaC check, script tests, format, lint, full build), `test-contracts`,
   `test-api`, `test-web`, `test-ai`, and `e2e`, each on its own runner.
   An aggregate `CI` job (`scripts/ci-gate.mjs`) always runs afterward and
   fails the workflow if any required job failed, was cancelled, is missing,
-  or was skipped when it should have run. Node comes from `.nvmrc`. The
+  or was skipped when it should have run. Node comes from `.nvmrc`. Python
+  3.13 comes from `apps/ai/.python-version` via `uv sync --locked`. The
   workflow never deploys.
 - `.github/workflows/deploy-web.yml` ("Deploy Web") triggers via
   `workflow_run` once "CI" finishes on `main`, and only runs its `deploy` job
@@ -100,10 +101,12 @@ is uploaded by CI:
   `https://blendifymusic.com`. A `deploy-frontend-production`
   concurrency group (not cancel-in-progress) keeps at most one deploy
   in-flight and prevents an older commit from deploying after a newer one.
-  Both workflows pin official Actions to their current stable major
-  (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`
-  as of September 2026) rather than staying on the majors an earlier draft of
-  this pipeline used.
+  Both workflows pin every external Action to the full-length commit SHA of
+  the version currently in use, with a readable tag in a comment
+  (`owner/action@<40-char-sha> # vX.Y.Z`). Dependabot's `github-actions`
+  ecosystem updates those pins when it can match the comment. Checkout sets
+  `persist-credentials: false`. There is no `pull_request_target` job.
+  Playwright artifacts upload only on failure and expire after seven days.
 
 **Unverified interaction with Railway's "Wait for CI" — check on first
 rollout.** Railway's Wait for CI (section 4.9) waits for every GitHub Actions
@@ -506,6 +509,12 @@ helper represents neither the start command nor the memory limit):
 | `appendonly` | `no` (AOF disabled) |
 | Networking | private only, password-authenticated (`REDIS_PASSWORD`, used by `REDIS_URL`) |
 
+Local Docker Compose and CI stay on `redis:7-alpine`. The `redis()` helper
+does not declare a version in `.railway/railway.ts`; production is Redis 8 as
+operated here. ioredis talks to both. Persistence stays as it is: AOF on for
+the local cache volume, RDB and AOF off in production. Do not treat a Redis
+major bump as a routine image update.
+
 The start command keeps the Railway template bootstrap (volume cleanup,
 image entrypoint, `--requirepass $REDIS_PASSWORD`, data directory) and only
 replaces the persistence flags and adds the memory settings:
@@ -550,9 +559,11 @@ environments), append `?family=0` to `REDIS_URL`.
 
 - `DATABASE_URL` references `postgres.env.DATABASE_URL` in IaC (private host).
 - Production runs **PostgreSQL 18.6** (Railway `postgres()` helper). Local
-  development still uses PostgreSQL 16 via Docker Compose; CI tests the
-  migrations on 18. Keep new migrations portable across both. Aligning the
-  local major with production is a separate migration and is not done here.
+  Docker Compose and CI use `postgres:18-alpine`. Compose mounts a dedicated
+  `blendify_pg18_data` volume at `/var/lib/postgresql` (PG 18 `PGDATA` is
+  `/var/lib/postgresql/18/docker`) and does not reuse a PostgreSQL 16
+  `blendify_pg_data` volume. Keep new migrations portable. Existing local
+  16 volumes: root README, [PostgreSQL 16 → 18](../README.md#postgresql-16--18-local-data).
 - Current state: 5 GB volume, private networking only (no public TCP proxy),
   Railway Hobby plan, no Railway volume backups, PITR unavailable.
 - **Resizing:** in this project, resizing `postgres-volume` from 500 MB to

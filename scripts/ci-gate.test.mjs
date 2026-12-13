@@ -4,6 +4,7 @@ import {
   REQUIRED_JOBS,
   expectationsFor,
   gateProblems,
+  readDeployWorkflow,
   readWorkflow,
 } from './ci-gate.mjs';
 
@@ -201,4 +202,93 @@ describe('workflow wiring', () => {
       assert.match(block, /timeout-minutes:\s*\d+/);
     });
   }
+
+  test('quality runs the script tests that lock the gate and runtime pins', () => {
+    const block = workflow
+      .split(/^  quality:\n/m)[1]
+      ?.split(/^  \w[\w-]*:\n/m)[0];
+    assert.ok(block, 'quality job not found');
+    assert.match(block, /npm run test:scripts/);
+  });
+
+  test('Python in CI is installed from apps/ai via locked uv sync', () => {
+    const block = workflow
+      .split(/^  test-ai:\n/m)[1]
+      ?.split(/^  \w[\w-]*:\n/m)[0];
+    assert.ok(block, 'test-ai job not found');
+    assert.match(block, /working-directory:\s*apps\/ai/);
+    assert.match(block, /uv sync --locked/);
+  });
+});
+
+const PINNED_ACTION =
+  /^(?<repo>[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@(?<sha>[a-f0-9]{40})$/;
+const VERSION_COMMENT = /^v\d+(?:\.\d+){0,2}$/;
+const USES_LINE =
+  /^\s+(?:-\s+)?uses:\s+(?<spec>\S+)(?:\s+#\s+(?<version>\S+))?\s*$/gm;
+
+function externalActions(source) {
+  return [...source.matchAll(USES_LINE)].flatMap((match) => {
+    const spec = match.groups.spec;
+    if (spec.startsWith('./') || spec.startsWith('docker://')) {
+      return [];
+    }
+    return [{ spec, version: match.groups.version ?? '', line: match[0].trim() }];
+  });
+}
+
+describe('GitHub Actions supply chain', () => {
+  for (const [name, source] of [
+    ['CI', readWorkflow()],
+    ['Deploy Web', readDeployWorkflow()],
+  ]) {
+    test(`${name} pins every external action to a full commit SHA and version comment`, () => {
+      const actions = externalActions(source);
+      assert.ok(actions.length > 0, `${name} has no external actions`);
+
+      for (const action of actions) {
+        const pinned = PINNED_ACTION.exec(action.spec);
+        assert.ok(
+          pinned,
+          `${name}: expected owner/action@<40-char-sha>, got ${action.line}`,
+        );
+        assert.match(
+          action.version,
+          VERSION_COMMENT,
+          `${name}: missing readable version on ${action.line}`,
+        );
+      }
+    });
+
+    test(`${name} does not leave GITHUB_TOKEN in the git credential helper`, () => {
+      const checkouts = [...source.matchAll(/uses:\s+actions\/checkout@[a-f0-9]{40}/g)];
+      const persistFalse = [
+        ...source.matchAll(/persist-credentials:\s*false/g),
+      ];
+      assert.equal(
+        persistFalse.length,
+        checkouts.length,
+        `${name}: every checkout must set persist-credentials: false`,
+      );
+    });
+
+    test(`${name} does not use pull_request_target`, () => {
+      assert.doesNotMatch(source, /pull_request_target/);
+    });
+  }
+
+  test('CI keeps workflow-level contents:read and does not raise job permissions', () => {
+    const workflow = readWorkflow();
+    assert.match(workflow, /^permissions:\n  contents:\s*read\n/m);
+    assert.doesNotMatch(workflow, /^\s{2}permissions:/m);
+  });
+
+  test('Deploy Web keeps workflow-level contents:read', () => {
+    const workflow = readDeployWorkflow();
+    assert.match(workflow, /^permissions:\n  contents:\s*read\n/m);
+    assert.match(
+      workflow,
+      /github\.event\.workflow_run\.event == 'push'/,
+    );
+  });
 });
