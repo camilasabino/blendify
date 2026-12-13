@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import {
+  REQUIRED_JOBS,
+  expectationsFor,
+  gateProblems,
+  readWorkflow,
+} from './ci-gate.mjs';
+
+const SUCCESS = Object.fromEntries(
+  REQUIRED_JOBS.map((job) => [job, { result: 'success' }]),
+);
+
+describe('expectationsFor', () => {
+  test('pull requests require commitlint and every suite', () => {
+    assert.deepEqual(expectationsFor('pull_request'), {
+      commitlint: 'success',
+      quality: 'success',
+      'test-contracts': 'success',
+      'test-api': 'success',
+      'test-web': 'success',
+      'test-ai': 'success',
+      e2e: 'success',
+    });
+  });
+
+  test('pushes to main keep commitlint skipped', () => {
+    assert.deepEqual(expectationsFor('push'), {
+      commitlint: 'skipped',
+      quality: 'success',
+      'test-contracts': 'success',
+      'test-api': 'success',
+      'test-web': 'success',
+      'test-ai': 'success',
+      e2e: 'success',
+    });
+  });
+
+  test('unknown events fail closed by requiring commitlint', () => {
+    assert.equal(expectationsFor('workflow_dispatch').commitlint, 'success');
+  });
+});
+
+describe('gateProblems', () => {
+  test('passes a healthy pull request run', () => {
+    assert.deepEqual(
+      gateProblems(
+        { commitlint: { result: 'success' }, ...SUCCESS },
+        'pull_request',
+      ),
+      [],
+    );
+  });
+
+  test('passes a healthy push to main where commitlint is skipped', () => {
+    assert.deepEqual(
+      gateProblems({ commitlint: { result: 'skipped' }, ...SUCCESS }, 'push'),
+      [],
+    );
+  });
+
+  test('fails when a required suite failed, was cancelled or was skipped', () => {
+    for (const result of ['failure', 'cancelled', 'skipped']) {
+      assert.equal(
+        gateProblems(
+          { commitlint: { result: 'success' }, ...SUCCESS, e2e: { result } },
+          'pull_request',
+        ).length,
+        1,
+        result,
+      );
+    }
+  });
+
+  test('fails when a required job is missing from needs', () => {
+    const { e2e: _ignored, ...withoutE2e } = {
+      commitlint: { result: 'success' },
+      ...SUCCESS,
+    };
+    const problems = gateProblems(withoutE2e, 'pull_request');
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /^e2e: missing/);
+  });
+
+  test('fails when commitlint succeeds on a push to main', () => {
+    assert.equal(
+      gateProblems({ commitlint: { result: 'success' }, ...SUCCESS }, 'push')
+        .length,
+      1,
+    );
+  });
+
+  test('fails when commitlint is skipped on a pull request', () => {
+    assert.equal(
+      gateProblems(
+        { commitlint: { result: 'skipped' }, ...SUCCESS },
+        'pull_request',
+      ).length,
+      1,
+    );
+  });
+
+  test('fails when commitlint failed on a pull request', () => {
+    for (const result of ['failure', 'cancelled', 'missing']) {
+      const needs =
+        result === 'missing'
+          ? { ...SUCCESS }
+          : { commitlint: { result }, ...SUCCESS };
+      assert.ok(
+        gateProblems(needs, 'pull_request').some((problem) =>
+          problem.startsWith('commitlint:'),
+        ),
+        result,
+      );
+    }
+  });
+
+  test('reports every mismatched job', () => {
+    const problems = gateProblems(
+      {
+        commitlint: { result: 'failure' },
+        quality: { result: 'cancelled' },
+        'test-contracts': { result: 'success' },
+        'test-api': { result: 'skipped' },
+        'test-web': { result: 'success' },
+        'test-ai': { result: 'success' },
+        e2e: { result: 'success' },
+      },
+      'pull_request',
+    );
+    assert.deepEqual(problems, [
+      'commitlint: failure, expected success',
+      'quality: cancelled, expected success',
+      'test-api: skipped, expected success',
+    ]);
+  });
+});
+
+describe('workflow wiring', () => {
+  const workflow = readWorkflow();
+
+  test('keeps the workflow unfiltered so every push and PR still runs all jobs', () => {
+    assert.doesNotMatch(workflow, /^\s+paths(-ignore)?:/m);
+  });
+
+  test('commitlint remains pull-request only', () => {
+    const block = workflow
+      .split(/^  commitlint:\n/m)[1]
+      ?.split(/^  \w[\w-]*:\n/m)[0];
+    assert.ok(block, 'commitlint job not found');
+    assert.match(block, /if:\s*github\.event_name\s*==\s*'pull_request'/);
+  });
+
+  test('the aggregate gate always runs and consumes every job', () => {
+    const block = workflow.split(/^  ci:\n/m)[1];
+    assert.ok(block, 'ci job not found');
+    assert.match(block, /name:\s*CI\b/);
+    assert.match(block, /if:\s*always\(\)/);
+    assert.match(
+      block,
+      /needs:\s*\[commitlint,\s*quality,\s*test-contracts,\s*test-api,\s*test-web,\s*test-ai,\s*e2e\]/,
+    );
+    assert.match(block, /node scripts\/ci-gate\.mjs/);
+  });
+
+  test('Node version comes from .nvmrc', () => {
+    assert.match(workflow, /node-version-file:\s*\.nvmrc/);
+    assert.doesNotMatch(workflow, /node-version:\s*22\b/);
+  });
+
+  test('quality validates the Railway IaC configuration', () => {
+    const block = workflow
+      .split(/^  quality:\n/m)[1]
+      ?.split(/^  \w[\w-]*:\n/m)[0];
+    assert.ok(block, 'quality job not found');
+    assert.match(block, /npm run check:railway/);
+  });
+
+  test('Playwright artifacts stay failure-only with a seven-day retention', () => {
+    assert.match(workflow, /if:\s*failure\(\)/);
+    assert.match(workflow, /retention-days:\s*7/);
+    assert.match(workflow, /apps\/web\/test-results/);
+    assert.match(workflow, /apps\/web\/playwright-report/);
+  });
+
+  for (const job of [
+    'commitlint',
+    'quality',
+    'test-contracts',
+    'test-api',
+    'test-web',
+    'test-ai',
+    'e2e',
+    'ci',
+  ]) {
+    test(`${job} declares a timeout`, () => {
+      const block = workflow
+        .split(new RegExp(`^  ${job}:\\n`, 'm'))[1]
+        ?.split(/^  \w[\w-]*:\n/m)[0];
+      assert.ok(block, `job ${job} not found`);
+      assert.match(block, /timeout-minutes:\s*\d+/);
+    });
+  }
+});

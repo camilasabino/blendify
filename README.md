@@ -157,7 +157,8 @@ Each app has its own README: [`apps/api`](apps/api/README.md),
 
 ## Local development
 
-Requirements: Node 22+ (`.nvmrc`), npm 10+, Docker (PostgreSQL 16 + Redis 7),
+Requirements: Node 22 (`.nvmrc`; CI and deploy read the same file), npm 10+,
+Docker (PostgreSQL 16 + Redis 7 locally; production PostgreSQL is 18),
 a [Spotify Developer app](https://developer.spotify.com/dashboard), and a
 [Last.fm API key](https://www.last.fm/api/account/create). The AI service
 additionally needs [uv](https://docs.astral.sh/uv/).
@@ -237,9 +238,17 @@ pre-push also run lint.
 
 Jest (API), Vitest (web and contracts), pytest (AI service), and a Playwright
 suite that mocks Blendify's own API at the browser boundary, so no test calls
-Spotify, Last.fm, Soundiiz, or OpenAI. CI runs formatting, lint, each test
-suite, the AI-service checks, a full build, and the e2e suite on every pull
-request and on `main`.
+Spotify, Last.fm, Soundiiz, or OpenAI. CI runs Railway IaC validation,
+formatting, lint, each test suite (including the AI service), a full build,
+and the e2e suite on every pull request and on `main`, then an aggregate `CI`
+gate that rejects failed, cancelled, missing, or unexpectedly skipped jobs.
+Commit messages are linted on pull requests. SonarCloud is not part of the
+pipeline.
+
+Dependabot opens weekly version-update PRs for npm (workspace root), uv
+(`apps/ai`), and GitHub Actions. Minor and patch updates are grouped;
+majors stay independent except for coordinated sets (Prisma, React,
+OpenTelemetry). There is no automerge.
 
 ## Deployment
 
@@ -252,6 +261,7 @@ variables, IaC, backups, and rollback are documented in
 
 ## Security and privacy
 
+- Report vulnerabilities privately per [`SECURITY.md`](SECURITY.md).
 - Spotify tokens live only in PostgreSQL, encrypted with AES-256-GCM; the
   browser holds only an HTTP-only, `Secure` session cookie. Blendify stores no
   email address. Disconnecting deletes the account and never touches Spotify
@@ -278,6 +288,7 @@ variables, IaC, backups, and rollback are documented in
 | [`docs/engineering/code-conventions.md`](docs/engineering/code-conventions.md) | Architecture and review conventions |
 | [`docs/engineering/ai-data-handling.md`](docs/engineering/ai-data-handling.md) | Where AI data goes and what is logged |
 | [`docs/deployment.md`](docs/deployment.md) | Production runbook |
+| [`SECURITY.md`](SECURITY.md) | Vulnerability reporting |
 | [`docs/media/README.md`](docs/media/README.md) | Screenshot and media maintenance |
 
 ## External services

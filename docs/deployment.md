@@ -77,14 +77,22 @@ Workers Builds is **not** connected for `blendify-web`. The production Worker
 is uploaded by CI:
 
 - `.github/workflows/ci.yml` ("CI") runs on every pull request and on every
-  push to `main`: formatting, lint, unit/integration tests (contracts, API,
-  web, each on its own runner to avoid CPU contention between suites), the
-  full build, and the deterministic Playwright suite. It never deploys.
+  push to `main`. Jobs: `commitlint` (pull requests only), `quality`
+  (Railway IaC check, format, lint, full build), `test-contracts`,
+  `test-api`, `test-web`, `test-ai`, and `e2e`, each on its own runner.
+  An aggregate `CI` job (`scripts/ci-gate.mjs`) always runs afterward and
+  fails the workflow if any required job failed, was cancelled, is missing,
+  or was skipped when it should have run. Node comes from `.nvmrc`. The
+  workflow never deploys.
 - `.github/workflows/deploy-web.yml` ("Deploy Web") triggers via
   `workflow_run` once "CI" finishes on `main`, and only runs its `deploy` job
-  when that CI run's conclusion is `success`. It checks out the exact commit
-  CI tested (`workflow_run.head_sha`), runs `npm run build:web` with
-  `VITE_API_URL=https://api.blendifymusic.com` and
+  when that CI run's conclusion is `success`. Because the aggregate gate is
+  part of the same workflow, a failed, cancelled, or unexpectedly skipped
+  suite keeps the workflow conclusion from becoming `success` and therefore
+  blocks Cloudflare deploys. Railway's Wait for CI (`checkSuites`) likewise
+  sees the whole check suite, including the aggregate gate. Deploy Web
+  checks out the exact commit CI tested (`workflow_run.head_sha`), runs
+  `npm run build:web` with `VITE_API_URL=https://api.blendifymusic.com` and
   `VITE_AI_CREATION_ENABLED=true`, then
   `npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc` using the
   `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repository secrets
@@ -131,11 +139,17 @@ its own group removes that risk entirely for "CI" and, by extension, for
 "Deploy Web".
 
 **Branch protection.** `main` is covered by a repository ruleset ("main
-required checks") requiring `quality`, `test-contracts`, `test-api`,
-`test-web`, and `e2e` to pass before a pull request can merge.
-`commitlint` (PR-only) and `Deploy Web` (downstream of CI) are intentionally
-not required checks, and Railway's own deploy is not a GitHub merge check.
-Direct pushes to `main` remain allowed; no PR-review count is required.
+required checks"). After this pipeline lands, the intended required check is
+the aggregate job named `CI` (it already encodes `quality`,
+`test-contracts`, `test-api`, `test-web`, `test-ai`, `e2e`, and PR-only
+`commitlint`). Until the ruleset is updated by the owner, the previous
+per-job checks may still be configured. `Deploy Web` (downstream of CI) is
+intentionally not a required merge check, and Railway's own deploy is not a
+GitHub merge check. Direct pushes to `main` remain allowed; no PR-review
+count is required. Force-push and branch-deletion protections, owner bypass
+policy, Dependabot alerts, secret scanning, and Private Vulnerability
+Reporting are owner-managed repository settings — see
+[`SECURITY.md`](../SECURITY.md) for disclosure, not for those toggles.
 
 Manual deploy from a local clean checkout is still available as a fallback:
 
@@ -535,9 +549,10 @@ environments), append `?family=0` to `REDIS_URL`.
 ## 7. PostgreSQL, Prisma migrations and backups
 
 - `DATABASE_URL` references `postgres.env.DATABASE_URL` in IaC (private host).
-- Production runs **PostgreSQL 18.6** (Railway `postgres()` helper); local
-  development uses PostgreSQL 16 (Docker Compose) and CI tests the migrations
-  on 18. Keep new migrations portable across both.
+- Production runs **PostgreSQL 18.6** (Railway `postgres()` helper). Local
+  development still uses PostgreSQL 16 via Docker Compose; CI tests the
+  migrations on 18. Keep new migrations portable across both. Aligning the
+  local major with production is a separate migration and is not done here.
 - Current state: 5 GB volume, private networking only (no public TCP proxy),
   Railway Hobby plan, no Railway volume backups, PITR unavailable.
 - **Resizing:** in this project, resizing `postgres-volume` from 500 MB to
@@ -3004,6 +3019,7 @@ origin (section 9). No new Spotify app, scopes or allowlist change.
 |---|---|
 | `.railway/railway.ts`: `FRONTEND_URL`, `SPOTIFY_REDIRECT_URI` | Cloudflare: Worker custom domain, DNS, redirect rules, Email Routing |
 | `.github/workflows/ci.yml`, `deploy-web.yml`: `VITE_API_URL`, smoke URL | Railway: custom domain on `api`, live variables (never `railway config apply`) |
+| `.github/dependabot.yml`, [`SECURITY.md`](../SECURITY.md) | GitHub: Private Vulnerability Reporting, Dependabot alerts/security updates, secret scanning / push protection, ruleset required check `CI` |
 | `.env.example` files, `README.md`, this document | Spotify Developer Dashboard: Website, Redirect URIs, privacy URL |
 | Legal contact addresses (`legal-document.ts`) | Mailboxes `hello@`, `privacy@`, `security@` must exist |
 

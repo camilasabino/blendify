@@ -17,13 +17,14 @@ jobs:
   commitlint:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Validate PR commit messages
@@ -36,13 +37,15 @@ jobs:
   quality:
     name: quality
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run check:railway
       - run: npm run prisma:generate -w @blendify/api
       - run: npm run format:check
       - run: npm run lint
@@ -53,11 +56,12 @@ jobs:
   test-contracts:
     name: test-contracts
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm test -w @blendify/contracts
@@ -65,6 +69,7 @@ jobs:
   test-api:
     name: test-api
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:18-alpine
@@ -90,7 +95,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run prisma:generate -w @blendify/api
@@ -103,11 +108,12 @@ jobs:
   test-web:
     name: test-web
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run test:web
@@ -115,6 +121,7 @@ jobs:
   test-ai:
     name: test-ai
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: apps/ai
@@ -132,11 +139,12 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Install Playwright browsers
@@ -155,3 +163,23 @@ jobs:
             apps/web/test-results
             apps/web/playwright-report
           retention-days: 7
+
+  # Single required check for the ruleset. Failed, cancelled, missing and
+  # unexpectedly skipped jobs all fail the run. commitlint is required on
+  # pull requests and expected to be skipped on pushes to main.
+  ci:
+    name: CI
+    if: always()
+    needs: [commitlint, quality, test-contracts, test-api, test-web, test-ai, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Require every job to match its expected result
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: node scripts/ci-gate.mjs
