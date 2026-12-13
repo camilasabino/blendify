@@ -1033,7 +1033,7 @@ export const es: Record<MessageKey, string> = {
   'spotifyPreview.eyebrow':
     'Vista previa · aún sin guardar',
   'spotifyPreview.temporary':
-    'Esta vista previa es temporal y aún no está guardada. No llega nada a Spotify hasta que elijas Guardar en Spotify, y caduca en unos 30 minutos.',
+    'Esta vista previa es temporal y aún no está guardada. No se crea ninguna playlist en tu cuenta de Spotify hasta que elijas Guardar en Spotify, y caduca en unos 30 minutos.',
   'spotifyPreview.readyAnnouncement':
     'Vista previa lista, aún sin guardar',
   'spotifyPreview.titleRequired':

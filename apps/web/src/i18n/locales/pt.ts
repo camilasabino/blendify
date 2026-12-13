@@ -1028,7 +1028,7 @@ export const pt: Record<MessageKey, string> = {
   'spotifyPreview.eyebrow':
     'Prévia · ainda não salva',
   'spotifyPreview.temporary':
-    'Esta prévia é temporária e ainda não foi salva. Nada chega ao Spotify até você escolher Salvar no Spotify, e a prévia expira em cerca de 30 minutos.',
+    'Esta prévia é temporária e ainda não foi salva. Nenhuma playlist é criada na sua conta do Spotify até você escolher Salvar no Spotify, e a prévia expira em cerca de 30 minutos.',
   'spotifyPreview.readyAnnouncement':
     'Prévia pronta, ainda não salva',
   'spotifyPreview.titleRequired':

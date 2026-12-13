@@ -49,7 +49,6 @@ describe('PRIVACY_POLICY', () => {
       'Cloudflare Web Analytics',
       'Core Web Vitals',
       'Railway',
-      'Google Fonts',
       'OpenAI',
       'Langfuse',
       'MusicBrainz',

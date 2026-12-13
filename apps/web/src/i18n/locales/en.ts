@@ -1022,7 +1022,7 @@ export const en = {
   'spotifyPreview.eyebrow':
     'Preview · not saved yet',
   'spotifyPreview.temporary':
-    'This preview is temporary and isn’t saved yet. Nothing reaches Spotify until you choose Save to Spotify, and the preview expires after about 30 minutes.',
+    'This preview is temporary and isn’t saved yet. No playlist is created in your Spotify account until you choose Save to Spotify, and the preview expires after about 30 minutes.',
   'spotifyPreview.readyAnnouncement':
     'Preview ready, not saved yet',
   'spotifyPreview.titleRequired':
