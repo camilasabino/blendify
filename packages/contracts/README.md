@@ -36,6 +36,7 @@ fields for provider data. See [`apps/ai/README.md`](../../apps/ai/README.md).
 ```bash
 npm run build:contracts          # tsc, emits dist/ (other workspaces consume dist)
 npm test -w @blendify/contracts  # Vitest
+npm run test:cov:contracts       # Vitest coverage (gitignored coverage/)
 ```
 
 `npm run build`, `npm test`, and the API and web builds rebuild this package

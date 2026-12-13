@@ -219,6 +219,61 @@ describe('workflow wiring', () => {
     assert.match(block, /working-directory:\s*apps\/ai/);
     assert.match(block, /uv sync --locked/);
   });
+
+  test('suite jobs collect coverage once and publish a seven-day report', () => {
+    const expected = [
+      [
+        'test-contracts',
+        /npm run test:cov -w @blendify\/contracts/,
+        /packages\/contracts\/coverage\/coverage-summary\.json/,
+        /name: coverage-contracts/,
+      ],
+      [
+        'test-api',
+        /npm run test:cov:api/,
+        /apps\/api\/coverage\/coverage-summary\.json/,
+        /name: coverage-api/,
+      ],
+      [
+        'test-web',
+        /npm run test:cov:web/,
+        /apps\/web\/coverage\/coverage-summary\.json/,
+        /name: coverage-web/,
+      ],
+      [
+        'test-ai',
+        /npm run test:cov:ai/,
+        /apps\/ai\/coverage\/coverage\.json/,
+        /name: coverage-ai/,
+      ],
+    ];
+
+    for (const [job, command, summary, artifact] of expected) {
+      const block = workflow
+        .split(new RegExp(`^  ${job}:\\n`, 'm'))[1]
+        ?.split(/^  \w[\w-]*:\n/m)[0];
+      assert.ok(block, `${job} not found`);
+      assert.equal(
+        [...block.matchAll(new RegExp(command.source, 'g'))].length,
+        1,
+        job,
+      );
+      assert.match(block, summary, job);
+      assert.match(block, artifact, job);
+      assert.match(block, /retention-days:\s*7/, job);
+      assert.match(block, /if-no-files-found:\s*error/, job);
+      assert.equal(block.match(/if: success\(\) \|\| failure\(\)/g)?.length, 2, job);
+      assert.doesNotMatch(block, /continue-on-error/);
+      assert.doesNotMatch(block, /npm test -w @blendify\/contracts/);
+      assert.doesNotMatch(block, /npm run test:api(?![\w:-])/);
+      assert.doesNotMatch(block, /npm run test:web(?![\w:-])/);
+      assert.doesNotMatch(block, /uv run pytest/);
+    }
+
+    const e2e = workflow.split(/^  e2e:\n/m)[1]?.split(/^  \w[\w-]*:\n/m)[0];
+    assert.match(e2e, /npm run test:e2e/);
+    assert.doesNotMatch(e2e, /test:cov/);
+  });
 });
 
 const PINNED_ACTION =

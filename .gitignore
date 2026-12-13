@@ -24,6 +24,9 @@ build/
 logs/
 *.log
 coverage/
+.coverage
+.coverage.*
+htmlcov/
 
 # Prisma
 apps/api/prisma/*.db

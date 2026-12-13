@@ -288,6 +288,7 @@ npm run lint         # ESLint + oxlint
 npm run format:check # Prettier (API)
 npm run test:ai      # AI service tests (pytest)
 npm run lint:ai      # AI service lint + format check (ruff)
+npm run test:cov     # coverage for contracts, API, web, and AI
 ```
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
@@ -304,6 +305,15 @@ test suite (including the AI service), a full build, and the e2e suite on
 every pull request and on `main`, then an aggregate `CI` gate that rejects
 failed, cancelled, missing, or unexpectedly skipped jobs. Commit messages are
 linted on pull requests. SonarCloud is not part of the pipeline.
+
+`npm run test:cov` (or `test:cov:contracts`, `test:cov:api`, `test:cov:web`,
+and `test:cov:ai`) runs those same mocked suites with coverage and writes a
+gitignored HTML report plus LCOV and JSON under each workspace's `coverage/`
+directory. CI collects that report inside the existing test jobs, posts the
+totals on the job summary, and keeps the artifact for 7 days. Metrics stay
+per workspace; nothing is averaged, and no percentage is required yet. How to
+read the numbers, and which files are excluded, is in
+[`docs/engineering/code-conventions.md`](docs/engineering/code-conventions.md#test-coverage).
 
 Dependabot opens weekly version-update PRs for npm (workspace root), uv
 (`apps/ai`), and GitHub Actions. Packages with real version coupling get

@@ -130,6 +130,7 @@ real, billed model call. Use `AI_PROVIDER=disabled` for everyday UI work.
 
 ```bash
 npm run test:ai       # pytest
+npm run test:cov:ai   # pytest-cov (gitignored apps/ai/coverage/)
 npm run lint:ai       # ruff check and ruff format --check
 ```
 

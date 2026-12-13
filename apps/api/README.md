@@ -146,6 +146,7 @@ Migrations must be expand-only; see the runbook.
 ```bash
 npm run dev:api                            # watch mode (from the root)
 npm run test:api                           # Jest
+npm run test:cov:api                       # Jest coverage (gitignored apps/api/coverage/)
 npm test -w @blendify/api -- path/to/file.spec.ts
 npm run lint -w @blendify/api              # ESLint
 npm run format:check -w @blendify/api      # Prettier

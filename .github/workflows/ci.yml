@@ -70,7 +70,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test -w @blendify/contracts
+      - run: npm run test:cov -w @blendify/contracts
+      - name: Write contracts coverage summary
+        if: success() || failure()
+        run: node scripts/coverage-job-summary.mjs Contracts packages/contracts/coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload contracts coverage
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-contracts
+          path: packages/contracts/coverage
+          retention-days: 7
+          if-no-files-found: error
 
   test-api:
     name: test-api
@@ -107,11 +118,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run prisma:generate -w @blendify/api
-      - run: npm run test:api
+      - run: npm run test:cov:api
         env:
           POSTGRES_TEST_URL: postgresql://postgres:ci-only@127.0.0.1:5432/postgres
           REQUIRE_POSTGRES_TESTS: 'true'
           REDIS_TEST_URL: redis://127.0.0.1:6379
+      - name: Write API coverage summary
+        if: success() || failure()
+        run: node scripts/coverage-job-summary.mjs API apps/api/coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload API coverage
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-api
+          path: apps/api/coverage
+          retention-days: 7
+          if-no-files-found: error
 
   test-web:
     name: test-web
@@ -126,7 +148,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run test:web
+      - run: npm run test:cov:web
+      - name: Write web coverage summary
+        if: success() || failure()
+        run: node scripts/coverage-job-summary.mjs Web apps/web/coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload web coverage
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-web
+          path: apps/web/coverage
+          retention-days: 7
+          if-no-files-found: error
 
   test-ai:
     name: test-ai
@@ -139,6 +172,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           working-directory: apps/ai
@@ -146,7 +182,21 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run pytest
+      - name: Test with coverage
+        working-directory: .
+        run: npm run test:cov:ai
+      - name: Write AI coverage summary
+        if: success() || failure()
+        working-directory: .
+        run: node scripts/coverage-job-summary.mjs AI apps/ai/coverage/coverage.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload AI coverage
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-ai
+          path: apps/ai/coverage
+          retention-days: 7
+          if-no-files-found: error
 
   e2e:
     name: e2e

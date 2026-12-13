@@ -30,7 +30,7 @@
     "build": "tsc",
     "prepare": "npm run build",
     "test": "vitest run",
-    "test:cov": "vitest run --coverage --coverage.reporter=text --coverage.reporter=lcov"
+    "test:cov": "vitest run --coverage"
   },
   "dependencies": {
     "zod": "^4.4.3"

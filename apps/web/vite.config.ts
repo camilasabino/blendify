@@ -32,6 +32,19 @@ export default defineConfig(({ command, mode }) => {
       // Playwright owns browser specs. Vitest owns the QA redaction unit file.
       include: [...configDefaults.include, 'e2e/fixtures/**/*.unit.ts'],
       exclude: [...configDefaults.exclude, 'e2e/**/*.spec.ts', 'e2e/**/*.visual.ts'],
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'text-summary', 'lcov', 'json-summary'],
+        reportsDirectory: './coverage',
+        include: ['src/**/*.{ts,tsx}', 'config/**/*.ts'],
+        exclude: [
+          'src/**/*.{test,spec}.{ts,tsx}',
+          'src/test/**',
+          'src/**/*.d.ts',
+          'config/**/*.test.ts',
+          'e2e/**',
+        ],
+      },
     },
   }
 })

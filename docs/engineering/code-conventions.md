@@ -313,6 +313,79 @@ abstraction for control flow that's local to one file.
   request headers, cookies, storage, and URLs; the copy-safe text is the
   `qa-diagnostic` attachment. See the web README Tests section.
 
+### Test coverage
+
+Coverage is collected by the same suites that already run, with each runner's
+own reporter. There is no Codecov, Coveralls, or SonarCloud step, and there
+is no coverage threshold yet.
+
+From the repository root:
+
+```bash
+npm run test:cov:contracts   # Vitest
+npm run test:cov:api         # Jest; builds contracts first
+npm run test:cov:web         # Vitest
+npm run test:cov:ai          # pytest-cov
+npm run test:cov             # those four, in that order
+```
+
+`npm test`, `npm run test:api`, `npm run test:web`, `npm run test:ai`, and
+`npm test -w @blendify/contracts` stay available and do not write a report.
+`npm run test:e2e` stays a separate Playwright run and is not part of these
+reports.
+
+Each command prints a text summary and writes a gitignored report:
+
+| Workspace | HTML | Machine-readable |
+| --- | --- | --- |
+| API | `apps/api/coverage/lcov-report/index.html` | `coverage-summary.json`, `lcov.info` |
+| Web | `apps/web/coverage/lcov-report/index.html` | `coverage-summary.json`, `lcov.info` |
+| Contracts | `packages/contracts/coverage/lcov-report/index.html` | `coverage-summary.json`, `lcov.info` |
+| AI | `apps/ai/coverage/html/index.html` | `coverage.json`, `lcov.info` |
+
+Read each workspace on its own. API numbers come from Jest's Istanbul
+instrumentation. Web and contracts numbers come from Vitest's V8 provider.
+AI numbers come from coverage.py: line coverage, branch coverage, and the
+combined ratio coverage.py stores as `percent_covered` (executed statements
+and branches over both denominators).
+Averaging those percentages is not a repository coverage score.
+
+A file counts even when no current test imports it, so an untested module
+lowers the percentage. HTML reports embed the measured first-party source.
+They are produced only by these mocked suites (synthetic fixtures, no
+provider traffic) and must stay out of Git. `.gitignore` ignores `coverage/`,
+`.coverage`, and `htmlcov/`.
+
+CI runs `test:cov:*` inside the existing `test-contracts`, `test-api`,
+`test-web`, and `test-ai` jobs. It does not run the suite a second time.
+Each of those jobs appends the totals to the GitHub Actions step summary and
+uploads the report directory as an artifact kept for 7 days. Those two steps
+still run when assertions fail and a report was written. They do not set
+`continue-on-error`, so the failed test step keeps the job failed. The `e2e`
+job is unchanged. The aggregate `CI` gate still requires the same jobs.
+
+Measured trees, and what is left out:
+
+- **API.** `apps/api/src/**/*.ts`, including Nest modules, `main.ts`, domain,
+  application, infrastructure, and presentation. Left out: `*.spec.ts`
+  (tests), `*.testing.ts` (test helpers and in-memory fixtures), `*.d.ts`,
+  and `node_modules`. The generated Prisma client lives outside `src` and is
+  not part of this tree.
+- **Web.** `src/**/*.{ts,tsx}` and `config/**/*.ts` (the production API-origin
+  check). Left out: `*.test.ts` / `*.test.tsx`, `src/test/**` (setup, harness,
+  fixtures), `*.d.ts` (`vite-env.d.ts` is types only), and `e2e/**`.
+  Playwright config and `vite.config.ts` are outside the include list.
+- **Contracts.** `packages/contracts/src/**/*.ts`. Left out: `*.test.ts` and
+  `*.d.ts`. JSON fixtures are data, not executable code.
+- **AI.** `app/`, `evals/`, and `smoke/` (the service, the eval runner, and
+  the manual smoke helper). Left out: `tests/`, third-party packages,
+  `if TYPE_CHECKING:` blocks, and `smoke/synthetic_provider.py` (a synthetic
+  model stand-in). `npm run test:ai` does not pass `--cov`, so a normal test
+  run does not measure anything.
+
+Do not drop a complex production module from these lists to raise a
+percentage. Locale catalogs, Nest modules, and prompt modules stay included.
+
 ### Validation environment: functional fixes are local-first
 
 - Reproduce every functional bug locally before fixing it: a failing

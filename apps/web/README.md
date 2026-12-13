@@ -120,6 +120,7 @@ Run from the repository root, or with `-w @blendify/web`:
 npm run dev:web                 # Vite on http://127.0.0.1:5173
 npm run build:web               # build contracts, typecheck, bundle
 npm run test:web                # Vitest (jsdom)
+npm run test:cov:web            # Vitest coverage (gitignored apps/web/coverage/)
 npm run lint -w @blendify/web   # oxlint
 npm run test:e2e                # Playwright (Chromium)
 npm run visual:ai -w @blendify/web   # Create with AI screenshots for manual review
