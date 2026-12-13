@@ -3,7 +3,7 @@ import { assertProductionApiUrl } from './api-url.ts'
 
 describe('assertProductionApiUrl', () => {
   it.each([
-    'https://api.blendify.camilasabino.dev',
+    'https://api.blendifymusic.com',
     'http://127.0.0.1:3000',
     'http://[::1]:3000',
   ])('accepts %s', (value) => {
@@ -18,16 +18,16 @@ describe('assertProductionApiUrl', () => {
 
   it.each([
     'http://localhost:3000',
-    'http://api.blendify.camilasabino.dev',
-    'ftp://api.blendify.camilasabino.dev',
+    'http://api.blendifymusic.com',
+    'ftp://api.blendifymusic.com',
   ])('rejects the insecure URL %s', (value) => {
     expect(() => assertProductionApiUrl(value)).toThrow('must use https')
   })
 
   it.each([
-    'https://api.blendify.camilasabino.dev/',
-    'https://api.blendify.camilasabino.dev/api',
-    'https://api.blendify.camilasabino.dev?x=1',
+    'https://api.blendifymusic.com/',
+    'https://api.blendifymusic.com/api',
+    'https://api.blendifymusic.com?x=1',
   ])('rejects the non-origin URL %s', (value) => {
     expect(() => assertProductionApiUrl(value)).toThrow('must be an origin')
   })

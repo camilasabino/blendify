@@ -7,7 +7,6 @@ import { useLocaleStore } from '@/i18n/use-locale'
 import { cn, focusRing, shellGutter } from '@/lib/utils'
 import {
   formatLegalDate,
-  LEGAL_CONTACT_EMAIL,
   type LegalDocument,
 } from '@/components/legal/legal-document'
 
@@ -16,24 +15,23 @@ const linkClass = cn(
   focusRing,
 )
 
-function withEmail(text: string): string {
-  return text.replaceAll('{email}', LEGAL_CONTACT_EMAIL)
-}
-
 type LegalDocumentViewProps = Readonly<{
   documents: Record<'en' | 'es' | 'pt', LegalDocument>
   updatedIso: string
+  contactEmail: string
   version?: string
 }>
 
 export function LegalDocumentView({
   documents,
   updatedIso,
+  contactEmail,
   version = '',
 }: LegalDocumentViewProps) {
   const locale = useLocaleStore((state) => state.locale)
   const document = documents[locale]
   useDocumentTitle(document.title)
+  const withEmail = (text: string) => text.replaceAll('{email}', contactEmail)
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -116,7 +114,7 @@ export function LegalDocumentView({
                 </li>
               ))}
               <li>
-                <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className={linkClass}>
+                <a href={`mailto:${contactEmail}`} className={linkClass}>
                   {withEmail(document.contactLink)}
                 </a>
               </li>

@@ -43,9 +43,9 @@ export default defineRailway(() => {
       RAILPACK_NODE_NPM_INSTALL: 'npm ci',
       NODE_ENV: 'production',
       PORT: '8080',
-      FRONTEND_URL: 'https://blendify.camilasabino.dev',
+      FRONTEND_URL: 'https://blendifymusic.com',
       SPOTIFY_REDIRECT_URI:
-        'https://api.blendify.camilasabino.dev/api/auth/spotify/callback',
+        'https://api.blendifymusic.com/api/auth/spotify/callback',
       SPOTIFY_SCOPES:
         'playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state',
       SPOTIFY_CATALOG_MARKET: 'AR',
