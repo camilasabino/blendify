@@ -36,7 +36,7 @@ function headlineFontSize(length: number): number {
 
 /**
  * Renders a 640×640 JPEG cover for Spotify (≤256 KB).
- * Tuned for thumbnail readability: bold type, solid bar, optional photos.
+ * Tuned for thumbnail readability: bold type, solid bar.
  */
 export async function renderPlaylistCoverBase64(
   input: PlaylistCoverInput,
@@ -209,7 +209,7 @@ function paintGraphicField(
   ctx.arc(size * 0.78, artH * 0.28, size * 0.28, 0, Math.PI * 2)
   ctx.fill()
 
-  // Giant initial — acts as visual anchor when there is no photo.
+  // Giant initial — acts as visual anchor.
   const initial = (headline.trim()[0] || 'B').toUpperCase()
   ctx.fillStyle = `${palette.fieldText}18`
   ctx.textAlign = 'right'

@@ -392,12 +392,13 @@ export const es: Record<MessageKey, string> = {
   'common.loading': 'Cargando…',
   'common.close': 'Cerrar',
   'create.coverHintArtists':
-    'Se genera con el nombre de la playlist y las fotos de los artistas.',
-  'create.coverHintGenres': 'Se genera con el nombre de la playlist.',
+    'Portada original generada a partir del título de la playlist.',
+  'create.coverHintGenres':
+    'Portada original generada a partir del título de la playlist.',
   'discover.coverHintArtist':
-    'Se genera con el nombre de la playlist y la foto del artista.',
+    'Portada original generada a partir del título de la playlist.',
   'discover.coverHintTrack':
-    'Se genera con el nombre de la playlist y la portada del álbum.',
+    'Portada original generada a partir del título de la playlist.',
   'discover.summarySeed': 'a partir de {seed}',
   'create.estimateSongsOne': '≈ 1 canción',
   'create.estimateSongs': '≈ {count} canciones',

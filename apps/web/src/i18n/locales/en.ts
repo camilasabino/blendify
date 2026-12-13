@@ -384,12 +384,12 @@ export const en = {
   'common.loading': 'Loading…',
   'common.close': 'Close',
   'create.coverHintArtists':
-    'Generated from the playlist name and artist photos.',
-  'create.coverHintGenres': 'Generated from the playlist name.',
+    'Original cover generated from the playlist title.',
+  'create.coverHintGenres': 'Original cover generated from the playlist title.',
   'discover.coverHintArtist':
-    'Generated from the playlist name and the artist’s photo.',
+    'Original cover generated from the playlist title.',
   'discover.coverHintTrack':
-    'Generated from the playlist name and the song’s album art.',
+    'Original cover generated from the playlist title.',
   'discover.summarySeed': 'based on {seed}',
   'create.estimateSongsOne': '≈ 1 song',
   'create.estimateSongs': '≈ {count} songs',
