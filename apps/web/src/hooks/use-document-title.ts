@@ -1,11 +1,14 @@
-import { useEffect } from 'react'
-import { DOCUMENT_TITLE, useLocaleStore } from '@/i18n/use-locale'
+import { useLayoutEffect } from 'react'
+import { useLocaleStore } from '@/i18n/use-locale'
+import { DOCUMENT_TITLE } from '@/lib/site-metadata'
 
 export function useDocumentTitle(pageTitle: string) {
-  useEffect(() => {
+  const locale = useLocaleStore((state) => state.locale)
+
+  useLayoutEffect(() => {
     document.title = `${pageTitle} · Blendify`
     return () => {
-      document.title = DOCUMENT_TITLE[useLocaleStore.getState().locale]
+      document.title = DOCUMENT_TITLE[locale]
     }
-  }, [pageTitle])
+  }, [locale, pageTitle])
 }

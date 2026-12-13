@@ -4,6 +4,7 @@ import { useAuthBootstrap } from '@/hooks/use-auth'
 import { useRouteScrollRestoration } from '@/hooks/use-route-scroll-restoration'
 import { useT } from '@/i18n/use-t'
 import { AppShell } from '@/components/layout/app-shell'
+import { DocumentMetadata } from '@/components/layout/document-metadata'
 import { PlaylistRunSafeguards } from '@/components/layout/playlist-run-safeguards'
 import { SpotifyAccessRoute } from '@/components/layout/spotify-access-route'
 import { SpotifyOnlyRoute } from '@/components/layout/spotify-only-route'
@@ -70,6 +71,7 @@ export default function App() {
 
   return (
     <>
+      <DocumentMetadata />
       <Suspense fallback={<RouteLoading />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />

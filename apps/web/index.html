@@ -5,17 +5,122 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Blendify builds playlists from artists, genres, or a song. Connect Spotify to save them."
-    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Syne:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <title>Blendify — Mix &amp; Discover</title>
+    <title>Blendify — Playlist generator for Spotify</title>
+    <meta
+      name="description"
+      content="Blend the music you love into Spotify playlists. Generate from artists, genres, or songs, discover related music, or describe what you want with Create with AI."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Blendify" />
+    <meta property="og:title" content="Blendify — Playlist generator for Spotify" />
+    <meta
+      property="og:description"
+      content="Blend the music you love into Spotify playlists. Generate from artists, genres, or songs, discover related music, or describe what you want with Create with AI."
+    />
+    <meta property="og:url" content="https://blendifymusic.com/" />
+    <meta property="og:image" content="https://blendifymusic.com/social-preview.png" />
+    <meta
+      property="og:image:alt"
+      content="Blendify logo on a dark background, with the tagline Blend the music you love into new playlists, plus Mix, Discover, and Create with AI."
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://blendifymusic.com/social-preview.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Blendify logo on a dark background, with the tagline Blend the music you love into new playlists, plus Mix, Discover, and Create with AI."
+    />
+    <meta name="twitter:title" content="Blendify — Playlist generator for Spotify" />
+    <meta
+      name="twitter:description"
+      content="Blend the music you love into Spotify playlists. Generate from artists, genres, or songs, discover related music, or describe what you want with Create with AI."
+    />
+    <script type="application/ld+json" id="blendify-structured-data">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Blendify",
+        "url": "https://blendifymusic.com/",
+        "description": "Blend the music you love into Spotify playlists. Generate from artists, genres, or songs, discover related music, or describe what you want with Create with AI.",
+        "applicationCategory": "MusicApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "Requires JavaScript and a modern web browser.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+    <script>
+      ;(function () {
+        var path = location.pathname || '/'
+        var origin = 'https://blendifymusic.com'
+        var indexable = path === '/' || path === '/privacy' || path === '/terms'
+        var pageUrl = origin + (path === '/' ? '/' : path)
+        var robots = document.querySelector('meta[name="robots"]')
+        if (robots) {
+          robots.setAttribute(
+            'content',
+            indexable ? 'index, follow' : 'noindex, follow',
+          )
+        }
+        var canonical = document.querySelector('link[rel="canonical"]')
+        if (indexable) {
+          if (!canonical) {
+            canonical = document.createElement('link')
+            canonical.rel = 'canonical'
+            document.head.appendChild(canonical)
+          }
+          canonical.setAttribute('href', pageUrl)
+          setMeta('property', 'og:url', pageUrl)
+        } else {
+          if (canonical) {
+            canonical.remove()
+          }
+          setMeta('property', 'og:url', '')
+          setMeta('property', 'og:image', '')
+          setMeta('property', 'og:image:alt', '')
+          setMeta('property', 'og:image:width', '')
+          setMeta('property', 'og:image:height', '')
+          setMeta('name', 'twitter:card', '')
+          setMeta('name', 'twitter:image', '')
+          setMeta('name', 'twitter:image:alt', '')
+        }
+        if (path !== '/') {
+          var structured = document.getElementById('blendify-structured-data')
+          if (structured) {
+            structured.remove()
+          }
+        }
+
+        function setMeta(attribute, key, content) {
+          var element = document.head.querySelector(
+            'meta[' + attribute + '="' + key + '"]',
+          )
+          if (!content) {
+            if (element) {
+              element.remove()
+            }
+            return
+          }
+          if (!element) {
+            element = document.createElement('meta')
+            element.setAttribute(attribute, key)
+            document.head.appendChild(element)
+          }
+          element.setAttribute('content', content)
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,6 @@
+# /app and /spotify-access send noindex. They stay crawlable so that
+# directive can be seen. This file is not access control.
+User-agent: *
+Allow: /
+
+Sitemap: https://blendifymusic.com/sitemap.xml

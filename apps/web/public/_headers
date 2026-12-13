@@ -7,3 +7,12 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+/app
+  X-Robots-Tag: noindex, follow
+
+/app/*
+  X-Robots-Tag: noindex, follow
+
+/spotify-access
+  X-Robots-Tag: noindex, follow

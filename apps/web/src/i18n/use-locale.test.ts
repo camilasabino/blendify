@@ -111,16 +111,14 @@ describe('locale resolution', () => {
 
 describe('document sync', () => {
   it('syncs lang, title and description when the locale changes', async () => {
-    const meta = document.createElement('meta')
-    meta.setAttribute('name', 'description')
-    document.head.appendChild(meta)
     const { useLocaleStore } = await import('./use-locale')
 
     useLocaleStore.getState().setLocale('pt')
 
     expect(document.documentElement.lang).toBe('pt-BR')
     expect(document.title).toBe(DOCUMENT_TITLE.pt)
-    expect(meta.getAttribute('content')).toContain('Conecte o Spotify para salvá-las')
-    meta.remove()
+    expect(
+      document.querySelector('meta[name="description"]')?.getAttribute('content'),
+    ).toContain('Criar com IA')
   })
 })

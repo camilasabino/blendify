@@ -1,19 +1,10 @@
 import { create } from 'zustand'
+import { applyRouteMetadata, DOCUMENT_TITLE } from '@/lib/site-metadata'
 import { isLocale, type Locale } from './messages'
 
+export { DOCUMENT_TITLE }
+
 const STORAGE_KEY = 'blendify.locale'
-
-const META_DESCRIPTION: Record<Locale, string> = {
-  en: 'Blendify builds playlists from artists, genres, or a song. Connect Spotify to save them.',
-  es: 'Blendify arma playlists a partir de artistas, géneros o una canción. Conecta Spotify para guardarlas.',
-  pt: 'O Blendify monta playlists a partir de artistas, gêneros ou uma música. Conecte o Spotify para salvá-las.',
-}
-
-export const DOCUMENT_TITLE: Record<Locale, string> = {
-  en: 'Blendify — Mix & Discover',
-  es: 'Blendify — Mezcla y descubre',
-  pt: 'Blendify — Misture e descubra',
-}
 
 const LOCALE_QUERY_PARAM = 'lang'
 
@@ -67,15 +58,10 @@ export function detectLocale(): Locale {
 }
 
 function syncDocumentLocale(locale: Locale) {
-  if (typeof document === 'undefined') {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
     return
   }
-  document.documentElement.lang = locale === 'pt' ? 'pt-BR' : locale
-  document.title = DOCUMENT_TITLE[locale]
-  const meta = document.querySelector('meta[name="description"]')
-  if (meta) {
-    meta.setAttribute('content', META_DESCRIPTION[locale])
-  }
+  applyRouteMetadata(window.location.pathname, locale)
 }
 
 type LocaleState = {
