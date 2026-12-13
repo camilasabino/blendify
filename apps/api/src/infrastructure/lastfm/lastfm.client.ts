@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AxiosInstance } from 'axios';
+import { currentRequestId } from '@/application/services/request-correlation';
+import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { createOutboundHttp } from '@/infrastructure/http/outbound-http.logging';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import type {
@@ -16,6 +18,7 @@ import {
   buildSimilarTrackQueryVariants,
 } from '@/domain/discovery/similar-track-query';
 import { encodeLastFmParam } from './lastfm-params';
+import { classifyLastFmTransport, decideLastFmBody } from './lastfm-failure';
 
 type LastFmImage = { size?: string; ['#text']?: string };
 
@@ -111,6 +114,11 @@ const LASTFM_EMPTY_CACHE_TTL_MS = 30 * 60 * 1000;
 const LASTFM_MAX_LIMIT = 100;
 const LASTFM_TAG_ARTISTS_MAX_LIMIT = 50;
 const LASTFM_HTTP_TIMEOUT_MS = 12_000;
+/**
+ * One extra attempt for a timeout, dropped connection, or provider 5xx.
+ * Authentication, subscription, and rate-limit failures are not retried.
+ */
+const LASTFM_MAX_ATTEMPTS = 2;
 
 @Injectable()
 export class LastFmClient implements DiscoveryCatalogPort {
@@ -185,22 +193,19 @@ export class LastFmClient implements DiscoveryCatalogPort {
     artist: string,
     limit: number,
   ): Promise<SimilarArtistCandidate[]> {
-    const { data } = await this.http.get<LastFmSimilarResponse>('', {
-      params: {
-        method: 'artist.getSimilar',
-        artist: encodeLastFmParam(artist),
-        autocorrect: 1,
-        limit,
-        api_key: this.apiKey,
-        format: 'json',
-      },
+    const data = await this.read<LastFmSimilarResponse>('artist.getSimilar', {
+      method: 'artist.getSimilar',
+      artist: encodeLastFmParam(artist),
+      autocorrect: 1,
+      limit,
+      api_key: this.apiKey,
+      format: 'json',
     });
 
     // Artist not found — try the next name variant.
-    if (data.error === 6) {
+    if (typeof data.error === 'number') {
       return [];
     }
-    this.assertNoError(data);
 
     return normalizeArtistList(data.similarartists?.artist)
       .map(mapSimilarArtist)
@@ -228,37 +233,26 @@ export class LastFmClient implements DiscoveryCatalogPort {
       'similar-tracks-v4',
       `${artist.toLowerCase()}|${track.toLowerCase()}|${safeLimit}`,
     );
+    const cached = await this.cache.getJson<SimilarTrackCandidate[]>(cacheKey);
+    if (cached !== null && cached !== undefined) {
+      return cached;
+    }
 
-    return this.withCache(
-      cacheKey,
-      async () => {
-        let best: SimilarTrackCandidate[] = [];
-        let usedVariant: { artist: string; track: string } | null = null;
-
-        for (const variant of buildSimilarTrackQueryVariants(artist, track)) {
-          const tracks = await this.fetchSimilarTracksOnce(
-            variant.artist,
-            variant.track,
-            safeLimit,
-          );
-          if (tracks.length > best.length) {
-            best = tracks;
-            usedVariant = variant;
-          }
-          if (best.length >= safeLimit) {
-            break;
-          }
-        }
-
-        this.logger.debug(
-          `Last.fm similar tracks${usedVariant ? ' via a name variant' : ''}: ${best.length}`,
-        );
-
-        return best;
-      },
-      (tracks) =>
-        tracks.length > 0 ? LASTFM_CACHE_TTL_MS : LASTFM_EMPTY_CACHE_TTL_MS,
+    const loaded = await this.loadSimilarTrackVariants(
+      artist,
+      track,
+      safeLimit,
     );
+    // A later variant failure must not freeze a short list for a week.
+    const ttl =
+      loaded.tracks.length > 0 && !loaded.degraded
+        ? LASTFM_CACHE_TTL_MS
+        : LASTFM_EMPTY_CACHE_TTL_MS;
+    await this.cache.setJson(cacheKey, loaded.tracks, ttl);
+    this.logger.debug(
+      `Last.fm similar tracks${loaded.usedVariant ? ' via a name variant' : ''}: ${loaded.tracks.length}`,
+    );
+    return loaded.tracks;
   }
 
   private async fetchSimilarTracksOnce(
@@ -266,8 +260,9 @@ export class LastFmClient implements DiscoveryCatalogPort {
     track: string,
     limit: number,
   ): Promise<SimilarTrackCandidate[]> {
-    const { data } = await this.http.get<LastFmSimilarTracksResponse>('', {
-      params: {
+    const data = await this.read<LastFmSimilarTracksResponse>(
+      'track.getSimilar',
+      {
         method: 'track.getSimilar',
         artist: encodeLastFmParam(artist),
         track: encodeLastFmParam(track),
@@ -276,13 +271,12 @@ export class LastFmClient implements DiscoveryCatalogPort {
         api_key: this.apiKey,
         format: 'json',
       },
-    });
+    );
 
-    // Track not found / invalid params — try next title variant.
-    if (data.error === 6 || data.error === 4) {
+    // Track not found — try the next title variant.
+    if (typeof data.error === 'number') {
       return [];
     }
-    this.assertNoError(data);
 
     return normalizeSimilarTrackList(data.similartracks?.track)
       .map(mapSimilarTrack)
@@ -322,8 +316,9 @@ export class LastFmClient implements DiscoveryCatalogPort {
     return this.withCache(
       cacheKey,
       async () => {
-        const { data } = await this.http.get<LastFmTagTopArtistsResponse>('', {
-          params: {
+        const data = await this.read<LastFmTagTopArtistsResponse>(
+          'tag.getTopArtists',
+          {
             method: 'tag.getTopArtists',
             tag: name,
             limit: safeLimit,
@@ -331,9 +326,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
             api_key: this.apiKey,
             format: 'json',
           },
-        });
-
-        this.assertNoError(data);
+        );
 
         const artists = normalizeArtistList(data.topartists?.artist)
           .map(mapSimilarArtist)
@@ -376,8 +369,9 @@ export class LastFmClient implements DiscoveryCatalogPort {
     return this.withCache(
       cacheKey,
       async () => {
-        const { data } = await this.http.get<LastFmTagTopTracksResponse>('', {
-          params: {
+        const data = await this.read<LastFmTagTopTracksResponse>(
+          'tag.getTopTracks',
+          {
             method: 'tag.getTopTracks',
             tag: name,
             limit: safeLimit,
@@ -385,9 +379,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
             api_key: this.apiKey,
             format: 'json',
           },
-        });
-
-        this.assertNoError(data);
+        );
 
         const tracks = normalizeTagTrackList(data.tracks?.track)
           .map((node) => mapTagTrack(node))
@@ -427,23 +419,20 @@ export class LastFmClient implements DiscoveryCatalogPort {
     return this.withCache(
       cacheKey,
       async () => {
-        const { data } = await this.http.get<LastFmArtistTopTracksResponse>(
-          '',
+        const data = await this.read<LastFmArtistTopTracksResponse>(
+          'artist.getTopTracks',
           {
-            params: {
-              method: 'artist.getTopTracks',
-              ...lookup.params,
-              limit: safeLimit,
-              api_key: this.apiKey,
-              format: 'json',
-            },
+            method: 'artist.getTopTracks',
+            ...lookup.params,
+            limit: safeLimit,
+            api_key: this.apiKey,
+            format: 'json',
           },
         );
 
-        if (data.error === 6) {
+        if (typeof data.error === 'number') {
           return [];
         }
-        this.assertNoError(data);
 
         const tracks = normalizeTagTrackList(data.toptracks?.track)
           .map((node, index) => mapTagTrack(node, name, index + 1))
@@ -474,19 +463,19 @@ export class LastFmClient implements DiscoveryCatalogPort {
     return this.withCache(
       cacheKey,
       async () => {
-        const { data } = await this.http.get<LastFmArtistTopTagsResponse>('', {
-          params: {
+        const data = await this.read<LastFmArtistTopTagsResponse>(
+          'artist.getTopTags',
+          {
             method: 'artist.getTopTags',
             ...lookup.params,
             api_key: this.apiKey,
             format: 'json',
           },
-        });
+        );
 
-        if (data.error === 6) {
+        if (typeof data.error === 'number') {
           return [];
         }
-        this.assertNoError(data);
 
         const tags = normalizeTagList(data.toptags?.tag)
           .map(mapArtistTag)
@@ -518,12 +507,112 @@ export class LastFmClient implements DiscoveryCatalogPort {
     return value;
   }
 
-  private assertNoError(data: { error?: number; message?: string }): void {
-    if (typeof data.error === 'number') {
-      throw new TypeError(
-        `Last.fm error ${data.error}: ${data.message ?? 'unknown'}`,
-      );
+  private async loadSimilarTrackVariants(
+    artist: string,
+    track: string,
+    limit: number,
+  ): Promise<{
+    tracks: SimilarTrackCandidate[];
+    degraded: boolean;
+    usedVariant: boolean;
+  }> {
+    let best: SimilarTrackCandidate[] = [];
+    let usedVariant = false;
+    let failure: DiscoveryProviderError | null = null;
+
+    for (const variant of buildSimilarTrackQueryVariants(artist, track)) {
+      try {
+        const tracks = await this.fetchSimilarTracksOnce(
+          variant.artist,
+          variant.track,
+          limit,
+        );
+        if (tracks.length > best.length) {
+          best = tracks;
+          usedVariant = true;
+        }
+        if (best.length >= limit) {
+          break;
+        }
+      } catch (error) {
+        if (!(error instanceof DiscoveryProviderError)) {
+          throw error;
+        }
+        failure = error;
+        break;
+      }
     }
+
+    if (best.length === 0 && failure) {
+      throw failure;
+    }
+
+    return { tracks: best, degraded: failure !== null, usedVariant };
+  }
+
+  private async read<T extends { error?: number }>(
+    operation: string,
+    params: Record<string, string | number | null>,
+  ): Promise<T> {
+    let failure: DiscoveryProviderError | null = null;
+
+    for (let attempt = 1; attempt <= LASTFM_MAX_ATTEMPTS; attempt += 1) {
+      try {
+        const response = await this.http.get<T>('', { params });
+        const status =
+          typeof response.status === 'number' ? response.status : 200;
+        const decision = decideLastFmBody(operation, status, response.data);
+        if (decision.kind === 'ok' || decision.kind === 'miss') {
+          return response.data;
+        }
+        failure = decision.error;
+      } catch (error) {
+        failure =
+          error instanceof DiscoveryProviderError
+            ? error
+            : classifyLastFmTransport(operation, error);
+      }
+
+      if (!failure) {
+        throw new DiscoveryProviderError({
+          operation,
+          httpStatus: null,
+          lastFmErrorCode: null,
+          category: 'invalid_response',
+          retryable: false,
+        });
+      }
+
+      const retrying = failure.retryable && attempt < LASTFM_MAX_ATTEMPTS;
+      this.logFailure(
+        failure,
+        retrying ? 'lastfm_request_retry' : 'lastfm_request_failed',
+      );
+      if (!retrying) {
+        throw failure;
+      }
+    }
+
+    throw new DiscoveryProviderError({
+      operation,
+      httpStatus: null,
+      lastFmErrorCode: null,
+      category: 'invalid_response',
+      retryable: false,
+    });
+  }
+
+  private logFailure(
+    error: DiscoveryProviderError,
+    event: 'lastfm_request_retry' | 'lastfm_request_failed',
+  ): void {
+    this.logger.warn(
+      JSON.stringify({
+        event,
+        ...error.toLogFields(),
+        requestId: currentRequestId(),
+      }),
+    );
   }
 }
 

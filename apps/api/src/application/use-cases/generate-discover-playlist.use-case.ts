@@ -33,6 +33,7 @@ import {
   trackCoverSource,
 } from '@/domain/playlist/generated-playlist';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { maxTracksPerSeedForCount } from '@/domain/constants';
 import {
   DISCOVER_FALLBACK_SIMILAR_ARTISTS_LIMIT,
@@ -65,6 +66,7 @@ import {
 } from '@/application/dto/generate-discover-playlist.dto';
 import { ARTIST_MIX_WORK_POLICY } from './artist-mix-work-policy';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
+import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import {
   GenerationProgressTracker,
   type ProgressReporter,
@@ -164,9 +166,9 @@ export class GenerateDiscoverPlaylistUseCase {
         .filter((a) => a.name && normalizeArtistName(a.name) !== seedKey);
     } catch (error) {
       this.logger.warn(
-        `Last.fm similar failed for discover: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        discoveryFailureLog('lastfm_similar_failed', error, {
+          flow: 'discover_artist',
+        }),
       );
       throw new BusinessRuleError(
         'Could not load similar artists from Last.fm.',
@@ -296,9 +298,9 @@ export class GenerateDiscoverPlaylistUseCase {
       );
     } catch (error) {
       this.logger.warn(
-        `Last.fm similar tracks failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        discoveryFailureLog('lastfm_similar_failed', error, {
+          flow: 'discover_track',
+        }),
       );
       throw new BusinessRuleError(
         'Could not load similar tracks from Last.fm.',
@@ -743,34 +745,86 @@ export class GenerateDiscoverPlaylistUseCase {
       })),
     );
 
+    let providerFailure: Error | null = null;
+
     if (list.relatedCount < DISCOVER_MIN_SIMILAR_TRACKS) {
       this.logger.debug(
         `Discover track fallback: similar artists (have ${list.relatedCount} related)`,
       );
-      await this.pushSimilarArtistTracks(list, seedArtist);
+      const outcome = await this.useDiscoveryFallback(
+        list,
+        'similar_artists',
+        () => this.pushSimilarArtistTracks(list, seedArtist),
+      );
+      providerFailure = outcome.error;
+      if (outcome.stop) {
+        return this.finishSimilarTrackCandidates(list, providerFailure);
+      }
     }
 
     if (list.relatedCount < DISCOVER_MIN_SIMILAR_TRACKS) {
       this.logger.debug(
         `Discover track fallback: seed artist top tracks (have ${list.relatedCount} related)`,
       );
-      const top = await this.discoveryCatalog.getTopTracksForArtist(
-        { name: seedArtist },
-        Math.min(
-          DISCOVER_FALLBACK_TOP_TRACKS_MAX,
-          Math.max(limit, DISCOVER_FALLBACK_TOP_TRACKS_MIN),
-        ),
+      const outcome = await this.useDiscoveryFallback(
+        list,
+        'seed_artist_top_tracks',
+        async () => {
+          const top = await this.discoveryCatalog.getTopTracksForArtist(
+            { name: seedArtist },
+            Math.min(
+              DISCOVER_FALLBACK_TOP_TRACKS_MAX,
+              Math.max(limit, DISCOVER_FALLBACK_TOP_TRACKS_MIN),
+            ),
+          );
+          list.push(
+            top.map((t) => ({
+              name: t.trackName,
+              artistName: t.artistName,
+              playcount: t.playcount,
+            })),
+          );
+        },
       );
-      list.push(
-        top.map((t) => ({
-          name: t.trackName,
-          artistName: t.artistName,
-          playcount: t.playcount,
-        })),
-      );
+      providerFailure ??= outcome.error;
     }
 
+    return this.finishSimilarTrackCandidates(list, providerFailure);
+  }
+
+  private finishSimilarTrackCandidates(
+    list: SimilarTrackCandidateList,
+    providerFailure: Error | null,
+  ): SimilarTrackCandidateList {
+    if (list.items.length === 0 && providerFailure instanceof Error) {
+      throw providerFailure;
+    }
     return list;
+  }
+
+  private async useDiscoveryFallback(
+    list: SimilarTrackCandidateList,
+    fallback: string,
+    load: () => Promise<unknown>,
+  ): Promise<{ error: Error | null; stop: boolean }> {
+    try {
+      await load();
+      return { error: null, stop: false };
+    } catch (error) {
+      this.logger.warn(
+        discoveryFailureLog('discover_fallback_failed', error, {
+          fallback,
+          keptCandidates: list.items.length,
+        }),
+      );
+      return {
+        error:
+          error instanceof Error
+            ? error
+            : new Error('Last.fm discovery fallback failed'),
+        stop: stopsDiscoveryFallbacks(error),
+      };
+    }
   }
 
   /** Later similar-artist candidates when the similar-track answer underfills. */
@@ -788,9 +842,10 @@ export class GenerateDiscoverPlaylistUseCase {
       );
     } catch (error) {
       this.logger.warn(
-        `Last.fm similar artist supplement failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        discoveryFailureLog('discover_fallback_failed', error, {
+          fallback: 'similar_artist_supplement',
+          keptCandidates: list.items.length,
+        }),
       );
       return [];
     }
@@ -965,6 +1020,13 @@ async function qualifiesInOrder<T>(
       .map(identityOf),
   );
   return qualifier.qualifies(identityOf(candidates[index]));
+}
+
+function stopsDiscoveryFallbacks(error: unknown): boolean {
+  return (
+    error instanceof DiscoveryProviderError &&
+    (error.category === 'authentication' || error.category === 'rate_limited')
+  );
 }
 
 function seedArtistName(seedTrack: Track): string {

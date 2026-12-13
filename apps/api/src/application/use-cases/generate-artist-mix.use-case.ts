@@ -20,6 +20,7 @@ import {
   DISCOVERY_CATALOG,
   type DiscoveryCatalogPort,
 } from '@/domain/repositories/discovery-catalog.port';
+import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import { PlaylistGenerationService } from '@/domain/services/playlist-generation.service';
 import {
   GeneratedPlaylist,
@@ -35,6 +36,7 @@ import {
   type TrackAcceptance,
 } from '@/domain/services/accepted-track-pool';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
 import { MAX_TRACKS, maxTracksPerSeedForCount } from '@/domain/constants';
@@ -699,7 +701,7 @@ export class GenerateArtistMixUseCase {
       if (isFatalCatalogError(error)) {
         throw error;
       }
-      this.logger.warn(`Last.fm track fetch failed: ${errorMessage(error)}`);
+      this.logger.warn(chartFailureLog(error));
       source.chart = null;
     }
   }
@@ -888,7 +890,7 @@ export class GenerateArtistMixUseCase {
       if (isFatalCatalogError(error)) {
         throw error;
       }
-      this.logger.warn(`Last.fm track fetch failed: ${errorMessage(error)}`);
+      this.logger.warn(chartFailureLog(error));
       source.chart = null;
     }
   }
@@ -980,6 +982,12 @@ function drainFallbackPage(
   }
   source.fallbackPage = remaining;
   return offered;
+}
+
+function chartFailureLog(error: unknown): string {
+  return error instanceof DiscoveryProviderError
+    ? discoveryFailureLog('lastfm_chart_failed', error)
+    : `Last.fm track fetch failed: ${errorMessage(error)}`;
 }
 
 function errorMessage(error: unknown): string {

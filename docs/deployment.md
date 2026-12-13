@@ -906,9 +906,40 @@ PR runs only exercise `ci.yml`, which has no access to either.
 |---|---|---|
 | `SPOTIFY_CLIENT_SECRET` | Yes | Never exposed to the web app |
 | `JWT_SECRET` | Yes | ≥ 32 random characters (`openssl rand -base64 48`). Signs session JWTs and derives the transfer-token key; rotating it signs everyone out and invalidates transfer tokens |
-| `LASTFM_API_KEY` | Yes | Required for Discover and similar-artist features |
+| `LASTFM_API_KEY` | Yes | Required for Discover and similar-artist features. The Last.fm account that owns the key must have an active Last.fm Pro subscription; see [Last.fm Pro](#831-lastfm-pro) |
 | `SPOTIFY_TOKEN_ENCRYPTION_KEY` | Yes, `preserve()`, sealed | 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts the stored Spotify tokens (section 23.2). Never reuse `JWT_SECRET` or another key |
 | `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY` | Only while rotating, `preserve()`, sealed | The retired key, decrypt-only. Remove it once section 23.2 step 5 passes |
+
+### 8.3.1 Last.fm Pro
+
+Last.fm is the discovery provider (similar artists, similar tracks, and tag
+charts). Spotify remains the catalog and publishing provider. Since 1 December
+2026, Last.fm answers non-scrobbling methods with HTTP 403 and error `33`
+unless the account that owns `LASTFM_API_KEY` has an active Pro subscription.
+Blendify does not scrobble, so Discover, similar artists, and tag charts all
+require that subscription. Activating Pro on the key's account is the
+operational fix; the API does not fall over to another discovery provider.
+
+A missing key is `LASTFM_NOT_CONFIGURED`. A Last.fm failure while loading
+similar artists or tracks is `LASTFM_SIMILAR_FAILED` (HTTP 422). A thin but
+successful answer is `DISCOVER_NOT_ENOUGH_SIMILAR`, not a provider failure.
+
+Permanent access failures are not retried and are not cached as an empty
+chart. The log event `lastfm_request_failed` carries only `provider`,
+`operation`, `httpStatus`, `lastFmErrorCode`, `category`, `retryable`, and
+`requestId`. It does not include the API key, the request URL, the provider
+message, or artist and track names.
+
+| What you see | Category | What to do |
+|---|---|---|
+| `lastFmErrorCode` 33, or HTTP 403 with `category` `authentication` | Permanent. Pro is missing or inactive on the key's account | Subscribe that account to Last.fm Pro, confirm `LASTFM_API_KEY` is the key from that account, redeploy `api` only if the variable changed, then retry Discover once |
+| `lastFmErrorCode` 10, 26, or 4 (when `category` is `authentication`) | Permanent. Invalid, suspended, or not permitted key | Replace the key with one from the Pro account. Do not retry in a loop |
+| `category` `rate_limited` (code 29 or HTTP 429) | Not retried | Wait and retry the user request later. Do not raise Last.fm concurrency |
+| `category` `timeout`, `network`, or `provider_server` | One automatic retry, then the user can retry | Check Last.fm status. A later attempt is safe |
+| `DISCOVER_NOT_ENOUGH_SIMILAR` and no `lastfm_request_failed` | Legitimate thin result | The seed has too few matches. Try another seed |
+
+HTTP 200 with error `6` (and, for `track.getSimilar` only, HTTP 200 error `4`)
+means that name was not found. Those are empty results, not access errors.
 
 ### 8.4 Data stores (Railway references)
 
@@ -1021,9 +1052,11 @@ share URLs, full tracklists, or secrets.
   `code`, `state` or the provider's message.
 - Soundiiz calls log no bodies; `transfer.created`/`transfer.failed` log
   counts, categories and durations only.
-- Generation diagnostics (Spotify catalog, Last.fm, genre and Discover
-  fallbacks) log counts and error messages, never the artist, track or tag
-  names involved.
+- Generation diagnostics (Spotify catalog, genre and Discover fallbacks) log
+  counts, never the artist, track or tag names involved. Last.fm failures log
+  `provider`, `operation`, `httpStatus`, `lastFmErrorCode`, `category`, and
+  `retryable` (`lastfm_request_failed`). They do not log the provider message,
+  the request URL, or the API key.
 - Query parameters named like tokens, secrets, `code`, or `api_key` are
   redacted.
 - The limiter logs a 12-character HMAC-SHA-256 of the caller identity keyed

@@ -13,6 +13,7 @@ import {
 } from '@/domain/artist/artist-name-match';
 import { artistNameVariants } from '@/domain/discovery/similar-track-query';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import type { ArtistDto } from '@blendify/contracts';
 import { z } from 'zod';
 
@@ -134,11 +135,7 @@ export class SearchArtistsUseCase {
       if (error instanceof BusinessRuleError) {
         throw error;
       }
-      this.logger.warn(
-        `Last.fm similar failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(discoveryFailureLog('lastfm_similar_failed', error));
       throw new BusinessRuleError(
         'Could not load similar artists from Last.fm.',
         'LASTFM_SIMILAR_FAILED',

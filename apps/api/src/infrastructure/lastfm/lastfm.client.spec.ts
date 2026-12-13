@@ -1,4 +1,7 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
+import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import type { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { LastFmClient } from './lastfm.client';
 
@@ -22,9 +25,16 @@ describe('LastFmClient tag discovery', () => {
     );
   }
 
+  let warn: jest.SpiedFunction<typeof Logger.prototype.warn>;
+
   beforeEach(() => {
     get.mockReset();
     setJson.mockClear();
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
   });
 
   function requestParams(call = 0): Record<string, unknown> {
@@ -122,11 +132,19 @@ describe('LastFmClient tag discovery', () => {
   });
 
   it('still raises other artist chart errors', async () => {
-    get.mockResolvedValue({ data: { error: 29, message: 'rate limit' } });
+    get.mockResolvedValue({
+      data: { error: 29, message: 'Rate limit exceeded' },
+    });
 
     await expect(
       client().getTopTracksForArtist({ name: 'Nobody' }),
-    ).rejects.toThrow('Last.fm error 29');
+    ).rejects.toMatchObject({
+      category: 'rate_limited',
+      lastFmErrorCode: 29,
+      retryable: false,
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(setJson).not.toHaveBeenCalled();
   });
 
   it('looks up artist tags by MBID when Last.fm provided one', async () => {
@@ -205,5 +223,224 @@ describe('LastFmClient tag discovery', () => {
       'blendify:lastfm:artist-tracks:mbid:mbid-other-artist|50',
       'blendify:lastfm:artist-tracks:name:sui generis|50',
     ]);
+  });
+
+  function httpError(status: number, data: unknown = {}) {
+    return new AxiosError('Request failed', 'ERR_BAD_RESPONSE', undefined, {}, {
+      status,
+      statusText: '',
+      data,
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    } as AxiosResponse);
+  }
+
+  function loggedLines(): string {
+    return warn.mock.calls.map((call) => String(call[0])).join('\n');
+  }
+
+  it('treats Last.fm error 33 as a permanent authentication failure', async () => {
+    get.mockResolvedValue({
+      data: {
+        error: 33,
+        message:
+          'Pro Required - The owner of this API key must have an active Pro subscription to call this method',
+      },
+    });
+
+    await expect(
+      client().getSimilarArtists('Yusuf / Cat Stevens'),
+    ).rejects.toBeInstanceOf(DiscoveryProviderError);
+    await expect(
+      client().getSimilarArtists('Yusuf / Cat Stevens'),
+    ).rejects.toMatchObject({
+      provider: 'lastfm',
+      operation: 'artist.getSimilar',
+      httpStatus: 200,
+      lastFmErrorCode: 33,
+      category: 'authentication',
+      retryable: false,
+    });
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(setJson).not.toHaveBeenCalled();
+    expect(loggedLines()).not.toContain('Pro Required');
+    expect(loggedLines()).not.toContain('test-key');
+    expect(JSON.parse(String(warn.mock.calls[0][0]))).toMatchObject({
+      event: 'lastfm_request_failed',
+      provider: 'lastfm',
+      operation: 'artist.getSimilar',
+      httpStatus: 200,
+      lastFmErrorCode: 33,
+      category: 'authentication',
+      retryable: false,
+    });
+  });
+
+  it('classifies an HTTP 403 access error without retrying or caching it', async () => {
+    get.mockRejectedValue(
+      httpError(403, {
+        error: 33,
+        message: 'Pro Required - secret payload api_key=test-key',
+      }),
+    );
+
+    await expect(
+      client().getSimilarTracks('Cher', 'Believe'),
+    ).rejects.toMatchObject({
+      operation: 'track.getSimilar',
+      httpStatus: 403,
+      lastFmErrorCode: 33,
+      category: 'authentication',
+      retryable: false,
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(setJson).not.toHaveBeenCalled();
+    expect(loggedLines()).not.toContain('secret payload');
+    expect(loggedLines()).not.toContain('test-key');
+    expect(loggedLines()).not.toContain('api_key');
+  });
+
+  it('does not retry rate limiting and retries a provider 5xx once', async () => {
+    get.mockRejectedValueOnce(
+      httpError(429, { error: 29, message: 'Rate limit exceeded' }),
+    );
+    await expect(client().getTopArtistsForTag('rock')).rejects.toMatchObject({
+      category: 'rate_limited',
+      lastFmErrorCode: 29,
+      httpStatus: 429,
+      retryable: false,
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+
+    get.mockReset();
+    warn.mockClear();
+    get
+      .mockRejectedValueOnce(httpError(503, { message: 'unavailable' }))
+      .mockResolvedValueOnce({
+        data: { topartists: { artist: [{ name: 'Soda Stereo' }] } },
+      });
+
+    await expect(client().getTopArtistsForTag('rock')).resolves.toEqual([
+      { name: 'Soda Stereo' },
+    ]);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(warn.mock.calls[0][0]))).toMatchObject({
+      event: 'lastfm_request_retry',
+      category: 'provider_server',
+      httpStatus: 503,
+      retryable: true,
+    });
+  });
+
+  it('retries a timeout once and rejects an invalid payload without caching it', async () => {
+    get
+      .mockRejectedValueOnce(new AxiosError('timeout', 'ECONNABORTED'))
+      .mockResolvedValueOnce({
+        data: { similarartists: { artist: [{ name: 'Neighbor' }] } },
+      });
+
+    await expect(
+      client().getSimilarArtists('Soda Stereo'),
+    ).resolves.toMatchObject([{ name: 'Neighbor' }]);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(warn.mock.calls[0][0]))).toMatchObject({
+      category: 'timeout',
+      httpStatus: null,
+      retryable: true,
+    });
+
+    get.mockReset();
+    warn.mockClear();
+    setJson.mockClear();
+    get.mockResolvedValue({ data: null });
+    await expect(
+      client().getSimilarArtists('Soda Stereo'),
+    ).rejects.toMatchObject({
+      category: 'invalid_response',
+      retryable: false,
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(setJson).not.toHaveBeenCalled();
+  });
+
+  it('keeps a legitimate empty chart distinct from a provider failure', async () => {
+    get.mockResolvedValue({ data: { similarartists: { artist: [] } } });
+
+    await expect(client().getSimilarArtists('Nobody')).resolves.toEqual([]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(setJson).toHaveBeenCalledWith(
+      expect.stringContaining('similar-v3'),
+      [],
+      30 * 60 * 1000,
+    );
+  });
+
+  it('keeps tracks from an earlier title variant when a later one fails', async () => {
+    get
+      .mockResolvedValueOnce({
+        data: {
+          similartracks: {
+            track: [{ name: 'Strong Enough', artist: { name: 'Cher' } }],
+          },
+        },
+      })
+      .mockRejectedValue(httpError(502, { message: 'bad gateway' }));
+
+    const tracks = await client().getSimilarTracks(
+      'Cher',
+      'Believe - Remastered',
+      10,
+    );
+
+    expect(tracks).toMatchObject([
+      { name: 'Strong Enough', artistName: 'Cher' },
+    ]);
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(setJson).toHaveBeenCalledWith(
+      expect.any(String),
+      tracks,
+      30 * 60 * 1000,
+    );
+  });
+
+  it('does not turn a miss followed by an access error into an empty success', async () => {
+    get
+      .mockResolvedValueOnce({ data: { error: 6, message: 'Track not found' } })
+      .mockResolvedValueOnce({
+        data: { error: 33, message: 'Pro Required - do not log' },
+      });
+
+    await expect(
+      client().getSimilarTracks('Cher', 'Believe - Remastered'),
+    ).rejects.toMatchObject({
+      category: 'authentication',
+      lastFmErrorCode: 33,
+      retryable: false,
+    });
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(setJson).not.toHaveBeenCalled();
+    expect(loggedLines()).not.toContain('Pro Required');
+  });
+
+  it('treats HTTP 200 error 4 as a missing track and as an authentication failure elsewhere', async () => {
+    get.mockResolvedValue({ data: { error: 4, message: 'Track not found' } });
+
+    await expect(client().getSimilarTracks('Cher', 'Believe')).resolves.toEqual(
+      [],
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    get.mockReset();
+    warn.mockClear();
+    get.mockResolvedValue({
+      data: { error: 4, message: 'Authentication Failed' },
+    });
+    await expect(client().getSimilarArtists('Cher')).rejects.toMatchObject({
+      category: 'authentication',
+      lastFmErrorCode: 4,
+      retryable: false,
+    });
+    expect(get).toHaveBeenCalledTimes(1);
   });
 });

@@ -6,7 +6,9 @@ import {
 } from '@blendify/contracts';
 import { pickUniqueArtistMatch } from '@/domain/artist/artist-name-match';
 import { Artist } from '@/domain/artist/artist.entity';
+import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import {
   isFatalCatalogError,
@@ -269,7 +271,11 @@ export class GenreTrackCatalogService {
       if (isFatalCatalogError(error)) {
         throw error;
       }
-      this.logger.warn(`Tag chart resolve failed: ${errorMessage(error)}`);
+      this.logger.warn(
+        error instanceof DiscoveryProviderError
+          ? discoveryFailureLog('lastfm_chart_failed', error)
+          : `Tag chart resolve failed: ${errorMessage(error)}`,
+      );
     }
   }
 
@@ -403,26 +409,41 @@ export class GenreTrackCatalogService {
         start,
         start + ARTIST_CHART_LOOKUP_CONCURRENCY,
       );
-      charts.push(
-        ...(await Promise.all(
-          batch.map((artist) => this.loadArtistChart(artist)),
-        )),
+      const loaded = await Promise.all(
+        batch.map((artist) => this.loadArtistChart(artist)),
       );
+      charts.push(...loaded.map((result) => result.tracks));
+      if (loaded.some((result) => result.stop)) {
+        break;
+      }
     }
     return charts;
   }
 
   private async loadArtistChart(
     artist: SimilarArtistCandidate,
-  ): Promise<CatalogTrackCandidate[]> {
+  ): Promise<{ tracks: CatalogTrackCandidate[]; stop: boolean }> {
     try {
-      return await this.discoveryCatalog.getTopTracksForArtist(
-        artist,
-        ARTIST_CHART_TRACK_LIMIT,
-      );
+      return {
+        tracks: await this.discoveryCatalog.getTopTracksForArtist(
+          artist,
+          ARTIST_CHART_TRACK_LIMIT,
+        ),
+        stop: false,
+      };
     } catch (error) {
-      this.logger.warn(`Artist chart lookup failed: ${errorMessage(error)}`);
-      return [];
+      this.logger.warn(
+        error instanceof DiscoveryProviderError
+          ? discoveryFailureLog('lastfm_chart_failed', error)
+          : `Artist chart lookup failed: ${errorMessage(error)}`,
+      );
+      return {
+        tracks: [],
+        stop:
+          error instanceof DiscoveryProviderError &&
+          (error.category === 'authentication' ||
+            error.category === 'rate_limited'),
+      };
     }
   }
 
@@ -569,7 +590,9 @@ export class GenreTrackCatalogService {
         throw error;
       }
       this.logger.warn(
-        `Genre seed artist resolve failed: ${errorMessage(error)}`,
+        error instanceof DiscoveryProviderError
+          ? discoveryFailureLog('lastfm_chart_failed', error)
+          : `Genre seed artist resolve failed: ${errorMessage(error)}`,
       );
       return [];
     }

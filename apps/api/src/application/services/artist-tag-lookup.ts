@@ -1,4 +1,5 @@
 import type { Logger } from '@nestjs/common';
+import { discoveryFailureLog } from './discovery-failure-log';
 import { normalizeArtistName } from '@/domain/artist/artist-name-match';
 import type {
   ArtistTagCandidate,
@@ -30,9 +31,7 @@ export class ArtistTagLookup {
       .getTopTagsForArtist(artist)
       .catch((error: unknown) => {
         this.logger.warn(
-          `Artist tag lookup failed: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
+          discoveryFailureLog('lastfm_tag_lookup_failed', error),
         );
         return null;
       });

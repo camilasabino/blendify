@@ -1,6 +1,11 @@
+import { Logger } from '@nestjs/common';
 import { MAX_ARTISTS, PopularityMode } from '@blendify/contracts';
 import { Artist } from '@/domain/artist/artist.entity';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import {
+  DiscoveryProviderError,
+  type DiscoveryFailureCategory,
+} from '@/domain/errors/discovery-provider.error';
 import { seedResolveAttemptLimit } from '@/domain/genre/catalog-resolve';
 import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';
 import type {
@@ -893,5 +898,337 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
     );
     expect(playlist.tracks).toHaveLength(5);
     expect(coCredited).toHaveLength(1);
+  });
+});
+
+describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
+  const SEED_TRACK = makeTrack('Soda Stereo', 'De Música Ligera');
+
+  function failure(
+    category: DiscoveryFailureCategory,
+    operation: string,
+    lastFmErrorCode: number | null = category === 'authentication' ? 33 : null,
+  ): DiscoveryProviderError {
+    return new DiscoveryProviderError({
+      operation,
+      httpStatus: category === 'authentication' ? 403 : 503,
+      lastFmErrorCode,
+      category,
+      retryable: category === 'provider_server',
+    });
+  }
+
+  function tracks(count: number, artistName = 'Neighbor') {
+    return Array.from({ length: count }, (_, index) => ({
+      name: `${artistName} Song ${index}`,
+      artistName,
+      playcount: 10_000 - index,
+    }));
+  }
+
+  function discover(options?: {
+    similarTracks?: SimilarTrackCandidate[];
+    similarArtists?: Array<{ name: string }> | Error;
+    topTracks?: Record<string, SimilarTrackCandidate[] | Error>;
+    acceptTrack?: (track: Track) => boolean;
+    filters?: { excludeLive: true };
+    targetTrackCount?: number;
+    popularity?: PopularityMode;
+  }) {
+    const resolveTrack = jest.fn((artistName: string, trackName: string) =>
+      Promise.resolve(
+        options?.acceptTrack &&
+          !options.acceptTrack(makeTrack(artistName, trackName))
+          ? null
+          : makeTrack(artistName, trackName),
+      ),
+    );
+    const getSimilarArtists = jest.fn(() => {
+      const similarArtists = options?.similarArtists ?? [];
+      if (similarArtists instanceof Error) {
+        return Promise.reject(similarArtists);
+      }
+      return Promise.resolve(similarArtists);
+    });
+    const getTopTracksForArtist = jest.fn(
+      ({ name }: DiscoveryArtistIdentity) => {
+        const chart = options?.topTracks?.[name];
+        if (chart instanceof Error) {
+          return Promise.reject(chart);
+        }
+        return Promise.resolve(
+          (chart ?? []).map((track) => ({
+            artistName: track.artistName,
+            trackName: track.name,
+            playcount: track.playcount,
+          })),
+        );
+      },
+    );
+    const catalog = {
+      searchTracks: jest.fn().mockResolvedValue([SEED_TRACK]),
+      resolveTrack,
+    } as unknown as CatalogProviderPort;
+    const useCase = new GenerateDiscoverPlaylistUseCase(
+      {} as GenerateArtistMixUseCase,
+      {
+        isConfigured: () => true,
+        getSimilarTracks: jest
+          .fn()
+          .mockImplementation(() =>
+            Promise.resolve(options?.similarTracks ?? []),
+          ),
+        getSimilarArtists,
+        getTopTracksForArtist,
+      } as unknown as DiscoveryCatalogPort,
+      { forMarket: () => catalog },
+      { assertAvailable: jest.fn() },
+    );
+
+    const run = () =>
+      useCase.execute(
+        {
+          kind: 'discover_track',
+          market: 'AR',
+          trackId: SEED_TRACK.id.getValue(),
+          track: {
+            id: SEED_TRACK.id.getValue(),
+            name: SEED_TRACK.name,
+            artistId: SEED_TRACK.artistId.getValue(),
+            artistName: SEED_TRACK.artistName,
+          },
+          targetTrackCount: options?.targetTrackCount ?? 15,
+          popularity: options?.popularity ?? PopularityMode.BALANCED,
+          orderMode: 'random',
+          ...(options?.filters ? { filters: options.filters } : {}),
+        },
+        { acceptTrack: options?.acceptTrack },
+      );
+
+    return { run, resolveTrack, getSimilarArtists, getTopTracksForArtist };
+  }
+
+  function code(promise: Promise<unknown>) {
+    return promise.then(
+      () => null,
+      (error: BusinessRuleError) => error.code,
+    );
+  }
+
+  it('keeps valid candidates when a later fallback fails', async () => {
+    const context = discover({
+      similarTracks: [
+        { name: SEED_TRACK.name, artistName: SEED_TRACK.artistName },
+        { name: 'Crudo', artistName: 'Charly García' },
+        { name: 'Crudo', artistName: 'Charly García' },
+        {
+          name: 'Seguir Viviendo Sin Tu Amor',
+          artistName: 'Luis Alberto Spinetta',
+        },
+        { name: 'Rasguña Las Piedras', artistName: 'Sui Generis' },
+        { name: 'Semillero', artistName: 'Soda Stereo' },
+      ],
+      similarArtists: failure('authentication', 'artist.getSimilar'),
+      targetTrackCount: 3,
+    });
+
+    const playlist = await context.run();
+
+    expect(playlist.tracks.map((track) => track.name).sort()).toEqual([
+      'Crudo',
+      'Rasguña Las Piedras',
+      'Seguir Viviendo Sin Tu Amor',
+    ]);
+    expect(playlist.tracks).toHaveLength(3);
+    expect(
+      playlist.tracks.some((track) => track.id.equals(SEED_TRACK.id)),
+    ).toBe(false);
+    expect(playlist.tracks.some((track) => track.name === 'Semillero')).toBe(
+      false,
+    );
+    expect(
+      playlist.tracks.every((track) => track.uri.startsWith('spotify:track:')),
+    ).toBe(true);
+    expect(playlist.generation).toMatchObject({
+      kind: 'discover_track',
+      targetTrackCount: 3,
+    });
+    expect(context.resolveTrack).toHaveBeenCalledTimes(3);
+    expect(context.getTopTracksForArtist).not.toHaveBeenCalled();
+  });
+
+  it('does not relax an exclusion to fill the playlist after a fallback failure', async () => {
+    const context = discover({
+      similarTracks: [
+        { name: 'Crudo', artistName: 'Charly García' },
+        {
+          name: 'Seguir Viviendo Sin Tu Amor',
+          artistName: 'Luis Alberto Spinetta',
+        },
+        { name: 'Persiana Americana (Live)', artistName: 'Sui Generis' },
+      ],
+      similarArtists: failure('authentication', 'artist.getSimilar'),
+      filters: { excludeLive: true },
+      targetTrackCount: 3,
+    });
+
+    await expect(code(context.run())).resolves.toBe('DISCOVER_RESOLVE_FAILED');
+    expect(context.getTopTracksForArtist).not.toHaveBeenCalled();
+  });
+
+  it('continues to the next fallback after a transient failure and still caps the result', async () => {
+    const chart = Array.from({ length: 40 }, (_, index) => ({
+      name: `Chart Tune ${index}`,
+      artistName: 'Charly García',
+      playcount: 50_000 - index,
+    }));
+    const context = discover({
+      similarTracks: tracks(3, 'Tail Artist').map((track, index) => ({
+        ...track,
+        playcount: index,
+      })),
+      similarArtists: [
+        { name: 'Charly García' },
+        { name: 'Luis Alberto Spinetta' },
+      ],
+      topTracks: {
+        'Charly García': chart,
+        'Luis Alberto Spinetta': failure(
+          'provider_server',
+          'artist.getTopTracks',
+        ),
+      },
+      popularity: PopularityMode.POPULAR,
+      targetTrackCount: 15,
+    });
+
+    const playlist = await context.run();
+
+    expect(playlist.tracks).toHaveLength(15);
+    expect(playlist.tracks.some((track) => track.name.startsWith('Tail'))).toBe(
+      false,
+    );
+    expect(
+      playlist.tracks.some(
+        (track) => track.artistName === 'Luis Alberto Spinetta',
+      ),
+    ).toBe(false);
+    expect(context.getTopTracksForArtist).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a total provider failure instead of an empty playlist', async () => {
+    const thrown = failure('authentication', 'track.getSimilar');
+    const resolveTrack = jest.fn();
+    const catalog = {
+      searchTracks: jest.fn().mockResolvedValue([SEED_TRACK]),
+      resolveTrack,
+    } as unknown as CatalogProviderPort;
+    const discovery = {
+      isConfigured: () => true,
+      getSimilarTracks: jest.fn().mockRejectedValue(thrown),
+      getSimilarArtists: jest.fn(),
+      getTopTracksForArtist: jest.fn(),
+    };
+    const useCase = new GenerateDiscoverPlaylistUseCase(
+      {} as GenerateArtistMixUseCase,
+      discovery as unknown as DiscoveryCatalogPort,
+      { forMarket: () => catalog },
+      { assertAvailable: jest.fn() },
+    );
+
+    await expect(
+      code(
+        useCase.execute({
+          kind: 'discover_track',
+          trackId: SEED_TRACK.id.getValue(),
+          track: {
+            id: SEED_TRACK.id.getValue(),
+            name: SEED_TRACK.name,
+            artistId: SEED_TRACK.artistId.getValue(),
+            artistName: SEED_TRACK.artistName,
+          },
+          targetTrackCount: 15,
+          popularity: PopularityMode.BALANCED,
+        }),
+      ),
+    ).resolves.toBe('LASTFM_SIMILAR_FAILED');
+    expect(discovery.getSimilarArtists).not.toHaveBeenCalled();
+    expect(discovery.getTopTracksForArtist).not.toHaveBeenCalled();
+    expect(resolveTrack).not.toHaveBeenCalled();
+  });
+
+  it('keeps a legitimate empty discovery result distinct from a provider failure', async () => {
+    const context = discover({ similarTracks: [] });
+
+    await expect(code(context.run())).resolves.toBe(
+      'DISCOVER_NOT_ENOUGH_SIMILAR',
+    );
+    expect(context.resolveTrack).not.toHaveBeenCalled();
+  });
+
+  it('fails Discover by Artist on an access error and on a real empty answer', async () => {
+    const artistMix = { execute: jest.fn() };
+    const catalog = {
+      getArtistsByIds: jest
+        .fn()
+        .mockResolvedValue([
+          Artist.create({ id: ArtistId.create('soda'), name: 'Soda Stereo' }),
+        ]),
+    } as unknown as CatalogProviderPort;
+
+    async function run(similar: unknown) {
+      const useCase = new GenerateDiscoverPlaylistUseCase(
+        artistMix as unknown as GenerateArtistMixUseCase,
+        {
+          isConfigured: () => true,
+          getSimilarArtists: jest
+            .fn()
+            .mockImplementation(() =>
+              similar instanceof Error
+                ? Promise.reject(similar)
+                : Promise.resolve(similar),
+            ),
+        } as unknown as DiscoveryCatalogPort,
+        { forMarket: () => catalog },
+        { assertAvailable: jest.fn() },
+      );
+      return code(
+        useCase.execute({
+          kind: 'discover_artist',
+          artistId: 'soda',
+          artist: { id: 'soda', name: 'Soda Stereo' },
+          targetTrackCount: 15,
+          popularity: PopularityMode.BALANCED,
+        }),
+      );
+    }
+
+    await expect(
+      run(failure('authentication', 'artist.getSimilar')),
+    ).resolves.toBe('LASTFM_SIMILAR_FAILED');
+    await expect(run([])).resolves.toBe('DISCOVER_NOT_ENOUGH_SIMILAR');
+    await expect(run([{ name: 'Charly García' }])).resolves.toBe(
+      'DISCOVER_NOT_ENOUGH_SIMILAR',
+    );
+    expect(artistMix.execute).not.toHaveBeenCalled();
+  });
+
+  it('logs a fallback failure without track names or provider payloads', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const context = discover({
+      similarTracks: tracks(3, 'Charly García'),
+      similarArtists: failure('authentication', 'artist.getSimilar'),
+      targetTrackCount: 3,
+    });
+
+    await context.run();
+
+    const logged = warn.mock.calls.map((call) => String(call[0])).join('\n');
+    expect(logged).toContain('discover_fallback_failed');
+    expect(logged).toContain('"category":"authentication"');
+    expect(logged).toContain('"retryable":false');
+    expect(logged).not.toContain('Charly');
+    expect(logged).not.toContain('Pro Required');
+    warn.mockRestore();
   });
 });
