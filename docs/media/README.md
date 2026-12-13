@@ -72,13 +72,12 @@ or a real one. No credentials, `.env` files or accounts are involved.
   `apps/web/e2e/fixtures/ai-sessions.ts`. Every API response is mocked with
   `page.route`; unmocked `/api/**` calls get a 404.
 - **External requests blocked:** a context-level route lets through only
-  `http://127.0.0.1:5173`, serves fonts and artwork from local data, and aborts
+  `http://127.0.0.1:5173`, serves artwork from local data, and aborts
   and reports everything else. The run prints the blocked requests, or
   `No non-local requests were attempted.`
-- **Fonts:** before opening any page, Node downloads the two public Google Fonts
-  stylesheets the app links (Syne, DM Sans) once into the OS temp directory
-  and the interceptor serves them from there. This is the only external
-  request, it carries no project data, and the browser never makes it.
+- **Fonts:** Funnel Display and Funnel Sans are bundled with the app
+  (`apps/web/src/assets/fonts/`) and load from the local dev server, so the
+  run makes no external request.
 - **Output:** WebP at quality 80 under the 100 KB budget (the script fails
   above it); `landing.webp` is the flat landing composited into the branded
   frame. Dimensions are listed above.
@@ -113,10 +112,11 @@ cwebp -q 80 screenshot.png -o docs/media/screenshot.webp
 
 `docs/brand/social-preview.svg` is the editable source and
 `docs/brand/social-preview.png` (1280×640, the size GitHub recommends; PNG,
-under 1 MB) is the exported card. It uses the Blendify mark, the charcoal and
-amber palette, and the Syne and DM Sans fonts, with no UI screenshot and no
-third-party logos.
+under 1 MB) is the exported card. It uses the five-bar Blendify mark, the
+Listening Room charcoal, amber and cream palette, and the Funnel Display and
+Funnel Sans fonts, with no UI screenshot and no third-party logos.
 
 To re-export, open the SVG in a browser at 1280×640 with network access (it
-loads the two Google Fonts) and save a PNG screenshot. GitHub does not read the
+loads Funnel Display and Funnel Sans from Google Fonts) and save a PNG
+screenshot. GitHub does not read the
 file from the repository: upload it under Settings → General → Social preview.

@@ -8,11 +8,11 @@ export function PageHeader({ eyebrow, title, description }: PageHeaderProps) {
   return (
     <header className="space-y-2">
       <p className="text-eyebrow text-accent-fg">{eyebrow}</p>
-      <h1 className="font-display text-3xl font-bold tracking-tight text-cream-50 sm:text-4xl">
+      <h1 className="type-headline text-ink">
         {title}
       </h1>
       {description ? (
-        <p className="max-w-2xl pt-1 text-base leading-relaxed text-cream-300">
+        <p className="type-lede max-w-[62ch] pt-1 text-ink-secondary">
           {description}
         </p>
       ) : null}

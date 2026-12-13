@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { useTerms } from '@/hooks/use-terms'
 import { useT } from '@/i18n/use-t'
@@ -60,12 +61,11 @@ export function TermsAgreementForm({
       }}
     >
       <div className="flex items-start gap-3">
-        <input
+        <Checkbox
           id={checkboxId}
-          type="checkbox"
           checked={checked}
           onChange={(event) => setChecked(event.target.checked)}
-          className={cn('mt-0.5 size-5 shrink-0 cursor-pointer accent-amber-500', focusRing)}
+          className="mt-0.5"
         />
         <label
           htmlFor={checkboxId}

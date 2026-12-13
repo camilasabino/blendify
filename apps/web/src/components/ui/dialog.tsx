@@ -81,7 +81,7 @@ export function Dialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       className={cn(
-        'blendify-dialog w-full max-w-md rounded-panel border border-divider bg-raised p-5 text-cream-50 shadow-[0_24px_80px_-24px_rgb(0_0_0_/_0.9)] open:animate-fade-up',
+        'blendify-dialog w-[calc(100%-2rem)] max-w-md rounded-panel border border-line-strong bg-raised p-6 text-ink shadow-popover open:animate-fade-up',
         className,
       )}
       onCancel={(event) => {
@@ -111,7 +111,7 @@ export function Dialog({
       <div className="relative">
         <h2
           id={titleId}
-          className="font-display text-lg font-semibold tracking-tight text-cream-50"
+          className="font-display text-xl font-semibold tracking-[-0.01em] text-ink"
         >
           {title}
         </h2>
@@ -167,9 +167,9 @@ export function ConfirmDialog({
       }}
       title={title}
     >
-      <p className="text-sm leading-relaxed text-cream-300">{description}</p>
+      <p className="leading-relaxed text-ink-secondary">{description}</p>
       {details ? (
-        <p className="mt-2 text-sm leading-relaxed text-cream-400">{details}</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{details}</p>
       ) : null}
       {error ? (
         <p role="alert" className="mt-3 text-sm leading-relaxed text-danger">
@@ -185,7 +185,7 @@ export function ConfirmDialog({
           {workingLabel}
         </output>
       ) : null}
-      <div className="mt-5 flex flex-wrap justify-end gap-2">
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
         {cancelLabel ? (
           <Button
             ref={cancelRef}

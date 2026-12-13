@@ -26,20 +26,20 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200',
+        'relative inline-flex h-7 w-11.5 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150',
         focusRing,
         'disabled:cursor-not-allowed disabled:opacity-50',
         checked
           ? 'border-accent bg-accent'
-          : 'border-control bg-charcoal-700 hover:border-control-hover',
+          : 'border-control bg-track hover:border-control-hover',
         className,
       )}
       {...props}
     >
       <span
         className={cn(
-          'pointer-events-none block size-4 rounded-full shadow transition-transform duration-200',
-          checked ? 'translate-x-6 bg-on-accent' : 'translate-x-1 bg-cream-200',
+          'pointer-events-none block size-5.5 rounded-full shadow-segment transition-[translate,background-color] duration-200 ease-standard',
+          checked ? 'translate-x-5 bg-on-accent' : 'translate-x-0.5 bg-ink-secondary',
         )}
       />
     </button>

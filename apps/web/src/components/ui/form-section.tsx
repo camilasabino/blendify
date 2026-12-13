@@ -35,9 +35,9 @@ export function FormSection({
   return (
     <section
       className={cn(
-        'rounded-panel border bg-panel p-5 shadow-[0_24px_60px_-36px_rgb(0_0_0_/_0.95)] sm:p-6',
+        'rounded-panel border bg-panel p-5 shadow-panel sm:p-6',
         emphasized
-          ? 'border-accent-line/40 bg-linear-to-b from-amber-500/[0.08] to-transparent to-40%'
+          ? 'border-seed-line'
           : 'border-divider',
         collapsed &&
           'transition-colors hover:border-control-hover hover:bg-hover motion-reduce:transition-none',
@@ -53,17 +53,17 @@ export function FormSection({
         {step != null ? (
           <span
             className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-control font-display text-sm font-bold',
+              'flex size-8 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold tabular-nums',
               emphasized
                 ? 'bg-accent-soft text-accent-fg ring-1 ring-inset ring-accent-line'
-                : 'bg-charcoal-700 text-accent-fg',
+                : 'bg-selected text-accent-fg',
             )}
           >
             {step}
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg font-semibold tracking-tight text-cream-50">
+          <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-ink">
             {disclosure ? (
               <button
                 type="button"
@@ -80,7 +80,7 @@ export function FormSection({
                 <ChevronDown
                   aria-hidden
                   className={cn(
-                    'size-5 shrink-0 text-cream-400 transition-transform motion-reduce:transition-none',
+                    'size-5 shrink-0 text-ink-secondary transition-transform motion-reduce:transition-none',
                     disclosure.expanded && 'rotate-180',
                   )}
                 />
@@ -92,13 +92,13 @@ export function FormSection({
           {collapsed ? (
             <p
               id={summaryId}
-              className="mt-1 text-sm leading-relaxed text-cream-400"
+              className="mt-1 text-sm leading-relaxed text-ink-secondary"
             >
               {disclosure.summary}
             </p>
           ) : null}
           {description ? (
-            <p className="mt-1 text-sm leading-relaxed text-cream-400">
+            <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
               {description}
             </p>
           ) : null}

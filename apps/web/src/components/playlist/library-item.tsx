@@ -44,7 +44,13 @@ import {
   libraryKindKey,
 } from '@/components/playlist/library-list-helpers'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { ErrorState, FieldError } from '@/components/ui/feedback'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  ErrorState,
+  FieldError,
+  StatusBadge,
+  type StatusTone,
+} from '@/components/ui/feedback'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { popoverSurfaceClass, usePopover } from '@/hooks/use-popover'
@@ -66,23 +72,20 @@ const PlaylistDetail = lazy(
   () => import('@/components/playlist/playlist-detail'),
 )
 
-const badgeBase =
-  'inline-flex shrink-0 items-center rounded-control border px-1.5 py-0.5 text-[0.6875rem] font-medium leading-none'
-
 function exceptionalStatus(
   status: PlaylistStatus,
   t: ReturnType<typeof useT>,
-): { label: string; className: string } | null {
+): { label: string; tone: StatusTone } | null {
   if (status === 'PENDING') {
     return {
       label: t('library.statusPending'),
-      className: 'border-warning-line bg-warning-soft text-warning',
+      tone: 'warning',
     }
   }
   if (status === 'FAILED') {
     return {
       label: t('library.statusFailed'),
-      className: 'border-danger-line bg-danger-soft text-danger',
+      tone: 'danger',
     }
   }
   return null
@@ -248,11 +251,9 @@ function LibraryItemMeta({
         </h3>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className={cn(badgeBase, 'border-divider bg-card text-cream-200')}>
-          {t(libraryKindKey(playlist.kind))}
-        </span>
+        <StatusBadge>{t(libraryKindKey(playlist.kind))}</StatusBadge>
         {status ? (
-          <span className={cn(badgeBase, status.className)}>{status.label}</span>
+          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
         ) : null}
         <span className="text-xs tabular-nums text-cream-400">{details}</span>
       </div>
@@ -673,13 +674,12 @@ export function LibraryItem({
             aria-pressed={selected}
             aria-label={t('library.selectItem', { name: title })}
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selected}
               readOnly
               tabIndex={-1}
-              className="pointer-events-none size-4 shrink-0 accent-amber-500"
               aria-hidden
+              className="pointer-events-none"
             />
             {cover}
             <div className="min-w-0 flex-1 space-y-1.5">{meta}</div>

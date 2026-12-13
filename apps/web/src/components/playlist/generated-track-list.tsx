@@ -48,19 +48,19 @@ export function GeneratedTrackList({
         {disclosure.visible.map((track, trackIndex) => (
           <li
             key={`${track.id}-${trackIndex}`}
-            className="flex items-center gap-3 border-b border-divider px-3 py-2.5 last:border-b-0"
+            className="flex min-h-15 items-center gap-3 border-b border-row-line px-3 py-2 transition-colors duration-150 last:border-b-0 hover:bg-hover sm:gap-3.5"
           >
-            <span className="w-6 shrink-0 text-right text-xs tabular-nums text-cream-400">
+            <span className="w-6 shrink-0 text-right text-sm tabular-nums text-ink-muted">
               {trackIndex + 1}
             </span>
             <div className="min-w-0 flex-1">
               <TrackTitle
                 name={track.name}
                 explicit={track.explicit}
-                className="text-sm text-cream-50"
+                className="text-control font-semibold text-ink"
               />
               <p
-                className="truncate text-xs text-cream-400"
+                className="truncate text-sm text-ink-secondary"
                 title={formatCreditedArtists(track)}
               >
                 {formatCreditedArtists(track)}
@@ -70,7 +70,7 @@ export function GeneratedTrackList({
             {accessory ? accessory(track, trackIndex + 1) : null}
             <span
               className={cn(
-                'shrink-0 text-xs tabular-nums text-cream-400',
+                'shrink-0 text-sm tabular-nums text-ink-secondary',
                 accessory && 'max-sm:hidden',
               )}
             >

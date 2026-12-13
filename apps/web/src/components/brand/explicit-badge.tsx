@@ -12,7 +12,7 @@ export function ExplicitBadge({ explicit }: Readonly<{ explicit?: boolean }>) {
       role="img"
       aria-label={label}
       title={label}
-      className="inline-flex size-4 shrink-0 items-center justify-center rounded-[2px] bg-cream-300 text-[10px] font-bold leading-none text-charcoal-900"
+      className="inline-flex size-[17px] shrink-0 items-center justify-center rounded-[3px] bg-explicit text-[10.5px] font-extrabold leading-none text-explicit-ink"
     >
       E
     </span>

@@ -8,7 +8,7 @@ export function Label({ className, htmlFor, ...props }: Readonly<LabelProps>) {
     <label
       htmlFor={htmlFor}
       className={cn(
-        'text-sm font-medium text-cream-200 leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
+        'type-label text-ink peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
         className,
       )}
       {...props}

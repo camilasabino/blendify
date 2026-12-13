@@ -6,6 +6,7 @@ import type {
   PublishAiPlaylistRequest,
   TrackDto,
 } from '@blendify/contracts'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { useAiRateLimitWait } from '@/hooks/use-ai-rate-limit-wait'
 import { useAiRefinementDraft } from '@/hooks/use-ai-refinement-draft'
@@ -201,14 +202,12 @@ export function AiGeneratedView({
       )
     }
     return (
-      <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-control px-1.5 py-1 text-xs text-cream-200 hover:bg-hover">
-        <input
-          type="checkbox"
+      <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-2 py-1 text-caption font-semibold text-ink-secondary hover:bg-hover">
+        <Checkbox
           checked={draft.selected.has(position)}
           disabled={isRefining}
           onChange={() => draft.toggle(position)}
           aria-label={t('ai.refine.keepTrack', { track: track.name })}
-          className="size-4 accent-amber-500"
         />
         <span aria-hidden>{t('ai.refine.keepLabel')}</span>
       </label>

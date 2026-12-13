@@ -21,7 +21,7 @@ import {
   ndjson,
   tracks,
 } from './data.mjs'
-import { ORIGIN, blocked, cover, newIsolatedPage, prepareFonts } from './isolation.mjs'
+import { ORIGIN, blocked, cover, newIsolatedPage } from './isolation.mjs'
 
 const run = promisify(execFile)
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -214,9 +214,9 @@ function aiState(kind) {
   return state
 }
 
-function scenes({ browser, fontsDir, terms }) {
+function scenes({ browser, terms }) {
   const open = async (viewport, session, extra) => {
-    const { context, page } = await newIsolatedPage(browser, fontsDir, viewport, extra)
+    const { context, page } = await newIsolatedPage(browser, viewport, extra)
     await mockSession(page, terms, session)
     return { context, page }
   }
@@ -437,13 +437,12 @@ async function renderHero(browser, landingPng, heroPng) {
 const options = parseArgs(process.argv.slice(2))
 await mkdir(options.out, { recursive: true })
 const work = await mkdtemp(path.join(tmpdir(), 'blendify-docs-shots-'))
-const fontsDir = await prepareFonts(webRoot)
 const terms = await termsVersion()
 const vite = await startWebServer()
 const browser = await chromium.launch()
 
 try {
-  const all = scenes({ browser, fontsDir, terms })
+  const all = scenes({ browser, terms })
   const names = options.only.length ? options.only : Object.keys(all)
   for (const name of names) {
     if (!all[name]) {

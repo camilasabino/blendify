@@ -45,7 +45,7 @@ export function LandingPage() {
   }
 
   return (
-    <div className="bg-atmosphere bg-grain relative flex min-h-svh flex-col overflow-x-hidden">
+    <div className="bg-atmosphere relative flex min-h-svh flex-col overflow-x-hidden">
       <div
         aria-hidden
         className="pointer-events-none absolute -left-24 top-10 z-0 size-112 rounded-full bg-amber-500/15 blur-3xl animate-drift"

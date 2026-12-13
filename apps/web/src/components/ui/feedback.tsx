@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -14,14 +15,14 @@ export function EmptyState({ title, body, action, className }: EmptyStateProps) 
   return (
     <div
       className={cn(
-        'rounded-panel border border-dashed border-control px-6 py-12 text-center',
+        'grid justify-items-center gap-3 rounded-panel border border-dashed border-line-strong px-6 py-16 text-center',
         className,
       )}
     >
-      <h2 className="font-display text-lg font-semibold text-cream-50">{title}</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-cream-400">{body}</p>
+      <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
+      <p className="max-w-[46ch] text-pretty text-ink-secondary">{body}</p>
       {action ? (
-        <Link to={action.to} className={cn(buttonVariants({ className: 'mt-5' }))}>
+        <Link to={action.to} className={cn(buttonVariants({ className: 'mt-3' }))}>
           {action.label}
         </Link>
       ) : null}
@@ -82,6 +83,41 @@ export function FieldError({
     <p id={id} role={role} className={cn('text-sm text-danger', className)}>
       {children}
     </p>
+  )
+}
+
+const statusTones = {
+  neutral: 'border-divider bg-card text-ink-secondary',
+  accent: 'border-accent-line bg-accent-soft text-accent-fg',
+  success: 'border-success-line bg-success-soft text-success',
+  warning: 'border-warning-line bg-warning-soft text-warning',
+  danger: 'border-danger-line bg-danger-soft text-danger',
+} as const
+
+export type StatusTone = keyof typeof statusTones
+
+export function StatusBadge({
+  tone = 'neutral',
+  icon: Icon,
+  children,
+  className,
+}: Readonly<{
+  tone?: StatusTone
+  icon?: LucideIcon
+  children: ReactNode
+  className?: string
+}>) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-caption font-semibold leading-tight',
+        statusTones[tone],
+        className,
+      )}
+    >
+      {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
+      {children}
+    </span>
   )
 }
 

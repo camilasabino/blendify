@@ -29,7 +29,7 @@ type LoadingStateProps = Readonly<{
 export function LoadingState({ label, className }: LoadingStateProps) {
   return (
     <output
-      className={cn('flex items-center gap-2 text-cream-400', className)}
+      className={cn('flex items-center gap-2 text-ink-secondary', className)}
     >
       <Spinner />
       {label}

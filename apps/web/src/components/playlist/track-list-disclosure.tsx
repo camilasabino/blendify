@@ -21,7 +21,7 @@ export function TrackListToggle({
       aria-controls={controls}
       onClick={onToggle}
       className={cn(
-        'flex min-h-10 w-full items-center justify-center gap-1.5 border-t border-divider px-3 text-sm font-medium text-accent-fg transition-colors hover:bg-hover hover:text-amber-300',
+        'flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-row-line px-3 text-sm font-semibold text-link transition-colors hover:bg-hover hover:text-accent-hover',
         focusRing,
       )}
     >

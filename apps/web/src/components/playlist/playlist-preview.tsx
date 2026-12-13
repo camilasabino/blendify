@@ -5,6 +5,10 @@ import type { StartPlaybackRequest, TrackDto } from '@blendify/contracts'
 import { api, ApiError } from '@/lib/api'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
+import {
+  segmentGroupClass,
+  segmentOptionClass,
+} from '@/components/ui/segment-styles'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useT } from '@/i18n/use-t'
@@ -111,7 +115,7 @@ function ListenModeTabs({
 
   return (
     <div
-      className="inline-flex items-center gap-0.5 rounded-card border border-control bg-field p-1"
+      className={cn(segmentGroupClass, 'inline-flex items-center gap-0.5 rounded-full')}
       role="tablist"
       aria-label={t('preview.modeLabel')}
     >
@@ -132,11 +136,9 @@ function ListenModeTabs({
             onClick={() => onChange(mode)}
             onKeyDown={handleKeyDown}
             className={cn(
-              'rounded-control border px-3 py-1.5 text-xs font-semibold tracking-wide transition-colors duration-200',
+              'rounded-full',
+              segmentOptionClass(selected, 'sm'),
               focusRing,
-              selected
-                ? 'border-accent-line bg-accent-soft text-accent-fg'
-                : 'border-transparent text-cream-300 hover:bg-hover hover:text-cream-50',
             )}
           >
             {labels[mode]}

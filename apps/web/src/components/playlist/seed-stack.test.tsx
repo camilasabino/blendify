@@ -1,0 +1,28 @@
+import { render, screen } from '@testing-library/react'
+import { SeedStack } from './seed-stack'
+
+const seeds = ['Aurora Vale', 'Low Tide', 'Marlo', 'Night Signal', 'Paper Moons', 'Quiet Harbor'].map(
+  (name, index) => ({ id: `seed-${index}`, name }),
+)
+
+describe('SeedStack', () => {
+  it('exposes the stack as one labelled image', () => {
+    render(<SeedStack seeds={seeds} label="Seeds: Aurora Vale, Low Tide and 4 more" />)
+
+    expect(screen.getByRole('img', { name: 'Seeds: Aurora Vale, Low Tide and 4 more' })).toBeInTheDocument()
+  })
+
+  it('shows up to the maximum and summarizes the rest', () => {
+    render(<SeedStack seeds={seeds} label="Seeds" max={4} />)
+    const stack = screen.getByRole('img', { name: 'Seeds' })
+
+    expect(stack.children).toHaveLength(5)
+    expect(stack).toHaveTextContent('+2')
+  })
+
+  it('omits the overflow disc when every seed fits', () => {
+    render(<SeedStack seeds={seeds.slice(0, 2)} label="Seeds" />)
+
+    expect(screen.getByRole('img', { name: 'Seeds' }).children).toHaveLength(2)
+  })
+})

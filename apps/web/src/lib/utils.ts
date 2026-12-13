@@ -1,5 +1,15 @@
 import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
+import { extendTailwindMerge } from 'tailwind-merge'
+
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      text: ['display', 'headline', 'title', 'heading', 'lede', 'body', 'control', 'label', 'caption'],
+      radius: ['art', 'control', 'card', 'panel', 'feature'],
+      shadow: ['panel', 'popover', 'accent', 'segment'],
+    },
+  },
+})
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -11,6 +21,9 @@ export const focusRing =
 export const pageGutter = 'mx-auto w-full max-w-4xl px-4 sm:px-6'
 
 export const shellGutter = 'mx-auto w-full max-w-6xl px-4 sm:px-6'
+
+export const fieldFocus =
+  'focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-soft aria-invalid:not-focus-visible:border-danger-line'
 
 export const focusWithinRing =
   'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus'

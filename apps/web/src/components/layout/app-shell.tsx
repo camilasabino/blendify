@@ -197,7 +197,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="bg-atmosphere bg-grain relative flex min-h-svh flex-col overflow-x-hidden">
+    <div className="bg-atmosphere relative flex min-h-svh flex-col overflow-x-hidden">
       <a
         href="#main-content"
         className={cn(

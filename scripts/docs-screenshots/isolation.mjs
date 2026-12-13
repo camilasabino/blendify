@@ -1,15 +1,5 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
-
 export const ORIGIN = 'http://127.0.0.1:5173'
 export const ARTWORK_HOST = 'artwork.synthetic.test'
-
-const FONTS_CACHE = path.join(tmpdir(), 'blendify-docs-fonts')
-const FONTS_HOST = 'https://fonts.gstatic.com/local/'
-const USER_AGENT =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130 Safari/537.36'
 
 const PALETTES = [
   ['#3b2f6b', '#e8a838'],
@@ -35,37 +25,9 @@ function placeholderSvg(n) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${background}"/><stop offset="1" stop-color="${background}" stop-opacity=".55"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/>${shape}<circle cx="${40 + n * 11}" cy="${250 - n * 9}" r="22" fill="#fff" opacity=".12"/></svg>`
 }
 
-// The only external request of the whole run, made by Node (never by the
-// browser) before any page exists: the public fonts the app itself links.
-export async function prepareFonts(webRoot) {
-  const cssPath = path.join(FONTS_CACHE, 'local.css')
-  if (existsSync(cssPath)) {
-    return FONTS_CACHE
-  }
-  const html = await readFile(path.join(webRoot, 'index.html'), 'utf8')
-  const href = /href="(https:\/\/fonts\.googleapis\.com\/css2[^"]*)"/.exec(html)?.[1]
-  if (!href) {
-    throw new Error('Could not find the Google Fonts stylesheet in apps/web/index.html')
-  }
-  const response = await fetch(href.replaceAll('&amp;', '&'), {
-    headers: { 'user-agent': USER_AGENT },
-  })
-  let css = await response.text()
-  await mkdir(FONTS_CACHE, { recursive: true })
-  const urls = [...new Set(css.match(/https:\/\/fonts\.gstatic\.com[^)]*/g) ?? [])]
-  for (const [index, url] of urls.entries()) {
-    const name = `f${index}.woff2`
-    const file = await fetch(url, { headers: { 'user-agent': USER_AGENT } })
-    await writeFile(path.join(FONTS_CACHE, name), Buffer.from(await file.arrayBuffer()))
-    css = css.replaceAll(url, `${FONTS_HOST}${name}`)
-  }
-  await writeFile(cssPath, css)
-  return FONTS_CACHE
-}
-
 export const blocked = []
 
-export async function newIsolatedPage(browser, fontsDir, viewport, extra = {}) {
+export async function newIsolatedPage(browser, viewport, extra = {}) {
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: 1,
@@ -77,18 +39,6 @@ export async function newIsolatedPage(browser, fontsDir, viewport, extra = {}) {
     const url = new URL(route.request().url())
     if (url.origin === ORIGIN || url.protocol === 'data:' || url.protocol === 'blob:') {
       return route.fallback()
-    }
-    if (url.hostname === 'fonts.googleapis.com' && url.pathname === '/css2') {
-      return route.fulfill({
-        contentType: 'text/css',
-        body: await readFile(path.join(fontsDir, 'local.css')),
-      })
-    }
-    if (url.hostname === 'fonts.gstatic.com' && url.pathname.startsWith('/local/')) {
-      return route.fulfill({
-        contentType: 'font/woff2',
-        body: await readFile(path.join(fontsDir, path.basename(url.pathname))),
-      })
     }
     const artwork = /^\/(?:cover|artist)-(\d+)\.svg$/.exec(url.pathname)
     if (url.hostname === ARTWORK_HOST && artwork) {

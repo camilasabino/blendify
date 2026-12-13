@@ -1,4 +1,9 @@
 import { useId, type ReactNode } from 'react'
+import {
+  segmentGroupClass,
+  segmentOptionClass,
+  type SegmentSize,
+} from '@/components/ui/segment-styles'
 import { cn, focusWithinRing } from '@/lib/utils'
 
 type SegmentedOption<T extends string> = Readonly<{
@@ -12,7 +17,7 @@ type SegmentedControlProps<T extends string> = Readonly<{
   onChange: (value: T) => void
   label: string
   className?: string
-  size?: 'sm' | 'md'
+  size?: SegmentSize
   layout?: 'inline' | 'grid'
 }>
 
@@ -32,10 +37,10 @@ export function SegmentedControl<T extends string>({
       <legend className="sr-only">{label}</legend>
       <div
         className={cn(
-          'rounded-card border border-control bg-field p-1',
+          segmentGroupClass,
           layout === 'grid'
-            ? 'grid grid-cols-2 gap-1'
-            : 'inline-flex items-center',
+            ? 'grid grid-cols-2 gap-0.5 rounded-card'
+            : 'inline-flex items-center gap-0.5 rounded-full',
         )}
       >
         {options.map((option) => {
@@ -44,15 +49,11 @@ export function SegmentedControl<T extends string>({
             <label
               key={option.value}
               className={cn(
-                'cursor-pointer rounded-control border text-center font-medium transition-colors duration-200',
+                'cursor-pointer',
+                segmentOptionClass(selected, size),
+                layout === 'grid' ? 'rounded-[0.6875rem]' : 'rounded-full',
                 focusWithinRing,
                 'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
-                size === 'sm'
-                  ? 'px-2.5 py-1 text-xs font-semibold tracking-wide'
-                  : 'px-3 py-2 text-sm',
-                selected
-                  ? 'border-accent-line bg-accent-soft text-accent-fg'
-                  : 'border-transparent text-cream-300 hover:bg-hover hover:text-cream-50',
               )}
             >
               <input

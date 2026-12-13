@@ -1,5 +1,6 @@
 import { ListChecks, RefreshCw, Trash2, X } from 'lucide-react'
 import type { PlaylistSummary } from '@blendify/contracts'
+import { Checkbox } from '@/components/ui/checkbox'
 import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { LibraryItem } from '@/components/playlist/library-item'
 import {
@@ -103,11 +104,9 @@ function LibrarySelectionBar({
           <p className="text-sm text-cream-300">{t('library.selectHint')}</p>
         )}
         <label className="inline-flex items-center gap-2 text-sm text-cream-200">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={allVisibleSelected}
             onChange={() => onToggleAllVisible(!allVisibleSelected)}
-            className="size-4 accent-amber-500"
           />
           {allVisibleSelected
             ? t('library.deselectAll')

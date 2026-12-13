@@ -94,14 +94,14 @@ function SearchComboboxOptions<T extends { id: string }>({
   footer?: ReactNode
 }>) {
   return (
-    <div className="absolute z-20 mt-2 max-h-72 w-full overflow-auto rounded-card border border-divider bg-raised py-1 shadow-xl shadow-charcoal-950/60 animate-fade-in">
+    <div className="absolute z-20 mt-2 max-h-72 w-full overflow-auto rounded-card border border-line-strong bg-raised p-1 shadow-popover animate-fade-in">
       {isError ? (
         <div className="px-3 py-2">
           <FieldError>{errorLabel(error)}</FieldError>
         </div>
       ) : null}
       {!isError && !isFetching && items.length === 0 ? (
-        <p className="px-3 py-2 text-sm text-cream-400">{emptyLabel}</p>
+        <p className="px-3 py-2 text-sm text-ink-secondary">{emptyLabel}</p>
       ) : null}
       <ul id={listId} role="listbox" aria-label={resultsLabel} hidden={!showOptions}>
         {items.map((item, index) => {
@@ -323,7 +323,7 @@ export function SearchCombobox<T extends { id: string }>({
       <div className="relative">
         <Search
           aria-hidden
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-cream-400"
+          className="pointer-events-none absolute left-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-ink-muted"
         />
         <Input
           id={resolvedInputId}
@@ -338,7 +338,7 @@ export function SearchCombobox<T extends { id: string }>({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
-          className={cn('pl-9', query ? 'pr-9' : undefined)}
+          className={cn('pl-10.5', query ? 'pr-10' : undefined)}
           aria-label={inputId ? undefined : (label ?? placeholder)}
           aria-autocomplete="list"
           aria-invalid={errorId ? true : undefined}
@@ -354,7 +354,7 @@ export function SearchCombobox<T extends { id: string }>({
             type="button"
             onClick={clear}
             className={cn(
-              'absolute right-2 top-1/2 -translate-y-1/2 rounded-control p-1 text-cream-400 transition-colors hover:bg-hover hover:text-cream-50',
+              'absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink',
               focusRing,
             )}
             aria-label={clearLabel}
@@ -363,7 +363,7 @@ export function SearchCombobox<T extends { id: string }>({
           </button>
         ) : null}
         {result.isFetching ? (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2">
+          <span className="absolute right-3.5 top-1/2 -translate-y-1/2">
             <Spinner size="sm" />
           </span>
         ) : null}

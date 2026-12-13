@@ -17,11 +17,11 @@ export function SelectableChip({
     <button
       type="button"
       className={cn(
-        'min-h-8 cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors duration-150',
+        'min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-150',
         focusRing,
         selected
-          ? 'border-accent-line bg-accent-soft text-cream-50'
-          : 'border-divider bg-card text-cream-200 hover:border-control-hover hover:bg-hover hover:text-cream-50',
+          ? 'border-accent-line bg-accent-soft text-ink'
+          : 'border-divider bg-card text-ink-secondary hover:border-line-strong hover:bg-hover hover:text-ink',
         props.disabled && 'cursor-not-allowed opacity-50',
         className,
       )}
@@ -56,10 +56,8 @@ export function RemovableChip({
   return (
     <li
       className={cn(
-        'animate-chip-in inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-2 text-sm text-cream-50',
-        highlighted
-          ? 'border-accent-line bg-accent-soft'
-          : 'border-divider bg-card',
+        'animate-chip-in inline-flex items-center gap-2.5 rounded-full border bg-accent-soft p-1 text-control font-semibold text-ink',
+        highlighted ? 'border-accent-line' : 'border-seed-line',
         className,
       )}
     >
@@ -68,11 +66,11 @@ export function RemovableChip({
         <img
           src={imageUrl}
           alt=""
-          className="size-6 rounded-full object-cover"
+          className="size-8 rounded-full object-cover"
         />
       ) : null}
       {!imageUrl && !leading ? (
-        <span className="flex size-6 items-center justify-center rounded-full bg-charcoal-600 text-xs">
+        <span className="flex size-8 items-center justify-center rounded-full bg-selected-strong font-display text-sm text-ink-secondary">
           {label.slice(0, 1)}
         </span>
       ) : null}
@@ -82,12 +80,12 @@ export function RemovableChip({
         type="button"
         onClick={onRemove}
         className={cn(
-          '-my-0.5 -mr-1 flex size-6 shrink-0 items-center justify-center rounded-full text-cream-400 transition-colors hover:bg-hover hover:text-cream-50 disabled:pointer-events-none disabled:opacity-50',
+          'flex size-8 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink disabled:pointer-events-none disabled:opacity-50',
           focusRing,
         )}
         aria-label={removeLabel}
       >
-        <X aria-hidden className="size-3.5" />
+        <X aria-hidden className="size-4" />
       </button>
     </li>
   )
@@ -108,11 +106,11 @@ export function SeedChip({
     <button
       type="button"
       className={cn(
-        'inline-flex min-h-6 items-center rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 text-caption font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         focusRing,
         active
           ? 'border-accent-line bg-accent-soft text-accent-fg'
-          : 'border-divider bg-card text-cream-300 hover:border-control-hover hover:text-cream-50',
+          : 'border-divider bg-card text-ink-secondary hover:border-line-strong hover:text-ink',
         className,
       )}
       {...props}
@@ -134,7 +132,7 @@ export function ClearAllButton({
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-6 items-center rounded-control px-1.5 text-xs text-cream-400 transition-colors hover:text-cream-50 disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex min-h-7 items-center rounded-full px-2 text-caption font-medium text-ink-secondary transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-50',
         focusRing,
       )}
     >

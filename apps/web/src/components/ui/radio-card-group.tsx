@@ -48,8 +48,8 @@ export function RadioCardGroup<T extends string | number>({
                 focusWithinRing,
                 'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
                 selected
-                  ? 'border-accent-line bg-accent-soft text-cream-50'
-                  : 'border-control bg-field text-cream-200 hover:border-control-hover hover:bg-hover hover:text-cream-50',
+                  ? 'border-accent-line bg-accent-soft text-ink'
+                  : 'border-control bg-field text-ink-secondary hover:border-control-hover hover:bg-hover hover:text-ink',
               )}
             >
               <input
@@ -63,10 +63,10 @@ export function RadioCardGroup<T extends string | number>({
               {Icon ? (
                 <span
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-control',
+                    'flex size-8 shrink-0 items-center justify-center rounded-full',
                     selected
                       ? 'bg-accent-soft text-accent-fg'
-                      : 'bg-charcoal-700 text-cream-400',
+                      : 'bg-selected text-ink-secondary',
                   )}
                 >
                   <Icon className="size-4" aria-hidden />
@@ -87,7 +87,7 @@ export function RadioCardGroup<T extends string | number>({
                   <span
                     className={cn(
                       'mt-0.5 block text-xs leading-snug',
-                      selected ? 'text-cream-300' : 'text-cream-400',
+                      'text-ink-secondary',
                     )}
                   >
                     {option.hint}

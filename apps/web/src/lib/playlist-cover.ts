@@ -214,7 +214,7 @@ function paintGraphicField(
   ctx.fillStyle = `${palette.fieldText}18`
   ctx.textAlign = 'right'
   ctx.textBaseline = 'bottom'
-  ctx.font = `800 ${Math.round(size * 0.72)}px Syne, "DM Sans", ui-sans-serif, system-ui, sans-serif`
+  ctx.font = `800 ${Math.round(size * 0.72)}px "Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif`
   ctx.fillText(initial, size - 18, artH + 24)
 }
 
@@ -222,7 +222,7 @@ function paintBrandMark(
   ctx: CanvasRenderingContext2D,
   palette: CoverPalette,
 ): void {
-  const display = 'Syne, "DM Sans", ui-sans-serif, system-ui, sans-serif'
+  const display = '"Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif'
   const padX = 14
   ctx.font = `800 18px ${display}`
   const label = 'BLENDIFY'
@@ -253,8 +253,8 @@ function paintBottomBar(
   eyebrow: string,
   headline: string,
 ): void {
-  const display = 'Syne, "DM Sans", ui-sans-serif, system-ui, sans-serif'
-  const body = '"DM Sans", ui-sans-serif, system-ui, sans-serif'
+  const display = '"Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif'
+  const body = '"Funnel Sans", ui-sans-serif, system-ui, sans-serif'
   const y0 = size - barH
 
   ctx.fillStyle = palette.bar
