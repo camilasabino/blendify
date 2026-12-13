@@ -8,14 +8,22 @@ import {
   service,
 } from 'railway/iac'
 
+const redisContainerMemoryBytes = 512 * 1024 * 1024
+
 export default defineRailway(() => {
   const db = postgres('postgres')
   const cache = redis('redis')
+  // redis() accepts only a region. DatabaseNode still has DeployConfig, which
+  // is the field Railway already stores for this cap.
+  cache.deploy = {
+    limitOverride: {
+      containers: { memoryBytes: redisContainerMemoryBytes },
+    },
+  }
 
   const api = service('api', {
     source: github('camilasabino/blendify', {
       branch: 'main',
-      checkSuites: true,
     }),
     build: {
       builder: 'RAILPACK',
@@ -36,7 +44,6 @@ export default defineRailway(() => {
       healthcheckPath: '/api/health',
       healthcheckTimeout: 120,
       numReplicas: 1,
-      restartPolicyType: 'ON_FAILURE',
       restartPolicyMaxRetries: 5,
     },
     env: {
@@ -70,7 +77,6 @@ export default defineRailway(() => {
   const ai = service('ai', {
     source: github('camilasabino/blendify', {
       branch: 'main',
-      checkSuites: true,
       rootDirectory: 'apps/ai',
     }),
     build: {
@@ -90,6 +96,12 @@ export default defineRailway(() => {
       AI_MODEL: 'gpt-5.6-luna',
       AI_PROVIDER_API_KEY: preserve(),
       AI_SERVICE_TOKEN: preserve(),
+      AI_TELEMETRY_BACKEND: preserve(),
+      OTEL_SDK_DISABLED: preserve(),
+      OTEL_TRACES_EXPORTER: preserve(),
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: preserve(),
+      OTEL_EXPORTER_OTLP_TRACES_HEADERS: preserve(),
+      OTEL_TRACES_SAMPLER_ARG: preserve(),
     },
   })
 

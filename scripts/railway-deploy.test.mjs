@@ -179,8 +179,7 @@ describe('watch patterns', () => {
       assert.deepEqual(patterns, SERVICES[name].watch)
     }
 
-    assert.equal(source.match(/checkSuites:\s*true/g).length, 2)
-    assert.doesNotMatch(source, /checkSuites:\s*false/)
+    assert.doesNotMatch(source, /checkSuites/)
   })
 
   test('matches each service and ignores excluded readmes', () => {

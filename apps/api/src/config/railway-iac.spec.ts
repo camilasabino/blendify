@@ -9,7 +9,16 @@ import {
 
 const REPOSITORY_ROOT = resolve(__dirname, '../../../..');
 
-type Resource = { name?: string; variables?: Record<string, unknown> };
+type Resource = {
+  name?: string;
+  variables?: Record<string, unknown>;
+  source?: { checkSuites?: boolean | null };
+  deploy?: {
+    restartPolicyType?: string | null;
+    restartPolicyMaxRetries?: number | null;
+    limitOverride?: { containers?: { memoryBytes?: number | null } | null };
+  };
+};
 
 function productionApiEnv(): Record<string, unknown> {
   const api = evaluateRailwayProject().resources.find(
@@ -41,7 +50,48 @@ function literal(value: unknown): unknown {
 }
 
 describe('production infrastructure containment', () => {
+  const resources = evaluateRailwayProject().resources;
   const env = productionApiEnv();
+  const redisMemoryBytes = 512 * 1024 * 1024;
+
+  it('does not declare Wait for CI on the GitHub sources', () => {
+    for (const name of ['api', 'ai']) {
+      const source = resources.find(
+        (resource) => resource.name === name,
+      )?.source;
+
+      expect(source).toBeDefined();
+      expect(source).not.toHaveProperty('checkSuites');
+    }
+  });
+
+  it('keeps the Redis container memory cap in the graph', () => {
+    const cache = resources.find((resource) => resource.name === 'redis');
+
+    expect(cache?.deploy?.limitOverride?.containers?.memoryBytes).toBe(
+      redisMemoryBytes,
+    );
+  });
+
+  it('leaves the API restart policy as Railway stores the default', () => {
+    const api = resources.find((resource) => resource.name === 'api');
+
+    expect(api?.deploy).not.toHaveProperty('restartPolicyType');
+    expect(api?.deploy).toMatchObject({ restartPolicyMaxRetries: 5 });
+  });
+
+  it.each([
+    'AI_TELEMETRY_BACKEND',
+    'OTEL_SDK_DISABLED',
+    'OTEL_TRACES_EXPORTER',
+    'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT',
+    'OTEL_EXPORTER_OTLP_TRACES_HEADERS',
+    'OTEL_TRACES_SAMPLER_ARG',
+  ])('preserves the live ai value of %s', (name) => {
+    const ai = resources.find((resource) => resource.name === 'ai');
+
+    expect(ai?.variables?.[name]).toEqual({ type: 'preserve' });
+  });
 
   it('cannot re-enable the Soundiiz transfer', () => {
     expect(literal(env.GUEST_TRANSFER_ENABLED)).toBe('false');

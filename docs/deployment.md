@@ -52,7 +52,9 @@ Repository config: `apps/web/wrangler.jsonc`
 
 - `assets.directory: ./dist`, `not_found_handling: single-page-application`
   (every client route such as `/app/discover` or `/privacy` returns
-  `index.html` with 200).
+  `index.html` with 200). Files that exist under `apps/web/public/` are copied
+  to the root of `dist/` and served as themselves, so `robots.txt` and
+  `sitemap.xml` are not rewritten to `index.html`.
 - `routes: [{ pattern: blendifymusic.com, custom_domain: true }]`.
 - `workers_dev: false`, `preview_urls: false`: the custom domain is the only
   public origin, which must match `FRONTEND_URL` exactly.
@@ -67,6 +69,7 @@ Security headers: `apps/web/public/_headers` (copied to `dist/_headers`):
 | `Content-Security-Policy` | `frame-ancestors 'none'` (framing only; no resource allowlist) |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
 | `Cache-Control` on `/assets/*` | `public, max-age=31536000, immutable` (hashed Vite assets) |
+| `X-Robots-Tag` on `/app`, `/app/*` and `/spotify-access` | `noindex, follow` (the response is still the SPA shell; this header is the indexing control when scripts do not run) |
 
 A full resource CSP is intentionally not set: it would need an inventory of
 Spotify image hosts, Google Fonts, and the API origin, tested end to end.
@@ -90,8 +93,8 @@ is uploaded by CI:
   when that CI run's conclusion is `success`. Because the aggregate gate is
   part of the same workflow, a failed, cancelled, or unexpectedly skipped
   suite keeps the workflow conclusion from becoming `success` and therefore
-  blocks Cloudflare deploys. Railway's Wait for CI (`checkSuites`) likewise
-  sees the whole check suite, including the aggregate gate. Deploy Web
+  blocks Cloudflare deploys. Deploy Railway (section 4.10) uses that same
+  workflow conclusion, including the aggregate gate. Deploy Web
   checks out the exact commit CI tested (`workflow_run.head_sha`), runs
   `npm run build:web` with `VITE_API_URL=https://api.blendifymusic.com` and
   `VITE_AI_CREATION_ENABLED=true`, then
@@ -108,21 +111,20 @@ is uploaded by CI:
   `persist-credentials: false`. There is no `pull_request_target` job.
   Playwright artifacts upload only on failure and expire after seven days.
 
-**Wait for CI sees every GitHub Actions suite, and that gate is unchanged.**
-Railway waits for every GitHub Actions check suite on the commit and ignores
-other GitHub Apps. A failed suite skips the Railway deployment immediately,
-even when Blendify's own "CI" workflow is still running, and a later successful
-suite does not revive it. Dependabot security updates run as GitHub Actions
-workflows (`dynamic/dependabot/dependabot-updates`), so
-`security_update_not_possible` is one of those suites. CodeQL's "Push on main"
-workflow and Deploy Web are Actions suites as well. A skipped Deploy Web job
-does not block; a failed one can still skip Railway while this gate is on.
+**Railway deploys from the CI workflow conclusion.** `api` and `ai` reach
+production only through "Deploy Railway" (section 4.10), and only when the
+repository variable `RAILWAY_DEPLOY_ENABLED` is `true`. The candidate is a
+full SHA on `main` whose "CI" push concluded `success`. The aggregate `CI`
+job sits inside that workflow, so a failed, cancelled, or unexpectedly
+skipped required suite keeps the conclusion off `success`. CodeQL, Dependabot
+version updates, Dependabot security updates, Deploy Web, and suites from
+other GitHub Apps are not the Railway gate. Autodeploy is off. Disabling it
+removes the GitHub deployment triggers, so `checkSuites` is unset and Railway
+does not wait on every Actions suite.
 
-`.github/workflows/deploy-railway.yml` is published and does not deploy while
-the repository variable `RAILWAY_DEPLOY_ENABLED` is anything other than
-`true`. Merging it does not change `checkSuites` or autodeploy. Section 4.10
-is the manual cutover, including which checks become the deployment gate only
-after that procedure.
+With any other value of `RAILWAY_DEPLOY_ENABLED`, including an unset
+variable, the workflow skips and does not call Railway. Section 4.10 records
+the cutover and the rollback.
 
 **"CI" concurrency on `main` is per-commit, not shared.** PR runs use
 `group: ci-CI-<PR number>` with `cancel-in-progress: true` (a new push to the
@@ -187,7 +189,10 @@ via a **scoped** Cloudflare Redirect Rule on the zone:
 | Preserve query string | enabled |
 
 Keep zone-wide "Always Use HTTPS" **off** and use this scoped rule instead, so
-the DNS-only `api` host is never affected. The Wrangler OAuth credentials only hold
+the DNS-only `api` host is never affected. A read-only check on 2026-12-13
+received `HTTP/1.1 200` from `http://blendifymusic.com` and no `Location`
+header, so this redirect is still an owner dashboard action if that response
+is current. The Wrangler OAuth credentials only hold
 `zone:read`, so Redirect Rules cannot be created from the CLI; this rule is a
 dashboard action and does not survive `wrangler` deploys touching DNS/zone
 settings.
@@ -214,8 +219,8 @@ pinned as a root devDependency) declares:
 |---|---|
 | `postgres` | Railway PostgreSQL database (`postgres()` helper) |
 | `redis` | Railway Redis database (`redis()` helper) |
-| `api` | Source `github("camilasabino/blendify", { branch: "main" })`, repository root as build context; builder `RAILPACK`; build `npm run build:api`; watch patterns `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, excluding `apps/api/README.md` and `packages/contracts/README.md`; pre-deploy `npm run prisma:deploy -w @blendify/api`; start `npm run start:prod -w @blendify/api`; health check `/api/health`, timeout 120 s; 1 replica; restart `ON_FAILURE` (5 retries); `RAILPACK_NODE_NPM_INSTALL=npm ci`; `PORT=8080`; non-secret variables; `DATABASE_URL`/`REDIS_URL` as typed references to the databases; secrets as `preserve()`; access gates `GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false`, `SPOTIFY_ALLOWED_USER_IDS` as `preserve()` (section 21); AI integration: `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` as `preserve()` |
-| `ai` | Source `github("camilasabino/blendify", { branch: "main", rootDirectory: "apps/ai" })`; builder `RAILPACK`; watch patterns `apps/ai/**`, excluding `apps/ai/README.md`; start `python -m app.server`; health check `/health`; region `sfo` with 1 replica; draining 30 s; non-secret variables `AI_SERVICE_ENV`, `PORT`, `AI_PROVIDER`, `AI_MODEL`; `AI_PROVIDER_API_KEY` and `AI_SERVICE_TOKEN` as `preserve()` (section 19) |
+| `api` | Source `github("camilasabino/blendify", { branch: "main" })`, repository root as build context; builder `RAILPACK`; build `npm run build:api`; watch patterns `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, excluding `apps/api/README.md` and `packages/contracts/README.md`; pre-deploy `npm run prisma:deploy -w @blendify/api`; start `npm run start:prod -w @blendify/api`; health check `/api/health`, timeout 120 s; 1 replica; restart policy omitted (Railway stores the default as `null`; 5 retries); `RAILPACK_NODE_NPM_INSTALL=npm ci`; `PORT=8080`; non-secret variables; `DATABASE_URL`/`REDIS_URL` as typed references to the databases; secrets as `preserve()`; access gates `GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false`, `SPOTIFY_ALLOWED_USER_IDS` as `preserve()` (section 21); AI integration: `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` as `preserve()` |
+| `ai` | Source `github("camilasabino/blendify", { branch: "main", rootDirectory: "apps/ai" })` with no `checkSuites`; builder `RAILPACK`; watch patterns `apps/ai/**`, excluding `apps/ai/README.md`; start `python -m app.server`; health check `/health`; region `sfo` with 1 replica; draining 30 s; non-secret variables `AI_SERVICE_ENV`, `PORT`, `AI_PROVIDER`, `AI_MODEL`; `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, and the telemetry variables of section 19.9 as `preserve()` |
 
 `PORT=8080` is set explicitly; when adding the custom domain in the
 dashboard, target port 8080 so the domain and the port Nest listens on match.
@@ -231,15 +236,18 @@ configuration (see the sections referenced):
   so run it only on a clean working tree and review the diff before keeping
   it (or keep the file unchanged if `plan` shows no removal of the domain).
 
-- Redis start command and memory limit (`redis()` accepts only a region) —
-  applied through Railway's Public GraphQL API, see [Redis](#6-redis).
+- Redis start command (`redis()` accepts only a region). The 512 MiB
+  container cap is set on the returned database node's `deploy.limitOverride`,
+  because `DatabaseNode` includes `DeployConfig` even though the helper's
+  options do not. See [Redis](#6-redis).
 - PostgreSQL volume size (`postgres()` exposes no volume options) — applied
   through the same API, see
   [PostgreSQL](#7-postgresql-prisma-migrations-and-backups).
-- Secret values (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `JWT_SECRET`,
-  `LASTFM_API_KEY` and `AI_SERVICE_TOKEN` on `api`; `AI_PROVIDER_API_KEY` and
-  `AI_SERVICE_TOKEN` on `ai`): declared with `preserve()`, so IaC never writes
-  or prints them; set them once in the dashboard (sealed).
+- Secret and dashboard-owned values (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`,
+  `JWT_SECRET`, `LASTFM_API_KEY` and `AI_SERVICE_TOKEN` on `api`;
+  `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, and the telemetry variables of
+  section 19.9 on `ai`): declared with `preserve()`, so IaC never writes,
+  deletes, or prints them.
 - The absence of a public domain and TCP proxy on `ai`. Undeclared
   networking is left unmanaged by `plan`/`apply`, and empty
   `serviceDomains`/`customDomains` maps do not enforce anything either (a
@@ -275,8 +283,9 @@ environment config paths defined by Railway's official schema
 1. `environmentStageChanges(environmentId, input, merge: true)` with an
    `EnvironmentConfig` patch, for example
    `services.<redis service id>.deploy.startCommand`,
-   `services.<redis service id>.deploy.limitOverride.containers.memoryBytes`,
    `volumes.<postgres volume id>.sizeMB`.
+   The Redis container memory cap now lives on the database node in
+   `.railway/railway.ts` (section 4.3), not in this patch.
 2. `environmentStagedChanges(environmentId)` to review the staged patch; it
    must contain only the intended service.
 3. `environmentPatchCommitStaged(environmentId, commitMessage)` to commit
@@ -288,21 +297,35 @@ time of the change; they are intentionally not recorded here. The dashboard
 
 ### 4.3 IaC drift and the apply rule
 
-The live environment intentionally differs from `.railway/railway.ts` in two
-places. `railway config plan` currently reports exactly these two lines and
-nothing for `ai`:
+`railway/iac` 3.11.0 can represent the current production shape, with two
+limits in the helpers:
 
-| Plan line | Why | Action |
-|---|---|---|
-| `redis deploy.limitOverride.containers.memoryBytes (536870912 → null)` | The Redis 512 MiB memory cap was applied outside IaC; the `redis()` helper cannot represent it. | **Accepted external/manual configuration boundary.** Applying this plan would remove the cap. |
-| `api deploy.restartPolicyType (null → "ON_FAILURE")` | Railway stores the default policy as `null` (retries stay at 5); it reappears after every apply. | Known and harmless; review it in every plan. |
+- `ServiceSource` has optional `checkSuites` and no autodeploy field.
+  `github()` copies `checkSuites` onto the source when it is passed.
+  Omitting it leaves the deployment triggers untouched. The authoring file
+  omits it on `api` and `ai`. `railway config plan` does not mention
+  `checkSuites`. Setting `checkSuites: true` is what makes a later plan
+  write Wait for CI back and can recreate the GitHub trigger, which turns
+  autodeploy on. `apps/api/src/config/railway-iac.spec.ts` and
+  `scripts/railway-deploy.test.mjs` reject any `checkSuites` in the file.
+- `redis()` accepts only a region. The returned `DatabaseNode` still has
+  `deploy`, so the 512 MiB cap is assigned there
+  (`limitOverride.containers.memoryBytes = 536870912`). The Redis start
+  command stays outside the file (section 6). The plan does not remove it.
 
-**Operational rule:** never run `railway config apply` without reviewing the
-plan. If the plan proposes removing the Redis 512 MiB limit (or any other
-setting listed in section 4.2), do not apply it. The live Redis memory cap
-must stay 512 MiB unless it is changed intentionally. A plan that proposes
-deleting the `ai` service or the `api` variables `AI_SERVICE_URL` /
-`AI_SERVICE_TOKEN` means the authoring file is out of date; never apply it.
+`restartPolicyType` is omitted on `api`. Railway stores the default
+`ON_FAILURE` policy as `null` and keeps the declared 5 retries. Declaring
+`ON_FAILURE` makes every plan rewrite `null` to that string, and the next
+read stores `null` again.
+
+`railway config plan` for this file reports no changes. Applying that empty
+plan does not recreate a trigger, restore Wait for CI, delete the `ai`
+telemetry variables, or remove the Redis memory cap. Review the plan before
+every apply anyway. Do not apply one that writes `source.checkSuites`,
+removes the Redis 512 MiB limit or the start command (section 4.2), or
+deletes a `preserve()` variable. A plan that proposes deleting the `ai`
+service or the `api` variables `AI_SERVICE_URL` / `AI_SERVICE_TOKEN` means
+the authoring file is out of date; never apply it.
 
 ### 4.4 First-time setup
 
@@ -398,12 +421,13 @@ private key material to the repository or to logs.
 | `ai` | Railpack (Python 3.13, `uv`), root `apps/ai`, 1 replica in `sfo`, draining 30 s, `python -m app.server` on `PORT=8000`, `/health` 200, `AI_SERVICE_ENV=production`, `AI_PROVIDER=openai`, `AI_MODEL=gpt-5.6-luna`, `AI_PROVIDER_API_KEY` and `AI_SERVICE_TOKEN` sealed, private networking only (no public domain, no TCP proxy) |
 | `redis` | 512 MiB container memory limit, `maxmemory` 256 MiB, `noeviction`, RDB and AOF disabled, authenticated, private networking only (no public domain, no public TCP proxy) |
 
-### 4.9 Automatic deploys (GitHub trigger)
+### 4.9 GitHub source (no deployment trigger)
 
-There is exactly **one** active deployment trigger per Railway service. The
-workflow in section 4.10 is in the repository and does not deploy until that
-section's cutover is done by hand. Until then, this trigger remains the only
-way `api` and `ai` reach production:
+`api` and `ai` stay connected to GitHub. Autodeploy is off, and there is no
+deployment trigger on either service. Observed on 13 December 2026: turning
+automatic deployments off deletes those triggers and their `checkSuites`
+values. The repository, branch, root directory, and watch patterns stay.
+Wait for CI does not.
 
 | Field | `api` | `ai` |
 |---|---|---|
@@ -411,50 +435,43 @@ way `api` and `ai` reach production:
 | Repository | `camilasabino/blendify` | `camilasabino/blendify` |
 | Branch | `main` | `main` |
 | Environment | `production` | `production` |
-| Wait for CI (`checkSuites`) | `true` | `true` |
+| Wait for CI (`checkSuites`) | absent | absent |
 | Watch patterns | `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, `!apps/api/README.md`, `!packages/contracts/README.md` | `apps/ai/**`, `!apps/ai/README.md` |
 
-A push to `main` therefore waits for the GitHub check suites and deploys a
-service only when they pass. A commit that touches nothing under a service's
-watch patterns is recorded as `SKIPPED` with `"No changes to watched files"`
-for that service — that is correct behavior for docs-only or `.railway/`-only
-commits, not a broken trigger. Do not create a second
-trigger and do not widen the watch patterns to force a deploy; use
-`railway deployment redeploy` when a rebuild of unchanged sources is needed.
+A push to `main` does not deploy these services. "Deploy Railway"
+(section 4.10) is the only deployer. It deploys a service only when the tree
+diff from the active deployment touches that service's watch patterns. A
+commit outside those patterns does not create a Railway deployment for that
+service. Do not recreate a trigger and do not widen the watch patterns to
+force a deploy. Use the workflow, or `railway deployment redeploy` when a
+rebuild of unchanged sources is needed.
 
-Read the current trigger state with:
+An empty trigger list is the expected production state. Read it with:
 
 ```sh
 railway api 'query { project(id: "<projectId>") { deploymentTriggers { edges { node { id branch provider repository checkSuites serviceId environmentId } } } } }'
 ```
 
-### 4.10 Explicit Railway deploy (published, disabled)
+### 4.10 Explicit Railway deploy
 
-`.github/workflows/deploy-railway.yml` ("Deploy Railway") reconciles `api` and
-`ai` from the SHA of each service's active successful deployment to the exact
-SHA Blendify CI validated. It is disabled unless the repository variable
-`RAILWAY_DEPLOY_ENABLED` is `true`. With any other value, including an unset
-variable, the job is skipped and the script exits before it calls GitHub or
-Railway. Publishing the workflow does not change `.railway/railway.ts`,
-`checkSuites`, or autodeploy.
+`.github/workflows/deploy-railway.yml` ("Deploy Railway") is the production
+deployer for `api` and `ai`. It reconciles each service from the SHA of its
+active successful deployment to the exact SHA Blendify CI validated. The
+repository variable `RAILWAY_DEPLOY_ENABLED` is `true`. With any other value,
+including an unset variable, the job is skipped and the script exits before
+it calls GitHub or Railway. `.railway/railway.ts` describes those GitHub
+sources without `checkSuites`. There is no autodeploy field to set.
+Applying the current plan does not create a trigger (section 4.3).
 
-**Deployment gate today.** Section 4.9. Wait for CI still requires every
-GitHub Actions check suite on the commit. That includes Blendify CI, CodeQL
-("Push on main"), Dependabot version updates, Dependabot security updates,
-and Deploy Web. Check suites from other GitHub Apps (the Dependabot app
-itself, Cloudflare, Claude) are ignored by Railway. This control is not
-narrowed by the workflow file.
-
-**Deployment gate after the cutover below, and only then.** A service deploys
+**Deployment gate.** A service deploys
 only when the "CI" workflow (`.github/workflows/ci.yml`) concluded `success`
 for that full SHA, the run was a `push` to `main`, and the SHA is still an
 ancestor of `origin/main`. The aggregate `CI` job is inside that workflow, so
 a failed, cancelled, or unexpectedly skipped required suite keeps the
 conclusion off `success`. These checks keep running and are not the Railway
-deployment gate after cutover: CodeQL, Dependabot version updates, Dependabot
-security updates, Deploy Web, and suites from other GitHub Apps. Turning that
-narrowing on is the manual procedure in this section, not a side effect of
-merge.
+deployment gate: CodeQL, Dependabot version updates, Dependabot
+security updates, Deploy Web, and suites from other GitHub Apps. The
+cutover below is what made that the gate. Merging the workflow file did not.
 
 Railway still builds the connected GitHub commit. The workflow calls
 `serviceInstanceDeployV2` with `commitSha` and then polls that deployment. The
@@ -525,38 +542,37 @@ not print the token, variable values, or response bodies. A project token can
 also read that environment; the workflow does not call any variable or log
 API. Service and environment ids are repository variables, not secrets.
 
-**Cutover, manual, after this workflow is on `main` and has been reviewed.**
-Do not perform it as part of publishing the file.
+**Cutover, completed 13 December 2026.** The first catch-up was a
+`workflow_dispatch` of `5f9d0c9aebcb8695b4d6fe8770e26a5fd8adae01`, the `main`
+SHA whose "CI" push had concluded `success`. One deployment of that SHA per
+service carried the commits whose earlier Railway deployments had been
+skipped. Do not replay those SHAs.
 
-1. Confirm the latest "Deploy Railway" run on `main` skipped its jobs because
-   `RAILWAY_DEPLOY_ENABLED` is not `true`, and that `api` / `ai` autodeploy and
-   Wait for CI are still as in section 4.9.
-2. Create a project token scoped to the production environment. Store it as
-   the Actions secret `RAILWAY_TOKEN`. Do not create an account or workspace
-   token for this workflow.
-3. Set repository variables `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID`,
-   `RAILWAY_API_SERVICE_ID`, and `RAILWAY_AI_SERVICE_ID`.
-4. Disable automatic deployments for `api` and `ai` without redeploying
-   (stage the setting, then confirm with Alt held so the running deployment
-   stays). Leave the GitHub repository, branch `main`, root directory, and
-   watch patterns connected. Leave Wait for CI (`checkSuites`) on.
-5. Run `railway config plan` and do not apply it. The IaC file has no
-   "autodeploy off" field. If the plan would recreate the GitHub trigger,
-   applying it turns autodeploy back on.
-6. Set `RAILWAY_DEPLOY_ENABLED` to `true` only after step 4. Doing this first
-   adds a second deployer and, while Wait for CI is on, a failed Deploy
-   Railway job is another Actions suite that can skip autodeploy.
-7. Let the next green push to `main` deploy. The candidate is that CI SHA.
-   The tree diff from the active SUCCESS includes commits whose Railway
-   deployments were skipped. One deployment of that SHA is the catch-up; do
-   not replay each skipped SHA.
-8. If that deployment is created and then skipped or left `WAITING` because
-   Wait for CI still applies to API-triggered deployments, stop. Do not send
-   the mutation again. Turning `checkSuites` off is a separate decision that
-   this procedure does not take: the explicit workflow is the equivalent gate
-   only once that is chosen deliberately. Until then, set
-   `RAILWAY_DEPLOY_ENABLED` back to a value other than `true` and re-enable
-   autodeploy so section 4.9 is the gate again.
+1. The latest "Deploy Railway" run on `main` had skipped because
+   `RAILWAY_DEPLOY_ENABLED` was not `true`, while autodeploy and Wait for CI
+   were still on.
+2. A project token scoped to the production environment is stored as the
+   Actions secret `RAILWAY_TOKEN`. It is not an account or workspace token.
+3. Repository variables `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID`,
+   `RAILWAY_API_SERVICE_ID`, and `RAILWAY_AI_SERVICE_ID` are set.
+4. Automatic deployments were disabled for `api` and `ai` without
+   redeploying (the setting was staged, then confirmed with Alt held so the
+   running deployment stayed). That action deleted both deployment triggers
+   and their `checkSuites` values. The GitHub repository, branch `main`,
+   root directory, and watch patterns stayed connected. Wait for CI did not.
+   This cutover accepts that result. Do not turn Wait for CI back on to keep
+   the workflow as the only deployer.
+5. `railway config plan` was reviewed and not applied. The authoring file
+   had no "autodeploy off" field, and it still set `checkSuites: true`, so
+   that plan proposed writing `source.checkSuites` back. The file now omits
+   `checkSuites` (section 4.3). Applying a plan that sets it can recreate
+   the GitHub trigger and turn autodeploy back on.
+6. `RAILWAY_DEPLOY_ENABLED` was set to `true` only after autodeploy was off.
+   Setting it earlier would have added a second deployer.
+7. The catch-up above deployed that CI SHA once per service.
+8. Both deployments reached `SUCCESS`. They were not left `WAITING` or
+   `SKIPPED`. If a later deployment is created and then skipped or left
+   `WAITING`, stop. Do not send the mutation again. Roll back as below.
 
 **Rollback.**
 
@@ -564,9 +580,12 @@ Do not perform it as part of publishing the file.
    not started no-op. A job that has already started keeps the concurrency
    lock until Railway reaches a terminal status; do not cancel it, because
    the API pre-deploy command may be migrating.
-2. If step 4 of the cutover disabled autodeploy, re-enable it for `api` and
-   `ai`. Wait for CI stays on, which restores "every GitHub Actions suite" as
-   the gate.
+2. Re-enable autodeploy for `api` and `ai`. Then read `deploymentTriggers`
+   and confirm each service has its GitHub trigger again with
+   `checkSuites: true`. That check is required: disabling autodeploy removes
+   the triggers, so Wait for CI returns only when re-enabling autodeploy
+   recreates them. If the triggers are still absent, the previous gate is
+   not restored.
 3. To undo a SHA the workflow already shipped, roll back that service in the
    Railway dashboard to the previous successful deployment (section 15). Do
    not `railway config apply` as part of this rollback.
@@ -637,12 +656,14 @@ search/catalog cache. Every limiter and cache key has a TTL, so any
 `volatile-*` or `allkeys-*` eviction policy could silently drop live limiter
 counters or leases. The only safe policy is `noeviction`.
 
-Live configuration (applied as in section 4.2, because the `redis()` IaC
-helper represents neither the start command nor the memory limit):
+Live configuration. The container memory cap is declared on the database
+node in `.railway/railway.ts` (`deploy.limitOverride.containers.memoryBytes`).
+`redis()` itself accepts only a region, so the start command is still
+applied as in section 4.2:
 
 | Setting | Value |
 |---|---|
-| Railway service memory limit | 512 MiB (`deploy.limitOverride.containers.memoryBytes = 536870912`) |
+| Railway service memory limit | 512 MiB (`deploy.limitOverride.containers.memoryBytes = 536870912`), declared on the database node |
 | `maxmemory` | 256 MiB (`268435456`), about 50 % of the limit, leaving room for allocator fragmentation, client buffers, and the modules bundled with Redis 8 |
 | `maxmemory-policy` | `noeviction` |
 | `save` | empty (RDB disabled) |
@@ -1039,20 +1060,20 @@ share URLs, full tracklists, or secrets.
 2. If `.railway/railway.ts` changed: `railway config plan`, review it
    against the known drift in section 4.3, then `railway config apply` only
    if nothing applied outside IaC would be removed.
-3. Two things happen off the same "CI" check suites, independently and in no
-   required order relative to each other:
-   - Railway's GitHub trigger (section 4.9) waits for the GitHub check
-     suites, then builds, runs the pre-deploy migration, and switches traffic
-     after `/api/health` returns 200. A commit outside the API watch patterns
-     is recorded as `SKIPPED`.
+3. Two deploys follow a successful "CI" push to `main`, independently and in
+   no required order relative to each other:
+   - Deploy Railway (section 4.10) deploys `api` and `ai` when the tree diff
+     from the active deployment touches that service's watch patterns. The
+     API build runs the pre-deploy migration and switches traffic after
+     `/api/health` returns 200. A service whose paths did not change is not
+     deployed.
    - GitHub Actions' `deploy-web.yml` (section 3.1) waits for the "CI"
      workflow run on `main` to conclude, and deploys the SPA with Wrangler
      only if it succeeded.
    Neither waits on the other: the frontend and the API are independent
    deployables, and GitHub Actions never waits on a Railway deployment
    (Railway's own status is not surfaced as a GitHub check, so doing so would
-   risk an ordering cycle). Deploy Railway (section 4.10) is not part of this
-   path while `RAILWAY_DEPLOY_ENABLED` is off.
+   risk an ordering cycle).
 4. Run the smoke tests (section 13).
 
 First deploy order: IaC apply (section 4.4) → secrets (dashboard), Redis
@@ -1197,7 +1218,7 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 |---|---|
 | Frontend | Cloudflare → Workers → `blendify-web` → Deployments → roll back, or `npm exec --no -- wrangler rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
 | API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization and the legacy column removal, see sections 22.4 and 22.5. Never target a deployment that predates token encryption once any account has been re-encrypted (section 23.6). |
-| Deploy Railway | Set `RAILWAY_DEPLOY_ENABLED` to a value other than `true` and let an in-flight job finish (section 4.10). Re-enable autodeploy only if that cutover had turned it off. Do not cancel the running job. |
+| Deploy Railway | Set `RAILWAY_DEPLOY_ENABLED` to a value other than `true` and let an in-flight job finish (section 4.10). Re-enable autodeploy for `api` and `ai`, then confirm `deploymentTriggers` exist again with `checkSuites: true`. Disabling autodeploy removes those triggers, so Wait for CI returns only if that re-enable recreates them. Do not cancel the running job. Do not `railway config apply`. |
 | AI service | Railway → `ai` → Deployments → redeploy/rollback the previous successful deployment. Stateless; nothing to migrate. |
 | Database | No down migrations. Keep migrations expand-only so the previous API version still works; the one exception is the legacy column removal (section 22.5). Restore the pre-migration dump only for a destructive failure (section 7). |
 | Feature gates / limits | Change `GUEST_TRANSFER_ENABLED` or `RATE_LIMIT_OVERRIDES` in Railway; a variable change redeploys. Emergency brake for external transfer: `GUEST_TRANSFER_ENABLED=false`. Emergency brake for generation: `RATE_LIMIT_OVERRIDES=generation=1/3600`. |
@@ -1435,14 +1456,14 @@ browser ──► api (NestJS, public) ──► ai (FastAPI, private) ──►
 | Setting | Value |
 |---|---|
 | Service | `ai`, same Railway project and environment, **no public domain**, no TCP proxy |
-| Source | `github("camilasabino/blendify", { branch: "main", checkSuites: true })`, root directory `apps/ai` (the runtime needs nothing outside it) |
+| Source | `github("camilasabino/blendify", { branch: "main", rootDirectory: "apps/ai" })` in `.railway/railway.ts`, with no `checkSuites` (section 4.9). The runtime needs nothing outside `apps/ai` |
 | Builder | `RAILPACK`: detects `pyproject.toml` + `uv.lock`, Python from `apps/ai/.python-version` (3.13), installs with `uv sync --locked --no-dev` into `/app/.venv` (on `PATH`) |
 | Watch patterns | `apps/ai/**`, `!apps/ai/README.md` |
 | Start | `python -m app.server`: reads `PORT`, binds one socket on `::` with `IPV6_V6ONLY=0` and runs uvicorn with the `app.main:create_app` factory on it. The dual-stack socket is intentional: Railway deployment health checks arrive over IPv4, while the private network may use IPv6. Do not replace it with `uvicorn --host ::`, which asyncio leaves IPv6-only (health checks fail with `service unavailable`), nor with `--host 0.0.0.0`, which drops IPv6. uvicorn handles `SIGTERM` gracefully: it waits up to 25 s (`timeout_graceful_shutdown`, set in `app/server.py`, so only this start command applies it; `npm run dev:ai` does not) for requests in flight, cancels what is left, then runs the application shutdown (section 19.8). No `main.py` exists, so Railpack cannot infer a start command |
 | `PORT` | `8000`, set explicitly so `AI_SERVICE_URL` and the health check use the same port |
 | Health check | `/health`, no auth, no model call |
 | Replicas | 1; one uvicorn worker (enough for current traffic; the process is stateless, so adding replicas later needs no code change) |
-| Restart | Railway default (`ON_FAILURE`); not declared in IaC, so the plan does not carry a second `null → "ON_FAILURE"` line like `api` |
+| Restart | Railway default (`ON_FAILURE`), stored as `null` and not declared in IaC. `api` is the same, with `restartPolicyMaxRetries: 5` |
 | Draining | `drainingSeconds: 30` (Railway defaults to 0 s, which cuts a model call in flight on every redeploy; a call takes at most two 12 s model requests). The conditional shutdown budget of section 19.8 depends on it; `npm run test:ai` fails if the budget's sum no longer fits |
 
 Startup fails closed with `AI_SERVICE_ENV=production`: the process exits when
@@ -1546,11 +1567,13 @@ Deployment order (dependencies first; each step is its own reviewed change):
 
 1. OpenAI project budget with an enforced monthly hard limit and
    notifications (section 19.5). Done before any production model call.
-2. Service `ai` from `camilasabino/blendify` (`main`, Wait for CI on) with the
+2. Service `ai` from `camilasabino/blendify` (`main`) with the
    settings of section 19.2, variables of section 19.3 (secrets sealed,
    entered from stdin or the dashboard, never on a command line) as one staged
    change, and no domain. Confirm the deploy health check passed and that `ai`
-   has no public domain or TCP proxy.
+   has no public domain or TCP proxy. The original service was created with
+   Wait for CI on. Live source is section 4.9: autodeploy off and no
+   `checkSuites`.
 3. `AI_SERVICE_TOKEN` (sealed, same value) and `AI_SERVICE_URL` on `api` as one
    staged change; `api` redeploys. Run the Mix/Discover smoke tests
    (section 13).
@@ -1816,8 +1839,10 @@ request is needed to validate the transport.
    | `OTEL_EXPORTER_OTLP_TRACES_TIMEOUT` | No | Unset (2 s) |
    | `OTEL_RESOURCE_ATTRIBUTES` | No | Unset or `service.version=<release>`; the environment defaults to `production` |
 
-3. Declare the non-secret values and `preserve()` for the headers in
-   `.railway/railway.ts`; `npm run check:railway` passes.
+3. Declare every variable in the table above with `preserve()` in
+   `.railway/railway.ts`, including the non-secret ones, so a plan keeps the
+   live values without copying them into the file. `npm run check:railway`
+   passes.
 4. After the deploy: the health check passed (a configuration mistake stops
    startup and Railway keeps the previous deployment), `ai` logs show no export
    errors, and traces of real requests appear under environment `production`.
@@ -1958,10 +1983,10 @@ Raising or lowering the limit: `RATE_LIMIT_OVERRIDES=publish=<limit>/<seconds>`
    tests); do not rerun them for a docs-only change.
 2. Merge to `main` with green CI. One push triggers two independent
    deployments, because both wait on the same CI run:
-   - Railway `api` (section 4.9): when the commit touches `apps/api/**` or
-     `packages/contracts/**`, the API builds, runs the pre-deploy migration,
-     and receives traffic after `GET /api/health` returns `200`. The `ai`
-     service is `SKIPPED` unless its paths changed.
+   - Deploy Railway (section 4.10): when the tree diff touches the API watch
+     patterns, the API builds, runs the pre-deploy migration, and receives
+     traffic after `GET /api/health` returns `200`. `ai` deploys from the
+     same workflow when its paths changed.
    - `deploy-web.yml` (section 3.1): it runs on every green push to `main`
      and redeploys the SPA from the same sources plus the rebuilt
      `@blendify/contracts`.
@@ -2089,9 +2114,8 @@ Management), the account cannot sign in and deletion has to be done by hand.
    Railway keeps serving the previous deployment, which is still public.
 4. Run section 21.4.
 5. `railway config plan` must not list `SPOTIFY_ALLOWED_USER_IDS`
-   (`preserve()` keeps the dashboard value). Do not apply it: besides the drift of
-   section 4.3, it currently proposes deleting the `AI_TELEMETRY_BACKEND` and
-   `OTEL_*` variables of `ai`.
+   (`preserve()` keeps the dashboard value) and must not delete the preserved
+   `ai` telemetry variables (section 4.3).
 
 Between the two deploys, an old web bundle against the new API shows forms that
 answer with errors, and a new web bundle against the old API behaves as
@@ -3278,7 +3302,14 @@ again.
 - No `Content-Security-Policy` or `connect-src` lists a hostname
   (`apps/web/public/_headers` only sets `frame-ancestors 'none'`).
 - Spotify embeds and previews are host-independent.
-- There are no canonical, Open Graph, sitemap or robots files, so nothing to
-  migrate for SEO; add them later against `https://blendifymusic.com`.
+- Canonical, Open Graph, Twitter and JSON-LD metadata, plus `robots.txt`,
+  `sitemap.xml` and `/social-preview.png`, use `https://blendifymusic.com`.
+  The sitemap lists `/`, `/privacy` and `/terms` only. The shared `index.html`
+  has no canonical link. A head script sets the canonical URL and `og:url` for
+  `/`, `/privacy` and `/terms`, and removes the canonical link and
+  WebApplication data on every other path, before the app bundle runs. Title
+  and description for the legal pages still update when that bundle runs.
+  Submit `https://blendifymusic.com/sitemap.xml` in Google Search Console
+  after deploy.
 - The GitHub repository URL (`camilasabino/blendify`) and the author link to
   `https://camilasabino.dev` in the footer are not part of the domain change.
