@@ -48,7 +48,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
         env:
-          VITE_API_URL: https://api.blendify.camilasabino.dev
+          VITE_API_URL: https://api.blendifymusic.com
 
   test-contracts:
     name: test-contracts

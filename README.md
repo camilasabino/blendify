@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://blendify.camilasabino.dev"><strong>Visit Blendify →</strong></a>
+  <a href="https://blendifymusic.com"><strong>Visit Blendify →</strong></a>
 </p>
 
 <p align="center">
@@ -266,8 +266,8 @@ variables, IaC, backups, and rollback are documented in
 - One normalized error envelope for every API response.
 - Account deletion is self-service and removes the account, Library, and Stats
   from PostgreSQL immediately.
-- See the [terms of use](https://blendify.camilasabino.dev/terms), the
-  [privacy policy](https://blendify.camilasabino.dev/privacy) and
+- See the [terms of use](https://blendifymusic.com/terms), the
+  [privacy policy](https://blendifymusic.com/privacy) and
   [`docs/engineering/ai-data-handling.md`](docs/engineering/ai-data-handling.md).
 
 ## Documentation
@@ -290,7 +290,7 @@ Spotify and Last.fm wherever their data is shown, per each provider's terms.
 ## Language deep links
 
 Blendify opens in an explicit language with `?lang=es`, `?lang=en`, or
-`?lang=pt` (for example `https://blendify.camilasabino.dev/?lang=en`).
+`?lang=pt` (for example `https://blendifymusic.com/?lang=en`).
 Precedence: valid `?lang=` > stored preference > browser language > English.
 A valid `?lang=` is saved as the new preference; invalid values are ignored.
 

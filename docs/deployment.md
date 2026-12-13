@@ -12,8 +12,8 @@ stays configured, behind the same access policy.
 ## 1. Topology
 
 ```
-browser ──► Cloudflare (Workers static assets) ─────────► https://blendify.camilasabino.dev
-browser ──► Railway edge (TLS, Let's Encrypt) ─► NestJS ─► https://api.blendify.camilasabino.dev
+browser ──► Cloudflare (Workers static assets) ─────────► https://blendifymusic.com
+browser ──► Railway edge (TLS, Let's Encrypt) ─► NestJS ─► https://api.blendifymusic.com
                                                   │
                                                   └─ Railway private network ─► PostgreSQL, Redis
                                                                             └─► ai (FastAPI) ─► model provider (OpenAI)
@@ -21,8 +21,8 @@ browser ──► Railway edge (TLS, Let's Encrypt) ─► NestJS ─► https:/
 
 | Piece | Where | Notes |
 |---|---|---|
-| Web SPA | Cloudflare Workers static assets (`apps/web/wrangler.jsonc`) | Custom domain `blendify.camilasabino.dev`, SPA fallback |
-| API | Railway service `api` (Infrastructure as Code: `.railway/railway.ts`), Hobby plan, 1 replica | Custom domain `api.blendify.camilasabino.dev`, **DNS-only** |
+| Web SPA | Cloudflare Workers static assets (`apps/web/wrangler.jsonc`) | Custom domain `blendifymusic.com`, SPA fallback |
+| API | Railway service `api` (Infrastructure as Code: `.railway/railway.ts`), Hobby plan, 1 replica | Custom domain `api.blendifymusic.com`, **DNS-only** |
 | PostgreSQL | Railway `postgres` database (`.railway/railway.ts`) | Private network only; backups by manual `pg_dump` (section 7) |
 | Redis | Railway `redis` database (`.railway/railway.ts`) | Private network only, `noeviction`, no persistence |
 | AI service | Railway service `ai` (`.railway/railway.ts`), 1 replica | Private network only (`ai.railway.internal:8000`), no public domain; reached only by `api` (section 19) |
@@ -30,22 +30,21 @@ browser ──► Railway edge (TLS, Let's Encrypt) ─► NestJS ─► https:/
 Decisions:
 
 - The API is **not** proxied through Cloudflare. Cloudflare Universal SSL covers
-  one subdomain level only (`*.camilasabino.dev`), so it cannot terminate
-  `api.blendify.camilasabino.dev` without Advanced Certificate Manager, and a
-  second proxy would change the client-IP chain (see [client IP](#5-client-ip-client_ip_source-and-trust_proxy)).
+  a second proxy would change the client-IP chain (see [client IP](#5-client-ip-client_ip_source-and-trust_proxy));
+  `api.blendifymusic.com` stays **DNS only** and Railway terminates TLS.
 - The browser calls the API origin directly with `credentials: 'include'`.
 - The AI service joins the same Railway project and is reached by `api` over
   `ai.railway.internal`; the browser never calls it (section 19).
 
-## 2. DNS (Cloudflare zone `camilasabino.dev`)
+## 2. DNS (Cloudflare zone `blendifymusic.com`)
 
 | Name | Type | Target | Proxy |
 |---|---|---|---|
-| `blendify` | Created automatically by the Worker custom domain | Worker `blendify-web` | Proxied |
-| `api.blendify` | `CNAME` | Target shown by Railway for the custom domain | **DNS only** |
+| `@` (apex) | Created automatically by the Worker custom domain | Worker `blendify-web` | Proxied |
+| `api` | `CNAME` | Target shown by Railway for the custom domain | **DNS only** |
 | Railway verification record, if Railway shows one | `TXT` | Value shown by Railway | DNS only |
 
-The existing `camilasabino.dev` site is not changed.
+The personal `camilasabino.dev` site is a different zone and is not changed.
 
 ## 3. Frontend (Cloudflare Workers static assets)
 
@@ -54,7 +53,7 @@ Repository config: `apps/web/wrangler.jsonc`
 - `assets.directory: ./dist`, `not_found_handling: single-page-application`
   (every client route such as `/app/discover` or `/privacy` returns
   `index.html` with 200).
-- `routes: [{ pattern: blendify.camilasabino.dev, custom_domain: true }]`.
+- `routes: [{ pattern: blendifymusic.com, custom_domain: true }]`.
 - `workers_dev: false`, `preview_urls: false`: the custom domain is the only
   public origin, which must match `FRONTEND_URL` exactly.
 
@@ -85,12 +84,12 @@ is uploaded by CI:
   `workflow_run` once "CI" finishes on `main`, and only runs its `deploy` job
   when that CI run's conclusion is `success`. It checks out the exact commit
   CI tested (`workflow_run.head_sha`), runs `npm run build:web` with
-  `VITE_API_URL=https://api.blendify.camilasabino.dev` and
+  `VITE_API_URL=https://api.blendifymusic.com` and
   `VITE_AI_CREATION_ENABLED=true`, then
   `npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc` using the
   `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repository secrets
   (section 8.1), followed by a non-destructive HTTP smoke check against
-  `https://blendify.camilasabino.dev`. A `deploy-frontend-production`
+  `https://blendifymusic.com`. A `deploy-frontend-production`
   concurrency group (not cancel-in-progress) keeps at most one deploy
   in-flight and prevents an older commit from deploying after a newer one.
   Both workflows pin official Actions to their current stable major
@@ -143,7 +142,7 @@ Manual deploy from a local clean checkout is still available as a fallback:
 ```sh
 nvm use                      # Node 22 from .nvmrc
 npm ci
-VITE_API_URL=https://api.blendify.camilasabino.dev VITE_AI_CREATION_ENABLED=true npm run build:web
+VITE_API_URL=https://api.blendifymusic.com VITE_AI_CREATION_ENABLED=true npm run build:web
 npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc
 ```
 
@@ -160,23 +159,23 @@ short SHA as the deploy message.
 | Build command | `npm ci && npm run build:web` |
 | Deploy command | `npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc` |
 | Build watch paths | `apps/web/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc` |
-| Build variable | `VITE_API_URL=https://api.blendify.camilasabino.dev` |
+| Build variable | `VITE_API_URL=https://api.blendifymusic.com` |
 | Node version | from `.nvmrc` (22) |
 
 ### 3.3 HTTP → HTTPS
 
-`http://blendify.camilasabino.dev/` redirects to `https://` with a `301`
+`http://blendifymusic.com/` redirects to `https://` with a `301`
 via a **scoped** Cloudflare Redirect Rule on the zone:
 
 | Field | Value |
 |---|---|
-| When incoming requests match | `(http.host eq "blendify.camilasabino.dev" and not ssl)` |
-| Target URL (dynamic) | `concat("https://blendify.camilasabino.dev", http.request.uri)` |
+| When incoming requests match | `(http.host eq "blendifymusic.com" and not ssl)` |
+| Target URL (dynamic) | `concat("https://blendifymusic.com", http.request.uri)` |
 | Status | `301` |
 | Preserve query string | enabled |
 
-Zone-wide "Always Use HTTPS" must stay **off**: it would change unrelated
-`camilasabino.dev` traffic. The Wrangler OAuth credentials only hold
+Keep zone-wide "Always Use HTTPS" **off** and use this scoped rule instead, so
+the DNS-only `api` host is never affected. The Wrangler OAuth credentials only hold
 `zone:read`, so Redirect Rules cannot be created from the CLI; this rule is a
 dashboard action and does not survive `wrangler` deploys touching DNS/zone
 settings.
@@ -212,7 +211,7 @@ dashboard, target port 8080 so the domain and the port Nest listens on match.
 Settings the IaC helpers cannot represent cleanly are dashboard
 configuration (see the sections referenced):
 
-- Custom domain `api.blendify.camilasabino.dev` (target port 8080):
+- Custom domain `api.blendifymusic.com` (target port 8080):
   `railway config plan` rejects custom-domain registration ("Custom-domain
   registration is not supported by Railway configuration. Add … in the
   dashboard, then run railway config pull"). Add it in the dashboard. Railway
@@ -312,7 +311,7 @@ deleting the `ai` service or the `api` variables `AI_SERVICE_URL` /
 5. Generate a temporary `*.up.railway.app` domain for `api` if needed for
    the first checks.
 6. Dashboard → `api` → Networking → add custom domain
-   `api.blendify.camilasabino.dev` (port 8080). Create the `CNAME` (DNS only)
+   `api.blendifymusic.com` (port 8080). Create the `CNAME` (DNS only)
    with the target Railway shows, and wait for the certificate.
 7. Run `railway config plan` again: it must show only the known drift of
    section 4.3. If it proposes removing the generated domain or any setting
@@ -382,7 +381,7 @@ private key material to the repository or to logs.
 
 | Service | State |
 |---|---|
-| `api` | Railpack with `npm ci`, Node 22, 1 replica, `PORT=8080`, private connections to PostgreSQL and Redis, custom domain `api.blendify.camilasabino.dev` **ACTIVE** on port 8080 (the generated Railway domain was removed), `/api/health` 200, `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` sealed, `CLIENT_IP_SOURCE=railway-x-forwarded-for`, `GUEST_TRANSFER_ENABLED=true`, `CLIENT_IP_DIAGNOSTICS` not set. The access variables and the transfer value of section 21 are applied by the rollout in section 21.3 |
+| `api` | Railpack with `npm ci`, Node 22, 1 replica, `PORT=8080`, private connections to PostgreSQL and Redis, custom domain `api.blendifymusic.com` **ACTIVE** on port 8080 (the generated Railway domain was removed), `/api/health` 200, `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` sealed, `CLIENT_IP_SOURCE=railway-x-forwarded-for`, `GUEST_TRANSFER_ENABLED=true`, `CLIENT_IP_DIAGNOSTICS` not set. The access variables and the transfer value of section 21 are applied by the rollout in section 21.3 |
 | `postgres` | PostgreSQL 18.6, 5 GB volume, private networking only (no public domain, no public TCP proxy), no Railway backups or PITR on Hobby; backups by manual `pg_dump` (section 7) |
 | `ai` | Railpack (Python 3.13, `uv`), root `apps/ai`, 1 replica in `sfo`, draining 30 s, `python -m app.server` on `PORT=8000`, `/health` 200, `AI_SERVICE_ENV=production`, `AI_PROVIDER=openai`, `AI_MODEL=gpt-5.6-luna`, `AI_PROVIDER_API_KEY` and `AI_SERVICE_TOKEN` sealed, private networking only (no public domain, no TCP proxy) |
 | `redis` | 512 MiB container memory limit, `maxmemory` 256 MiB, `noeviction`, RDB and AOF disabled, authenticated, private networking only (no public domain, no public TCP proxy) |
@@ -427,7 +426,7 @@ separate concerns:
 
 Measured on Railway public networking (first on a temporary
 `*.up.railway.app` domain with hashed diagnostics, then re-verified on the
-final `api.blendify.camilasabino.dev` custom domain; Wi-Fi and cellular
+final `api.blendifymusic.com` custom domain; Wi-Fi and cellular
 clients, HTTP/1.1 and HTTP/2):
 
 | Signal | Observed |
@@ -660,7 +659,7 @@ dashboard variables.
 
 | Variable | Required | Secret | Value |
 |---|---|---|---|
-| `VITE_API_URL` | Yes (build fails otherwise) | No, public | `https://api.blendify.camilasabino.dev` |
+| `VITE_API_URL` | Yes (build fails otherwise) | No, public | `https://api.blendifymusic.com` |
 | `VITE_AI_CREATION_ENABLED` | No (production builds hide `/app/ai` unless it is `true`) | No, public | `true` |
 
 ### 8.1.1 GitHub Actions secrets and variables (repository level)
@@ -680,7 +679,7 @@ Creating `CLOUDFLARE_API_TOKEN` (Cloudflare dashboard → **Manage Account** →
   existing Worker (script content, settings, versions, deployments); cannot
   create or delete Workers, cannot touch other Workers on the account.
 - No Zone / `Workers Routes` permission is needed: the custom domain
-  (`blendify.camilasabino.dev`) is already configured in the Cloudflare
+  (`blendifymusic.com`) is already configured in the Cloudflare
   dashboard, and per Cloudflare's docs, "after a Route or Custom Domain is
   configured, you can deploy new Worker versions with only `Editor` access,
   as long as the deployment does not add, update, or remove that connection."
@@ -702,9 +701,9 @@ PR runs only exercise `ci.yml`, which has no access to either.
 |---|---|---|
 | `NODE_ENV` | Yes | `production` (enables validation, fail-closed limits, disables Swagger) |
 | `PORT` | Yes | `8080` (set in IaC; matches the custom-domain port) |
-| `FRONTEND_URL` | Yes | `https://blendify.camilasabino.dev` — https origin, no trailing slash; drives CORS, the origin/CSRF guard, and OAuth redirects |
+| `FRONTEND_URL` | Yes | `https://blendifymusic.com` — https origin, no trailing slash; drives CORS, the origin/CSRF guard, and OAuth redirects |
 | `SPOTIFY_CLIENT_ID` | Yes | Server-side only |
-| `SPOTIFY_REDIRECT_URI` | Yes | `https://api.blendify.camilasabino.dev/api/auth/spotify/callback` |
+| `SPOTIFY_REDIRECT_URI` | Yes | `https://api.blendifymusic.com/api/auth/spotify/callback` |
 | `SPOTIFY_SCOPES` | Yes | `playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state` |
 | `SPOTIFY_CATALOG_MARKET` | Yes | ISO 3166-1 alpha-2, for example `AR` |
 | `TRUST_PROXY` | Yes | `1` (Express proxy trust; see section 5) |
@@ -778,17 +777,17 @@ redirect URIs, and CORS/origin checks compare origins exactly.
 
 Session cookie `blendify_session` (and the 10-minute `oauth_state` cookie):
 `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, **host-only** (no `Domain`),
-so it is scoped to `api.blendify.camilasabino.dev`.
+so it is scoped to `api.blendifymusic.com`.
 
-- `blendify.camilasabino.dev` and `api.blendify.camilasabino.dev` are the same
-  site (`camilasabino.dev`), so `fetch(..., { credentials: 'include' })`
+- `blendifymusic.com` and `api.blendifymusic.com` are the same
+  site (`blendifymusic.com`), so `fetch(..., { credentials: 'include' })`
   sends a `Lax` cookie and third-party-cookie blocking does not apply.
 - The OAuth callback is a top-level `GET` navigation, so `Lax` sends
   `oauth_state`.
 - CORS allows exactly `FRONTEND_URL` with credentials; never `*`.
 - `OriginCsrfGuard` rejects state-changing requests whose `Origin`/`Referer`
   is not exactly `FRONTEND_URL`. This matters because `SameSite=Lax` treats
-  every `*.camilasabino.dev` subdomain as same-site.
+  every `*.blendifymusic.com` subdomain as same-site.
 - Swagger (`/api/docs`) is only mounted outside production.
 
 ## 10. Spotify Developer Dashboard
@@ -797,9 +796,9 @@ App settings:
 
 | Field | Value |
 |---|---|
-| Website | `https://blendify.camilasabino.dev` |
-| Redirect URIs | `https://api.blendify.camilasabino.dev/api/auth/spotify/callback` and, for local development, `http://127.0.0.1:3000/api/auth/spotify/callback` |
-| Privacy policy URL (if the dashboard/quota form asks) | `https://blendify.camilasabino.dev/privacy` |
+| Website | `https://blendifymusic.com` |
+| Redirect URIs | `https://api.blendifymusic.com/api/auth/spotify/callback` and, for local development, `http://127.0.0.1:3000/api/auth/spotify/callback` |
+| Privacy policy URL (if the dashboard/quota form asks) | `https://blendifymusic.com/privacy` |
 | APIs used | Web API |
 | User Management | Add every Spotify account that will sign in (Personal Tier allowlist) |
 
@@ -908,7 +907,7 @@ Run the checks of section 21.4.
 
 ### Guest (only when `GUEST_SPOTIFY_ACCESS_ENABLED=true`)
 
-- [ ] `https://blendify.camilasabino.dev` loads; a hard reload on `/app`,
+- [ ] `https://blendifymusic.com` loads; a hard reload on `/app`,
       `/app/discover` and `/privacy` returns the page (SPA fallback, no 404).
 - [ ] `/app`: the App Home offers Mix, Discover and Create with AI, and does
       not redirect to Mix.
@@ -923,7 +922,7 @@ Run the checks of section 21.4.
       link. Nothing redirects or opens a window on its own.
 - [ ] `/app/library` redirects to `/app` with the Spotify-required notice.
 - [ ] Footer "Terms" opens `/terms` and "Privacy" opens `/privacy`; the contact link is
-      `mailto:contacto@camilasabino.dev`.
+      `mailto:privacy@blendifymusic.com`.
 
 ### Spotify Mode (allowlisted account)
 
@@ -938,22 +937,22 @@ Run the checks of section 21.4.
 
 ### Security and operations
 
-- [ ] HTTPS on both hosts; `http://blendify.camilasabino.dev` redirects to
+- [ ] HTTPS on both hosts; `http://blendifymusic.com` redirects to
       `https://` with a `301` through the scoped Redirect Rule of section 3.3.
 - [ ] Response headers on the web host match section 3
-      (`curl -sI https://blendify.camilasabino.dev/app/mix`).
+      (`curl -sI https://blendifymusic.com/app/mix`).
 - [ ] DevTools → Application → Cookies (`api.blendify…`): `blendify_session`
       is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, no `Domain`,
       expires in 7 days.
 - [ ] CORS rejects foreign origins:
-      `curl -si -H 'Origin: https://evil.example' https://api.blendify.camilasabino.dev/api/health`
-      returns `Access-Control-Allow-Origin: https://blendify.camilasabino.dev`
+      `curl -si -H 'Origin: https://evil.example' https://api.blendifymusic.com/api/health`
+      returns `Access-Control-Allow-Origin: https://blendifymusic.com`
       (never the foreign origin or `*`), so the browser blocks the read; the
       preflight from the web host returns the same origin and
       `Access-Control-Allow-Credentials: true`.
-- [ ] CSRF: `curl -si -X POST -H 'Content-Type: application/json' -d '{}' https://api.blendify.camilasabino.dev/api/generate/mix`
+- [ ] CSRF: `curl -si -X POST -H 'Content-Type: application/json' -d '{}' https://api.blendifymusic.com/api/generate/mix`
       → `403`; the same with `-H 'Origin: https://evil.example'` → `403`.
-- [ ] `https://api.blendify.camilasabino.dev/api/docs` → `404`.
+- [ ] `https://api.blendifymusic.com/api/docs` → `404`.
 - [ ] `GET /api/health` → `200`, `database: up`.
 - [ ] `npx prisma migrate status` against production → up to date.
 - [ ] Redis over Railway SSH (section 6): 256 MiB `maxmemory`,
@@ -970,7 +969,7 @@ Use a cached query so the test does not spend Spotify quota (run it once
 first to warm the cache). `search` allows 60 requests per 60 s per identity.
 
 ```sh
-API=https://api.blendify.camilasabino.dev
+API=https://api.blendifymusic.com
 for i in $(seq 1 61); do
   curl -s -o /dev/null -w '%{http_code}\n' "$API/api/artists/search?q=daft%20punk"
 done | sort | uniq -c              # expect 60 × 200 and 1 × 429
@@ -1812,10 +1811,10 @@ Non-destructive; no Spotify write and no generation:
 - [ ] Railway logs: no `Redis error` loop after boot, no startup validation
       error.
 - [ ] Foreign origin is rejected before auth:
-      `curl -si -X POST -H 'Origin: https://evil.example' -H 'Content-Type: application/json' -d '{}' https://api.blendify.camilasabino.dev/api/previews/mix`
+      `curl -si -X POST -H 'Origin: https://evil.example' -H 'Content-Type: application/json' -d '{}' https://api.blendifymusic.com/api/previews/mix`
       → `403`.
 - [ ] No session cookie from the allowed origin → `401`:
-      `curl -si https://api.blendify.camilasabino.dev/api/previews/AAAAAAAAAAAAAAAAAAAAAA -H 'Origin: https://blendify.camilasabino.dev'`
+      `curl -si https://api.blendifymusic.com/api/previews/AAAAAAAAAAAAAAAAAAAAAA -H 'Origin: https://blendifymusic.com'`
       (a 22-character id).
 - [ ] The web still loads (hard reload on `/app/mix`).
 - [ ] Optional, with an allowlisted session and the user's explicit
@@ -2646,7 +2645,7 @@ Hello,
 I am notifying you of an actual / reasonably suspected security incident
 affecting Blendify, a Spotify-integrated application I operate.
 
-- Application: Blendify (blendify.camilasabino.dev), Spotify client id: <id>
+- Application: Blendify (blendifymusic.com), Spotify client id: <id>
 - Time I became aware (UTC): <timestamp>
 - Time of this notice (UTC): <timestamp>
 - What happened (known facts only): <summary>
@@ -2988,3 +2987,129 @@ The automated suites
 (`account-deletion-ledger.integration.spec.ts`, `backup-restore.integration.spec.ts`,
 `backup-manifest.spec.ts`) run the same scripts with `pg_dump`/`pg_restore` replaced
 by stubs; this drill is what exercises the real client tools.
+
+## 27. Domain migration to `blendifymusic.com`
+
+Previous origins: `https://blendify.camilasabino.dev` (web) and
+`https://api.blendify.camilasabino.dev` (API). Routing is unchanged: the web
+stays a Cloudflare Worker custom domain and the API stays a DNS-only Railway
+custom domain, now `https://blendifymusic.com` and
+`https://api.blendifymusic.com`. The API host is kept because the browser
+calls it with `credentials: 'include'`; it must remain same-site with the web
+origin (section 9). No new Spotify app, scopes or allowlist change.
+
+### 27.1 Versioned vs external configuration
+
+| Versioned (this repository) | External (owner action) |
+|---|---|
+| `.railway/railway.ts`: `FRONTEND_URL`, `SPOTIFY_REDIRECT_URI` | Cloudflare: Worker custom domain, DNS, redirect rules, Email Routing |
+| `.github/workflows/ci.yml`, `deploy-web.yml`: `VITE_API_URL`, smoke URL | Railway: custom domain on `api`, live variables (never `railway config apply`) |
+| `.env.example` files, `README.md`, this document | Spotify Developer Dashboard: Website, Redirect URIs, privacy URL |
+| Legal contact addresses (`legal-document.ts`) | Mailboxes `hello@`, `privacy@`, `security@` must exist |
+
+`FRONTEND_URL` is a single origin: CORS and the origin/CSRF guard accept only
+that one, so the old and new web origins cannot both be active against the same
+API. Coexistence is therefore at the DNS/TLS level (both hostnames resolve and
+serve) until the cutover in step 5.
+
+### 27.2 Contacts
+
+| Address | Used for |
+|---|---|
+| `privacy@blendifymusic.com` | Privacy Policy contact (data requests, deletion) |
+| `hello@blendifymusic.com` | Terms of Use contact and general enquiries |
+| `security@blendifymusic.com` | Security reports (not yet shown in the app) |
+
+All three must be deliverable **before** the web deploy in step 5, because the
+legal pages link to them. The Terms version (`TERMS_VERSION`) and effective
+date are intentionally not changed: only a contact address changed, which the
+Terms treat as a correction that needs no new acceptance. The Privacy Policy
+date already equals the change date.
+
+### 27.3 Rollout
+
+Owner actions are marked **[owner]**; the rest can be done by the assistant on request.
+
+1. **[owner]** Cloudflare Email Routing for `blendifymusic.com`: create
+   `hello@`, `privacy@`, `security@` and verify delivery.
+2. **[owner]** Railway → `api` → Networking → add custom domain
+   `api.blendifymusic.com` (port 8080). Create in the `blendifymusic.com` zone
+   every record Railway shows: the `CNAME` (DNS only) **and** any `TXT`
+   verification record (DNS only; Railway may require it before issuing the
+   certificate). Wait until the domain is ACTIVE with a valid certificate.
+   Keep the old custom domain attached.
+3. **[owner]** Spotify Developer Dashboard (same app): **add** Redirect URI
+   `https://api.blendifymusic.com/api/auth/spotify/callback`. Keep the old
+   `https://api.blendify.camilasabino.dev/api/auth/spotify/callback` and
+   `http://127.0.0.1:3000/api/auth/spotify/callback`. Do not change Website
+   or Privacy URL yet.
+4. **[owner]** Cloudflare → Workers → `blendify-web` → Settings → Domains →
+   add `blendifymusic.com`. Keep the old one attached. Check
+   `curl -sI https://api.blendifymusic.com/api/health` → `200` and
+   `curl -sI https://blendifymusic.com` → `200`. The new web origin cannot
+   authenticate yet: the API still accepts only the old origin.
+5. **Cutover order.** `FRONTEND_URL` is a single origin, so the switch is one
+   short window in which the old origin stops working:
+   1. **[owner]** Prepare, without applying, the Railway variable changes
+      `FRONTEND_URL=https://blendifymusic.com` and
+      `SPOTIFY_REDIRECT_URI=https://api.blendifymusic.com/api/auth/spotify/callback`
+      (never `railway config apply`).
+   2. Merge this change to `main`; wait for `deploy-web.yml` to publish the
+      Worker built with `VITE_API_URL=https://api.blendifymusic.com`. Until
+      Railway changes, the new web cannot call the API; the old web (already
+      replaced) cannot either.
+   3. **[owner]** Immediately apply the Railway variables and wait for the
+      `api` deploy to be healthy. Cookies are host-only, so everyone signs in
+      again.
+   4. An OAuth attempt in flight during the window fails (redirect URI or
+      `oauth_state` mismatch); the user retries. OAuth callbacks are never
+      redirected between domains: the callback only exists on
+      `api.blendifymusic.com` after the cutover.
+6. Validate on the new origin (section 13 checklist with the new hosts):
+   landing, `/terms` and `/privacy` mailto links, Spotify sign-in → callback →
+   `/app`, a Mix preview, CORS (`Access-Control-Allow-Origin:
+   https://blendifymusic.com`, none for `https://evil.example`), CSRF
+   rejection, host-only cookie on `api.blendifymusic.com`.
+7. **[owner]** Spotify Dashboard, only after step 6 passes: set Website
+   `https://blendifymusic.com` and Privacy URL
+   `https://blendifymusic.com/privacy`.
+8. **[owner]** Redirect the old web host, first temporary. In the zone that
+   serves `blendify.camilasabino.dev`, create a Redirect Rule:
+   when `http.host eq "blendify.camilasabino.dev"`, dynamic target
+   `concat("https://blendifymusic.com", http.request.uri.path)`, status
+   **302**, **preserve query string off** (query strings are not forwarded by
+   default; no OAuth or token parameter ever crosses domains). If a specific
+   non-sensitive query (for example `?lang=es`) must survive, add it
+   explicitly as a separate rule; do not enable preservation globally. The
+   old host never receives the Spotify callback, which lands on the API host.
+9. **[owner]** After the 302 passes QA (paths such as `/`, `/terms`,
+   `/privacy`, `/app` redirect correctly), change the same rule to **301**.
+10. **[owner]** Remove `api.blendify.camilasabino.dev` from Railway and its
+    Redirect URI from the Spotify Dashboard when you no longer want it;
+    either order is harmless. Final Spotify Redirect URIs:
+    `https://api.blendifymusic.com/api/auth/spotify/callback` and
+    `http://127.0.0.1:3000/api/auth/spotify/callback`.
+
+### 27.4 Rollback
+
+Until step 8 the old domains are untouched, so rollback is configuration only:
+
+1. **[owner]** Railway `api`: restore `FRONTEND_URL` and `SPOTIFY_REDIRECT_URI`
+   to the `blendify.camilasabino.dev` values (the old Redirect URI is still
+   registered).
+2. Revert the repository change and let `deploy-web.yml` redeploy the old
+   `VITE_API_URL`, or redeploy the previous Worker version.
+3. **[owner]** If step 8 was applied, disable the Redirect Rule. A 301 may already be cached by browsers, so keep the order 302 → QA → 301.
+
+Sessions created on the new origin are lost on rollback and users sign in
+again.
+
+### 27.5 Other checks
+
+- No `Content-Security-Policy` or `connect-src` lists a hostname
+  (`apps/web/public/_headers` only sets `frame-ancestors 'none'`).
+- Spotify embeds and previews are host-independent.
+- There are no canonical, Open Graph, sitemap or robots files, so nothing to
+  migrate for SEO; add them later against `https://blendifymusic.com`.
+- The GitHub repository URL (`camilasabino/blendify`) and the author link to
+  `https://camilasabino.dev` in the footer are not part of the domain change.

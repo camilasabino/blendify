@@ -103,8 +103,8 @@ describe('Privacy Policy', () => {
     ).toHaveAttribute('href', 'https://www.spotify.com/account/apps/')
     expect(screen.getByText(/blendify_session/)).toBeVisible()
     expect(
-      screen.getByRole('link', { name: 'Email contacto@camilasabino.dev' }),
-    ).toHaveAttribute('href', 'mailto:contacto@camilasabino.dev')
+      screen.getByRole('link', { name: 'Email privacy@blendifymusic.com' }),
+    ).toHaveAttribute('href', 'mailto:privacy@blendifymusic.com')
   })
 })
 
