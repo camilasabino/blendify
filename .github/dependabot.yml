@@ -15,15 +15,23 @@ updates:
       prefix: 'chore(deps)'
       prefix-development: 'chore(deps-dev)'
     groups:
-      # Majors only: keep peer-locked packages on the same release line.
-      # Minor and patch updates fall through to the typed groups below.
+      # A dependency joins the first group it matches, so every specific group
+      # must stay above the generic npm-*-minor-patch groups. Specific groups
+      # take major, minor and patch together: the members are only valid at
+      # compatible versions, so splitting them across PRs breaks CI.
+      # Only list packages with a real peer/version coupling; same-namespace
+      # packages that version independently stay in the generic groups.
       prisma:
+        # CLI, client and engines are pinned to the same release.
         patterns:
           - 'prisma'
           - '@prisma/*'
         update-types:
           - major
+          - minor
+          - patch
       react:
+        # react-dom needs the exact react version; the types follow the line.
         patterns:
           - 'react'
           - 'react-dom'
@@ -31,6 +39,59 @@ updates:
           - '@types/react-dom'
         update-types:
           - major
+          - minor
+          - patch
+      vitest:
+        # @vitest/coverage-v8 requires the exact vitest version. Workspaces
+        # web and contracts share the same pair.
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
+        update-types:
+          - major
+          - minor
+          - patch
+      vite:
+        # The React plugin tracks the Vite major line.
+        patterns:
+          - 'vite'
+          - '@vitejs/*'
+        update-types:
+          - major
+          - minor
+          - patch
+      tailwind:
+        # @tailwindcss/vite is released in lockstep with tailwindcss and
+        # declares a Vite peer range, so it is kept out of the vite group.
+        patterns:
+          - 'tailwindcss'
+          - '@tailwindcss/*'
+        update-types:
+          - major
+          - minor
+          - patch
+      nestjs-core:
+        # Only the packages that share the Nest core release line. Config,
+        # JWT, Passport, Swagger, CLI and schematics version independently.
+        patterns:
+          - '@nestjs/common'
+          - '@nestjs/core'
+          - '@nestjs/platform-express'
+          - '@nestjs/testing'
+        update-types:
+          - major
+          - minor
+          - patch
+      jest:
+        # ts-jest declares a peer range on jest, and @types/jest follows it.
+        patterns:
+          - 'jest'
+          - 'ts-jest'
+          - '@types/jest'
+        update-types:
+          - major
+          - minor
+          - patch
       npm-prod-minor-patch:
         dependency-type: production
         update-types:
@@ -60,11 +121,19 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
     groups:
+      # Specific group first (first match wins). OpenTelemetry Python releases
+      # the 1.x core (api, sdk, exporters) together with the 0.x "b" beta
+      # packages (instrumentation, semantic-conventions) of the same cycle, and
+      # the beta packages pin the matching core and each other. In the 0.x line
+      # every release can break, so a minor there is as risky as a major, and
+      # all of it must move in one PR.
       opentelemetry:
         patterns:
           - 'opentelemetry-*'
         update-types:
           - major
+          - minor
+          - patch
       py-prod-minor-patch:
         dependency-type: production
         update-types:

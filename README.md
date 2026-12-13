@@ -306,9 +306,13 @@ failed, cancelled, missing, or unexpectedly skipped jobs. Commit messages are
 linted on pull requests. SonarCloud is not part of the pipeline.
 
 Dependabot opens weekly version-update PRs for npm (workspace root), uv
-(`apps/ai`), and GitHub Actions. Minor and patch updates are grouped;
-majors stay independent except for coordinated sets (Prisma, React,
-OpenTelemetry). GitHub Actions are pinned to full-length commit SHAs with a
+(`apps/ai`), and GitHub Actions. Packages with real version coupling get
+their own group covering major, minor and patch (npm: Prisma, React, Vitest,
+Vite, Tailwind, NestJS core, Jest; uv: OpenTelemetry, whose 1.x core and 0.x
+beta packages release together). Specific groups are listed first because a
+dependency joins the first group it matches; remaining minor and patch
+updates fall into the generic production/development groups and majors stay
+independent. The patterns live in `.github/dependabot.yml`. GitHub Actions are pinned to full-length commit SHAs with a
 version comment (`owner/action@<sha> # vX.Y.Z`) so Dependabot can still bump
 the pin. There is no automerge, and Compose images (`postgres:18-alpine`,
 `redis:7-alpine`) are not a Dependabot ecosystem: a major bump is a runtime
