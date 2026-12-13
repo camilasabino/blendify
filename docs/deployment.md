@@ -108,26 +108,21 @@ is uploaded by CI:
   `persist-credentials: false`. There is no `pull_request_target` job.
   Playwright artifacts upload only on failure and expire after seven days.
 
-**Unverified interaction with Railway's "Wait for CI" — check on first
-rollout.** Railway's Wait for CI (section 4.9) waits for every GitHub Actions
-check suite reported against a commit SHA, ignoring only checks from other
-GitHub Apps. `deploy-web.yml` is triggered by `workflow_run` against the same
-`main` commit CI just tested, and GitHub Actions runs triggered this way are
-their own check suite on that commit. Cloudflare's and Railway's own docs do
-not state whether Railway's Wait for CI also waits on a `workflow_run`
--triggered workflow that only appears after the triggering one completes, so
-this cannot be confirmed statically. The plausible failure mode: if
-`deploy-web.yml`'s `deploy` job actually runs (CI succeeded) and then fails
-(for example, `wrangler deploy` errors), Railway's own docs say "a workflow
-that fails skips the deployment immediately" — which, if Railway is indeed
-tracking this second check suite, would also skip the Railway API deploy for
-that commit even though the API itself was fine. A skipped `deploy` job (CI
-failed, so `deploy-web.yml`'s job condition is false) is safe either way,
-since Railway's docs say a skipped/neutral workflow never blocks. **Action
-item for the first real push to `main` after this pipeline ships:** watch
-whether Railway's deployment clears as soon as "CI" succeeds, or additionally
-waits on "Deploy Web". Do not change Wait for CI or move the Railway trigger
-into GitHub Actions to preempt this — confirm the actual behavior first.
+**Wait for CI sees every GitHub Actions suite, and that gate is unchanged.**
+Railway waits for every GitHub Actions check suite on the commit and ignores
+other GitHub Apps. A failed suite skips the Railway deployment immediately,
+even when Blendify's own "CI" workflow is still running, and a later successful
+suite does not revive it. Dependabot security updates run as GitHub Actions
+workflows (`dynamic/dependabot/dependabot-updates`), so
+`security_update_not_possible` is one of those suites. CodeQL's "Push on main"
+workflow and Deploy Web are Actions suites as well. A skipped Deploy Web job
+does not block; a failed one can still skip Railway while this gate is on.
+
+`.github/workflows/deploy-railway.yml` is published and does not deploy while
+the repository variable `RAILWAY_DEPLOY_ENABLED` is anything other than
+`true`. Merging it does not change `checkSuites` or autodeploy. Section 4.10
+is the manual cutover, including which checks become the deployment gate only
+after that procedure.
 
 **"CI" concurrency on `main` is per-commit, not shared.** PR runs use
 `group: ci-CI-<PR number>` with `cancel-in-progress: true` (a new push to the
@@ -405,8 +400,10 @@ private key material to the repository or to logs.
 
 ### 4.9 Automatic deploys (GitHub trigger)
 
-There is exactly **one** deployment trigger per Railway service, and it is the
-only supported way that service reaches production:
+There is exactly **one** active deployment trigger per Railway service. The
+workflow in section 4.10 is in the repository and does not deploy until that
+section's cutover is done by hand. Until then, this trigger remains the only
+way `api` and `ai` reach production:
 
 | Field | `api` | `ai` |
 |---|---|---|
@@ -430,6 +427,149 @@ Read the current trigger state with:
 ```sh
 railway api 'query { project(id: "<projectId>") { deploymentTriggers { edges { node { id branch provider repository checkSuites serviceId environmentId } } } } }'
 ```
+
+### 4.10 Explicit Railway deploy (published, disabled)
+
+`.github/workflows/deploy-railway.yml` ("Deploy Railway") reconciles `api` and
+`ai` from the SHA of each service's active successful deployment to the exact
+SHA Blendify CI validated. It is disabled unless the repository variable
+`RAILWAY_DEPLOY_ENABLED` is `true`. With any other value, including an unset
+variable, the job is skipped and the script exits before it calls GitHub or
+Railway. Publishing the workflow does not change `.railway/railway.ts`,
+`checkSuites`, or autodeploy.
+
+**Deployment gate today.** Section 4.9. Wait for CI still requires every
+GitHub Actions check suite on the commit. That includes Blendify CI, CodeQL
+("Push on main"), Dependabot version updates, Dependabot security updates,
+and Deploy Web. Check suites from other GitHub Apps (the Dependabot app
+itself, Cloudflare, Claude) are ignored by Railway. This control is not
+narrowed by the workflow file.
+
+**Deployment gate after the cutover below, and only then.** A service deploys
+only when the "CI" workflow (`.github/workflows/ci.yml`) concluded `success`
+for that full SHA, the run was a `push` to `main`, and the SHA is still an
+ancestor of `origin/main`. The aggregate `CI` job is inside that workflow, so
+a failed, cancelled, or unexpectedly skipped required suite keeps the
+conclusion off `success`. These checks keep running and are not the Railway
+deployment gate after cutover: CodeQL, Dependabot version updates, Dependabot
+security updates, Deploy Web, and suites from other GitHub Apps. Turning that
+narrowing on is the manual procedure in this section, not a side effect of
+merge.
+
+Railway still builds the connected GitHub commit. The workflow calls
+`serviceInstanceDeployV2` with `commitSha` and then polls that deployment. The
+service keeps its Railpack build, pre-deploy command, health check, replicas,
+and draining settings. The script does not upload a workspace, does not run
+`railway up`, and does not cancel, stop, or remove a deployment.
+
+**Reconciliation, per service.** The diff is `git diff` between the active
+deployment's commit and the candidate SHA: the tree difference, not
+the last commit and not the push range. A change that is still present in the
+candidate is included when an intermediate deployment was skipped, cancelled,
+or failed, including when the candidate's own commit does not touch the
+service. Watch patterns are the ones in `.railway/railway.ts`, including the
+README exclusions. `apps/ai/.env.example` matches `apps/ai/**`.
+
+The script deploys that candidate when the diff touches the service, CI for
+that SHA is green, and no newer deployment is already active or in progress.
+A later SHA on `main` with green CI is not, by itself, a reason to skip: that
+later run reconciles its own range when it holds the lock. GitHub keeps one
+running job and one pending job in `deploy-railway-api` and
+`deploy-railway-ai`. A newer pending job replaces the previous pending job.
+`cancel-in-progress` is false, so a running pre-deploy migration is not
+cancelled. The job that survives diffs from the active deployment through its own
+SHA, which still contains the replaced commits. An older SHA does not deploy
+over a newer active deployment or a newer in-progress deployment. An
+in-progress deployment of the same SHA is polled instead of creating another.
+An in-progress deployment is not ignored because its commit is older than the
+active one, including when it is still queued. Railway does not cancel a
+queued deployment of the same service when a newer one is already active, and
+a deployment that later leaves that queue becomes the active deployment.
+The job polls the queued deployment to a terminal status and computes the
+plan again. It does not cancel it. If that deployment is then the active one,
+the candidate is reconciled against its commit before the lock is released.
+If the poll times out or the wait limit is reached, the job stops without
+deploying and without cancelling that deployment.
+
+Each poll is capped at 20 minutes, with a 15 second interval. The job timeout
+is 45 minutes so one waited deployment and the deployment this job starts can
+each use that cap. The lock is the concurrency group, held until the polled
+deployment reaches a terminal status or the cap.
+
+**Fail closed.** The script does not deploy when the active deployment is
+missing or has no full `meta.commitHash`, when GitHub or Railway returns an
+HTTP error, a non-JSON body, or a GraphQL `errors` array (even with HTTP 200),
+when the candidate and the baseline have diverged, or when `git` cannot
+answer ancestry. The baseline is `serviceInstance.activeDeployments` for that
+service and environment. Every row must be `SUCCESS` with a full
+`meta.commitHash`, and every row must name the same commit. Replicas of that
+commit are one baseline. An empty list is an unknown baseline. Two active
+commits, a non-SUCCESS row, or an unreadable hash is unreadable, which covers
+the overlap while a rollback is still promoting. A historical `SUCCESS` is
+not the baseline, including one whose `createdAt` is later than the
+deployment a rollback left active. A mutation is sent at most once. If the response is missing, malformed, or the
+connection drops, the script lists deployments again and adopts the single
+in-progress or SUCCESS deployment for that SHA. If it cannot find exactly
+one, it stops without sending the mutation again.
+
+`workflow_dispatch` takes a full SHA and runs the same checks again: the SHA
+must be on `main`, and a push of "CI" for that SHA must have concluded
+`success`. The repository variable must already be `true`. Dispatch does not
+bypass the flag, the branch, or CI.
+
+The Railway credential is a project token for the production environment,
+sent only on the "Reconcile the service" step as `Project-Access-Token`.
+GitHub's token is used only to read the CI run. Logs are one JSON line with
+the service, action, reason, SHA, deployment id, and status. The script does
+not print the token, variable values, or response bodies. A project token can
+also read that environment; the workflow does not call any variable or log
+API. Service and environment ids are repository variables, not secrets.
+
+**Cutover, manual, after this workflow is on `main` and has been reviewed.**
+Do not perform it as part of publishing the file.
+
+1. Confirm the latest "Deploy Railway" run on `main` skipped its jobs because
+   `RAILWAY_DEPLOY_ENABLED` is not `true`, and that `api` / `ai` autodeploy and
+   Wait for CI are still as in section 4.9.
+2. Create a project token scoped to the production environment. Store it as
+   the Actions secret `RAILWAY_TOKEN`. Do not create an account or workspace
+   token for this workflow.
+3. Set repository variables `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID`,
+   `RAILWAY_API_SERVICE_ID`, and `RAILWAY_AI_SERVICE_ID`.
+4. Disable automatic deployments for `api` and `ai` without redeploying
+   (stage the setting, then confirm with Alt held so the running deployment
+   stays). Leave the GitHub repository, branch `main`, root directory, and
+   watch patterns connected. Leave Wait for CI (`checkSuites`) on.
+5. Run `railway config plan` and do not apply it. The IaC file has no
+   "autodeploy off" field. If the plan would recreate the GitHub trigger,
+   applying it turns autodeploy back on.
+6. Set `RAILWAY_DEPLOY_ENABLED` to `true` only after step 4. Doing this first
+   adds a second deployer and, while Wait for CI is on, a failed Deploy
+   Railway job is another Actions suite that can skip autodeploy.
+7. Let the next green push to `main` deploy. The candidate is that CI SHA.
+   The tree diff from the active SUCCESS includes commits whose Railway
+   deployments were skipped. One deployment of that SHA is the catch-up; do
+   not replay each skipped SHA.
+8. If that deployment is created and then skipped or left `WAITING` because
+   Wait for CI still applies to API-triggered deployments, stop. Do not send
+   the mutation again. Turning `checkSuites` off is a separate decision that
+   this procedure does not take: the explicit workflow is the equivalent gate
+   only once that is chosen deliberately. Until then, set
+   `RAILWAY_DEPLOY_ENABLED` back to a value other than `true` and re-enable
+   autodeploy so section 4.9 is the gate again.
+
+**Rollback.**
+
+1. Set `RAILWAY_DEPLOY_ENABLED` to a value other than `true`. Jobs that have
+   not started no-op. A job that has already started keeps the concurrency
+   lock until Railway reaches a terminal status; do not cancel it, because
+   the API pre-deploy command may be migrating.
+2. If step 4 of the cutover disabled autodeploy, re-enable it for `api` and
+   `ai`. Wait for CI stays on, which restores "every GitHub Actions suite" as
+   the gate.
+3. To undo a SHA the workflow already shipped, roll back that service in the
+   Railway dashboard to the previous successful deployment (section 15). Do
+   not `railway config apply` as part of this rollback.
 
 ## 5. Client IP, `CLIENT_IP_SOURCE` and `TRUST_PROXY`
 
@@ -911,7 +1051,8 @@ share URLs, full tracklists, or secrets.
    Neither waits on the other: the frontend and the API are independent
    deployables, and GitHub Actions never waits on a Railway deployment
    (Railway's own status is not surfaced as a GitHub check, so doing so would
-   risk an ordering cycle).
+   risk an ordering cycle). Deploy Railway (section 4.10) is not part of this
+   path while `RAILWAY_DEPLOY_ENABLED` is off.
 4. Run the smoke tests (section 13).
 
 First deploy order: IaC apply (section 4.4) → secrets (dashboard), Redis
@@ -1056,6 +1197,7 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 |---|---|
 | Frontend | Cloudflare → Workers → `blendify-web` → Deployments → roll back, or `npm exec --no -- wrangler rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
 | API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization and the legacy column removal, see sections 22.4 and 22.5. Never target a deployment that predates token encryption once any account has been re-encrypted (section 23.6). |
+| Deploy Railway | Set `RAILWAY_DEPLOY_ENABLED` to a value other than `true` and let an in-flight job finish (section 4.10). Re-enable autodeploy only if that cutover had turned it off. Do not cancel the running job. |
 | AI service | Railway → `ai` → Deployments → redeploy/rollback the previous successful deployment. Stateless; nothing to migrate. |
 | Database | No down migrations. Keep migrations expand-only so the previous API version still works; the one exception is the legacy column removal (section 22.5). Restore the pre-migration dump only for a destructive failure (section 7). |
 | Feature gates / limits | Change `GUEST_TRANSFER_ENABLED` or `RATE_LIMIT_OVERRIDES` in Railway; a variable change redeploys. Emergency brake for external transfer: `GUEST_TRANSFER_ENABLED=false`. Emergency brake for generation: `RATE_LIMIT_OVERRIDES=generation=1/3600`. |
