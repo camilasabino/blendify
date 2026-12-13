@@ -63,7 +63,10 @@ INTERPRET_ROUTE = "/v1/intent/interpret"
 REFINEMENT_ROUTE = "/v1/refinement/plan"
 OTLP_TIMEOUT = "2"
 BATCH_WORKER_THREAD = "OtelBatchSpanRecordProcessor"
-HTTP_CLIENT_HEADERS = frozenset({"host", "content-length", "accept-encoding", "user-agent"})
+STANDARD_TRANSPORT_HEADERS = {"accept": "*/*", "connection": "keep-alive"}
+HTTP_CLIENT_HEADERS = frozenset(
+    {"host", "content-length", "accept-encoding", "user-agent", *STANDARD_TRANSPORT_HEADERS}
+)
 WINDOW_LOGGER = "app.observability.span_export_safety"
 TYPE = "langfuse.observation.type"
 MODEL = "langfuse.observation.model.name"
@@ -236,6 +239,9 @@ def test_export_request_targets_the_langfuse_traces_endpoint_with_basic_auth_and
             "content-type",
             "x-langfuse-ingestion-version",
         }
+        assert {name: request.headers[name] for name in STANDARD_TRANSPORT_HEADERS} == (
+            STANDARD_TRANSPORT_HEADERS
+        )
         assert scheme == "Basic"
         assert credentials == FAKE_LANGFUSE_BASIC_CREDENTIALS
         assert base64.b64decode(credentials, validate=True).decode() == (

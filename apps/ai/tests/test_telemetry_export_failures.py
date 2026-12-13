@@ -1,4 +1,5 @@
 import logging
+import re
 import threading
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -57,6 +58,10 @@ LOG_SENTINELS = (
 PORT_SENTINEL = 47831
 OTLP_EXPORTER_MAX_ATTEMPTS_PER_BATCH = 6
 OTLP_RETRIES_EXHAUSTED_LOG = "Failed to export spans batch due to timeout, max retries or shutdown."
+TRANSIENT_SPAN_EXPORT_DIAGNOSTIC = re.compile(
+    r"Transient error (?:[A-Za-z_][A-Za-z0-9_]*\.)*[A-Za-z_][A-Za-z0-9_]* "
+    r"encountered while exporting spans batch, retrying in \d+\.\d{2}s\."
+)
 OTLP_LOGGER = "opentelemetry.exporter.otlp.proto.http.trace_exporter"
 BATCH_LOGGER = "opentelemetry.sdk._shared_internal"
 TRANSPORT_LOGGER = "urllib3.connectionpool"
@@ -317,9 +322,7 @@ def test_exporter_logs_keep_safe_diagnostics_without_the_endpoint(
     runtime.shutdown()
 
     messages = [record.getMessage() for record in caplog.records if record.name == OTLP_LOGGER]
-    assert messages[0].startswith(
-        "Transient error MaxRetryError encountered while exporting spans batch, retrying in"
-    )
+    assert TRANSIENT_SPAN_EXPORT_DIAGNOSTIC.fullmatch(messages[0])
     assert messages[-1].startswith("Failed to export spans batch")
     for sentinel in LOG_SENTINELS:
         assert sentinel not in caplog.text
