@@ -1,5 +1,5 @@
-import { useQueries } from '@tanstack/react-query'
-import type { PlaylistLibraryPage } from '@blendify/contracts'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
+import type { PlaylistCovers, PlaylistLibraryPage } from '@blendify/contracts'
 import { api } from '@/lib/api'
 
 const COVERS_STALE_TIME_MS = 5 * 60_000
@@ -23,4 +23,12 @@ export function useLibraryCovers(
     combine: (results): Record<string, string> =>
       Object.assign({}, ...results.map((result) => result.data?.covers)),
   })
+}
+
+export function useCachedLibraryCovers(): Readonly<Record<string, string>> {
+  const queryClient = useQueryClient()
+  const cached = queryClient.getQueriesData<PlaylistCovers>({
+    queryKey: ['playlists', 'covers'],
+  })
+  return Object.assign({}, ...cached.map(([, data]) => data?.covers))
 }

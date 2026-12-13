@@ -1,37 +1,42 @@
-import { BlendifyMark } from '@/components/brand/blendify-mark'
+import { RecordDisc } from '@/components/brand/record-disc'
+import { SEED_TINTS } from '@/components/brand/editorial-music'
 import { cn } from '@/lib/utils'
 
-const COVER_TREATMENTS = [
-  { ground: 'from-amber-500 to-amber-700', mark: 'text-on-accent' },
-  { ground: 'from-charcoal-600 to-charcoal-700', mark: 'text-amber-400' },
-  { ground: 'from-cream-400 to-cream-500', mark: 'text-charcoal-900' },
-  { ground: 'from-amber-700 to-charcoal-700', mark: 'text-cream-100' },
-] as const
+const SLEEVE_TINTS = [SEED_TINTS.clay, SEED_TINTS.sand, SEED_TINTS.sage] as const
 
-function treatmentFor(id: string) {
+function tintFor(id: string): string {
   let hash = 0
   for (const char of id) {
-    hash = (hash * 31 + char.charCodeAt(0)) % COVER_TREATMENTS.length
+    hash = (hash * 31 + char.charCodeAt(0)) % SLEEVE_TINTS.length
   }
-  return COVER_TREATMENTS[hash]
+  return SLEEVE_TINTS[hash]
 }
 
 export function PlaylistCoverFallback({
   id,
   className,
 }: Readonly<{ id: string; className?: string }>) {
-  const { ground, mark } = treatmentFor(id)
+  const tint = tintFor(id)
 
   return (
     <span
       aria-hidden
-      className={cn(
-        'flex size-12 shrink-0 items-center justify-center rounded-art bg-linear-to-br',
-        ground,
-        className,
-      )}
+      className={cn('relative size-14 shrink-0 overflow-hidden rounded-art', className)}
+      style={{
+        backgroundColor: `color-mix(in oklab, ${tint} 22%, var(--color-charcoal-800))`,
+      }}
     >
-      <BlendifyMark decorative className={cn('size-7', mark)} />
+      <span
+        className="absolute left-[14%] top-[22%] h-[56%] w-0.75 rounded-full"
+        style={{ backgroundColor: tint }}
+      />
+      <RecordDisc
+        bands={[tint, tint]}
+        ringStep={9}
+        ringWidth={2.4}
+        showMark={false}
+        className="absolute left-[34%] top-1/2 size-[78%] -translate-y-1/2"
+      />
     </span>
   )
 }

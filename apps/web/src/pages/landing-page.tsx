@@ -9,7 +9,8 @@ import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button
 import { SpotifyAccessLink } from '@/components/layout/spotify-access-link'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { BlendifyLogo } from '@/components/brand/blendify-mark'
-import { LandingPreview } from '@/components/landing/landing-preview'
+import { LandingHeroArt } from '@/components/landing/landing-hero-art'
+import { CreationMethodArt } from '@/components/home/creation-method-art'
 import { Footer } from '@/components/layout/footer'
 import { useT } from '@/i18n/use-t'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
@@ -92,7 +93,7 @@ export function LandingPage() {
           </div>
 
           <div className="flex justify-center animate-fade-in lg:justify-end">
-            <LandingPreview />
+            <LandingHeroArt />
           </div>
         </section>
 
@@ -166,21 +167,31 @@ function WaysToStart() {
         </h2>
         <ul
           className={cn(
-            'm-0 grid list-none gap-8 p-0',
+            'm-0 grid list-none gap-10 p-0 md:gap-6',
             CREATION_METHODS.length > 2 ? 'md:grid-cols-3' : 'md:grid-cols-2',
           )}
         >
           {CREATION_METHODS.map((method) => {
             const limit = creationMethodLimit(method.id, t)
             return (
-              <li key={method.id} className="min-w-0 space-y-2">
-                <h3 className="type-title text-ink">{t(method.labelKey)}</h3>
-                <p className="max-w-[40ch] text-ink-secondary">
-                  {t(method.descriptionKey)}
-                </p>
-                {limit ? (
-                  <p className="type-caption text-ink-muted">{limit}</p>
-                ) : null}
+              <li key={method.id} className="min-w-0 space-y-5">
+                <div
+                  aria-hidden
+                  className="flex min-h-52 items-center rounded-panel border border-divider bg-panel p-5 sm:p-6"
+                >
+                  <div className="w-full">
+                    <CreationMethodArt id={method.id} />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="type-title text-ink">{t(method.labelKey)}</h3>
+                  <p className="max-w-[40ch] text-ink-secondary">
+                    {t(method.descriptionKey)}
+                  </p>
+                  {limit ? (
+                    <p className="type-caption text-ink-muted">{limit}</p>
+                  ) : null}
+                </div>
               </li>
             )
           })}

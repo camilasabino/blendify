@@ -1,0 +1,53 @@
+import { RecordDisc } from '@/components/brand/record-disc'
+import { EDITORIAL_MIX } from '@/components/brand/editorial-music'
+import { useT } from '@/i18n/use-t'
+import { cn } from '@/lib/utils'
+
+const LANE_OFFSET_CLASS = ['ml-0', 'ml-[6%]', 'ml-[12%]'] as const
+
+export function LandingHeroArt() {
+  const t = useT()
+  const { seeds, tracks } = EDITORIAL_MIX
+
+  return (
+    <figure className="m-0 w-full max-w-136 space-y-4">
+      <div aria-hidden className="relative aspect-[1/1.12] w-full sm:aspect-square">
+        <RecordDisc
+          bands={tracks.map((track) => seeds[track.seed].tint)}
+          ringStep={4.2}
+          className="absolute -right-[40%] top-0 w-full"
+        />
+        <ol className="absolute bottom-0 left-0 m-0 flex w-[80%] list-none sm:w-[70%] flex-col gap-2 p-0">
+          {tracks.map((track) => {
+            const seed = seeds[track.seed]
+            return (
+              <li
+                key={track.title}
+                className={cn(
+                  'flex w-[88%] items-center sm:w-[86%] gap-3 rounded-card border border-divider bg-panel px-3.5 py-2.5 shadow-panel',
+                  LANE_OFFSET_CLASS[track.seed],
+                )}
+              >
+                <span
+                  className="h-7 w-0.75 shrink-0 rounded-full"
+                  style={{ backgroundColor: seed.tint }}
+                />
+                <span className="min-w-0 leading-tight">
+                  <span className="block text-control font-semibold text-ink">
+                    {track.title}
+                  </span>
+                  <span className="block text-caption text-ink-secondary">
+                    {seed.name}
+                  </span>
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+      <figcaption className="text-caption text-ink-muted">
+        {t('landing.exampleNote')}
+      </figcaption>
+    </figure>
+  )
+}

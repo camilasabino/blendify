@@ -146,6 +146,29 @@ describe('Create home', () => {
       expect(calls.map((call) => call.url)).toEqual(['/api/playlists?limit=3&offset=0'])
     })
 
+    it('shows a saved playlist cover already in the cache without requesting covers', async () => {
+      const { calls } = stubLibrary([activePlaylist])
+      const { queryClient } = renderHome()
+      const coverUrl = 'https://i.scdn.co/image/ab67616d0000b273cover'
+      queryClient.setQueryData(['playlists', 'covers', [activePlaylist.id]], {
+        covers: { [activePlaylist.id]: coverUrl },
+      })
+
+      const section = await screen.findByRole('region', { name: 'Recently saved' })
+      expect(section.querySelector(`img[src="${coverUrl}"]`)).not.toBeNull()
+      expect(calls.map((call) => call.url)).toEqual(['/api/playlists?limit=3&offset=0'])
+    })
+
+    it('draws a record fallback and requests no covers when none is cached', async () => {
+      const { calls } = stubLibrary([activePlaylist])
+      renderHome()
+
+      const section = await screen.findByRole('region', { name: 'Recently saved' })
+      expect(section.querySelector('img')).toBeNull()
+      expect(section.querySelector('svg circle')).not.toBeNull()
+      expect(calls.map((call) => call.url)).toEqual(['/api/playlists?limit=3&offset=0'])
+    })
+
     it('stays quiet when nothing is saved yet', async () => {
       const { calls } = stubLibrary()
       renderHome()
