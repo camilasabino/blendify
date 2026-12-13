@@ -2,3 +2,7 @@
 set -e
 
 npm run lint
+
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '^apps/ai/'; then
+  npm run lint:ai
+fi

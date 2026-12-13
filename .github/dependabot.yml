@@ -19,15 +19,16 @@ updates:
       # must stay above the generic npm-*-minor-patch groups. Specific groups
       # take major, minor and patch together: the members are only valid at
       # compatible versions, so splitting them across PRs breaks CI.
+      # Prisma is the exception: majors are ignored until a deliberate Prisma 7
+      # migration, and this group keeps minor and patch together.
       # Only list packages with a real peer/version coupling; same-namespace
       # packages that version independently stay in the generic groups.
       prisma:
-        # CLI, client and engines are pinned to the same release.
+        # CLI and client stay on the same Prisma 6 release.
         patterns:
           - 'prisma'
           - '@prisma/*'
         update-types:
-          - major
           - minor
           - patch
       react:
@@ -106,6 +107,13 @@ updates:
       # Major @types/node bumps are decided together with a Node runtime
       # migration (.nvmrc), not by Dependabot.
       - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Prisma 7 rejects `url = env("DATABASE_URL")` in the datasource, and the
+      # schema and client initialization are still Prisma 6. Minor and patch
+      # updates stay in the prisma group above.
+      - dependency-name: 'prisma'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/client'
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: uv

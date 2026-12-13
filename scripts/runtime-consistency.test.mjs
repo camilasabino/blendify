@@ -45,11 +45,55 @@ describe('runtime pins', () => {
     assert.match(ci, /^\s+image:\s*redis:7-alpine\s*$/m);
   });
 
+  test('direct @types/node stays on the Node 22 line', () => {
+    for (const manifestPath of ['package.json', 'apps/api/package.json', 'apps/web/package.json']) {
+      const manifest = JSON.parse(read(manifestPath));
+      assert.equal(manifest.devDependencies['@types/node'], '^22.12.0');
+    }
+
+    const lock = JSON.parse(read('package-lock.json'));
+    assert.match(lock.packages['node_modules/@types/node'].version, /^22\./);
+    assert.match(
+      lock.packages['node_modules/cloudflare/node_modules/@types/node'].version,
+      /^18\./,
+    );
+
+    const dependabot = read('.github/dependabot.yml');
+    assert.match(dependabot, /dependency-name:\s*'@types\/node'/);
+    assert.match(dependabot, /version-update:semver-major/);
+  });
+
   test('local database ports bind to loopback only', () => {
     const compose = read('docker-compose.yml');
     assert.match(compose, /127\.0\.0\.1:5432:5432/);
     assert.match(compose, /127\.0\.0\.1:6379:6379/);
     assert.doesNotMatch(compose, /^\s+-\s+"5432:5432"\s*$/m);
     assert.doesNotMatch(compose, /^\s+-\s+"6379:6379"\s*$/m);
+  });
+
+  test('Prisma stays on 6.19.3 and Dependabot ignores its majors', () => {
+    const api = JSON.parse(read('apps/api/package.json'));
+    assert.equal(api.dependencies['@prisma/client'], '6.19.3');
+    assert.equal(api.devDependencies.prisma, '6.19.3');
+
+    const dependabot = read('.github/dependabot.yml');
+    for (const name of ['prisma', '@prisma/client']) {
+      const escaped = name.replaceAll('/', '\\/');
+      assert.match(
+        dependabot,
+        new RegExp(
+          `- dependency-name: '${escaped}'\n\\s+update-types: \\['version-update:semver-major'\\]`,
+        ),
+        name,
+      );
+    }
+
+    const group = dependabot
+      .split(/^ {6}prisma:\n/m)[1]
+      ?.split(/^ {6}\w[\w-]*:\n/m)[0];
+    assert.ok(group, 'prisma group not found');
+    assert.match(group, /^ {10}- minor$/m);
+    assert.match(group, /^ {10}- patch$/m);
+    assert.doesNotMatch(group, /^ {10}- major$/m);
   });
 });

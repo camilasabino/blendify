@@ -195,6 +195,8 @@ It does not reuse a PostgreSQL 16 `blendify_pg_data` volume. Existing local
 installs: [PostgreSQL 16 → 18](#postgresql-16--18-local-data).
 
 Or `npm run start` for a one-command local start (logs in `.blendify/logs/`).
+That command applies migrations already in the repository (`prisma migrate deploy`).
+Creating a new migration stays `npm run db:migrate` (`prisma migrate dev`).
 
 Spotify-backed features are closed by default. Set `SPOTIFY_ALLOWED_USER_IDS`
 in `apps/api/.env` to your Spotify user ID, or
@@ -292,8 +294,9 @@ npm run test:cov     # coverage for contracts, API, web, and AI
 ```
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
-(`feat:`, `fix:`, `docs:`, …), enforced by Husky + commitlint; pre-commit and
-pre-push also run lint.
+(`feat:`, `fix:`, `docs:`, …), enforced by Husky + commitlint on `commit-msg`
+and again on `pre-push` for the commits being pushed. `pre-commit` runs lint.
+Staged files under `apps/ai` also run ruff.
 
 ## Testing and quality
 
@@ -309,17 +312,21 @@ linted on pull requests. SonarCloud is not part of the pipeline.
 `npm run test:cov` (or `test:cov:contracts`, `test:cov:api`, `test:cov:web`,
 and `test:cov:ai`) runs those same mocked suites with coverage and writes a
 gitignored HTML report plus LCOV and JSON under each workspace's `coverage/`
-directory. CI collects that report inside the existing test jobs, posts the
-totals on the job summary, and keeps the artifact for 7 days. Metrics stay
+directory. CI collects that report inside the existing test jobs after the
+coverage command, posts the totals on the job summary, and keeps the artifact
+for 7 days. Setup failures skip those steps; a failing suite still publishes
+a report that was written; a passing suite with no summary fails the job.
+Metrics stay
 per workspace; nothing is averaged, and no percentage is required yet. How to
 read the numbers, and which files are excluded, is in
 [`docs/engineering/code-conventions.md`](docs/engineering/code-conventions.md#test-coverage).
 
 Dependabot opens weekly version-update PRs for npm (workspace root), uv
 (`apps/ai`), and GitHub Actions. Packages with real version coupling get
-their own group covering major, minor and patch (npm: Prisma, React, Vitest,
-Vite, Tailwind, NestJS core, Jest; uv: OpenTelemetry, whose 1.x core and 0.x
-beta packages release together). Specific groups are listed first because a
+their own group covering major, minor and patch (npm: React, Vitest, Vite,
+Tailwind, NestJS core, Jest; uv: OpenTelemetry, whose 1.x core and 0.x beta
+packages release together). Prisma's CLI and client stay in their own group
+for minor and patch only. Specific groups are listed first because a
 dependency joins the first group it matches; remaining minor and patch
 updates fall into the generic production/development groups and majors stay
 independent. The patterns live in `.github/dependabot.yml`. GitHub Actions are pinned to full-length commit SHAs with a
@@ -328,8 +335,12 @@ the pin. There is no automerge, and Compose images (`postgres:18-alpine`,
 `redis:7-alpine`) are not a Dependabot ecosystem: a major bump is a runtime
 migration, and the floating `*-alpine` tags would not give useful patch PRs.
 Review those images with the runtime policy, not as routine dependency PRs.
-Major `@types/node` updates stay ignored until a Node runtime migration;
-the resolved types today track Node 24 while the runtime stays Node 22.
+Major `@types/node` updates stay ignored until a Node runtime migration.
+The root, API, and web depend on `@types/node@^22.12.0`, on the same major as
+`.nvmrc` and `engines.node`. The `22.12.0` floor matches the Vite peer range.
+Major `prisma` and `@prisma/client` updates stay ignored until a deliberate
+Prisma 7 migration: the schema still declares Prisma 6's
+`url = env("DATABASE_URL")` datasource, which Prisma 7 rejects.
 
 ## Deployment
 

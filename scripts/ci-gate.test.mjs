@@ -137,6 +137,16 @@ describe('gateProblems', () => {
   });
 });
 
+function coveragePublishIf(reportPath) {
+  return `\${{ !cancelled() && (steps.coverage.outcome == 'success' || (steps.coverage.outcome == 'failure' && hashFiles('${reportPath}') != '')) }}`;
+}
+
+function stepIf(step, label) {
+  const match = step.match(/^ {8}if: (.+)$/m);
+  assert.ok(match, label);
+  return match[1];
+}
+
 describe('workflow wiring', () => {
   const workflow = readWorkflow();
 
@@ -220,35 +230,39 @@ describe('workflow wiring', () => {
     assert.match(block, /uv sync --locked/);
   });
 
-  test('suite jobs collect coverage once and publish a seven-day report', () => {
+  test('suite jobs collect coverage once and publish a seven-day report after that command', () => {
     const expected = [
       [
         'test-contracts',
         /npm run test:cov -w @blendify\/contracts/,
-        /packages\/contracts\/coverage\/coverage-summary\.json/,
+        'packages/contracts/coverage/coverage-summary.json',
+        'packages/contracts/coverage/**',
         /name: coverage-contracts/,
       ],
       [
         'test-api',
         /npm run test:cov:api/,
-        /apps\/api\/coverage\/coverage-summary\.json/,
+        'apps/api/coverage/coverage-summary.json',
+        'apps/api/coverage/**',
         /name: coverage-api/,
       ],
       [
         'test-web',
         /npm run test:cov:web/,
-        /apps\/web\/coverage\/coverage-summary\.json/,
+        'apps/web/coverage/coverage-summary.json',
+        'apps/web/coverage/**',
         /name: coverage-web/,
       ],
       [
         'test-ai',
         /npm run test:cov:ai/,
-        /apps\/ai\/coverage\/coverage\.json/,
+        'apps/ai/coverage/coverage.json',
+        'apps/ai/coverage/**',
         /name: coverage-ai/,
       ],
     ];
 
-    for (const [job, command, summary, artifact] of expected) {
+    for (const [job, command, summaryFile, reportGlob, artifact] of expected) {
       const block = workflow
         .split(new RegExp(`^  ${job}:\\n`, 'm'))[1]
         ?.split(/^  \w[\w-]*:\n/m)[0];
@@ -258,16 +272,30 @@ describe('workflow wiring', () => {
         1,
         job,
       );
-      assert.match(block, summary, job);
       assert.match(block, artifact, job);
       assert.match(block, /retention-days:\s*7/, job);
       assert.match(block, /if-no-files-found:\s*error/, job);
-      assert.equal(block.match(/if: success\(\) \|\| failure\(\)/g)?.length, 2, job);
-      assert.doesNotMatch(block, /continue-on-error/);
+      assert.doesNotMatch(block, /continue-on-error/, job);
+      assert.doesNotMatch(block, /if:\s*success\(\)\s*\|\|\s*failure\(\)/, job);
+      assert.doesNotMatch(block, /if:\s*always\(\)/, job);
       assert.doesNotMatch(block, /npm test -w @blendify\/contracts/);
       assert.doesNotMatch(block, /npm run test:api(?![\w:-])/);
       assert.doesNotMatch(block, /npm run test:web(?![\w:-])/);
       assert.doesNotMatch(block, /uv run pytest/);
+
+      const steps = block.split(/\n(?= {6}- )/);
+      const coverageSteps = steps.filter((step) => /\bid:\s*coverage\b/.test(step));
+      assert.equal(coverageSteps.length, 1, job);
+      assert.match(coverageSteps[0], command, job);
+      assert.doesNotMatch(coverageSteps[0], /\bif:/, job);
+
+      const summaryStep = steps.find((step) => /Write .+ coverage summary/.test(step));
+      const uploadStep = steps.find((step) => /Upload .+ coverage/.test(step));
+      assert.ok(summaryStep, `${job} summary`);
+      assert.ok(uploadStep, `${job} upload`);
+      assert.equal(stepIf(summaryStep, job), coveragePublishIf(summaryFile), job);
+      assert.equal(stepIf(uploadStep, job), coveragePublishIf(reportGlob), job);
+      assert.match(uploadStep, /if-no-files-found:\s*error/, job);
     }
 
     const e2e = workflow.split(/^  e2e:\n/m)[1]?.split(/^  \w[\w-]*:\n/m)[0];

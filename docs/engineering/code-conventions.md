@@ -359,10 +359,14 @@ provider traffic) and must stay out of Git. `.gitignore` ignores `coverage/`,
 CI runs `test:cov:*` inside the existing `test-contracts`, `test-api`,
 `test-web`, and `test-ai` jobs. It does not run the suite a second time.
 Each of those jobs appends the totals to the GitHub Actions step summary and
-uploads the report directory as an artifact kept for 7 days. Those two steps
-still run when assertions fail and a report was written. They do not set
-`continue-on-error`, so the failed test step keeps the job failed. The `e2e`
-job is unchanged. The aggregate `CI` gate still requires the same jobs.
+uploads the report directory as an artifact kept for 7 days. The summary and
+upload run only after that coverage command. If an earlier setup step fails,
+both are skipped. If the command fails assertions and a report exists, that
+report is still published. If the command succeeds and the expected summary
+is missing, the summary step fails and the upload rejects an empty directory.
+Neither step sets `continue-on-error`, so a failed test keeps the job failed.
+The `e2e` job is unchanged. The aggregate `CI` gate still requires the same
+jobs.
 
 Measured trees, and what is left out:
 
