@@ -127,7 +127,7 @@ jobs:
         working-directory: apps/ai
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           working-directory: apps/ai
           enable-cache: true
