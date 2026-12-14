@@ -34,7 +34,7 @@ export function PlaylistCoverFallback({
         bands={[tint, tint]}
         ringStep={9}
         ringWidth={2.4}
-        showMark={false}
+        label="plain"
         className="absolute left-[34%] top-1/2 size-[78%] -translate-y-1/2"
       />
     </span>

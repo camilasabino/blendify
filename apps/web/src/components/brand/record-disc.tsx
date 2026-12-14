@@ -1,3 +1,4 @@
+import { blendifyMarkPath } from '@/components/brand/blendify-mark'
 import { cn } from '@/lib/utils'
 
 const OUTER_RADIUS = 99
@@ -5,13 +6,18 @@ const GROOVE_OUTER_RADIUS = 94
 const GROOVE_INNER_RADIUS = 36
 const LABEL_RADIUS = 31
 const BAND_GAP = 3.5
-const MARK_ROWS = [27, 33, 23.5, 35, 30] as const
+const MARK_SCALE = 0.46
+const MARK_OPTICAL_CENTER_X = 56.68
+const MARK_OPTICAL_CENTER_Y = 60.06
+const SPINDLE_RADIUS = 8
+
+type RecordLabel = 'brand' | 'spindle' | 'plain'
 
 type RecordDiscProps = Readonly<{
   bands: readonly string[]
   ringStep?: number
   ringWidth?: number
-  showMark?: boolean
+  label?: RecordLabel
   className?: string
 }>
 
@@ -27,7 +33,7 @@ export function RecordDisc({
   bands,
   ringStep = 3.2,
   ringWidth = 0.8,
-  showMark = true,
+  label = 'plain',
   className,
 }: RecordDiscProps) {
   const grooveSpan = GROOVE_OUTER_RADIUS - GROOVE_INNER_RADIUS
@@ -64,20 +70,15 @@ export function RecordDisc({
         )
       })}
       <circle cx={100} cy={100} r={LABEL_RADIUS} className="fill-accent" />
-      {showMark ? (
-        <g transform="translate(100 100) scale(0.78) translate(-24.5 -24)">
-          {MARK_ROWS.map((width, row) => (
-            <rect
-              key={row}
-              x={7}
-              y={5 + row * 8}
-              width={width}
-              height={6}
-              rx={3}
-              className="fill-on-accent"
-            />
-          ))}
+      {label === 'brand' ? (
+        <g
+          transform={`translate(100 100) scale(${MARK_SCALE}) translate(${-MARK_OPTICAL_CENTER_X} ${-MARK_OPTICAL_CENTER_Y})`}
+        >
+          <path d={blendifyMarkPath} className="fill-charcoal-950" />
         </g>
+      ) : null}
+      {label === 'spindle' ? (
+        <circle cx={100} cy={100} r={SPINDLE_RADIUS} className="fill-charcoal-950" />
       ) : null}
     </svg>
   )

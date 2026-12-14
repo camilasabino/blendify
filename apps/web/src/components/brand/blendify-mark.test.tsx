@@ -1,13 +1,16 @@
 import { render, screen } from '@testing-library/react'
-import { BlendifyLogo, BlendifyMark } from './blendify-mark'
+import { BlendifyLogo, BlendifyMark, blendifyMarkPath } from './blendify-mark'
 
 describe('BlendifyMark', () => {
-  it('draws the five independent bars of the Tracklist B', () => {
+  it('draws the modular B in currentColor', () => {
     const { container } = render(<BlendifyMark />)
 
+    const path = container.querySelector('path')
     expect(screen.getByRole('img', { name: 'Blendify' })).toBeInTheDocument()
-    expect(container.querySelectorAll('rect')).toHaveLength(5)
-    expect(container.querySelector('path')).toBeNull()
+    expect(path).toHaveAttribute('fill', 'currentColor')
+    expect(path).toHaveAttribute('d', blendifyMarkPath)
+    expect(container.querySelectorAll('path')).toHaveLength(1)
+    expect(container.querySelector('rect')).toBeNull()
   })
 
   it('hides itself from assistive technology when decorative', () => {
