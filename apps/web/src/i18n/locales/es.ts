@@ -1180,8 +1180,6 @@ export const es: Record<MessageKey, string> = {
   'landing.exampleNote': 'Una mezcla de ejemplo. Sin afiliación con los artistas nombrados.',
   'home.mixLimit': 'Hasta {artists} artistas o {genres} géneros',
   'home.discoverLimit': 'Un artista o una canción',
-  'home.aiExample': 'Domingo de lluvia, cocinando para amigos: bossa brasileña y soul de los 70, nada que dé sueño.',
-  'home.aiExampleIntent': 'Bossa nova · Soul · Años 70',
   'home.subtitleSpotify': 'Empieza con música que ya te encanta. Siempre ves una vista previa primero, y no se crea ninguna playlist en tu cuenta de Spotify hasta que la guardes.',
   'home.recentTitle': 'Guardadas recientemente',
   'home.recentViewAll': 'Ver biblioteca',
