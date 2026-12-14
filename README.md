@@ -344,14 +344,19 @@ per workspace; nothing is averaged, and no percentage is required yet. How to
 read the numbers, and which files are excluded, is in
 [`docs/engineering/code-conventions.md`](docs/engineering/code-conventions.md#test-coverage).
 
-Dependabot opens weekly version-update PRs for npm (workspace root), uv
-(`apps/ai`), and GitHub Actions. Packages with real version coupling get
-their own group covering major, minor and patch (npm: React, Vitest, Vite,
-Tailwind, NestJS core, Jest; uv: OpenTelemetry, whose 1.x core and 0.x beta
-packages release together). Prisma's CLI and client stay in their own group
-for minor and patch only. Specific groups are listed first because a
-dependency joins the first group it matches; remaining minor and patch
-updates fall into the generic production/development groups and majors stay
+Dependabot opens monthly version-update PRs for npm (workspace root), uv
+(`apps/ai`), and GitHub Actions on the first day of each month at 06:00
+America/Argentina/Buenos_Aires. Where the ecosystem supports SemVer cooldowns,
+a release waits 30 days for a major, 14 days for a minor, and 7 days for a
+patch. GitHub Actions only supports a general cooldown, so every version bump
+waits 7 days. Security updates stay independent of this schedule. Packages
+with real version coupling get their own group covering major, minor and patch
+(npm: React, Vitest, Vite, Tailwind, NestJS core, Jest; uv: OpenTelemetry,
+whose 1.x core and 0.x beta packages release together). Prisma's CLI and
+client stay in their own group for minor and patch only. Specific groups
+are listed first because a dependency joins the first group it matches;
+remaining minor and patch updates fall into the generic
+production/development groups and majors stay
 independent. The patterns live in `.github/dependabot.yml`. GitHub Actions are pinned to full-length commit SHAs with a
 version comment (`owner/action@<sha> # vX.Y.Z`) so Dependabot can still bump
 the pin. There is no automerge, and Compose images (`postgres:18-alpine`,
