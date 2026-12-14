@@ -13,6 +13,7 @@ import {
   CircleHelp,
   CircleMinus,
   Copy,
+  Minus,
   ExternalLink,
   MoreHorizontal,
   SearchX,
@@ -142,7 +143,7 @@ function LibraryItemMeta({
 }
 
 const menuItemClass =
-  "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+  "flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
 function LibraryItemMenu({
   id,
@@ -207,10 +208,10 @@ function LibraryItemMenu({
           role="menuitem"
           tabIndex={-1}
           data-popover-item
-          className={cn(menuItemClass, "text-ink-secondary")}
+          className={cn(menuItemClass, "text-ink")}
           onClick={() => onAskConfirm({ kind: "delete", playlist })}
         >
-          <Trash2 aria-hidden className="size-3.5" />
+          <Minus aria-hidden className="size-3.5" />
           {t("library.removeFromLibrary")}
         </button>
       </li>
@@ -325,75 +326,79 @@ export function LibraryItem({
         )}
 
         {!selecting ? (
-          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-            <Button
-              id={recipeToggleId}
-              size="sm"
-              variant="ghost"
-              aria-expanded={expanded}
-              aria-controls={expanded ? recipeId : undefined}
-              aria-label={t(
-                expanded ? "library.hideRecipeNamed" : "library.viewRecipeNamed",
-                { name: playlist.name },
-              )}
-              onClick={() => setRecipeOpen((open) => !open)}
-            >
-              <ChevronDown
-                aria-hidden
-                className={cn(
-                  "size-3.5 transition-transform duration-200 ease-standard",
-                  expanded && "rotate-180",
-                )}
-              />
-              {expanded ? t("library.hideRecipe") : t("library.viewRecipe")}
-            </Button>
-            <Link
-              to={reusePath(playlist.kind, playlist.id)}
-              aria-label={t("library.reuseRecipeNamed", { name: playlist.name })}
-              className={buttonVariants({ size: "sm", variant: "secondary" })}
-            >
-              {t("library.reuseRecipe")}
-            </Link>
-            {spotifyUrl ? (
-              <a
-                href={toSpotifyUrl(spotifyUrl) ?? undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonVariants({ size: "sm", variant: "outline" })}
-              >
-                <ExternalLink aria-hidden className="size-3.5" />
-                {t("library.openSpotify")}
-              </a>
-            ) : null}
-            <div ref={menu.rootRef} className="relative">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:justify-end">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Button
-                ref={menu.triggerRef}
+                id={recipeToggleId}
                 size="sm"
                 variant="ghost"
-                aria-label={t("library.moreNamed", { name: playlist.name })}
-                aria-expanded={menuOpen}
-                aria-controls={menuOpen ? menuId : undefined}
-                onClick={menu.toggle}
-                className={cn("w-9 px-0", menuOpen && "bg-hover text-ink")}
+                aria-expanded={expanded}
+                aria-controls={expanded ? recipeId : undefined}
+                aria-label={t(
+                  expanded ? "library.hideRecipeNamed" : "library.viewRecipeNamed",
+                  { name: playlist.name },
+                )}
+                onClick={() => setRecipeOpen((open) => !open)}
               >
-                <MoreHorizontal aria-hidden className="size-4" />
-              </Button>
-              {menuOpen ? (
-                <LibraryItemMenu
-                  id={menuId}
-                  panelRef={menu.panelRef}
-                  panelStyle={menu.panelStyle}
-                  placement={menu.placement}
-                  onKeyDown={menu.onPanelKeyDown}
-                  playlist={playlist}
-                  copied={copied}
-                  onCopyLink={() => void copyLink()}
-                  onAskConfirm={(confirm) => {
-                    menu.close();
-                    onAskConfirm(confirm);
-                  }}
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    "size-3.5 transition-transform duration-200 ease-standard motion-reduce:transition-none",
+                    expanded && "rotate-180",
+                  )}
                 />
+                {expanded ? t("library.hideRecipe") : t("library.viewRecipe")}
+              </Button>
+              <Link
+                to={reusePath(playlist.kind, playlist.id)}
+                aria-label={t("library.reuseRecipeNamed", { name: playlist.name })}
+                className={buttonVariants({ size: "sm", variant: "secondary" })}
+              >
+                {t("library.reuseRecipe")}
+              </Link>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {spotifyUrl ? (
+                <a
+                  href={toSpotifyUrl(spotifyUrl) ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ size: "sm", variant: "outline" })}
+                >
+                  <ExternalLink aria-hidden className="size-3.5" />
+                  {t("library.openSpotify")}
+                </a>
               ) : null}
+              <div ref={menu.rootRef} className="relative">
+                <Button
+                  ref={menu.triggerRef}
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t("library.moreNamed", { name: playlist.name })}
+                  aria-expanded={menuOpen}
+                  aria-controls={menuOpen ? menuId : undefined}
+                  onClick={menu.toggle}
+                  className={cn("w-9 px-0", menuOpen && "bg-hover text-ink")}
+                >
+                  <MoreHorizontal aria-hidden className="size-4" />
+                </Button>
+                {menuOpen ? (
+                  <LibraryItemMenu
+                    id={menuId}
+                    panelRef={menu.panelRef}
+                    panelStyle={menu.panelStyle}
+                    placement={menu.placement}
+                    onKeyDown={menu.onPanelKeyDown}
+                    playlist={playlist}
+                    copied={copied}
+                    onCopyLink={() => void copyLink()}
+                    onAskConfirm={(confirm) => {
+                      menu.close();
+                      onAskConfirm(confirm);
+                    }}
+                  />
+                ) : null}
+              </div>
             </div>
           </div>
         ) : null}
