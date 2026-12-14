@@ -63,15 +63,24 @@ test.describe('Guest bootstrap and shell', () => {
     await expect(
       page.getByRole('heading', { name: 'Create your mix' }),
     ).toBeVisible()
-    await page.evaluate(() => window.scrollTo(0, 500))
+    const discoverLink = page
+      .getByRole('navigation', { name: 'Create sections' })
+      .getByRole('link', { name: 'Discover', exact: true })
+    await discoverLink.evaluate((link) =>
+      window.scrollTo(0, link.getBoundingClientRect().top / 2),
+    )
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(0)
+    await expect(discoverLink).toBeInViewport({ ratio: 0.9 })
     const mixScroll = await page.evaluate(() => window.scrollY)
 
     await goTo(page, 'Discover')
 
     await expect(page).toHaveURL(/\/app\/discover$/)
+    await expect(
+      page.getByRole('heading', { name: 'Start with one artist or song' }),
+    ).toBeVisible()
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
     await expect(page.getByRole('main')).toBeFocused()
 
