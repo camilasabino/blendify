@@ -1,6 +1,7 @@
 import type {
   AvailabilityCheckResult,
   BulkLibraryAction,
+  PlaylistAvailability,
   PlaylistSummary,
 } from "@blendify/contracts";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
@@ -24,6 +25,31 @@ export type ConfirmCopy = {
   description: string;
   danger: boolean;
 };
+
+export function publicationAvailabilityNote(state: PlaylistAvailability) {
+  switch (state) {
+    case "available":
+      return null;
+    case "absent":
+      return {
+        state,
+        key: "library.availabilityAbsent" as const,
+        tone: "warning" as const,
+      };
+    case "not_found":
+      return {
+        state,
+        key: "library.availabilityNotFound" as const,
+        tone: "warning" as const,
+      };
+    case "unknown":
+      return {
+        state,
+        key: "library.availabilityUnknown" as const,
+        tone: "neutral" as const,
+      };
+  }
+}
 
 export function canOpenPublication(playlist: PlaylistSummary): boolean {
   const { state, spotifyUrl } = playlist.publication;

@@ -1,11 +1,21 @@
 import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
-import { Check, Copy, ExternalLink, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  Check,
+  CircleHelp,
+  CircleMinus,
+  Copy,
+  ExternalLink,
+  MoreHorizontal,
+  SearchX,
+  Trash2,
+} from "lucide-react";
 import type { PlaylistSummary } from "@blendify/contracts";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import {
   canOpenPublication,
   canRemoveFromSpotify,
   libraryKindKey,
+  publicationAvailabilityNote,
 } from "@/components/playlist/library-list-helpers";
 import { SavedPlaylistCover } from "@/components/playlist/saved-playlist-cover";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -70,11 +80,18 @@ function LibraryItemCover({
   );
 }
 
+const availabilityIcon = {
+  absent: CircleMinus,
+  not_found: SearchX,
+  unknown: CircleHelp,
+} as const;
+
 function LibraryItemMeta({
   playlist,
 }: Readonly<{ playlist: PlaylistSummary }>) {
   const t = useT();
   const locale = useLocaleStore((state) => state.locale);
+  const availability = publicationAvailabilityNote(playlist.publication.state);
   const details = [
     formatShortDate(playlist.createdAt, locale),
     formatSongCount(playlist.trackCount, t),
@@ -96,6 +113,15 @@ function LibraryItemMeta({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <StatusBadge>{t(libraryKindKey(playlist.kind))}</StatusBadge>
         <span className="text-xs tabular-nums text-cream-400">{details}</span>
+        {availability ? (
+          <StatusBadge
+            tone={availability.tone}
+            icon={availabilityIcon[availability.state]}
+            className="min-w-0 max-w-full shrink whitespace-normal text-left"
+          >
+            {t(availability.key)}
+          </StatusBadge>
+        ) : null}
       </div>
     </>
   );

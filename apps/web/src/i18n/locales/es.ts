@@ -380,6 +380,9 @@ export const es: Record<MessageKey, string> = {
   'library.bulkPartial': 'Se completó para {affected}, pero {failed} no pudieron procesarse. Actualiza la página e inténtalo nuevamente si es necesario.',
   'library.bulkError':
     'No se pudo completar la acción seleccionada. Intenta de nuevo.',
+  'library.availabilityAbsent': 'Ya no está en tu biblioteca de Spotify',
+  'library.availabilityNotFound': 'Playlist no encontrada en Spotify',
+  'library.availabilityUnknown': 'Disponibilidad sin comprobar',
   'library.openSpotify': 'Abrir en Spotify',
   'library.copy': 'Copiar enlace',
   'library.copied': 'Copiado',

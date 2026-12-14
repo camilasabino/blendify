@@ -61,8 +61,12 @@ export function useLibraryList() {
   useEffect(() => setSelectedIds(new Set()), [debouncedSearch]);
 
   const remove = useMutation({
-    mutationFn: ({ id, spotify }: { id: string; spotify: boolean }) =>
-      spotify ? api.removePublication(id) : api.deletePlaylist(id),
+    mutationFn: async ({ id, spotify }: { id: string; spotify: boolean }) => {
+      if (spotify) {
+        return api.removePublication(id);
+      }
+      return api.deletePlaylist(id);
+    },
     onSuccess: () => {
       setPending(null);
       void queryClient.invalidateQueries({ queryKey: ["playlists"] });

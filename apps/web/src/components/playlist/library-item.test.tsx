@@ -75,16 +75,111 @@ describe("LibraryItem cover", () => {
   });
 });
 
-describe("LibraryItem publication actions", () => {
-  it("offers Open in Spotify and Copy link while the publication can still be opened", async () => {
-    const user = userEvent.setup();
+const AVAILABILITY_COPY = {
+  absent: "Not in your Spotify library",
+  not_found: "Playlist not found on Spotify",
+  unknown: "Availability not verified",
+} as const;
+
+describe("LibraryItem publication availability", () => {
+  it("shows no availability note while the publication is available", () => {
     renderItem(summary());
 
-    expect(screen.getByRole("link", { name: "Open in Spotify" })).toBeVisible();
+    expect(screen.queryByText(AVAILABILITY_COPY.absent)).toBeNull();
+    expect(screen.queryByText(AVAILABILITY_COPY.not_found)).toBeNull();
+    expect(screen.queryByText(AVAILABILITY_COPY.unknown)).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: spotifyJazzPlaylist.name }),
+    ).toBeVisible();
+    expect(screen.getByText("Mix")).toBeVisible();
+  });
+
+  it.each([
+    ["absent", AVAILABILITY_COPY.absent, "text-warning"],
+    ["not_found", AVAILABILITY_COPY.not_found, "text-warning"],
+    ["unknown", AVAILABILITY_COPY.unknown, "text-ink-secondary"],
+  ] as const)(
+    "explains a %s publication beside its metadata, without an error treatment",
+    (state, label, tone) => {
+      const { container } = renderItem(summary(true, state));
+      const note = screen.getByText(label);
+
+      expect(note).toBeVisible();
+      expect(note).toHaveClass(tone);
+      expect(note.className).not.toMatch(/danger/);
+      expect(note.querySelector("svg")).not.toBeNull();
+      expect(
+        screen.getByRole("heading", { name: spotifyJazzPlaylist.name }),
+      ).toBeVisible();
+      expect(screen.getByText("Mix")).toBeVisible();
+      expect(
+        container.querySelector(`img[src="${playlistCoverUrl("playlist-1")}"]`),
+      ).not.toBeNull();
+    },
+  );
+
+  it("keeps the availability note visible while the row is being selected", () => {
+    setAuthState(testUser);
+    stubApi({});
+    renderWithProviders(
+      <ul>
+        <LibraryItem
+          playlist={summary(false, "absent")}
+          selecting
+          selected={false}
+          onToggleSelect={vi.fn()}
+          onAskConfirm={vi.fn()}
+        />
+      </ul>,
+      { route: "/app/library" },
+    );
+
+    expect(screen.getByText(AVAILABILITY_COPY.absent)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
+  });
+});
+
+describe("LibraryItem publication actions", () => {
+  it.each(["available", "unknown"] as const)(
+    "offers Open in Spotify and Copy link while the publication is %s",
+    async (state) => {
+      const user = userEvent.setup();
+      renderItem(summary(false, state));
+
+      expect(screen.getByRole("link", { name: "Open in Spotify" })).toBeVisible();
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      expect(screen.getByRole("menuitem", { name: "Copy link" })).toBeVisible();
+      expect(
+        screen.getByRole("menuitem", { name: "Remove from Spotify" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("menuitem", { name: "Remove from Blendify" }),
+      ).toBeVisible();
+      if (state === "unknown") {
+        expect(screen.getByText(AVAILABILITY_COPY.unknown)).toBeVisible();
+      } else {
+        expect(screen.queryByText(AVAILABILITY_COPY.unknown)).toBeNull();
+      }
+    },
+  );
+
+  it("keeps removal from Spotify when availability is unknown and there is no link", async () => {
+    const user = userEvent.setup();
+    const playlist = summary(false, "unknown");
+    renderItem({
+      ...playlist,
+      publication: { ...playlist.publication, spotifyUrl: null },
+    });
+
+    expect(screen.getByText(AVAILABILITY_COPY.unknown)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.getByRole("menuitem", { name: "Copy link" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
     expect(
       screen.getByRole("menuitem", { name: "Remove from Spotify" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("menuitem", { name: "Remove from Blendify" }),
     ).toBeVisible();
   });
 
@@ -94,6 +189,7 @@ describe("LibraryItem publication actions", () => {
       const user = userEvent.setup();
       renderItem(summary(false, state));
 
+      expect(screen.getByText(AVAILABILITY_COPY[state])).toBeVisible();
       expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
       await user.click(screen.getByRole("button", { name: "More actions" }));
       expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();

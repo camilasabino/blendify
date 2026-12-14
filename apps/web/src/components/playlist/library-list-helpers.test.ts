@@ -3,6 +3,7 @@ import {
   buildAvailabilitySummary,
   libraryKindKey,
   pendingReferencesRemovedPlaylist,
+  publicationAvailabilityNote,
 } from "./library-list-helpers";
 import type { AvailabilityCheckResult } from "@blendify/contracts";
 import { activePlaylist } from "@/test/playlist-fixtures";
@@ -13,6 +14,20 @@ describe("libraryKindKey", () => {
     expect(libraryKindKey("genre_mix")).toBe("library.kindMix");
     expect(libraryKindKey("discover_artist")).toBe("library.kindDiscover");
     expect(libraryKindKey("discover_track")).toBe("library.kindDiscover");
+  });
+});
+
+describe("publicationAvailabilityNote", () => {
+  it("stays quiet for a publication that is still available", () => {
+    expect(publicationAvailabilityNote("available")).toBeNull();
+  });
+
+  it.each([
+    ["absent", "library.availabilityAbsent", "warning"],
+    ["not_found", "library.availabilityNotFound", "warning"],
+    ["unknown", "library.availabilityUnknown", "neutral"],
+  ] as const)("describes %s without an error tone", (state, key, tone) => {
+    expect(publicationAvailabilityNote(state)).toEqual({ state, key, tone });
   });
 });
 

@@ -707,6 +707,16 @@ describe("M8/M9 error messages", () => {
     expect(getApiErrorMessage(apiError(status, code), t)).toBe(key);
   });
 
+  it("leaves an obsolete playlist-unavailable code on the caller fallback", () => {
+    expect(
+      getApiErrorMessage(
+        apiError(404, "SPOTIFY_PLAYLIST_UNAVAILABLE"),
+        t,
+        "create.failed",
+      ),
+    ).toBe("create.failed");
+  });
+
   it("maps an unavailable transfer provider with its retry wait", () => {
     expect(
       getApiErrorMessage(

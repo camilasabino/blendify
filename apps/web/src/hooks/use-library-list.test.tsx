@@ -212,3 +212,52 @@ describe("useLibraryList refreshLibrary", () => {
     expect(result.current.selectedIds.has(other.id)).toBe(false);
   });
 });
+
+describe("useLibraryList removal", () => {
+  beforeEach(() => {
+    vi.mocked(api.listPlaylists).mockReset();
+    vi.mocked(api.deletePlaylist).mockReset();
+    vi.mocked(api.removePublication).mockReset();
+    vi.mocked(api.listPlaylists).mockResolvedValue({
+      ...emptyLibraryPage,
+      playlists: [activePlaylist],
+      total: 1,
+    });
+    vi.mocked(api.deletePlaylist).mockResolvedValue({ ok: true });
+    vi.mocked(api.removePublication).mockResolvedValue({
+      state: "absent",
+      spotifyUrl: activePlaylist.publication.spotifyUrl,
+      checkedAt: activePlaylist.publication.checkedAt,
+    });
+  });
+
+  async function confirmRemoval(kind: "delete" | "spotify") {
+    const { result } = renderHook(() => useLibraryList(), { wrapper });
+    await waitFor(() =>
+      expect(result.current.libraryQuery.isSuccess).toBe(true),
+    );
+    act(() => {
+      result.current.setPending({ kind, playlist: activePlaylist });
+    });
+    act(() => {
+      result.current.confirmPending();
+    });
+    await waitFor(() => expect(result.current.pending).toBeNull());
+    return result;
+  }
+
+  it("deletes the local creation and does not call Spotify removal", async () => {
+    await confirmRemoval("delete");
+
+    expect(api.deletePlaylist).toHaveBeenCalledWith(activePlaylist.id);
+    expect(api.removePublication).not.toHaveBeenCalled();
+  });
+
+  it("records the Spotify publication result and leaves the local creation in place", async () => {
+    await confirmRemoval("spotify");
+
+    expect(api.removePublication).toHaveBeenCalledWith(activePlaylist.id);
+    expect(api.deletePlaylist).not.toHaveBeenCalled();
+    expect(api.listPlaylists).toHaveBeenCalledTimes(2);
+  });
+});

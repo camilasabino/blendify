@@ -371,6 +371,9 @@ export const en = {
   'library.bulkPartial':
     'Done for {affected}, but {failed} failed. Refresh and retry if needed.',
   'library.bulkError': 'Couldn’t complete the selected action. Try again.',
+  'library.availabilityAbsent': 'Not in your Spotify library',
+  'library.availabilityNotFound': 'Playlist not found on Spotify',
+  'library.availabilityUnknown': 'Availability not verified',
   'library.openSpotify': 'Open in Spotify',
   'library.copy': 'Copy link',
   'library.copied': 'Copied',

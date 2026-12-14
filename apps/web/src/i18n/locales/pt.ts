@@ -376,6 +376,9 @@ export const pt: Record<MessageKey, string> = {
   'library.bulkPartial': 'Concluído para {affected}, mas {failed} falharam. Atualize a página e tente novamente, se necessário.',
   'library.bulkError':
     'Não foi possível concluir a ação selecionada. Tente novamente.',
+  'library.availabilityAbsent': 'Não está mais na sua biblioteca do Spotify',
+  'library.availabilityNotFound': 'Playlist não encontrada no Spotify',
+  'library.availabilityUnknown': 'Disponibilidade não verificada',
   'library.openSpotify': 'Abrir no Spotify',
   'library.copy': 'Copiar link',
   'library.copied': 'Copiado',
