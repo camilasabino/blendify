@@ -11,14 +11,15 @@ export function LandingHeroArt() {
 
   return (
     <figure className="m-0 w-full max-w-136 space-y-4">
-      <div aria-hidden className="relative aspect-[1/1.12] w-full sm:aspect-square">
+      <div aria-hidden className="relative grid w-full">
+        <div className="col-start-1 row-start-1 aspect-[1/1.12] w-full self-start sm:aspect-square" />
         <RecordDisc
           bands={tracks.map((track) => seeds[track.seed].tint)}
           ringStep={4.2}
           label="brand"
           className="absolute -right-[40%] top-0 w-full"
         />
-        <ol className="absolute bottom-0 left-0 m-0 flex w-[80%] list-none sm:w-[70%] flex-col gap-2 p-0">
+        <ol className="z-10 col-start-1 row-start-1 m-0 flex w-[80%] list-none flex-col gap-2 self-end p-0 sm:w-[70%]">
           {tracks.map((track) => {
             const seed = seeds[track.seed]
             return (

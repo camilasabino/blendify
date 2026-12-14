@@ -15,28 +15,16 @@ export const EDITORIAL_MIX: Readonly<{
   tracks: readonly EditorialTrack[]
 }> = {
   seeds: [
-    { name: 'Soda Stereo', tint: SEED_TINTS.clay },
-    { name: 'Tame Impala', tint: SEED_TINTS.sand },
-    { name: 'Caetano Veloso', tint: SEED_TINTS.sage },
+    { name: 'Led Zeppelin', tint: SEED_TINTS.clay },
+    { name: 'Muddy Waters', tint: SEED_TINTS.sand },
+    { name: 'Etta James', tint: SEED_TINTS.sage },
   ],
   tracks: [
-    { title: 'De música ligera', seed: 0 },
-    { title: 'The Less I Know the Better', seed: 1 },
-    { title: 'Sampa', seed: 2 },
-    { title: 'Persiana Americana', seed: 0 },
-    { title: 'Let It Happen', seed: 1 },
-    { title: 'Odara', seed: 2 },
-  ],
-}
-
-export const EDITORIAL_DISCOVER: Readonly<{
-  origin: string
-  related: readonly EditorialSeed[]
-}> = {
-  origin: 'Tame Impala',
-  related: [
-    { name: 'Pond', tint: SEED_TINTS.clay },
-    { name: 'Temples', tint: SEED_TINTS.sand },
-    { name: 'Allah-Las', tint: SEED_TINTS.sage },
+    { title: 'Stairway to Heaven', seed: 0 },
+    { title: 'Mannish Boy', seed: 1 },
+    { title: 'At Last', seed: 2 },
+    { title: 'Whole Lotta Love', seed: 0 },
+    { title: 'Got My Mojo Working', seed: 1 },
+    { title: 'I’d Rather Go Blind', seed: 2 },
   ],
 }
