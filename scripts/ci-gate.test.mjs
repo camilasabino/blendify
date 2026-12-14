@@ -275,7 +275,6 @@ describe('workflow wiring', () => {
       assert.match(block, artifact, job);
       assert.match(block, /retention-days:\s*7/, job);
       assert.match(block, /if-no-files-found:\s*error/, job);
-      assert.doesNotMatch(block, /continue-on-error/, job);
       assert.doesNotMatch(block, /if:\s*success\(\)\s*\|\|\s*failure\(\)/, job);
       assert.doesNotMatch(block, /if:\s*always\(\)/, job);
       assert.doesNotMatch(block, /npm test -w @blendify\/contracts/);
@@ -288,19 +287,74 @@ describe('workflow wiring', () => {
       assert.equal(coverageSteps.length, 1, job);
       assert.match(coverageSteps[0], command, job);
       assert.doesNotMatch(coverageSteps[0], /\bif:/, job);
+      assert.doesNotMatch(coverageSteps[0], /continue-on-error/, job);
 
       const summaryStep = steps.find((step) => /Write .+ coverage summary/.test(step));
-      const uploadStep = steps.find((step) => /Upload .+ coverage/.test(step));
+      const uploadStep = steps.find((step) => /name: Upload .+ coverage\n/.test(step));
       assert.ok(summaryStep, `${job} summary`);
       assert.ok(uploadStep, `${job} upload`);
       assert.equal(stepIf(summaryStep, job), coveragePublishIf(summaryFile), job);
       assert.equal(stepIf(uploadStep, job), coveragePublishIf(reportGlob), job);
       assert.match(uploadStep, /if-no-files-found:\s*error/, job);
+      assert.doesNotMatch(summaryStep, /continue-on-error/, job);
+      assert.doesNotMatch(uploadStep, /continue-on-error/, job);
     }
 
     const e2e = workflow.split(/^  e2e:\n/m)[1]?.split(/^  \w[\w-]*:\n/m)[0];
     assert.match(e2e, /npm run test:e2e/);
     assert.doesNotMatch(e2e, /test:cov/);
+  });
+
+  test('successful coverage uploads one explicit LCOV report to Codecov', () => {
+    const expected = [
+      ['test-contracts', 'packages/contracts', 'lcov-contracts.info', 'contracts'],
+      ['test-api', 'apps/api', 'lcov-api.info', 'api'],
+      ['test-web', 'apps/web', 'lcov-web.info', 'web'],
+      ['test-ai', 'apps/ai', 'lcov-ai.info', 'ai'],
+    ];
+    const afterCoverage = "${{ success() && steps.coverage.outcome == 'success' }}";
+    const afterPrepare =
+      "${{ success() && steps.coverage.outcome == 'success' && steps.codecov-lcov.outcome == 'success' }}";
+
+    for (const [job, prefix, report, flag] of expected) {
+      const block = workflow
+        .split(new RegExp(`^  ${job}:\\n`, 'm'))[1]
+        ?.split(/^  \w[\w-]*:\n/m)[0];
+      const steps = block.split(/\n(?= {6}- )/);
+      const prepare = steps.find((step) => /Prepare .+ coverage for Codecov/.test(step));
+      const upload = steps.find((step) => /Upload .+ coverage to Codecov/.test(step));
+      assert.ok(prepare, `${job} prepare`);
+      assert.ok(upload, `${job} codecov`);
+      assert.match(prepare, /\bid:\s*codecov-lcov\b/, job);
+      assert.equal(stepIf(prepare, job), afterCoverage, job);
+      assert.equal(stepIf(upload, job), afterPrepare, job);
+      assert.match(prepare, /continue-on-error:\s*true/, job);
+      assert.match(upload, /continue-on-error:\s*true/, job);
+      assert.match(upload, /timeout-minutes:\s*5/, job);
+      assert.match(
+        prepare,
+        new RegExp(
+          `node scripts/prepare-codecov-lcov\\.mjs ${prefix}/coverage/lcov\\.info ${prefix} "\\$RUNNER_TEMP/${report}"`,
+        ),
+        job,
+      );
+      assert.match(upload, /token: \${{ secrets\.CODECOV_TOKEN }}/, job);
+      assert.match(upload, /disable_search:\s*true/, job);
+      assert.match(upload, /fail_ci_if_error:\s*false/, job);
+      assert.ok(upload.includes(`files: \${{ runner.temp }}/${report}`), job);
+      assert.ok(upload.includes(`flags: ${flag}\n`), job);
+      assert.doesNotMatch(upload, /use_oidc|directory:/, job);
+      assert.doesNotMatch(block, /id-token:/, job);
+
+      const artifact = steps.find((step) => /name: Upload .+ coverage\n/.test(step));
+      assert.ok(steps.indexOf(artifact) < steps.indexOf(prepare), job);
+      assert.ok(steps.indexOf(prepare) < steps.indexOf(upload), job);
+    }
+
+    assert.equal([...workflow.matchAll(/codecov\/codecov-action@[a-f0-9]{40} # v7\.1\.1/g)].length, 4);
+    const e2e = workflow.split(/^  e2e:\n/m)[1]?.split(/^  \w[\w-]*:\n/m)[0];
+    assert.doesNotMatch(e2e, /codecov/i);
+    assert.doesNotMatch(workflow, /id-token:|use_oidc|pull_request_target/);
   });
 });
 

@@ -85,6 +85,24 @@ jobs:
           path: packages/contracts/coverage
           retention-days: 7
           if-no-files-found: error
+      # Informational only. Upload runs only after a valid repository-relative report.
+      - name: Prepare contracts coverage for Codecov
+        id: codecov-lcov
+        if: ${{ success() && steps.coverage.outcome == 'success' }}
+        continue-on-error: true
+        run: node scripts/prepare-codecov-lcov.mjs packages/contracts/coverage/lcov.info packages/contracts "$RUNNER_TEMP/lcov-contracts.info"
+      - name: Upload contracts coverage to Codecov
+        if: ${{ success() && steps.coverage.outcome == 'success' && steps.codecov-lcov.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          disable_search: true
+          fail_ci_if_error: false
+          files: ${{ runner.temp }}/lcov-contracts.info
+          flags: contracts
+          name: contracts
 
   test-api:
     name: test-api
@@ -140,6 +158,24 @@ jobs:
           path: apps/api/coverage
           retention-days: 7
           if-no-files-found: error
+      # Informational only. Upload runs only after a valid repository-relative report.
+      - name: Prepare API coverage for Codecov
+        id: codecov-lcov
+        if: ${{ success() && steps.coverage.outcome == 'success' }}
+        continue-on-error: true
+        run: node scripts/prepare-codecov-lcov.mjs apps/api/coverage/lcov.info apps/api "$RUNNER_TEMP/lcov-api.info"
+      - name: Upload API coverage to Codecov
+        if: ${{ success() && steps.coverage.outcome == 'success' && steps.codecov-lcov.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          disable_search: true
+          fail_ci_if_error: false
+          files: ${{ runner.temp }}/lcov-api.info
+          flags: api
+          name: api
 
   test-web:
     name: test-web
@@ -169,6 +205,24 @@ jobs:
           path: apps/web/coverage
           retention-days: 7
           if-no-files-found: error
+      # Informational only. Upload runs only after a valid repository-relative report.
+      - name: Prepare web coverage for Codecov
+        id: codecov-lcov
+        if: ${{ success() && steps.coverage.outcome == 'success' }}
+        continue-on-error: true
+        run: node scripts/prepare-codecov-lcov.mjs apps/web/coverage/lcov.info apps/web "$RUNNER_TEMP/lcov-web.info"
+      - name: Upload web coverage to Codecov
+        if: ${{ success() && steps.coverage.outcome == 'success' && steps.codecov-lcov.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          disable_search: true
+          fail_ci_if_error: false
+          files: ${{ runner.temp }}/lcov-web.info
+          flags: web
+          name: web
 
   test-ai:
     name: test-ai
@@ -209,6 +263,25 @@ jobs:
           path: apps/ai/coverage
           retention-days: 7
           if-no-files-found: error
+      # Informational only. Upload runs only after a valid repository-relative report.
+      - name: Prepare AI coverage for Codecov
+        id: codecov-lcov
+        if: ${{ success() && steps.coverage.outcome == 'success' }}
+        continue-on-error: true
+        working-directory: .
+        run: node scripts/prepare-codecov-lcov.mjs apps/ai/coverage/lcov.info apps/ai "$RUNNER_TEMP/lcov-ai.info"
+      - name: Upload AI coverage to Codecov
+        if: ${{ success() && steps.coverage.outcome == 'success' && steps.codecov-lcov.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          disable_search: true
+          fail_ci_if_error: false
+          files: ${{ runner.temp }}/lcov-ai.info
+          flags: ai
+          name: ai
 
   e2e:
     name: e2e
