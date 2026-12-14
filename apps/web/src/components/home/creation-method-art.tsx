@@ -85,6 +85,7 @@ function MixArt() {
         bands={seeds.map((seed) => seed.tint)}
         ringStep={4.4}
         ringWidth={1.4}
+        label="spindle"
         className="size-12 shrink-0"
       />
     </div>

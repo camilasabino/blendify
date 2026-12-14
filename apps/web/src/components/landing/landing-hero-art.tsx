@@ -15,6 +15,7 @@ export function LandingHeroArt() {
         <RecordDisc
           bands={tracks.map((track) => seeds[track.seed].tint)}
           ringStep={4.2}
+          label="brand"
           className="absolute -right-[40%] top-0 w-full"
         />
         <ol className="absolute bottom-0 left-0 m-0 flex w-[80%] list-none sm:w-[70%] flex-col gap-2 p-0">

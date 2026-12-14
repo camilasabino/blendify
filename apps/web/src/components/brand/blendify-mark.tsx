@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils'
 
-const MARK_ROWS = [27, 33, 23.5, 35, 30] as const
+export const blendifyMarkPath =
+  'M20.5 10 H74.5 A25 25 0 0 1 74.5 60 H62.5 V18 L20.5 60 Z M20.5 60 H62.5 V102 L94.5 70 A25 25 0 0 1 74.5 110 H20.5 Z'
 
 type BlendifyMarkProps = Readonly<{
   className?: string
@@ -15,24 +16,14 @@ export function BlendifyMark({
 }: BlendifyMarkProps) {
   return (
     <svg
-      viewBox="0 0 48 48"
+      viewBox="0 0 120 120"
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : title}
       aria-hidden={decorative || undefined}
       focusable="false"
       className={cn('size-9 shrink-0 text-accent', className)}
     >
-      {MARK_ROWS.map((width, row) => (
-        <rect
-          key={row}
-          x={7}
-          y={5 + row * 8}
-          width={width}
-          height={6}
-          rx={3}
-          fill="currentColor"
-        />
-      ))}
+      <path d={blendifyMarkPath} fill="currentColor" />
     </svg>
   )
 }

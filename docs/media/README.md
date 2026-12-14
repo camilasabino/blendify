@@ -112,7 +112,7 @@ cwebp -q 80 screenshot.png -o docs/media/screenshot.webp
 
 `docs/brand/social-preview.svg` is the editable source and
 `docs/brand/social-preview.png` (1280×640, the size GitHub recommends; PNG,
-under 1 MB) is the exported card. It uses the five-bar Blendify mark, the
+under 1 MB) is the exported card. It uses the modular Blendify mark, the
 Listening Room charcoal, amber and cream palette, and the Funnel Display and
 Funnel Sans fonts, with no UI screenshot and no third-party logos.
 
