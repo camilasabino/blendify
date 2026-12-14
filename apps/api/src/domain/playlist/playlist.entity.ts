@@ -172,6 +172,19 @@ export class Playlist {
     this.touch();
   }
 
+  recordPublication(input: {
+    state: PlaylistAvailability;
+    checkedAt: Date;
+    spotifyUrl?: string;
+  }): void {
+    this._availability = input.state;
+    this._availabilityCheckedAt = input.checkedAt;
+    if (input.spotifyUrl && input.spotifyUrl !== this._spotifyUrl) {
+      this._spotifyUrl = input.spotifyUrl;
+    }
+    this.touch();
+  }
+
   private touch(): void {
     this._updatedAt = new Date();
   }

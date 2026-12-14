@@ -30,13 +30,12 @@ import {
   type GeneratedPlaylistDto,
   type GenreDto,
   type GenerationProgress,
-  type LibrarySyncResult,
+  type AvailabilityCheckResult,
   type OkResponse,
   type PlaybackDeviceDto,
-  type PlaylistCovers,
   type PlaylistDetail,
+  type PlaylistPublication,
   type PlaylistLibraryPage,
-  type PlaylistSummary,
   type PlaylistTransferDto,
   type SaveToSpotifyRequest,
   type SpotifyPreviewDto,
@@ -535,45 +534,29 @@ export const api = {
     return request<PlaylistLibraryPage>(path);
   },
 
-  syncLibrary: () =>
-    request<LibrarySyncResult>("/api/playlists/sync", { method: "POST" }),
-
-  getPlaylistCovers: (ids: readonly string[]) => {
-    const params = new URLSearchParams({ ids: ids.join(",") });
-    return request<PlaylistCovers>(
-      `/api/playlists/covers?${params.toString()}`,
-    );
-  },
+  checkAvailability: () =>
+    request<AvailabilityCheckResult>("/api/playlists/availability", {
+      method: "POST",
+    }),
 
   getPlaylist: (id: string) =>
     request<PlaylistDetail>(`/api/playlists/${encodeURIComponent(id)}`),
 
-  renamePlaylist: (id: string, name: string) =>
-    request<PlaylistSummary>(`/api/playlists/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: { name },
+  deletePlaylist: (id: string) =>
+    request<OkResponse>(`/api/playlists/${encodeURIComponent(id)}`, {
+      method: "DELETE",
     }),
 
-  deletePlaylist: (id: string, options: { fromSpotify?: boolean } = {}) =>
-    request<OkResponse>(
-      `/api/playlists/${id}${options.fromSpotify ? "?fromSpotify=true" : ""}`,
-      { method: "DELETE" },
+  removePublication: (id: string) =>
+    request<PlaylistPublication>(
+      `/api/playlists/${encodeURIComponent(id)}/publication/remove`,
+      { method: "POST" },
     ),
 
-  bulkPlaylists: (
-    action: BulkLibraryAction,
-    options: { q?: string; playlistIds?: string[] } = {},
-  ) =>
+  bulkPlaylists: (action: BulkLibraryAction, playlistIds: string[]) =>
     request<BulkLibraryResult>("/api/playlists/bulk", {
       method: "POST",
-      body: {
-        action,
-        q: options.q?.trim() || undefined,
-        playlistIds:
-          options.playlistIds && options.playlistIds.length > 0
-            ? options.playlistIds
-            : undefined,
-      },
+      body: { action, playlistIds },
     }),
 
   playOnSpotify: (input: StartPlaybackRequest) =>

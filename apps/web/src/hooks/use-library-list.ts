@@ -9,8 +9,8 @@ import { api } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import {
+  buildAvailabilitySummary,
   buildConfirmCopy,
-  buildSyncSummary,
   pendingReferencesRemovedPlaylist,
   toggleIdInSet,
   visibleSelectionState,
@@ -55,14 +55,14 @@ export function useLibraryList() {
   );
   const total = libraryQuery.data?.pages[0]?.total ?? 0;
   const isLibraryEmpty = !debouncedSearch && total === 0;
-  const { selectedPlaylists, selectedActive, allVisibleSelected } =
+  const { selectedPlaylists, selectedRemovable, allVisibleSelected } =
     visibleSelectionState(playlists, selectedIds);
 
   useEffect(() => setSelectedIds(new Set()), [debouncedSearch]);
 
   const remove = useMutation({
-    mutationFn: ({ id, fromSpotify }: { id: string; fromSpotify: boolean }) =>
-      api.deletePlaylist(id, { fromSpotify }),
+    mutationFn: ({ id, spotify }: { id: string; spotify: boolean }) =>
+      spotify ? api.removePublication(id) : api.deletePlaylist(id),
     onSuccess: () => {
       setPending(null);
       void queryClient.invalidateQueries({ queryKey: ["playlists"] });
@@ -82,7 +82,7 @@ export function useLibraryList() {
     }: {
       action: BulkLibraryAction;
       playlistIds: string[];
-    }) => api.bulkPlaylists(action, { playlistIds }),
+    }) => api.bulkPlaylists(action, playlistIds),
     onSuccess: (result) => {
       setPending(null);
       setSelectedIds(new Set());
@@ -115,7 +115,7 @@ export function useLibraryList() {
     setRefreshError(null);
     setRefreshSummary(null);
     try {
-      const result = await api.syncLibrary();
+      const result = await api.checkAvailability();
       await queryClient.resetQueries({ queryKey: libraryQueryKey });
       const visibleIds = new Set(
         (
@@ -129,7 +129,7 @@ export function useLibraryList() {
         pendingReferencesRemovedPlaylist(current, visibleIds) ? null : current,
       );
       void queryClient.invalidateQueries({ queryKey: ["playlists", "detail"] });
-      setRefreshSummary(buildSyncSummary(result.removedCount ?? 0, t));
+      setRefreshSummary(buildAvailabilitySummary(result, t));
     } catch (error) {
       // Keep any partial sync that already landed in the DB.
       await libraryQuery.refetch();
@@ -171,7 +171,7 @@ export function useLibraryList() {
     }
     remove.mutate({
       id: pending.playlist.id,
-      fromSpotify: pending.kind === "purge",
+      spotify: pending.kind === "spotify",
     });
   }
 
@@ -192,7 +192,7 @@ export function useLibraryList() {
     total,
     isLibraryEmpty,
     selectedPlaylists,
-    selectedActive,
+    selectedRemovable,
     allVisibleSelected,
     busy,
     confirmCopy,

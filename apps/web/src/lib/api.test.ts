@@ -53,16 +53,16 @@ const spotifyPlaylist = {
   name: "Mix",
   description: "",
   kind: "artist_mix",
-  seeds: [{ type: "artist", id: "a1", name: "Sade" }],
   seedCount: 1,
   trackCount: 0,
   totalDurationMs: 0,
-  spotifyUrl: null,
-  status: "COMPLETED",
   hasCover: false,
   createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
-  tracks: [],
+  publication: {
+    state: "available",
+    spotifyUrl: null,
+    checkedAt: "2026-01-01T00:00:00.000Z",
+  },
   generation,
 } satisfies PlaylistDetail;
 

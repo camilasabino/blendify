@@ -6,7 +6,7 @@ import { useLibraryList } from "./use-library-list";
 import { api } from "@/lib/api";
 import {
   activePlaylist,
-  cleanSyncResult,
+  cleanAvailabilityResult,
   emptyLibraryPage,
 } from "@/test/playlist-fixtures";
 
@@ -24,7 +24,7 @@ describe("useLibraryList refreshLibrary", () => {
       playlists: [activePlaylist],
       total: 1,
     });
-    vi.mocked(api.syncLibrary).mockResolvedValue(cleanSyncResult);
+    vi.mocked(api.checkAvailability).mockResolvedValue(cleanAvailabilityResult);
   });
 
   it("issues exactly one sync request per Sync interaction, independent of loaded pages", async () => {
@@ -37,11 +37,11 @@ describe("useLibraryList refreshLibrary", () => {
       await result.current.refreshLibrary();
     });
 
-    expect(api.syncLibrary).toHaveBeenCalledTimes(1);
-    expect(api.syncLibrary).toHaveBeenCalledWith();
+    expect(api.checkAvailability).toHaveBeenCalledTimes(1);
+    expect(api.checkAvailability).toHaveBeenCalledWith();
   });
 
-  it("reports the plain success message on a clean sync", async () => {
+  it("reports the plain success message on a finished check", async () => {
     const { result } = renderHook(() => useLibraryList(), { wrapper });
     await waitFor(() =>
       expect(result.current.libraryQuery.isSuccess).toBe(true),
@@ -51,14 +51,21 @@ describe("useLibraryList refreshLibrary", () => {
       await result.current.refreshLibrary();
     });
 
-    expect(result.current.refreshSummary).toBe("Library synced with Spotify.");
+    expect(result.current.refreshSummary).toBe(
+      "Checked. 1 in your Spotify library, 0 not in it, 0 not found.",
+    );
     expect(result.current.refreshError).toBeNull();
   });
 
-  it("reports the plural summary using removedCount from the sync result", async () => {
-    vi.mocked(api.syncLibrary).mockResolvedValueOnce({
-      checkedCount: 20,
-      removedCount: 2,
+  it("reports absent and not-found counts from the availability result", async () => {
+    vi.mocked(api.checkAvailability).mockResolvedValueOnce({
+      completed: true,
+      checkedCount: 4,
+      availableCount: 2,
+      absentCount: 1,
+      notFoundCount: 1,
+      unchangedCount: 0,
+      error: null,
     });
     const { result } = renderHook(() => useLibraryList(), { wrapper });
     await waitFor(() =>
@@ -70,7 +77,7 @@ describe("useLibraryList refreshLibrary", () => {
     });
 
     expect(result.current.refreshSummary).toBe(
-      "Library synced with Spotify. 2 playlists removed because they no longer exist on Spotify.",
+      "Checked. 2 in your Spotify library, 1 not in it, 1 not found.",
     );
   });
 
@@ -88,35 +95,15 @@ describe("useLibraryList refreshLibrary", () => {
     expect(api.listPlaylists).toHaveBeenCalled();
   });
 
-  it("treats a missing removedCount as 0 instead of producing NaN (API/web version skew)", async () => {
+  it("does not claim a finished check when the request fails", async () => {
     const { result } = renderHook(() => useLibraryList(), { wrapper });
     await waitFor(() =>
       expect(result.current.libraryQuery.isSuccess).toBe(true),
     );
 
-    const { removedCount, ...resultWithoutRemovedCount } = {
-      checkedCount: 1,
-      removedCount: 0,
-    };
-    void removedCount;
-    vi.mocked(api.syncLibrary).mockResolvedValueOnce(
-      resultWithoutRemovedCount as never,
+    vi.mocked(api.checkAvailability).mockRejectedValueOnce(
+      new Error("network down"),
     );
-
-    await act(async () => {
-      await result.current.refreshLibrary();
-    });
-
-    expect(result.current.refreshSummary).toBe("Library synced with Spotify.");
-  });
-
-  it("does not claim a removal and preserves an error on sync failure", async () => {
-    const { result } = renderHook(() => useLibraryList(), { wrapper });
-    await waitFor(() =>
-      expect(result.current.libraryQuery.isSuccess).toBe(true),
-    );
-
-    vi.mocked(api.syncLibrary).mockRejectedValueOnce(new Error("network down"));
 
     await act(async () => {
       await result.current.refreshLibrary();

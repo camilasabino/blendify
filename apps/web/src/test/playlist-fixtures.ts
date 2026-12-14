@@ -1,6 +1,6 @@
 import type {
+  AvailabilityCheckResult,
   GeneratedPlaylistDto,
-  LibrarySyncResult,
   PlaylistDetail,
   PlaylistLibraryPage,
   PlaylistSummary,
@@ -52,21 +52,22 @@ export const guestJazzPlaylist: GeneratedPlaylistDto = {
   transfer: null,
 };
 
+const checkedAt = "2026-09-25T12:00:00.000Z";
+
 export const activePlaylist: PlaylistSummary = {
   id: "playlist-1",
   name: "Evening mix",
-  description: "",
   kind: "artist_mix",
-  seeds: [{ type: "artist", id: "artist-1", name: "Sade" }],
   seedCount: 1,
   trackCount: 10,
   totalDurationMs: 2_400_000,
-  spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
-  spotifyId: "playlist-1",
-  status: "COMPLETED",
   hasCover: false,
-  createdAt: "2026-09-25T12:00:00.000Z",
-  updatedAt: "2026-09-25T12:00:00.000Z",
+  createdAt: checkedAt,
+  publication: {
+    state: "available",
+    spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
+    checkedAt,
+  },
 };
 
 export const emptyLibraryPage: PlaylistLibraryPage = {
@@ -76,9 +77,14 @@ export const emptyLibraryPage: PlaylistLibraryPage = {
   offset: 0,
 };
 
-export const cleanSyncResult: LibrarySyncResult = {
+export const cleanAvailabilityResult: AvailabilityCheckResult = {
+  completed: true,
   checkedCount: 1,
-  removedCount: 0,
+  availableCount: 1,
+  absentCount: 0,
+  notFoundCount: 0,
+  unchangedCount: 0,
+  error: null,
 };
 
 export const spotifyJazzPlaylist: PlaylistDetail = {
@@ -86,17 +92,16 @@ export const spotifyJazzPlaylist: PlaylistDetail = {
   name: "Blendify · Mix · Jazz",
   description: "",
   kind: "genre_mix",
-  seeds: [{ type: "genre", id: "jazz", name: "Jazz" }],
   seedCount: 1,
   trackCount: 1,
   totalDurationMs: 545_000,
-  spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
-  spotifyId: "playlist-1",
-  status: "COMPLETED",
   hasCover: false,
-  createdAt: "2026-09-25T12:00:00.000Z",
-  updatedAt: "2026-09-25T12:00:00.000Z",
-  tracks: [jazzTrack],
+  createdAt: checkedAt,
+  publication: {
+    state: "available",
+    spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
+    checkedAt,
+  },
   generation: jazzGeneration,
 };
 

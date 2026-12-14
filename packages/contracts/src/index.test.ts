@@ -23,8 +23,7 @@ import {
   DiscoverTrackTargetSchema,
   GeneratedPlaylistSchema,
   GeneratedPlaylistStreamEventSchema,
-  DeletePlaylistQuerySchema,
-  LibrarySyncResultSchema,
+  AvailabilityCheckResultSchema,
   MAX_ARTISTS,
   MAX_TRACKS,
   MIN_DISCOVER_TRACKS,
@@ -133,46 +132,50 @@ describe("playlist contracts", () => {
     });
   });
 
-  it("rejects arbitrary booleans on query boolean fields", () => {
-    expect(() =>
-      DeletePlaylistQuerySchema.parse({ fromSpotify: "sometimes" }),
-    ).toThrow();
-  });
-
-  it("keeps library summaries lightweight and requires detail tracks", () => {
+  it("keeps library summaries free of recipe and remote identity fields", () => {
     const summary = {
       id: "playlist-1",
       name: "Evening mix",
-      description: "A smooth selection",
       kind: "artist_mix",
-      seeds: [{ type: "artist", id: "artist-1", name: "Sade" }],
       seedCount: 1,
       trackCount: 1,
       totalDurationMs: 250_000,
-      spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
-      spotifyId: "spotify-playlist-1",
-      status: "COMPLETED",
       hasCover: false,
       createdAt: "2026-07-31T12:00:00.000Z",
-      updatedAt: "2026-07-31T12:00:00.000Z",
+      publication: {
+        state: "available",
+        spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
+        checkedAt: "2026-07-31T12:00:00.000Z",
+      },
+    };
+    const generation = {
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
+      kind: "artist_mix" as const,
+      tracksPerSeed: 1,
+      seeds: [{ id: "artist-1", name: "Sade" }],
+      filters: {
+        region: null,
+        femaleVocals: false,
+        releaseRange: null,
+        excludeLive: false,
+      },
+      popularity: "balanced" as const,
+      orderMode: "random" as const,
     };
 
     expect(PlaylistSummarySchema.parse(summary)).toEqual(summary);
     expect(() =>
+      PlaylistDetailSchema.parse({ ...summary, generation }),
+    ).toThrow();
+    expect(
       PlaylistDetailSchema.parse({
         ...summary,
-        generation: {
-          version: 2,
-          exclusions: { artists: [], tracks: [] },
-          targetDurationMinutes: null,
-          kind: "artist_mix",
-          tracksPerSeed: 1,
-          seeds: [{ id: "artist-1", name: "Sade" }],
-          popularity: "balanced",
-          orderMode: "random",
-        },
+        description: "A smooth selection",
+        generation,
       }),
-    ).toThrow();
+    ).not.toHaveProperty("tracks");
   });
 });
 
@@ -867,11 +870,23 @@ describe("transfer contracts", () => {
     ).toBe(false);
   });
 
-  it("requires checkedCount and removedCount on a library sync result", () => {
-    expect(() => LibrarySyncResultSchema.parse({ checkedCount: 5 })).toThrow();
-    expect(
-      LibrarySyncResultSchema.parse({ checkedCount: 5, removedCount: 2 }),
-    ).toEqual({ checkedCount: 5, removedCount: 2 });
+  it("requires the availability counters and rejects removedCount", () => {
+    const result = {
+      completed: true,
+      checkedCount: 5,
+      availableCount: 3,
+      absentCount: 1,
+      notFoundCount: 1,
+      unchangedCount: 0,
+      error: null,
+    };
+    expect(AvailabilityCheckResultSchema.parse(result)).toEqual(result);
+    expect(AvailabilityCheckResultSchema.parse(result)).not.toHaveProperty(
+      "removedCount",
+    );
+    expect(() =>
+      AvailabilityCheckResultSchema.parse({ completed: true }),
+    ).toThrow();
   });
 });
 

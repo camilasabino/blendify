@@ -92,7 +92,7 @@ describe('PublishPlaylistService', () => {
     expect(result).toMatchObject({
       id: 'playlist-1',
       spotifyId: 'spotify-playlist-1',
-      status: 'COMPLETED',
+      publication: { state: 'available' },
       trackCount: 1,
     });
   });
@@ -123,7 +123,8 @@ describe('PublishPlaylistService', () => {
     });
 
     expect(save).not.toHaveBeenCalled();
-    expect(result.status).toBe('COMPLETED');
+    expect(result.publication.state).toBe('available');
+    expect(result.spotifyId).toBe('spotify-playlist-1');
     expect(result.coverUploadFailed).toBe(true);
     expect(result.trackCount).toBe(1);
   });

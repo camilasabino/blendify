@@ -1,4 +1,3 @@
-import { Track } from '@/domain/track/track.entity';
 import type {
   PlaybackDeviceDto,
   StartPlaybackRequest,
@@ -16,13 +15,20 @@ export interface ProviderPlaylist {
   url: string;
 }
 
-export interface PlaylistRemoteSnapshot {
+export interface LibraryPlaylistReference {
   id: string;
-  name: string;
-  url: string;
-  trackCount: number;
-  totalDurationMs: number;
+  url: string | null;
 }
+
+export interface LibraryPlaylistPage {
+  items: LibraryPlaylistReference[];
+  next: string | null | undefined;
+  total: number | null;
+  limit: number;
+}
+
+export type PlaylistPresence = 'present' | 'missing';
+export type LibraryRemoval = 'removed' | 'missing';
 
 export interface MusicProviderPort {
   createPlaylist(input: CreateProviderPlaylistInput): Promise<ProviderPlaylist>;
@@ -31,25 +37,11 @@ export interface MusicProviderPort {
 
   uploadPlaylistCover(playlistId: string, jpegBase64: string): Promise<void>;
 
-  getPlaylistSnapshot(
-    playlistId: string,
-  ): Promise<PlaylistRemoteSnapshot | null>;
+  readLibraryPlaylistPage(offset: number): Promise<LibraryPlaylistPage>;
 
-  getPlaylistTracks(playlistId: string): Promise<Track[] | null>;
+  readPlaylistPresence(playlistId: string): Promise<PlaylistPresence>;
 
-  getPlaylistCovers(
-    playlistIds: readonly string[],
-    libraryPlaylistIds: readonly string[],
-  ): Promise<ReadonlyMap<string, string>>;
-
-  listLibraryPlaylistIds(): Promise<Set<string>>;
-
-  updatePlaylistDetails(
-    playlistId: string,
-    details: { name?: string; description?: string; isPublic?: boolean },
-  ): Promise<void>;
-
-  deletePlaylist(playlistId: string): Promise<void>;
+  removeFromLibrary(playlistId: string): Promise<LibraryRemoval>;
 
   listPlaybackDevices(): Promise<PlaybackDevice[]>;
 

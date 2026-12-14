@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildSyncSummary,
+  buildAvailabilitySummary,
   libraryKindKey,
   pendingReferencesRemovedPlaylist,
 } from "./library-list-helpers";
+import type { AvailabilityCheckResult } from "@blendify/contracts";
 import { activePlaylist } from "@/test/playlist-fixtures";
 
 describe("libraryKindKey", () => {
@@ -15,14 +16,15 @@ describe("libraryKindKey", () => {
   });
 });
 
-describe("buildSyncSummary", () => {
-  const syncT = (key: string, vars?: Record<string, string | number>) => {
+describe("buildAvailabilitySummary", () => {
+  const translate = (key: string, vars?: Record<string, string | number>) => {
     const table: Record<string, string> = {
-      "library.refreshSuccess": "Library synced with Spotify.",
-      "library.refreshSuccessOne":
-        "Library synced with Spotify. 1 playlist removed because it no longer exists on Spotify.",
-      "library.refreshSuccessMany":
-        "Library synced with Spotify. {count} playlists removed because they no longer exist on Spotify.",
+      "library.refreshSuccess":
+        "Checked. {availableCount} available, {absentCount} absent, {notFoundCount} not found.",
+      "library.refreshIncomplete":
+        "Stopped. {availableCount} confirmed. The rest were left unchanged.",
+      "library.refreshPartial":
+        "Partial. {availableCount} available, {absentCount} absent, {notFoundCount} not found.",
     };
     let text = table[key] ?? key;
     for (const [name, value] of Object.entries(vars ?? {})) {
@@ -31,22 +33,38 @@ describe("buildSyncSummary", () => {
     return text;
   };
 
-  it("returns the plain success message when nothing was removed", () => {
-    expect(buildSyncSummary(0, syncT as never)).toBe(
-      "Library synced with Spotify.",
+  const base: AvailabilityCheckResult = {
+    completed: true,
+    checkedCount: 3,
+    availableCount: 1,
+    absentCount: 1,
+    notFoundCount: 1,
+    unchangedCount: 0,
+    error: null,
+  };
+
+  it("reports the three outcomes when the check finished", () => {
+    expect(buildAvailabilitySummary(base, translate as never)).toBe(
+      "Checked. 1 available, 1 absent, 1 not found.",
     );
   });
 
-  it("uses the singular key for exactly one removal", () => {
-    expect(buildSyncSummary(1, syncT as never)).toBe(
-      "Library synced with Spotify. 1 playlist removed because it no longer exists on Spotify.",
-    );
+  it("does not present an unfinished listing as a complete check", () => {
+    expect(
+      buildAvailabilitySummary(
+        { ...base, completed: false, error: { category: "rate_limit" } },
+        translate as never,
+      ),
+    ).toBe("Stopped. 1 confirmed. The rest were left unchanged.");
   });
 
-  it("uses the plural key with the count for multiple removals", () => {
-    expect(buildSyncSummary(3, syncT as never)).toBe(
-      "Library synced with Spotify. 3 playlists removed because they no longer exist on Spotify.",
-    );
+  it("reports individual failures separately from a finished listing", () => {
+    expect(
+      buildAvailabilitySummary(
+        { ...base, error: { category: "forbidden" } },
+        translate as never,
+      ),
+    ).toBe("Partial. 1 available, 1 absent, 1 not found.");
   });
 });
 
@@ -89,7 +107,7 @@ describe("pendingReferencesRemovedPlaylist", () => {
       pendingReferencesRemovedPlaylist(
         {
           kind: "bulk",
-          action: "clear_library",
+          action: "remove_from_blendify",
           playlistIds: ["a", "b"],
           count: 2,
         },
@@ -103,7 +121,7 @@ describe("pendingReferencesRemovedPlaylist", () => {
       pendingReferencesRemovedPlaylist(
         {
           kind: "bulk",
-          action: "clear_library",
+          action: "remove_from_blendify",
           playlistIds: ["a", "b"],
           count: 2,
         },

@@ -4,13 +4,12 @@ import type { Server } from 'http';
 import request from 'supertest';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { GetPlaylistCoverUseCase } from '@/application/use-cases/get-playlist-cover.use-case';
-import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
 import { RemovePlaylistFromLibraryUseCase } from '@/application/use-cases/remove-playlist-from-library.use-case';
+import { RemovePublicationUseCase } from '@/application/use-cases/remove-publication.use-case';
 import { GetPlaylistDetailUseCase } from '@/application/use-cases/get-playlist-detail.use-case';
 import { ListLibraryPlaylistsUseCase } from '@/application/use-cases/list-library-playlists.use-case';
-import { SyncLibraryUseCase } from '@/application/use-cases/sync-library.use-case';
-import { RenamePlaylistUseCase } from '@/application/use-cases/rename-playlist.use-case';
+import { CheckPublicationAvailabilityUseCase } from '@/application/use-cases/check-publication-availability.use-case';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.filter';
 import { PlaylistsController } from './playlists.controller';
@@ -20,12 +19,11 @@ import { listenOnLoopback } from '@/presentation/http/loopback.testing';
 describe('PlaylistsController contracts', () => {
   let app: INestApplication;
   const library = { execute: jest.fn() };
-  const sync = { execute: jest.fn() };
+  const availability = { execute: jest.fn() };
   const detail = { execute: jest.fn() };
-  const rename = { execute: jest.fn() };
   const remove = { execute: jest.fn() };
+  const removePublication = { execute: jest.fn() };
   const bulk = { execute: jest.fn() };
-  const covers = { execute: jest.fn() };
   const cover = { execute: jest.fn() };
 
   beforeAll(async () => {
@@ -33,12 +31,14 @@ describe('PlaylistsController contracts', () => {
       controllers: [PlaylistsController],
       providers: [
         { provide: ListLibraryPlaylistsUseCase, useValue: library },
-        { provide: SyncLibraryUseCase, useValue: sync },
+        {
+          provide: CheckPublicationAvailabilityUseCase,
+          useValue: availability,
+        },
         { provide: GetPlaylistDetailUseCase, useValue: detail },
-        { provide: RenamePlaylistUseCase, useValue: rename },
         { provide: RemovePlaylistFromLibraryUseCase, useValue: remove },
+        { provide: RemovePublicationUseCase, useValue: removePublication },
         { provide: BulkLibraryUseCase, useValue: bulk },
-        { provide: GetPlaylistCoversUseCase, useValue: covers },
         { provide: GetPlaylistCoverUseCase, useValue: cover },
         ...inMemoryRequestLimitProviders(),
       ],
@@ -86,43 +86,42 @@ describe('PlaylistsController contracts', () => {
     });
   });
 
-  it('delegates a global Library sync to the sync use case', async () => {
-    const result = { checkedCount: 12, removedCount: 2 };
-    sync.execute.mockResolvedValue(result);
-
-    await request(httpServer()).post('/api/playlists/sync').expect(201, result);
-
-    expect(sync.execute).toHaveBeenCalledWith('user-1');
-  });
-
-  it('serves covers for the requested ids instead of reading them as a playlist', async () => {
-    const result = { covers: { 'playlist-1': 'https://image-cdn.example/1' } };
-    covers.execute.mockResolvedValue(result);
+  it('delegates an availability check', async () => {
+    const result = {
+      completed: true,
+      checkedCount: 1,
+      availableCount: 1,
+      absentCount: 0,
+      notFoundCount: 0,
+      unchangedCount: 0,
+      error: null,
+    };
+    availability.execute.mockResolvedValue(result);
 
     await request(httpServer())
-      .get('/api/playlists/covers?ids=playlist-1,playlist-2')
+      .post('/api/playlists/availability')
       .expect(200, result);
 
-    expect(covers.execute).toHaveBeenCalledWith('user-1', [
-      'playlist-1',
-      'playlist-2',
-    ]);
-    expect(detail.execute).not.toHaveBeenCalled();
+    expect(availability.execute).toHaveBeenCalledWith('user-1');
   });
 
-  it.each([
-    ['no ids', ''],
-    ['an empty list', '?ids='],
-    [
-      'too many ids',
-      `?ids=${Array.from({ length: 51 }, (_, i) => i).join(',')}`,
-    ],
-  ])('rejects a cover request with %s', async (_case, query) => {
-    await request(httpServer())
-      .get(`/api/playlists/covers${query}`)
-      .expect(400);
+  it('removes a publication without deleting the local creation', async () => {
+    const publication = {
+      state: 'absent',
+      spotifyUrl: 'https://open.spotify.com/playlist/playlist-1',
+      checkedAt: '2026-12-13T00:00:00.000Z',
+    };
+    removePublication.execute.mockResolvedValue(publication);
 
-    expect(covers.execute).not.toHaveBeenCalled();
+    await request(httpServer())
+      .post('/api/playlists/playlist-1/publication/remove')
+      .expect(200, publication);
+
+    expect(removePublication.execute).toHaveBeenCalledWith(
+      'user-1',
+      'playlist-1',
+    );
+    expect(remove.execute).not.toHaveBeenCalled();
   });
 
   it('serves the original cover as a private jpeg', async () => {

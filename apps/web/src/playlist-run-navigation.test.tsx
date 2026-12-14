@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router-dom";
 import App from "@/App";
 import {
-  cleanSyncResult,
+  cleanAvailabilityResult,
   emptyLibraryPage,
   guestJazzPlaylist,
   jazzPreview,
@@ -100,7 +100,8 @@ function stubSpotifyApi(overrides: Parameters<typeof stubApi>[0] = {}) {
     "POST /api/previews/mix": pendingStream,
     "POST /api/previews/discover": pendingStream,
     "GET /api/playlists": () => jsonResponse(emptyLibraryPage),
-    "POST /api/playlists/sync": () => jsonResponse(cleanSyncResult),
+    "POST /api/playlists/availability": () =>
+      jsonResponse(cleanAvailabilityResult),
     "GET /api/player/devices": () => jsonResponse({ devices: [] }),
     ...overrides,
   });

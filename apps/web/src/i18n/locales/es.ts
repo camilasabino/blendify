@@ -306,24 +306,23 @@ export const es: Record<MessageKey, string> = {
   'library.eyebrow': 'Biblioteca',
   'library.title': 'Tu biblioteca',
   'library.subtitle':
-    'Playlists guardadas en Blendify. Ábrelas en Spotify, cámbiales el nombre o quítalas.',
+    'Playlists guardadas en Blendify. Ábrelas en Spotify mientras sigan en tu biblioteca, o quítalas.',
   'library.loading': 'Cargando biblioteca…',
   'library.loadError': 'No se pudo cargar tu biblioteca.',
-  'library.tracksError': 'No pudimos cargar las canciones desde Spotify.',
-  'library.playlistUnavailable': 'Esta playlist ya no está disponible en Spotify. Sincronizá tu Biblioteca para actualizarla.',
   'common.retry': 'Reintentar',
   'library.emptyTitle': 'Todavía no hay nada guardado',
   'library.emptyBody':
     'Cuando «Guardar en la biblioteca» está activo, las nuevas playlists aparecen aquí. Puedes cambiarlo en Preferencias.',
   'library.emptyCta': 'Empezar a mezclar',
-  'library.refresh': 'Sincronizar con Spotify',
+  'library.refresh': 'Comprobar disponibilidad',
   'library.refreshError':
-    'La sincronización no terminó. Revisa tu conexión e inténtalo en un rato.',
-  'library.refreshSuccess': 'Biblioteca sincronizada con Spotify.',
-  'library.refreshSuccessOne':
-    'Biblioteca sincronizada con Spotify. Se eliminó 1 playlist que ya no existe en Spotify.',
-  'library.refreshSuccessMany':
-    'Biblioteca sincronizada con Spotify. Se eliminaron {count} playlists que ya no existen en Spotify.',
+    'No se pudo comprobar la disponibilidad. Inténtalo en un rato.',
+  'library.refreshSuccess':
+    'Comprobado. {availableCount} en tu biblioteca de Spotify, {absentCount} fuera de ella, {notFoundCount} no encontradas.',
+  'library.refreshIncomplete':
+    'La comprobación se detuvo antes de terminar. {availableCount} confirmadas en tu biblioteca de Spotify. El resto quedó igual.',
+  'library.refreshPartial':
+    'Se listó tu biblioteca de Spotify, pero algunas playlists no se pudieron comprobar. {availableCount} en tu biblioteca, {absentCount} fuera de ella, {notFoundCount} no encontradas. El resto quedó igual.',
   'library.searchPlaceholder': 'Buscar playlists…',
   'library.clearSearch': 'Limpiar búsqueda',
   'library.searchEmptyTitle': 'Sin resultados',
@@ -375,7 +374,7 @@ export const es: Record<MessageKey, string> = {
   'library.bulkRemoveSelected': 'Quitar {count} de Blendify',
   'library.bulkRemoveTitle': '¿Quitar de Blendify?',
   'library.bulkPurgeSelectedConfirm':
-    '¿Quitar de Spotify las {count} playlists seleccionadas? También se quitarán de tu biblioteca de Blendify.',
+    '¿Quitar de tu biblioteca de Spotify las {count} playlists seleccionadas? Permanecen en Blendify.',
   'library.bulkRemoveSelectedConfirm':
     '¿Quitar de Blendify las {count} playlists seleccionadas? Seguirán en Spotify.',
   'library.bulkPartial': 'Se completó para {affected}, pero {failed} no pudieron procesarse. Actualiza la página e inténtalo nuevamente si es necesario.',
@@ -385,19 +384,13 @@ export const es: Record<MessageKey, string> = {
   'library.copy': 'Copiar enlace',
   'library.copied': 'Copiado',
   'library.more': 'Más acciones',
-  'library.rename': 'Renombrar',
   'library.removeFromLibrary': 'Quitar de Blendify',
   'library.purgeSpotify': 'Quitar de Spotify',
   'library.deleteConfirmActive':
     '¿Quitar «{name}» de Blendify? Permanecerá en Spotify.',
   'library.purgeSpotifyConfirm':
-    '¿Quitar «{name}» de Spotify? También se quitará de tu biblioteca de Blendify.',
+    '¿Quitar «{name}» de tu biblioteca de Spotify? Permanece en Blendify.',
   'library.purgeSpotifyError': 'No se pudo quitar la playlist de Spotify. Revisa tu conexión e inténtalo nuevamente.',
-  'library.statusPending': 'Creando…',
-  'library.statusFailed': 'No se pudo crear',
-  'library.save': 'Guardar',
-  'library.nameLabel': 'Nombre de la playlist',
-  'library.renameError': 'No se pudo renombrar la playlist. Inténtalo nuevamente.',
   'common.cancel': 'Cancelar',
   'common.loading': 'Cargando…',
   'common.close': 'Cerrar',

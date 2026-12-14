@@ -26,19 +26,32 @@ export const TrackOrderMode = {
   TITLE: "title",
   RANDOM: "random",
 } as const;
-export const PlaylistStatus = {
-  PENDING: "PENDING",
-  COMPLETED: "COMPLETED",
-  FAILED: "FAILED",
-} as const;
 export const PLAYLIST_KINDS = [
   "artist_mix",
   "genre_mix",
   "discover_artist",
   "discover_track",
 ] as const;
-export const PLAYLIST_STATUSES = ["PENDING", "COMPLETED", "FAILED"] as const;
-export const BULK_LIBRARY_ACTIONS = ["purge_active", "clear_library"] as const;
+export const PLAYLIST_AVAILABILITY = [
+  "available",
+  "absent",
+  "not_found",
+  "unknown",
+] as const;
+export const BULK_LIBRARY_ACTIONS = [
+  "remove_from_blendify",
+  "remove_from_spotify",
+] as const;
+export const AVAILABILITY_ERROR_CATEGORIES = [
+  "authentication",
+  "forbidden",
+  "rate_limit",
+  "timeout",
+  "network",
+  "invalid_response",
+  "incomplete",
+  "unavailable",
+] as const;
 export const MUSIC_REGIONS = [
   "latin",
   "american",
@@ -65,7 +78,7 @@ export const SELECTION_FILTER_NAMES = [
 export const PopularityModeSchema = z.enum(POPULARITY_MODES);
 export const TrackOrderModeSchema = z.enum(TRACK_ORDER_MODES);
 export const PlaylistKindSchema = z.enum(PLAYLIST_KINDS);
-export const PlaylistStatusSchema = z.enum(PLAYLIST_STATUSES);
+export const PlaylistAvailabilitySchema = z.enum(PLAYLIST_AVAILABILITY);
 export const DiscoverTrackTargetSchema = z
   .number()
   .int()
@@ -78,7 +91,7 @@ export const ReleaseDatePrecisionSchema = z.enum(RELEASE_DATE_PRECISIONS);
 export type PopularityMode = z.infer<typeof PopularityModeSchema>;
 export type TrackOrderMode = z.infer<typeof TrackOrderModeSchema>;
 export type PlaylistKind = z.infer<typeof PlaylistKindSchema>;
-export type PlaylistStatus = z.infer<typeof PlaylistStatusSchema>;
+export type PlaylistAvailability = z.infer<typeof PlaylistAvailabilitySchema>;
 export type DiscoverTrackTarget = z.infer<typeof DiscoverTrackTargetSchema>;
 export type BulkLibraryAction = z.infer<typeof BulkLibraryActionSchema>;
 export type MusicRegion = z.infer<typeof MusicRegionSchema>;
@@ -432,38 +445,17 @@ const PlaylistNameSchema = z
   .min(1)
   .max(PLAYLIST_NAME_MAX_LENGTH);
 
-export const RenamePlaylistRequestSchema = z
-  .object({
-    name: PlaylistNameSchema,
-  })
-  .strict();
-
 export const BulkLibraryRequestSchema = z
   .object({
     action: BulkLibraryActionSchema,
-    q: z.string().trim().max(100).optional(),
-    playlistIds: z.array(z.string().min(1)).optional(),
+    playlistIds: z.array(z.string().min(1)).min(1),
   })
   .strict();
-
-const QueryBooleanSchema = z.preprocess((value) => {
-  if (value === "1" || value === "true") {
-    return true;
-  }
-  if (value === "0" || value === "false") {
-    return false;
-  }
-  return value;
-}, z.boolean());
 
 export const PlaylistLibraryQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(5),
   offset: z.coerce.number().int().nonnegative().default(0),
   q: z.string().trim().max(100).optional(),
-});
-
-export const DeletePlaylistQuerySchema = z.object({
-  fromSpotify: QueryBooleanSchema.default(false),
 });
 
 export const SearchQuerySchema = z.object({
@@ -492,25 +484,26 @@ export const PlaybackDeviceSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const PlaylistPublicationSchema = z.object({
+  state: PlaylistAvailabilitySchema,
+  spotifyUrl: z.string().nullable(),
+  checkedAt: z.string().nullable(),
+});
+
 export const PlaylistSummarySchema = z.object({
   id: z.string().min(1),
   name: z.string(),
-  description: z.string(),
   kind: PlaylistKindSchema,
-  seeds: z.array(PlaylistSeedSchema),
   seedCount: z.number().int().nonnegative(),
   trackCount: z.number().int().nonnegative(),
   totalDurationMs: z.number().int().nonnegative(),
-  spotifyUrl: z.string().nullable(),
-  spotifyId: z.string().optional(),
-  status: PlaylistStatusSchema,
   hasCover: z.boolean(),
   createdAt: z.string(),
-  updatedAt: z.string(),
+  publication: PlaylistPublicationSchema,
 });
 
 export const PlaylistDetailSchema = PlaylistSummarySchema.extend({
-  tracks: z.array(TrackSchema),
+  description: z.string(),
   generation: PlaylistGenerationSchema,
 });
 
@@ -553,28 +546,25 @@ export const PlaylistLibraryPageSchema = z.object({
   offset: z.number().int().nonnegative(),
 });
 
-export const MAX_PLAYLIST_COVER_IDS = 50;
-
-export const PlaylistCoversQuerySchema = z.object({
-  ids: z
-    .string()
-    .transform((value) => value.split(",").filter(Boolean))
-    .pipe(z.array(z.string()).min(1).max(MAX_PLAYLIST_COVER_IDS)),
-});
-
-export const PlaylistCoversSchema = z.object({
-  covers: z.record(z.string(), z.string()),
-});
-
 export const BulkLibraryResultSchema = z.object({
   action: BulkLibraryActionSchema,
   affected: z.number().int().nonnegative(),
   failed: z.number().int().nonnegative(),
 });
 
-export const LibrarySyncResultSchema = z.object({
+export const AvailabilityErrorSchema = z.object({
+  category: z.enum(AVAILABILITY_ERROR_CATEGORIES),
+  retryAfterSeconds: z.number().int().positive().optional(),
+});
+
+export const AvailabilityCheckResultSchema = z.object({
+  completed: z.boolean(),
   checkedCount: z.number().int().nonnegative(),
-  removedCount: z.number().int().nonnegative(),
+  availableCount: z.number().int().nonnegative(),
+  absentCount: z.number().int().nonnegative(),
+  notFoundCount: z.number().int().nonnegative(),
+  unchangedCount: z.number().int().nonnegative(),
+  error: AvailabilityErrorSchema.nullable(),
 });
 
 export const RankedSeedUsageSchema = z.object({
@@ -1234,6 +1224,7 @@ export type GenerateMixRequest = z.input<typeof GenerateMixRequestSchema>;
 export type GenerateDiscoverRequest = z.input<
   typeof GenerateDiscoverRequestSchema
 >;
+export type PlaylistPublication = z.infer<typeof PlaylistPublicationSchema>;
 export type PlaylistSummary = z.infer<typeof PlaylistSummarySchema>;
 export type PlaylistDetail = z.infer<typeof PlaylistDetailSchema>;
 export type GeneratedPlaylistDto = z.infer<typeof GeneratedPlaylistSchema>;
@@ -1243,13 +1234,13 @@ export type PlaylistTransferOfferDto = z.infer<
 export type CreateTransferRequest = z.infer<typeof CreateTransferRequestSchema>;
 export type PlaylistTransferDto = z.infer<typeof PlaylistTransferSchema>;
 export type PlaylistLibraryPage = z.infer<typeof PlaylistLibraryPageSchema>;
-export type PlaylistCoversQuery = z.output<typeof PlaylistCoversQuerySchema>;
-export type PlaylistCovers = z.infer<typeof PlaylistCoversSchema>;
 export type ArtistImages = z.infer<typeof ArtistImagesSchema>;
 export type BulkLibraryResult = z.infer<typeof BulkLibraryResultSchema>;
-export type LibrarySyncResult = z.infer<typeof LibrarySyncResultSchema>;
+export type AvailabilityError = z.infer<typeof AvailabilityErrorSchema>;
+export type AvailabilityCheckResult = z.infer<
+  typeof AvailabilityCheckResultSchema
+>;
 export type PlaylistLibraryQuery = z.infer<typeof PlaylistLibraryQuerySchema>;
-export type DeletePlaylistQuery = z.infer<typeof DeletePlaylistQuerySchema>;
 export type SearchQuery = z.infer<typeof SearchQuerySchema>;
 export type RankedSeedUsage = z.infer<typeof RankedSeedUsageSchema>;
 export type UserUsageStats = z.infer<typeof UserUsageStatsSchema>;

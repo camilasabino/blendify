@@ -1,12 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { BulkLibraryAction, BulkLibraryResult } from '@blendify/contracts';
 import {
   PLAYLIST_REPOSITORY,
   PlaylistRepositoryPort,
 } from '@/domain/repositories/playlist.repository.port';
-import { Playlist } from '@/domain/playlist/playlist.entity';
 import { RemovePlaylistFromLibraryUseCase } from './remove-playlist-from-library.use-case';
-import type { BulkLibraryAction, BulkLibraryResult } from '@blendify/contracts';
-import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { RemovePublicationUseCase } from './remove-publication.use-case';
+import {
+  classifyAvailabilityFailure,
+  stopsRemoteChecks,
+} from '@/application/services/availability-failure';
 
 @Injectable()
 export class BulkLibraryUseCase {
@@ -15,89 +18,60 @@ export class BulkLibraryUseCase {
   constructor(
     @Inject(PLAYLIST_REPOSITORY)
     private readonly playlists: PlaylistRepositoryPort,
-    private readonly remove: RemovePlaylistFromLibraryUseCase,
+    private readonly removeLocal: RemovePlaylistFromLibraryUseCase,
+    private readonly removePublication: RemovePublicationUseCase,
   ) {}
 
   async execute(
     userId: string,
     action: BulkLibraryAction,
-    options: { q?: string; playlistIds?: string[] } = {},
+    playlistIds: string[],
   ): Promise<BulkLibraryResult> {
-    const scoped = await this.playlists.listLibrary(userId, {
-      q: options.playlistIds?.length ? undefined : options.q,
-      playlistIds: options.playlistIds,
-    });
+    const owned = await this.playlists.listLibrary(userId, { playlistIds });
+    const ownedIds = new Set(owned.map((playlist) => playlist.id));
+    let affected = 0;
+    let failed = playlistIds.filter((id) => !ownedIds.has(id)).length;
 
-    if (action === 'clear_library') {
-      const { affected, failed } = await this.clearLibrary(userId, scoped);
+    if (action === 'remove_from_blendify') {
+      for (const playlist of owned) {
+        try {
+          await this.removeLocal.execute(userId, playlist.id);
+          affected += 1;
+        } catch (error) {
+          failed += 1;
+          this.logger.warn(
+            `remove_from_blendify failed for ${playlist.id}: ${messageOf(error)}`,
+          );
+        }
+      }
       return { action, affected, failed };
     }
 
-    const { affected, failed } = await this.purgeActive(userId, scoped);
-    return { action, affected, failed };
-  }
-
-  private async clearLibrary(
-    userId: string,
-    scoped: Playlist[],
-  ): Promise<{ affected: number; failed: number }> {
-    let affected = 0;
-    let failed = 0;
-
-    for (const playlist of scoped) {
+    let stopped = false;
+    for (const playlist of owned) {
+      if (stopped) {
+        failed += 1;
+        continue;
+      }
       try {
-        await this.remove.execute(userId, playlist.id, {
-          fromSpotify: false,
-        });
+        await this.removePublication.execute(userId, playlist.id);
         affected += 1;
       } catch (error) {
         failed += 1;
         this.logger.warn(
-          `clear_library failed for ${playlist.id}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
+          `remove_from_spotify failed for ${playlist.id}: ${messageOf(error)}`,
         );
-      }
-    }
-
-    return { affected, failed };
-  }
-
-  private async purgeActive(
-    userId: string,
-    active: Playlist[],
-  ): Promise<{ affected: number; failed: number }> {
-    let affected = 0;
-    let failed = 0;
-
-    for (const playlist of active) {
-      try {
-        await this.remove.execute(userId, playlist.id, {
-          fromSpotify: Boolean(playlist.spotifyId),
-        });
-        affected += 1;
-      } catch (error) {
-        failed += 1;
-        const message = error instanceof Error ? error.message : String(error);
-        this.logger.warn(`purge_active failed for ${playlist.id}: ${message}`);
-        if (isSpotifyQuotaBusinessError(error)) {
-          this.logger.warn(
-            'Stopping bulk purge early due to Spotify quota/rate limit',
-          );
-          failed += Math.max(0, active.length - affected - failed);
-          break;
+        const classified = classifyAvailabilityFailure(error);
+        if (stopsRemoteChecks(classified)) {
+          stopped = true;
         }
       }
     }
 
-    return { affected, failed };
+    return { action, affected, failed };
   }
 }
 
-function isSpotifyQuotaBusinessError(error: unknown): boolean {
-  return (
-    error instanceof BusinessRuleError &&
-    (error.code === 'SPOTIFY_RATE_LIMITED' ||
-      error.code === 'SPOTIFY_QUOTA_EXCEEDED')
-  );
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }

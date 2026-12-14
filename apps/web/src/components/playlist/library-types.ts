@@ -5,7 +5,7 @@ import type {
 
 export type PendingLibraryConfirm =
   | {
-      kind: 'delete' | 'purge'
+      kind: 'delete' | 'spotify'
       playlist: PlaylistSummary
     }
   | {

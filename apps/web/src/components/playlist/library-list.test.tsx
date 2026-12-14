@@ -43,7 +43,7 @@ function baseListState() {
     total: 1,
     isLibraryEmpty: false,
     selectedPlaylists: [],
-    selectedActive: [],
+    selectedRemovable: [],
     allVisibleSelected: false,
     busy: false,
     confirmCopy: null,
@@ -59,13 +59,16 @@ describe("LibraryList sync summary banner", () => {
   it("renders the summary as an accessible status region", () => {
     vi.mocked(useLibraryList).mockReturnValue({
       ...baseListState(),
-      refreshSummary: "Library synced with Spotify.",
+      refreshSummary:
+        "Checked. 1 in your Spotify library, 0 not in it, 0 not found.",
     } as unknown as ReturnType<typeof useLibraryList>);
 
     renderWithQueryClient(<LibraryList />);
 
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("Library synced with Spotify.");
+    expect(status).toHaveTextContent(
+      "Checked. 1 in your Spotify library, 0 not in it, 0 not found.",
+    );
   });
 
   it("does not render a status region when there is no summary", () => {

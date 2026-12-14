@@ -1,4 +1,8 @@
-import type { BulkLibraryAction, PlaylistSummary } from "@blendify/contracts";
+import type {
+  AvailabilityCheckResult,
+  BulkLibraryAction,
+  PlaylistSummary,
+} from "@blendify/contracts";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import type { MessageKey } from "@/i18n/messages";
 
@@ -21,10 +25,16 @@ export type ConfirmCopy = {
   danger: boolean;
 };
 
-function deleteConfirmKey(
-  purge: boolean,
-): "library.purgeSpotifyConfirm" | "library.deleteConfirmActive" {
-  return purge ? "library.purgeSpotifyConfirm" : "library.deleteConfirmActive";
+export function canOpenPublication(playlist: PlaylistSummary): boolean {
+  const { state, spotifyUrl } = playlist.publication;
+  return (
+    (state === "available" || state === "unknown") && Boolean(spotifyUrl)
+  );
+}
+
+export function canRemoveFromSpotify(playlist: PlaylistSummary): boolean {
+  const { state } = playlist.publication;
+  return state === "available" || state === "unknown";
 }
 
 export function buildConfirmCopy(
@@ -51,11 +61,11 @@ function buildBulkConfirmCopy(
   pending: Extract<PendingLibraryConfirm, { kind: "bulk" }>,
   t: Translate,
 ): ConfirmCopy {
-  const purge = pending.action === "purge_active";
+  const spotify = pending.action === "remove_from_spotify";
   return {
-    title: t(purge ? "library.bulkPurgeTitle" : "library.bulkRemoveTitle"),
+    title: t(spotify ? "library.bulkPurgeTitle" : "library.bulkRemoveTitle"),
     description: t(
-      purge
+      spotify
         ? "library.bulkPurgeSelectedConfirm"
         : "library.bulkRemoveSelectedConfirm",
       { count: pending.count },
@@ -65,13 +75,16 @@ function buildBulkConfirmCopy(
 }
 
 function buildSingleConfirmCopy(
-  pending: Extract<PendingLibraryConfirm, { kind: "delete" | "purge" }>,
+  pending: Extract<PendingLibraryConfirm, { kind: "delete" | "spotify" }>,
   t: Translate,
 ): ConfirmCopy {
-  const purge = pending.kind === "purge";
+  const spotify = pending.kind === "spotify";
   return {
-    title: t(purge ? "library.purgeTitle" : "library.deleteTitle"),
-    description: t(deleteConfirmKey(purge), { name: pending.playlist.name }),
+    title: t(spotify ? "library.purgeTitle" : "library.deleteTitle"),
+    description: t(
+      spotify ? "library.purgeSpotifyConfirm" : "library.deleteConfirmActive",
+      { name: pending.playlist.name },
+    ),
     danger: true,
   };
 }
@@ -93,14 +106,12 @@ export function visibleSelectionState(
   const selectedPlaylists = playlists.filter((playlist) =>
     selectedIds.has(playlist.id),
   );
-  const selectedActive = selectedPlaylists.filter((playlist) =>
-    Boolean(playlist.spotifyId),
-  );
+  const selectedRemovable = selectedPlaylists.filter(canRemoveFromSpotify);
   const allVisibleSelected =
     playlists.length > 0 &&
     playlists.every((playlist) => selectedIds.has(playlist.id));
 
-  return { selectedPlaylists, selectedActive, allVisibleSelected };
+  return { selectedPlaylists, selectedRemovable, allVisibleSelected };
 }
 
 export type BulkPendingInput = {
@@ -120,14 +131,27 @@ export function toBulkPending({
   };
 }
 
-export function buildSyncSummary(removedCount: number, t: Translate): string {
-  if (removedCount === 0) {
-    return t("library.refreshSuccess");
+export function buildAvailabilitySummary(
+  result: AvailabilityCheckResult,
+  t: Translate,
+): string {
+  if (!result.completed) {
+    return t("library.refreshIncomplete", {
+      availableCount: result.availableCount,
+    });
   }
-  if (removedCount === 1) {
-    return t("library.refreshSuccessOne");
+  if (result.error) {
+    return t("library.refreshPartial", {
+      availableCount: result.availableCount,
+      absentCount: result.absentCount,
+      notFoundCount: result.notFoundCount,
+    });
   }
-  return t("library.refreshSuccessMany", { count: removedCount });
+  return t("library.refreshSuccess", {
+    availableCount: result.availableCount,
+    absentCount: result.absentCount,
+    notFoundCount: result.notFoundCount,
+  });
 }
 
 export function pendingReferencesRemovedPlaylist(

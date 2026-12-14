@@ -18,6 +18,8 @@ import { Playlist } from '@/domain/playlist/playlist.entity';
 import { toPlaylistDetail } from '@/application/dto/playlist-response.dto';
 
 export type PublishedPlaylist = PlaylistDetail & {
+  spotifyId: string;
+  spotifyUrl: string;
   coverUploadFailed?: boolean;
 };
 
@@ -78,6 +80,8 @@ export class PublishPlaylistService {
     }
     return {
       ...toPlaylistDetail(playlist),
+      spotifyId: remote.id,
+      spotifyUrl: remote.url,
       ...(coverUploadFailed ? { coverUploadFailed } : {}),
     };
   }

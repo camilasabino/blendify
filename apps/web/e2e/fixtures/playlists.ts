@@ -65,17 +65,16 @@ export const spotifyJazzPlaylist: PlaylistDetail = {
   name: "Blendify · Mix · Jazz",
   description: "",
   kind: "genre_mix",
-  seeds: [{ type: "genre", id: "jazz", name: "Jazz" }],
   seedCount: 1,
   trackCount: 1,
   totalDurationMs: 545_000,
-  spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
-  spotifyId: "playlist-1",
-  status: "COMPLETED",
   hasCover: false,
   createdAt: "2026-09-25T12:00:00.000Z",
-  updatedAt: "2026-09-25T12:00:00.000Z",
-  tracks: [jazzTrack],
+  publication: {
+    state: "available",
+    spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
+    checkedAt: "2026-09-25T12:00:00.000Z",
+  },
   generation: jazzGeneration,
 };
 

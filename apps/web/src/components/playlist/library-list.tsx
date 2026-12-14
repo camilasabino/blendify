@@ -74,13 +74,13 @@ function LibraryToolbar({
 
 function LibrarySelectionBar({
   selectedPlaylists,
-  selectedActive,
+  selectedRemovable,
   allVisibleSelected,
   onToggleAllVisible,
   onAskConfirm,
 }: Readonly<{
   selectedPlaylists: PlaylistSummary[];
-  selectedActive: PlaylistSummary[];
+  selectedRemovable: PlaylistSummary[];
   allVisibleSelected: boolean;
   onToggleAllVisible: (selectAll: boolean) => void;
   onAskConfirm: (confirm: PendingLibraryConfirm) => void;
@@ -120,7 +120,7 @@ function LibrarySelectionBar({
             onClick={() =>
               onAskConfirm(
                 toBulkPending({
-                  action: "clear_library",
+                  action: "remove_from_blendify",
                   playlists: selectedPlaylists,
                 }),
               )
@@ -131,22 +131,22 @@ function LibrarySelectionBar({
               count: selectedPlaylists.length,
             })}
           </Button>
-          {selectedActive.length ? (
+          {selectedRemovable.length ? (
             <Button
               size="sm"
               variant="danger"
               onClick={() =>
                 onAskConfirm(
                   toBulkPending({
-                    action: "purge_active",
-                    playlists: selectedActive,
+                    action: "remove_from_spotify",
+                    playlists: selectedRemovable,
                   }),
                 )
               }
             >
               <Trash2 aria-hidden className="size-3.5" />
               {t("library.bulkPurgeSelected", {
-                count: selectedActive.length,
+                count: selectedRemovable.length,
               })}
             </Button>
           ) : null}
@@ -301,7 +301,7 @@ export function LibraryList() {
       {list.selecting && list.playlists.length ? (
         <LibrarySelectionBar
           selectedPlaylists={list.selectedPlaylists}
-          selectedActive={list.selectedActive}
+          selectedRemovable={list.selectedRemovable}
           allVisibleSelected={list.allVisibleSelected}
           onToggleAllVisible={list.setAllVisibleSelected}
           onAskConfirm={list.setPending}

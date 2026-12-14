@@ -177,7 +177,7 @@ function setup(initial: AiSession) {
             resolve({
               spotifyId: 'p1',
               spotifyUrl: 'https://sp/p1',
-            } as PlaylistDetail),
+            } as unknown as PlaylistDetail),
           fail: reject,
         });
       }),

@@ -303,24 +303,23 @@ export const pt: Record<MessageKey, string> = {
   'library.eyebrow': 'Biblioteca',
   'library.title': 'Sua biblioteca',
   'library.subtitle':
-    'Playlists salvas no Blendify. Abra no Spotify, renomeie ou remova.',
+    'Playlists salvas no Blendify. Abra no Spotify enquanto ainda estiverem na sua biblioteca, ou remova.',
   'library.loading': 'Carregando biblioteca…',
   'library.loadError': 'Não foi possível carregar sua biblioteca.',
-  'library.tracksError': 'Não foi possível carregar as músicas do Spotify.',
-  'library.playlistUnavailable': 'Esta playlist não está mais disponível no Spotify. Sincronize sua Biblioteca para atualizá-la.',
   'common.retry': 'Tentar de novo',
   'library.emptyTitle': 'Nada salvo ainda',
   'library.emptyBody':
     'Quando “Salvar na biblioteca” está ativo, as novas playlists aparecem aqui. Você pode mudar isso em Preferências.',
   'library.emptyCta': 'Começar a misturar',
-  'library.refresh': 'Sincronizar com Spotify',
+  'library.refresh': 'Verificar disponibilidade',
   'library.refreshError':
-    'A sincronização não terminou. Verifique sua conexão e tente de novo em breve.',
-  'library.refreshSuccess': 'Biblioteca sincronizada com Spotify.',
-  'library.refreshSuccessOne':
-    'Biblioteca sincronizada com Spotify. 1 playlist foi removida porque não existe mais no Spotify.',
-  'library.refreshSuccessMany':
-    'Biblioteca sincronizada com Spotify. {count} playlists foram removidas porque não existem mais no Spotify.',
+    'Não foi possível verificar a disponibilidade. Tente de novo em breve.',
+  'library.refreshSuccess':
+    'Verificado. {availableCount} na sua biblioteca do Spotify, {absentCount} fora dela, {notFoundCount} não encontradas.',
+  'library.refreshIncomplete':
+    'A verificação parou antes do fim. {availableCount} confirmadas na sua biblioteca do Spotify. O restante ficou como estava.',
+  'library.refreshPartial':
+    'A biblioteca do Spotify foi listada, mas algumas playlists não puderam ser verificadas. {availableCount} na sua biblioteca, {absentCount} fora dela, {notFoundCount} não encontradas. O restante ficou como estava.',
   'library.searchPlaceholder': 'Buscar playlists…',
   'library.clearSearch': 'Limpar busca',
   'library.searchEmptyTitle': 'Sem resultados',
@@ -371,7 +370,7 @@ export const pt: Record<MessageKey, string> = {
   'library.bulkRemoveSelected': 'Remover {count} do Blendify',
   'library.bulkRemoveTitle': 'Remover do Blendify?',
   'library.bulkPurgeSelectedConfirm':
-    'Remover do Spotify as {count} playlists selecionadas? Elas também serão removidas da sua biblioteca do Blendify.',
+    'Remover da sua biblioteca do Spotify as {count} playlists selecionadas? Elas permanecem no Blendify.',
   'library.bulkRemoveSelectedConfirm':
     'Remover do Blendify as {count} playlists selecionadas? Elas continuam no Spotify.',
   'library.bulkPartial': 'Concluído para {affected}, mas {failed} falharam. Atualize a página e tente novamente, se necessário.',
@@ -381,19 +380,13 @@ export const pt: Record<MessageKey, string> = {
   'library.copy': 'Copiar link',
   'library.copied': 'Copiado',
   'library.more': 'Mais ações',
-  'library.rename': 'Renomear',
   'library.removeFromLibrary': 'Remover do Blendify',
   'library.purgeSpotify': 'Remover do Spotify',
   'library.deleteConfirmActive':
     'Remover “{name}” do Blendify? Ela permanecerá no Spotify.',
   'library.purgeSpotifyConfirm':
-    'Remover “{name}” do Spotify? Ela também será removida da sua biblioteca do Blendify.',
+    'Remover “{name}” da sua biblioteca do Spotify? Ela permanece no Blendify.',
   'library.purgeSpotifyError': 'Não foi possível remover a playlist do Spotify. Verifique sua conexão e tente novamente.',
-  'library.statusPending': 'Criando…',
-  'library.statusFailed': 'Não foi possível criar',
-  'library.save': 'Salvar',
-  'library.nameLabel': 'Nome da playlist',
-  'library.renameError': 'Não foi possível renomear a playlist. Tente novamente.',
   'common.cancel': 'Cancelar',
   'common.loading': 'Carregando…',
   'common.close': 'Fechar',
