@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { Blend, CircleCheck, Clock, RotateCcw } from 'lucide-react'
+import { Clock, RotateCcw } from 'lucide-react'
+import { PlaylistCoverFallback } from '@/components/playlist/playlist-cover-fallback'
 import type {
   GeneratedPlaylistDto,
   GenerationProgress,
@@ -10,6 +11,9 @@ import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explan
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
 import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
+import { PreviewRecipe } from '@/components/playlist/preview-recipe'
+import { PreviewStage } from '@/components/playlist/preview-stage'
+import { StatusBadge } from '@/components/ui/feedback'
 import {
   guestArtwork,
   phaseMessageKey,
@@ -117,7 +121,7 @@ function GeneratingState({
   return (
     <div className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="text-sm font-medium text-cream-200">{progressLabel}</p>
+        <p className="text-sm font-medium text-ink">{progressLabel}</p>
         {progress ? (
           <span className="shrink-0 text-xs font-medium tabular-nums text-accent-fg">
             {percent}%
@@ -129,10 +133,10 @@ function GeneratingState({
         progressLabel={progressLabel}
       />
       {metaLine ? (
-        <p className="text-xs text-cream-400">{metaLine}</p>
+        <p className="type-caption text-ink-muted">{metaLine}</p>
       ) : null}
       {requestStarted ? (
-        <p className="text-xs leading-relaxed text-cream-400">
+        <p className="type-caption leading-relaxed text-ink-muted">
           {t(leaveNoteKey(mode))}
         </p>
       ) : null}
@@ -191,7 +195,10 @@ function GenerationErrorState({
   )
 }
 
-export function GuestCover({ artwork }: Readonly<{ artwork: GuestArtwork | null }>) {
+export function GuestCover({
+  artwork,
+  fallbackId,
+}: Readonly<{ artwork: GuestArtwork | null; fallbackId: string }>) {
   const t = useT()
   if (artwork) {
     return (
@@ -210,14 +217,12 @@ export function GuestCover({ artwork }: Readonly<{ artwork: GuestArtwork | null 
       </a>
     )
   }
-  return (
-    <span className="flex size-20 shrink-0 items-center justify-center rounded-card bg-linear-to-br from-amber-400 to-amber-700 text-on-accent sm:size-24">
-      <Blend aria-hidden className="size-7" />
-    </span>
-  )
+  return <PlaylistCoverFallback id={fallbackId} className="size-20 sm:size-24" />
 }
 
 function GuestReadyResult({
+  titleId,
+  readyLabel,
   outcome,
   playlist,
   requestedTrackCount,
@@ -227,6 +232,8 @@ function GuestReadyResult({
   onAdjust,
   onCreateAnother,
 }: Readonly<{
+  titleId: string
+  readyLabel: string
   outcome: GenerationOutcome
   playlist: GeneratedPlaylistDto
   requestedTrackCount: number
@@ -245,53 +252,60 @@ function GuestReadyResult({
   const artwork = guestArtwork(playlist.coverArtwork)
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-4">
-        <div className="flex items-start gap-4">
-          <GuestCover artwork={artwork} />
-          <div className="min-w-0 space-y-2">
-            {playlist.description ? (
-              <p className="break-words text-sm text-cream-200">
-                {playlist.description}
-              </p>
-            ) : null}
-            <p className="text-sm text-cream-300">{resultMeta(outcome, t)}</p>
-            <FillStatusMessages
-              trackCount={trackCount}
-              requestedTrackCount={requestedTrackCount}
-              isNearCompleteFill={isNearCompleteFill}
-              isShortFill={isShortFill}
-            />
-            <SpotifyAttribution
-              label={
-                artwork
-                  ? t('guestResult.attributionWithArtwork')
-                  : t('guestResult.attribution')
-              }
-            />
+    <PreviewStage
+      identity={
+        <div className="space-y-5">
+          <div className="flex items-start gap-4">
+            <GuestCover artwork={artwork} fallbackId={playlist.name} />
+            <div className="min-w-0 space-y-2">
+              <StatusBadge tone="neutral" icon={Clock}>
+                {readyLabel}
+              </StatusBadge>
+              <h2 id={titleId} className="type-title break-words text-ink">
+                {playlist.name}
+              </h2>
+              {playlist.description ? (
+                <p className="break-words text-sm text-ink-secondary">{playlist.description}</p>
+              ) : null}
+              <p className="text-sm text-ink-secondary">{resultMeta(outcome, t)}</p>
+              <FillStatusMessages
+                trackCount={trackCount}
+                requestedTrackCount={requestedTrackCount}
+                isNearCompleteFill={isNearCompleteFill}
+                isShortFill={isShortFill}
+              />
+            </div>
           </div>
-        </div>
-        <p className="flex items-start gap-2 text-sm leading-relaxed text-cream-300">
-          <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-cream-400" />
-          {t('guestResult.temporary')}
-        </p>
-        {playlist.transfer ? (
-          <TransferAction
-            key={playlist.transfer.token}
-            offer={playlist.transfer}
-            preparedTransfer={preparedTransfer}
-            onPrepared={onTransferPrepared}
-            onRegenerate={onRegenerate}
+          <PreviewRecipe generation={playlist.generation} />
+          <SpotifyAttribution
+            label={
+              artwork ? t('guestResult.attributionWithArtwork') : t('guestResult.attribution')
+            }
           />
-        ) : null}
-        <NextStepActions
-          onAdjust={onAdjust}
-          onCreateAnother={onCreateAnother}
-        />
-        <LastFmAttribution />
-      </div>
-      <GeneratedTrackList tracks={playlist.tracks} />
-    </div>
+        </div>
+      }
+      actions={
+        <>
+          <p className="text-sm leading-relaxed text-ink-secondary">{t('guestResult.temporary')}</p>
+          {playlist.transfer ? (
+            <TransferAction
+              key={playlist.transfer.token}
+              offer={playlist.transfer}
+              preparedTransfer={preparedTransfer}
+              onPrepared={onTransferPrepared}
+              onRegenerate={onRegenerate}
+            />
+          ) : null}
+          <NextStepActions onAdjust={onAdjust} onCreateAnother={onCreateAnother} />
+        </>
+      }
+      music={
+        <>
+          <GeneratedTrackList tracks={playlist.tracks} />
+          <LastFmAttribution />
+        </>
+      }
+    />
   )
 }
 
@@ -300,6 +314,8 @@ export type SpotifyPanelBinding = Readonly<
 >
 
 function GuestResultBody({
+  titleId,
+  readyLabel,
   outcome,
   requestedTrackCount,
   preparedTransfer,
@@ -308,6 +324,8 @@ function GuestResultBody({
   onAdjust,
   onCreateAnother,
 }: Readonly<{
+  titleId: string
+  readyLabel: string
   outcome: GenerationOutcome & { mode: 'guest' }
   requestedTrackCount: number
   preparedTransfer: PlaylistTransferDto | null
@@ -318,6 +336,8 @@ function GuestResultBody({
 }>) {
   return (
     <GuestReadyResult
+      titleId={titleId}
+      readyLabel={readyLabel}
       outcome={outcome}
       playlist={outcome.playlist}
       requestedTrackCount={requestedTrackCount}
@@ -401,10 +421,11 @@ export function GenerationResultPanel({
     <section
       aria-labelledby={titleId}
       className={cn(
-        'animate-fade-up space-y-4 rounded-panel border bg-panel bg-linear-to-br to-transparent to-60% p-5 shadow-[0_24px_60px_-36px_rgb(0_0_0_/_0.95)] sm:p-6',
-        showError
-          ? 'border-danger-line from-danger-soft'
-          : 'border-accent-line/50 from-amber-500/[0.12]',
+        'animate-fade-up',
+        (isGenerating || showError) &&
+          'space-y-4 rounded-panel border bg-panel p-5 shadow-panel sm:p-6',
+        showError && 'border-danger-line',
+        isGenerating && 'border-divider',
       )}
     >
       {spotifyResult && spotify ? (
@@ -421,25 +442,13 @@ export function GenerationResultPanel({
           onAdjust={onAdjust}
           onCreateAnother={onCreateAnother}
         />
+      ) : guestResult ? (
+        <output className="sr-only">{announcement}</output>
       ) : (
         <>
-          <div className="space-y-1">
-            {guestResult ? (
-              <p className="flex items-center gap-1.5 text-eyebrow text-accent-fg">
-                <CircleCheck aria-hidden className="size-3.5" />
-                {readyLabel}
-              </p>
-            ) : null}
-            <h2
-              id={titleId}
-              className={cn(
-                'font-display font-semibold text-cream-50',
-                guestResult ? 'break-words text-xl sm:text-2xl' : 'text-lg',
-              )}
-            >
-              {title}
-            </h2>
-          </div>
+          <h2 id={titleId} className="type-heading text-ink">
+            {title}
+          </h2>
           <output className="sr-only">{announcement}</output>
         </>
       )}
@@ -454,6 +463,8 @@ export function GenerationResultPanel({
       {showError ? <GenerationErrorState failure={failure} onRetry={onRetry} /> : null}
       {guestResult ? (
         <GuestResultBody
+          titleId={titleId}
+          readyLabel={readyLabel}
           outcome={guestResult}
           requestedTrackCount={requestedTrackCount}
           preparedTransfer={preparedTransfer}

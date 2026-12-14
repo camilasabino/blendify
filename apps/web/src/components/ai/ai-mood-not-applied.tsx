@@ -19,13 +19,13 @@ export function AiMoodNotApplied({
   const t = useT()
 
   return (
-    <div className={cn('space-y-1.5 rounded-card border border-divider p-4', className)}>
-      <Heading className="text-sm font-medium text-cream-100">{t('ai.moodNotApplied.title')}</Heading>
-      <p className="text-sm text-cream-300">
-        <span className="text-cream-400">{t('ai.summary.mood')}: </span>
+    <div className={cn('space-y-1.5 border-t border-divider pt-4', className)}>
+      <Heading className="text-sm font-medium text-ink">{t('ai.moodNotApplied.title')}</Heading>
+      <p className="text-sm text-ink-secondary">
+        <span className="text-ink-muted">{t('ai.summary.mood')}: </span>
         {t(MOOD_LABEL_KEYS[mood])}
       </p>
-      <p className="text-sm text-cream-400">{t(MOOD_NOT_APPLIED_REASON_KEYS[reason])}</p>
+      <p className="text-sm text-ink-muted">{t(MOOD_NOT_APPLIED_REASON_KEYS[reason])}</p>
     </div>
   )
 }

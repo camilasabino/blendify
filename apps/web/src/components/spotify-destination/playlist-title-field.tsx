@@ -66,7 +66,7 @@ export function PlaylistTitleField({
     return (
       <div className="space-y-2">
         <form onSubmit={finishEditing} className="space-y-2">
-          <Label htmlFor={inputId} id={titleId} className="text-xs text-cream-400">
+          <Label htmlFor={inputId} id={titleId}>
             {t('ai.result.titleLabel')}
           </Label>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -99,7 +99,7 @@ export function PlaylistTitleField({
         id={titleId}
         ref={headingRef}
         tabIndex={-1}
-        className="break-words font-display text-xl font-semibold text-cream-50 outline-none sm:text-2xl"
+        className="type-title break-words text-ink outline-none"
       >
         {displayTitle}
       </h2>

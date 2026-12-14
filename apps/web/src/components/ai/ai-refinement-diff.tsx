@@ -57,7 +57,7 @@ export function AiRefinementDiff({
     <div className="space-y-4">
       {intentChanges.length > 0 ? (
         <div className="space-y-2">
-          <h4 className="text-eyebrow text-cream-400">{t('ai.refine.diff.settings')}</h4>
+          <h4 className="type-label text-ink">{t('ai.refine.diff.settings')}</h4>
           <dl className="grid gap-3 sm:grid-cols-2">
             {intentChanges.map((change) => (
               <IntentChange key={change.key} change={change} />
@@ -68,7 +68,7 @@ export function AiRefinementDiff({
 
       {songsChange ? (
         <div className="space-y-2">
-          <h4 className="text-eyebrow text-cream-400">{t('ai.refine.diff.tracks')}</h4>
+          <h4 className="type-label text-ink">{t('ai.refine.diff.tracks')}</h4>
           <dl className="grid grid-cols-2 gap-3">
             <ValueChange
               label={t('ai.refine.diff.songCount')}
@@ -85,14 +85,14 @@ export function AiRefinementDiff({
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-sm text-cream-300">{t('ai.refine.diff.noSongChanges')}</p>
+          <p className="text-sm text-ink-secondary">{t('ai.refine.diff.noSongChanges')}</p>
           <StatList stats={stats.filter((stat) => stat.key === 'kept')} />
         </div>
       )}
 
       {songsChange ? (
         <details className="group rounded-control border border-divider">
-          <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-cream-100 hover:text-cream-50 focus-visible:outline-2 focus-visible:outline-focus">
+          <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
             {t('ai.refine.diff.details')}
           </summary>
           <div className="space-y-3 border-t border-divider px-3 py-3">
@@ -158,8 +158,8 @@ function StatList({ stats }: Readonly<{ stats: readonly { key: string; label: st
           key={stat.key}
           className="flex items-baseline gap-1.5 rounded-control border border-divider px-2.5 py-1.5"
         >
-          <dt className="text-xs text-cream-400">{stat.label}</dt>
-          <dd className="text-sm font-medium tabular-nums text-cream-50">{stat.value}</dd>
+          <dt className="text-xs text-ink-muted">{stat.label}</dt>
+          <dd className="text-sm font-medium tabular-nums text-ink">{stat.value}</dd>
         </div>
       ))}
     </dl>
@@ -174,8 +174,8 @@ function IntentChange({ change }: Readonly<{ change: IntentChangeView }>) {
   }
   return (
     <div className="min-w-0 space-y-1">
-      <dt className="text-xs text-cream-400">{change.label}</dt>
-      <dd className="space-y-0.5 break-words text-sm text-cream-50">
+      <dt className="text-xs text-ink-muted">{change.label}</dt>
+      <dd className="space-y-0.5 break-words text-sm text-ink">
         {change.added.length > 0 ? (
           <p className="flex items-start gap-1.5">
             <Plus aria-hidden className="mt-0.5 size-3.5 shrink-0 text-accent-fg" />
@@ -198,10 +198,10 @@ function ValueChange({ label, from, to }: Readonly<{ label: string; from: string
 
   return (
     <div className="min-w-0 space-y-1">
-      <dt className="text-xs text-cream-400">{label}</dt>
-      <dd className="flex flex-wrap items-center gap-x-1.5 break-words text-sm text-cream-50">
-        <span className="text-cream-300">{from}</span>
-        <ArrowRight aria-hidden className="size-3.5 shrink-0 text-cream-400" />
+      <dt className="text-xs text-ink-muted">{label}</dt>
+      <dd className="flex flex-wrap items-center gap-x-1.5 break-words text-sm text-ink">
+        <span className="text-ink-secondary">{from}</span>
+        <ArrowRight aria-hidden className="size-3.5 shrink-0 text-ink-muted" />
         <span className="sr-only">{t('ai.refine.diff.to')}</span>
         <span className="font-medium">{to}</span>
       </dd>
@@ -222,11 +222,11 @@ function TrackChanges({ title, items }: Readonly<{ title: string; items: TrackCh
   }
   return (
     <div className="space-y-1.5">
-      <h5 className="text-xs font-medium text-cream-300">{title}</h5>
+      <h5 className="text-xs font-medium text-ink-secondary">{title}</h5>
       <ul className="space-y-1.5">
         {items.map((item) => (
           <li key={item.key} className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="w-6 shrink-0 text-right text-xs tabular-nums text-cream-400">
+            <span className="w-6 shrink-0 text-right text-xs tabular-nums text-ink-muted">
               {item.position}
             </span>
             <span className="min-w-0 flex-1">
@@ -234,14 +234,14 @@ function TrackChanges({ title, items }: Readonly<{ title: string; items: TrackCh
                 <TrackTitle
                   name={item.track.name}
                   explicit={item.track.explicit}
-                  className="text-cream-50"
+                  className="text-ink"
                 />
               ) : (
-                <span className="block truncate text-cream-50">—</span>
+                <span className="block truncate text-ink">—</span>
               )}
               {item.track ? (
                 <span
-                  className="block truncate text-xs text-cream-400"
+                  className="block truncate text-xs text-ink-muted"
                   title={formatCreditedArtists(item.track)}
                 >
                   {formatCreditedArtists(item.track)}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { CircleCheck, Pin, SlidersHorizontal } from 'lucide-react'
 import type {
   CreateAiRefinementRequest,
@@ -42,6 +42,7 @@ type AiGeneratedViewProps = Readonly<{
   onDismiss: () => void
   settlement: AiRefinementSettlement | null
   onClearRefinementError: () => void
+  interpretation?: ReactNode
 }>
 
 function statusMessageKey(
@@ -78,6 +79,7 @@ export function AiGeneratedView({
   onDismiss,
   settlement,
   onClearRefinementError,
+  interpretation,
 }: AiGeneratedViewProps) {
   const t = useT()
   const suggestedTitle = useAiSuggestedTitle(flow.intent, flow.result.playlist)
@@ -227,6 +229,25 @@ export function AiGeneratedView({
       onStartOver={onStartOver}
       showTracks={flow.refinement?.status !== 'candidate_ready'}
       trackAccessory={isComposing ? keepAccessory : undefined}
+      interpretation={interpretation}
+      musicExtra={
+        flow.refinement ? (
+          <AiRefinementReview
+            refinement={flow.refinement}
+            currentTracks={flow.result.playlist.tracks}
+            activity={flow.refinementActivity}
+            error={
+              refinementError
+                ? refinementErrorMessage(refinementError, t, 'ai.refine.error.settle')
+                : null
+            }
+            headingRef={reviewHeadingRef}
+            onApply={onApply}
+            onDismiss={onDismiss}
+            onTryAgain={tryAgain}
+          />
+        ) : null
+      }
     >
       <p role="status" className="sr-only">
         {statusKey ? t(statusKey) : ''}
@@ -236,12 +257,12 @@ export function AiGeneratedView({
         <div className="flex flex-col gap-3 rounded-card border border-divider p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             {settlement === 'applied' ? (
-              <p className="flex items-center gap-1.5 text-sm text-cream-100">
+              <p className="flex items-center gap-1.5 text-sm text-ink">
                 <CircleCheck aria-hidden className="size-4 shrink-0 text-accent-fg" />
                 {t('ai.refine.applied')}
               </p>
             ) : null}
-            <p className="text-sm leading-relaxed text-cream-300">{t('ai.refine.openHint')}</p>
+            <p className="text-sm leading-relaxed text-ink-secondary">{t('ai.refine.openHint')}</p>
             {refinementError ? (
               <p role="alert" className="text-sm leading-relaxed text-danger">
                 {refinementErrorMessage(refinementError, t, 'ai.refine.error.settle')}
@@ -282,23 +303,6 @@ export function AiGeneratedView({
         />
       ) : null}
 
-      {flow.refinement ? (
-        <AiRefinementReview
-          refinement={flow.refinement}
-          currentTracks={flow.result.playlist.tracks}
-          activity={flow.refinementActivity}
-          error={
-            refinementError
-              ? refinementErrorMessage(refinementError, t, 'ai.refine.error.settle')
-              : null
-          }
-          headingRef={reviewHeadingRef}
-          onApply={onApply}
-          onDismiss={onDismiss}
-          onTryAgain={tryAgain}
-        />
-      ) : null}
-
       {showsDetachedError ? (
         <p role="alert" className="text-sm leading-relaxed text-danger">
           {refinementErrorMessage(refinementError, t, 'ai.refine.error.generic')}
@@ -306,7 +310,7 @@ export function AiGeneratedView({
       ) : null}
 
       {showsPendingNotice ? (
-        <p className="rounded-card border border-divider bg-card p-4 text-sm leading-relaxed text-cream-300">
+        <p className="rounded-card border border-divider bg-card p-4 text-sm leading-relaxed text-ink-secondary">
           {t('ai.refine.pendingDestination')}
         </p>
       ) : null}

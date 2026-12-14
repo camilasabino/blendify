@@ -76,10 +76,10 @@ export function SpotifySavePanel({
 
   return (
     <section aria-labelledby={headingId} className={destinationCardClassName}>
-      <h3 id={headingId} className="font-display text-sm font-semibold text-cream-50">
+      <h3 id={headingId} className="font-display text-sm font-semibold text-ink">
         {t('ai.destination.spotifyTitle')}
       </h3>
-      <p id={hintId} className="text-sm leading-relaxed text-cream-300">
+      <p id={hintId} className="text-sm leading-relaxed text-ink-secondary">
         {persistToLibrary
           ? t('ai.destination.spotifyHintLibrary')
           : t('ai.destination.spotifyHint')}
@@ -111,7 +111,7 @@ export function SpotifySavePanel({
         </Button>
       )}
       {showsReason ? (
-        <p id={reasonId} className="text-sm text-cream-400">
+        <p id={reasonId} className="text-sm text-ink-muted">
           {disabledReason}
         </p>
       ) : null}

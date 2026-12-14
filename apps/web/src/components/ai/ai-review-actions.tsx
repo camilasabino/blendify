@@ -18,13 +18,13 @@ export function AiReviewActions({
   const hintId = useId()
 
   return (
-    <div className="space-y-3 border-t border-divider pt-5">
+    <div className="space-y-3">
       {requestError ? (
         <p role="alert" className="text-sm leading-relaxed text-danger">
           {requestError}
         </p>
       ) : null}
-      <p id={hintId} className="text-sm text-cream-400">
+      <p id={hintId} className="text-sm text-ink-muted">
         {t('ai.createHint')}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">

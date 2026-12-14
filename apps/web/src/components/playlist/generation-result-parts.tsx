@@ -16,7 +16,7 @@ export function FillStatusMessages({
   const t = useT()
   if (isNearCompleteFill) {
     return (
-      <p className="mt-2 text-sm text-cream-300">
+      <p className="mt-2 text-sm text-ink-secondary">
         {t('create.nearCompleteTracks', {
           count: trackCount,
           requested: requestedTrackCount,
@@ -46,7 +46,7 @@ export function NextStepActions({
 }>) {
   const t = useT()
   return (
-    <div className="flex flex-wrap gap-2 border-t border-divider pt-4">
+    <div className="flex flex-wrap gap-2">
       <Button type="button" variant="secondary" size="sm" onClick={onCreateAnother}>
         <Plus aria-hidden className="size-3.5" />
         {t('create.createAnother')}

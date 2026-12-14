@@ -1,5 +1,4 @@
 import { useId, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
-import { Sparkles } from 'lucide-react'
 import { AI_REFINEMENT_MAX_LENGTH } from '@blendify/contracts'
 import { Button } from '@/components/ui/button'
 import { SelectableChip } from '@/components/ui/chip'
@@ -81,15 +80,15 @@ export function AiRefinementComposer({
   return (
     <section
       aria-labelledby={headingId}
-      className="animate-fade-up space-y-4 rounded-card border border-accent-line/50 bg-card p-4"
+      className="animate-fade-up space-y-4 rounded-card border border-divider bg-card p-4"
     >
-      <h3 id={headingId} className="font-display text-sm font-semibold text-cream-50">
+      <h3 id={headingId} className="font-display text-sm font-semibold text-ink">
         {t('ai.refine.title')}
       </h3>
       <form onSubmit={submit} className="space-y-4" aria-busy={isPending}>
         <div className="space-y-2">
           <Label htmlFor={fieldId}>{t('ai.refine.label')}</Label>
-          <p id={hintId} className="text-sm leading-relaxed text-cream-300">
+          <p id={hintId} className="text-sm leading-relaxed text-ink-secondary">
             {t('ai.refine.hint')}
           </p>
           <Textarea
@@ -111,7 +110,7 @@ export function AiRefinementComposer({
         </div>
 
         <div className="space-y-2">
-          <p className="text-sm text-cream-300">{t('ai.refine.examplesLabel')}</p>
+          <p className="text-sm text-ink-secondary">{t('ai.refine.examplesLabel')}</p>
           <ul className="flex flex-wrap gap-2">
             {EXAMPLE_KEYS.map((key) => (
               <li key={key}>
@@ -123,17 +122,17 @@ export function AiRefinementComposer({
           </ul>
         </div>
 
-        <div className="space-y-1 text-sm text-cream-300">
+        <div className="space-y-1 text-sm text-ink-secondary">
           <p>{t('ai.refine.keepHint')}</p>
           {keptCount > 0 ? (
-            <p className="text-cream-400">
+            <p className="text-ink-muted">
               {keptCount === 1
                 ? t('ai.refine.keptAlreadyOne')
                 : t('ai.refine.keptAlreadyMany', { count: keptCount })}
             </p>
           ) : null}
           {selectedCount > 0 ? (
-            <p className="text-cream-400">
+            <p className="text-ink-muted">
               {selectedCount === 1
                 ? t('ai.refine.keepSelectedOne')
                 : t('ai.refine.keepSelectedMany', { count: selectedCount })}
@@ -156,7 +155,6 @@ export function AiRefinementComposer({
             loading={isPending}
             disabled={wait !== null}
           >
-            {isPending ? null : <Sparkles aria-hidden className="size-4" />}
             {submitLabel()}
           </Button>
           {isPending ? null : (

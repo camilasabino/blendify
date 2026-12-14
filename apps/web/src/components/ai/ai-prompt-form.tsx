@@ -1,5 +1,6 @@
 import { useId, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
-import { Sparkles } from 'lucide-react'
+import { AI_PROMPT_MAX_LENGTH } from '@blendify/contracts'
+import { GenerationProgressBar } from '@/components/playlist/generation-result-panel'
 import { Button } from '@/components/ui/button'
 import { SelectableChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
@@ -7,7 +8,6 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
-import { AI_PROMPT_MAX_LENGTH } from '@blendify/contracts'
 
 const SUGGESTION_KEYS: readonly MessageKey[] = [
   'ai.suggestion.artists',
@@ -71,30 +71,18 @@ export function AiPromptForm({
           onKeyDown={submitWithShortcut}
           placeholder={t('ai.promptPlaceholder')}
           maxLength={AI_PROMPT_MAX_LENGTH}
-          rows={4}
+          rows={6}
           readOnly={isPending}
           aria-invalid={validationError ? true : undefined}
           aria-describedby={validationError ? `${errorId} ${hintId}` : hintId}
+          className="min-h-40"
         />
-        <p id={hintId} className="text-xs text-cream-400 max-sm:hidden pointer-coarse:hidden">
+        <p id={hintId} className="type-caption text-ink-muted max-sm:hidden pointer-coarse:hidden">
           {t('ai.promptHint')}
         </p>
         <FieldError>
           {validationError ? <span id={errorId}>{validationError}</span> : null}
         </FieldError>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm text-cream-300">{t('ai.suggestionsLabel')}</p>
-        <ul className="flex flex-wrap gap-2">
-          {SUGGESTION_KEYS.map((key) => (
-            <li key={key}>
-              <SelectableChip disabled={isPending} onClick={() => applySuggestion(key)}>
-                {t(key)}
-              </SelectableChip>
-            </li>
-          ))}
-        </ul>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -105,7 +93,6 @@ export function AiPromptForm({
           loading={isPending}
           disabled={isSubmitBlocked}
         >
-          {!isPending ? <Sparkles aria-hidden className="size-4" /> : null}
           {isPending ? t('ai.submitting') : t('ai.submit')}
         </Button>
         {onCancel && !isPending ? (
@@ -114,6 +101,23 @@ export function AiPromptForm({
           </Button>
         ) : null}
       </div>
+
+      {isPending ? (
+        <GenerationProgressBar progress={null} progressLabel={t('ai.interpreting')} />
+      ) : (
+        <div className="space-y-2">
+          <p className="type-caption text-ink-muted">{t('ai.suggestionsLabel')}</p>
+          <ul className="flex flex-wrap gap-2">
+            {SUGGESTION_KEYS.map((key) => (
+              <li key={key}>
+                <SelectableChip onClick={() => applySuggestion(key)}>
+                  {t(key)}
+                </SelectableChip>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </form>
   )
 }

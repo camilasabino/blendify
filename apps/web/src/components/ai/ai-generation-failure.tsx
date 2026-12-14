@@ -33,19 +33,19 @@ export function AiGenerationFailure({
   return (
     <section
       aria-labelledby="ai-failure-title"
-      className="animate-fade-up space-y-4 rounded-panel border border-danger-line bg-panel bg-linear-to-br from-danger-soft to-transparent to-60% p-5 sm:p-6"
+      className="animate-fade-up space-y-4 rounded-panel border border-danger-line bg-panel p-5 shadow-panel sm:p-6"
     >
       <h2
         id="ai-failure-title"
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-lg font-semibold text-cream-50 outline-none"
+        className="type-heading text-ink outline-none"
       >
         {t('ai.generationError.title')}
       </h2>
       <div role="alert" className="space-y-1">
         <p className="text-sm leading-relaxed text-danger">{view.message}</p>
-        {view.hint ? <p className="text-sm text-cream-300">{view.hint}</p> : null}
+        {view.hint ? <p className="text-sm text-ink-secondary">{view.hint}</p> : null}
       </div>
       {view.explainsSpotifyLimit ? <SpotifyLimitExplanation /> : null}
       <div className="flex flex-wrap gap-2">
