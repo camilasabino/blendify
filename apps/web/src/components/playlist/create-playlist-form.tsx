@@ -1,7 +1,7 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useForm, Controller, type Control } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { Blend } from 'lucide-react'
 import {
@@ -67,16 +67,36 @@ import {
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useCopiedLink } from '@/hooks/use-generation-feedback'
 import {
+  outcomeFillRequestCount,
   outcomePlaylist,
-  outcomeRequestedTrackCount,
   outcomeTrackCount,
 } from '@/lib/playlist-generation'
 import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-collapse'
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
+import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
 import { formatSongCount } from '@/lib/song-count'
+import {
+  emptyExclusions,
+  mixDraftFromRecipe,
+  MIX_ARTIST_TRACKS_PER_SEED,
+  MIX_GENRE_TRACKS_PER_SEED,
+  omittedSeedNames,
+  recipeConstraintPayload,
+  type RecipeExclusionsDraft,
+  type UnavailableGenre,
+} from '@/lib/recipe-reuse'
+import { isRunBusy, usePlaylistRunStore } from '@/stores/playlist-run-store'
+import {
+  RecipeDurationControl,
+  RecipeExclusionList,
+  RecipeOutcomeNotes,
+  RecipeReuseBanner,
+  RecipeReuseStatus,
+  UnavailableGenreList,
+} from '@/components/playlist/recipe-reuse-panel'
 
-const DEFAULT_TRACKS_PER_ARTIST = 10
-const DEFAULT_TRACKS_PER_GENRE = 25
+const DEFAULT_TRACKS_PER_ARTIST = MIX_ARTIST_TRACKS_PER_SEED
+const DEFAULT_TRACKS_PER_GENRE = MIX_GENRE_TRACKS_PER_SEED
 
 function clampedTrackCount(
   current: number,
@@ -175,6 +195,21 @@ export function MixPlaylistForm() {
   const rootErrorId = useId()
   const formId = useId()
   const budgetId = useId()
+  const reuse = useRecipeReuse('mix')
+  const [exclusions, setExclusions] = useState<RecipeExclusionsDraft>(emptyExclusions)
+  const [unavailableGenres, setUnavailableGenres] = useState<UnavailableGenre[]>([])
+  const [targetDurationMinutes, setTargetDurationMinutes] = useState<number | null>(null)
+  const [constraintNote, setConstraintNote] = useState<string | null>(null)
+  const [submittedSeeds, setSubmittedSeeds] = useState<{ id: string; name: string }[]>([])
+  const [suggestionsEnabled, setSuggestionsEnabled] = useState(true)
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null)
+  const clearDraftRef = useRef<() => void>(() => {})
+  const catalogQuery = useQuery({
+    queryKey: ['genres', 'catalog'],
+    queryFn: api.listGenres,
+    enabled: reuse.generation?.kind === 'genre_mix',
+    staleTime: Infinity,
+  })
 
   const artistTrackMax = maxTracksPerArtist(artists.length)
   const genreTrackMax = maxTracksPerGenre(genres.length)
@@ -246,6 +281,94 @@ export function MixPlaylistForm() {
     )
   }, [genreTrackMax, form, t])
 
+  function clearReuseDraft() {
+    setMode('artists')
+    setArtists([])
+    setGenres([])
+    setUnavailableGenres([])
+    setFilters(emptySelectionFilters())
+    setExclusions(emptyExclusions())
+    setTargetDurationMinutes(null)
+    setConstraintNote(null)
+    setSubmittedSeeds([])
+    setSuggestionsEnabled(true)
+    setAdvancedExpanded(false)
+    setPasteList('')
+    setPasteOpen(false)
+    setResolveError(null)
+    setArtistAdjustment(null)
+    setGenreAdjustment(null)
+    form.reset(DEFAULT_VALUES)
+    form.clearErrors()
+    setHydratedKey(null)
+    const run = usePlaylistRunStore.getState().run
+    if (run?.spec.feature === 'mix' && !isRunBusy(run)) {
+      usePlaylistRunStore.getState().discard()
+    }
+  }
+
+  clearDraftRef.current = clearReuseDraft
+
+  useEffect(() => {
+    if (reuse.phase === 'off') {
+      if (hydratedKey !== null) {
+        clearDraftRef.current()
+      }
+      return
+    }
+    const generation = reuse.generation
+    if (reuse.phase !== 'ready' || !generation || !reuse.reuseId || !reuse.userId) {
+      return
+    }
+    if (generation.kind === 'genre_mix' && !catalogQuery.data) {
+      return
+    }
+    const key = `${reuse.userId}:${reuse.reuseId}`
+    if (hydratedKey === key) {
+      return
+    }
+    const draft = mixDraftFromRecipe(generation, catalogQuery.data?.genres ?? [])
+    if (!draft) {
+      return
+    }
+    setMode(draft.mode)
+    setArtists(draft.artists)
+    setGenres(draft.genres)
+    setUnavailableGenres(draft.unavailableGenres)
+    setFilters(draft.filters)
+    setExclusions(draft.exclusions)
+    setTargetDurationMinutes(draft.targetDurationMinutes)
+    setConstraintNote(null)
+    setSubmittedSeeds([])
+    setSuggestionsEnabled(false)
+    setAdvancedExpanded(activeSelectionFilters(draft.filters).length > 0)
+    setPasteList('')
+    setPasteOpen(false)
+    setResolveError(null)
+    setArtistAdjustment(null)
+    setGenreAdjustment(null)
+    form.reset({
+      tracksPerArtist: draft.tracksPerArtist,
+      tracksPerGenre: draft.tracksPerGenre,
+      popularity: draft.popularity,
+      orderMode: draft.orderMode,
+    })
+    form.clearErrors()
+    setHydratedKey(key)
+    const run = usePlaylistRunStore.getState().run
+    if (run?.spec.feature === 'mix' && !isRunBusy(run)) {
+      usePlaylistRunStore.getState().discard()
+    }
+  }, [
+    catalogQuery.data,
+    form,
+    hydratedKey,
+    reuse.generation,
+    reuse.phase,
+    reuse.reuseId,
+    reuse.userId,
+  ])
+
   const sourceCount = mode === 'artists' ? artists.length : genres.length
   const tracksPerSource = mode === 'artists' ? tracksPerArtist : tracksPerGenre
   const estimate = useMemo(
@@ -283,7 +406,16 @@ export function MixPlaylistForm() {
     },
   })
 
+  function chooseExplicitSize() {
+    if (targetDurationMinutes === null) {
+      return
+    }
+    setTargetDurationMinutes(null)
+    setConstraintNote(t('reuse.durationCleared'))
+  }
+
   function addArtist(artist: Artist) {
+    setSuggestionsEnabled(true)
     setArtists((prev) => {
       const nameKey = normalizeArtistName(artist.name)
       if (
@@ -301,6 +433,7 @@ export function MixPlaylistForm() {
   }
 
   function removeArtist(id: string) {
+    setSuggestionsEnabled(true)
     setArtists((prev) => prev.filter((a) => a.id !== id))
   }
 
@@ -341,6 +474,12 @@ export function MixPlaylistForm() {
     if (playlistRun.isActive || playlistRun.busyFeature || !capabilities.isResolved) {
       return
     }
+    if (
+      reuse.phase !== 'off' &&
+      hydratedKey !== `${reuse.userId}:${reuse.reuseId}`
+    ) {
+      return
+    }
 
     const seedNames =
       mode === 'artists'
@@ -360,6 +499,12 @@ export function MixPlaylistForm() {
 
     const name = playlistName
     const description = buildDefaultPlaylistDescription(seedNames, t)
+    const constraints = recipeConstraintPayload(exclusions, targetDurationMinutes)
+    setSubmittedSeeds(
+      mode === 'artists'
+        ? artists.map((artist) => ({ id: artist.id, name: artist.name }))
+        : genres.map((genre) => ({ id: genre.id, name: genre.name })),
+    )
     const request: GenerateMixRequest =
       mode === 'artists'
         ? {
@@ -376,6 +521,7 @@ export function MixPlaylistForm() {
             tracksPerSeed: values.tracksPerArtist,
             popularity: values.popularity,
             orderMode: values.orderMode,
+            ...constraints,
           }
         : {
             kind: 'genre_mix',
@@ -386,6 +532,7 @@ export function MixPlaylistForm() {
             popularity: values.popularity,
             tracksPerSeed: values.tracksPerGenre,
             orderMode: values.orderMode,
+            ...constraints,
           }
 
     playlistRun.start({ feature: 'mix', mode: capabilities.mode, request })
@@ -408,19 +555,9 @@ export function MixPlaylistForm() {
   }
 
   function createAnother() {
-    setMode('artists')
-    setArtists([])
-    setGenres([])
-    setFilters(emptySelectionFilters())
-    setAdvancedExpanded(false)
-    setPasteList('')
-    setPasteOpen(false)
-    setResolveError(null)
-    playlistRun.dismiss()
+    clearReuseDraft()
+    reuse.leave()
     copiedLink.reset()
-    form.reset(DEFAULT_VALUES)
-    setArtistAdjustment(null)
-    setGenreAdjustment(null)
     resolveMutation.reset()
     focusSettings()
   }
@@ -452,7 +589,33 @@ export function MixPlaylistForm() {
         },
         t,
       )
-  const requestedTrackCount = result ? outcomeRequestedTrackCount(result) : 0
+  const requestedTrackCount = result ? outcomeFillRequestCount(result) : 0
+  const omittedNames =
+    resultGeneration &&
+    (resultGeneration.kind === 'artist_mix' || resultGeneration.kind === 'genre_mix')
+      ? omittedSeedNames(
+          submittedSeeds,
+          resultGeneration.seeds.map((seed) => seed.id),
+        )
+      : []
+  const resultDuration =
+    resultGeneration &&
+    resultGeneration.targetDurationMinutes !== null &&
+    resultGeneration.targetDurationMinutes > 0
+      ? resultGeneration.targetDurationMinutes
+      : null
+  const catalogPending = reuse.generation?.kind === 'genre_mix' && catalogQuery.isPending
+  const catalogFailed = reuse.generation?.kind === 'genre_mix' && catalogQuery.isError
+  const recipeKey =
+    reuse.userId && reuse.reuseId ? `${reuse.userId}:${reuse.reuseId}` : null
+  const formReady =
+    reuse.phase === 'off' ||
+    (recipeKey !== null && hydratedKey === recipeKey && !catalogPending && !catalogFailed)
+  const statusPhase = catalogFailed || reuse.phase === 'error'
+    ? 'error'
+    : reuse.phase === 'unavailable'
+      ? 'unavailable'
+      : 'loading'
   const failureView = runFailureView(failure, t, 'create.failed', 'mix')
   const rootError = form.formState.errors.root?.message ?? null
   let disabledReason: string | null = t('common.loading')
@@ -492,12 +655,16 @@ export function MixPlaylistForm() {
     <PageContainer>
       <PageHeader title={t('create.title')} description={t('create.subtitle')} />
 
-      <GenerationWorkspace aside={settingsCollapse.collapsed ? null : recipe}>
+      <GenerationWorkspace aside={!formReady || settingsCollapse.collapsed ? null : recipe}>
         <div
           ref={settingsCollapse.resultPanelRef}
           tabIndex={-1}
           className="scroll-mt-24 outline-none empty:hidden"
         >
+          <RecipeOutcomeNotes
+            omittedNames={omittedNames}
+            durationMinutes={resultDuration}
+          />
           <GenerationResultPanel
             mode={submittedMode}
             isGenerating={isGenerating}
@@ -534,6 +701,22 @@ export function MixPlaylistForm() {
           summary={settingsSummary}
           note={recreateNote(result, playlistRun.spotifySession, t)}
         >
+          {formReady ? null : (
+            <RecipeReuseStatus
+              phase={statusPhase}
+              onLeave={createAnother}
+              onRetry={() => {
+                reuse.retry()
+                if (catalogFailed) {
+                  void catalogQuery.refetch()
+                }
+              }}
+            />
+          )}
+          {formReady && reuse.phase === 'ready' ? (
+            <RecipeReuseBanner onLeave={createAnother} />
+          ) : null}
+          {formReady ? (
           <form
             id={formId}
             ref={formRef}
@@ -578,21 +761,37 @@ export function MixPlaylistForm() {
                   onResolve={handleResolve}
                   resolvePending={resolveMutation.isPending}
                   resolveError={resolveError}
+                  suggestionsEnabled={suggestionsEnabled}
                   t={t}
                 />
               ) : (
-                <MixGenreSource
-                  genres={genres}
-                  seedErrorId={rootError ? rootErrorId : undefined}
-                  onToggleGenre={toggleGenre}
-                  onRemoveGenre={removeGenre}
-                  onClearGenres={() => setGenres([])}
-                  t={t}
-                />
+                <>
+                  <UnavailableGenreList
+                    genres={unavailableGenres}
+                    onRemove={(id) =>
+                      setUnavailableGenres((current) =>
+                        current.filter((genre) => genre.id !== id),
+                      )
+                    }
+                  />
+                  <MixGenreSource
+                    genres={genres}
+                    seedErrorId={rootError ? rootErrorId : undefined}
+                    onToggleGenre={toggleGenre}
+                    onRemoveGenre={removeGenre}
+                    onClearGenres={() => setGenres([])}
+                    t={t}
+                  />
+                </>
               )}
 
               <div className="space-y-6 border-t border-divider pt-6">
                 <FamiliarityControl control={form.control} />
+                <RecipeDurationControl
+                  minutes={targetDurationMinutes}
+                  note={constraintNote}
+                  onUseSongCount={chooseExplicitSize}
+                />
                 {mode === 'artists' ? (
                   <TracksPerSeedField
                     id="tracksPerArtist"
@@ -604,6 +803,7 @@ export function MixPlaylistForm() {
                     hint={t('create.tracksMaxPerArtist', { max: artistTrackMax })}
                     adjustment={artistAdjustment}
                     onAdjust={() => setArtistAdjustment(null)}
+                    onExplicitSize={chooseExplicitSize}
                   />
                 ) : (
                   <TracksPerSeedField
@@ -616,9 +816,28 @@ export function MixPlaylistForm() {
                     hint={t('create.tracksMaxPerGenre', { max: genreTrackMax })}
                     adjustment={genreAdjustment}
                     onAdjust={() => setGenreAdjustment(null)}
+                    onExplicitSize={chooseExplicitSize}
                   />
                 )}
               </div>
+
+              <RecipeExclusionList
+                exclusions={exclusions}
+                onRemoveArtist={(name) =>
+                  setExclusions((current) => ({
+                    ...current,
+                    artists: current.artists.filter((artist) => artist !== name),
+                  }))
+                }
+                onRemoveTrack={(title, artist) =>
+                  setExclusions((current) => ({
+                    ...current,
+                    tracks: current.tracks.filter(
+                      (track) => track.title !== title || track.artist !== artist,
+                    ),
+                  }))
+                }
+              />
 
               <AdvancedOptions
                 expanded={advancedExpanded}
@@ -635,6 +854,7 @@ export function MixPlaylistForm() {
               </AdvancedOptions>
             </fieldset>
           </form>
+          ) : null}
         </GenerationSettingsCollapse>
       </GenerationWorkspace>
 
@@ -657,6 +877,7 @@ function TracksPerSeedField({
   name,
   adjustment,
   onAdjust,
+  onExplicitSize,
 }: Readonly<{
   id: string
   label: string
@@ -667,6 +888,7 @@ function TracksPerSeedField({
   name: 'tracksPerArtist' | 'tracksPerGenre'
   adjustment: string | null
   onAdjust: () => void
+  onExplicitSize: () => void
 }>) {
   return (
     <Controller
@@ -684,6 +906,7 @@ function TracksPerSeedField({
           adjustment={adjustment}
           onChange={(next) => {
             onAdjust()
+            onExplicitSize()
             field.onChange(next)
           }}
           onBlur={field.onBlur}

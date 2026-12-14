@@ -686,6 +686,26 @@ describe("guest generation contracts", () => {
     },
   );
 
+  it("accepts reused exclusions and a target duration without requiring them", () => {
+    const parsed = GenerateMixRequestSchema.parse({
+      ...genreMix,
+      exclusions: {
+        artists: ["Radiohead"],
+        tracks: [{ title: "Creep", artist: "Radiohead" }],
+      },
+      targetDurationMinutes: 60,
+    });
+
+    expect(parsed.exclusions).toEqual({
+      artists: ["Radiohead"],
+      tracks: [{ title: "Creep", artist: "Radiohead" }],
+    });
+    expect(parsed.targetDurationMinutes).toBe(60);
+    expect(GenerateDiscoverRequestSchema.parse(discoverArtist)).not.toHaveProperty(
+      "exclusions",
+    );
+  });
+
   it.each(
     cases.flatMap(({ schema, body }) =>
       [

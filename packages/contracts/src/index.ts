@@ -390,6 +390,11 @@ const PlaylistMetadataSchema = z.object({
   description: z.string().max(300).default(""),
 });
 
+const recipeConstraintRequestFields = {
+  exclusions: RecipeExclusionsSchema.optional(),
+  targetDurationMinutes: RecipeTargetDurationSchema.optional(),
+};
+
 export const ArtistMixRequestSchema = PlaylistMetadataSchema.extend({
   kind: z.literal("artist_mix"),
   artistIds: z.array(z.string().min(1)).min(1).max(MAX_ARTISTS),
@@ -398,6 +403,7 @@ export const ArtistMixRequestSchema = PlaylistMetadataSchema.extend({
   tracksPerSeed: z.number().int().min(1).max(MAX_TRACKS),
   popularity: PopularityModeSchema,
   orderMode: TrackOrderModeSchema.default("random"),
+  ...recipeConstraintRequestFields,
 }).strict();
 
 export const GenreMixRequestSchema = PlaylistMetadataSchema.extend({
@@ -407,6 +413,7 @@ export const GenreMixRequestSchema = PlaylistMetadataSchema.extend({
   tracksPerSeed: z.number().int().min(1).max(MAX_TRACKS),
   popularity: PopularityModeSchema,
   orderMode: TrackOrderModeSchema.default("random"),
+  ...recipeConstraintRequestFields,
 }).strict();
 
 export const DiscoverArtistRequestSchema = PlaylistMetadataSchema.extend({
@@ -417,6 +424,7 @@ export const DiscoverArtistRequestSchema = PlaylistMetadataSchema.extend({
   filters: selectionFiltersFieldFor("discover_artist"),
   popularity: PopularityModeSchema,
   orderMode: TrackOrderModeSchema.default("random"),
+  ...recipeConstraintRequestFields,
 }).strict();
 
 export const DiscoverTrackRequestSchema = PlaylistMetadataSchema.extend({
@@ -427,6 +435,7 @@ export const DiscoverTrackRequestSchema = PlaylistMetadataSchema.extend({
   filters: selectionFiltersFieldFor("discover_track"),
   popularity: PopularityModeSchema,
   orderMode: TrackOrderModeSchema.default("random"),
+  ...recipeConstraintRequestFields,
 }).strict();
 
 export const GenerateMixRequestSchema = z.discriminatedUnion("kind", [

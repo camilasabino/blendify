@@ -1135,4 +1135,24 @@ export const pt: Record<MessageKey, string> = {
   'home.recentViewAll': 'Ver biblioteca',
   'home.resumeAi': 'Seu pedido do Criar com IA',
   'home.resumeAiAction': 'Continuar',
+  'reuse.loaded':
+    'Estes ajustes vêm de uma receita salva. Nada é gerado até você pedir.',
+  'reuse.startFresh': 'Começar sem esta receita',
+  'reuse.loading': 'Carregando a receita salva…',
+  'reuse.unavailable': 'Esta receita não está disponível.',
+  'reuse.unavailableHint':
+    'Ela pode ter sido removida do Blendify ou pertencer a outra conta.',
+  'reuse.error': 'Não foi possível carregar a receita.',
+  'reuse.retry': 'Tentar de novo',
+  'reuse.genreUnavailable': 'Não está mais disponível',
+  'reuse.exclusions': 'Exclusões',
+  'reuse.removeExclusion': 'Remover {name}',
+  'reuse.durationActive':
+    'A duração desejada é de {minutes} minutos. A quantidade de músicas é o conjunto usado para chegar a essa duração.',
+  'reuse.useSongCount': 'Usar a quantidade de músicas',
+  'reuse.durationCleared':
+    'A duração desejada foi removida. Agora o limite é a quantidade de músicas.',
+  'reuse.durationResult': 'A lista foi ajustada para uma duração próxima de {minutes} minutos.',
+  'reuse.omittedSeeds':
+    'Não foi possível usar {names}. A playlist inclui só o que foi encontrado.',
 }

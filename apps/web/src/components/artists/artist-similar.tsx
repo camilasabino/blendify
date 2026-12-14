@@ -22,6 +22,7 @@ type ArtistSimilarProps = Readonly<{
   selected: Artist[]
   max: number
   onSelect: (artist: Artist) => void
+  enabled?: boolean
   className?: string
 }>
 
@@ -160,6 +161,7 @@ export function ArtistSimilarSuggestions({
   selected,
   max,
   onSelect,
+  enabled = true,
   className,
 }: ArtistSimilarProps) {
   const t = useT()
@@ -202,7 +204,7 @@ export function ArtistSimilarSuggestions({
         limit: PAGE_SIZE,
       })
     },
-    enabled: Boolean(seedName) && !atLimit,
+    enabled: enabled && Boolean(seedName) && !atLimit,
     staleTime: 120_000,
     retry: false,
   })
@@ -246,7 +248,7 @@ export function ArtistSimilarSuggestions({
   const emptyLabel =
     page > 0 ? t('artist.exploreExhausted') : t('artist.exploreEmpty')
 
-  if (selected.length === 0 || atLimit || !seed) {
+  if (!enabled || selected.length === 0 || atLimit || !seed) {
     return null
   }
 

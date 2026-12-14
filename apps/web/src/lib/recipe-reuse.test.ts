@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest'
+import type { PlaylistGeneration } from '@blendify/contracts'
+import {
+  discoverDraftFromRecipe,
+  discoverTrackRequestSeed,
+  mixDraftFromRecipe,
+  omittedSeedNames,
+  recipeConstraintPayload,
+  reusePath,
+  reuseSurface,
+} from '@/lib/recipe-reuse'
+
+const filters = {
+  region: null,
+  femaleVocals: false,
+  releaseRange: { fromYear: 1990, toYear: 1999 },
+  excludeLive: true,
+} as const
+
+function artistMix(): PlaylistGeneration {
+  return {
+    version: 2,
+    kind: 'artist_mix',
+    tracksPerSeed: 8,
+    seeds: [
+      { id: 'sade', name: 'Sade' },
+      { id: 'missing', name: 'Missing Artist' },
+    ],
+    filters,
+    popularity: 'rarities',
+    orderMode: 'artist',
+    exclusions: {
+      artists: ['Radiohead'],
+      tracks: [{ title: 'Creep', artist: null }],
+    },
+    targetDurationMinutes: 45,
+  }
+}
+
+describe('recipe reuse drafts', () => {
+  it('maps each kind onto Mix or Discover, including an AI-shaped recipe', () => {
+    expect(reuseSurface('artist_mix')).toBe('mix')
+    expect(reuseSurface('genre_mix')).toBe('mix')
+    expect(reuseSurface('discover_artist')).toBe('discover')
+    expect(reuseSurface('discover_track')).toBe('discover')
+    expect(reusePath('discover_track', 'pl/1')).toBe(
+      '/app/discover?reuse=pl%2F1',
+    )
+  })
+
+  it('keeps tracks per seed, filters, and duration distinct from a total count', () => {
+    const draft = mixDraftFromRecipe(artistMix(), [])
+
+    expect(draft).toMatchObject({
+      mode: 'artists',
+      tracksPerArtist: 8,
+      tracksPerGenre: 25,
+      popularity: 'rarities',
+      orderMode: 'artist',
+      targetDurationMinutes: 45,
+      filters: {
+        region: null,
+        femaleVocals: false,
+        excludeLive: true,
+        releaseRange: { fromYear: 1990, toYear: 1999 },
+      },
+    })
+    expect(draft?.artists).toEqual([
+      { id: 'sade', name: 'Sade', imageUrl: null },
+      { id: 'missing', name: 'Missing Artist', imageUrl: null },
+    ])
+    expect(recipeConstraintPayload(draft!.exclusions, draft!.targetDurationMinutes))
+      .toEqual({
+        exclusions: {
+          artists: ['Radiohead'],
+          tracks: [{ title: 'Creep', artist: null }],
+        },
+        targetDurationMinutes: 45,
+      })
+  })
+
+  it('shows an unknown genre by its saved name and leaves it out of the valid seeds', () => {
+    const draft = mixDraftFromRecipe(
+      {
+        version: 2,
+        kind: 'genre_mix',
+        tracksPerSeed: 30,
+        seeds: [
+          { id: 'jazz', name: 'Jazz' },
+          { id: 'jazz-old', name: 'Jazz' },
+          { id: 'gone', name: 'Shoegaze' },
+        ],
+        filters: {
+          region: 'brazilian',
+          femaleVocals: true,
+          releaseRange: null,
+          excludeLive: false,
+        },
+        popularity: 'balanced',
+        orderMode: 'title',
+        exclusions: { artists: [], tracks: [] },
+        targetDurationMinutes: null,
+      },
+      [{ id: 'jazz', name: 'Jazz', labels: { es: 'Jazz' } }],
+    )
+
+    expect(draft?.genres).toEqual([{ id: 'jazz', name: 'Jazz', labels: { es: 'Jazz' } }])
+    expect(draft?.unavailableGenres).toEqual([
+      { id: 'jazz-old', name: 'Jazz' },
+      { id: 'gone', name: 'Shoegaze' },
+    ])
+    expect(draft?.tracksPerGenre).toBe(30)
+    expect(draft?.tracksPerArtist).toBe(10)
+    expect(draft?.filters.femaleVocals).toBe(true)
+    expect(draft?.filters.region).toBe('brazilian')
+  })
+
+  it('hydrates a discover song from the stored id and names without inventing a full track', () => {
+    const draft = discoverDraftFromRecipe({
+      version: 2,
+      kind: 'discover_track',
+      targetTrackCount: 42,
+      seed: {
+        id: 'track-1',
+        name: 'Smooth Operator',
+        artistId: 'sade',
+        artistName: 'Sade',
+      },
+      filters: {
+        region: null,
+        femaleVocals: false,
+        releaseRange: null,
+        excludeLive: false,
+      },
+      popularity: 'popular',
+      orderMode: 'random',
+      exclusions: { artists: ['Daft Punk'], tracks: [] },
+      targetDurationMinutes: 0,
+    })
+
+    expect(draft?.seedMode).toBe('track')
+    expect(draft?.targetTrackCount).toBe(42)
+    expect(draft?.targetDurationMinutes).toBeNull()
+    expect(draft?.track).toEqual({
+      id: 'track-1',
+      name: 'Smooth Operator',
+      artistId: 'sade',
+      artistName: 'Sade',
+      albumImageUrl: null,
+    })
+    expect(discoverTrackRequestSeed(draft!.track!)).toEqual({
+      id: 'track-1',
+      name: 'Smooth Operator',
+      artistId: 'sade',
+      artistName: 'Sade',
+      albumImageUrl: null,
+    })
+    expect(omittedSeedNames(
+      [{ id: 'track-1', name: 'Smooth Operator' }],
+      ['other'],
+    )).toEqual(['Smooth Operator'])
+  })
+})

@@ -1129,6 +1129,24 @@ export const en = {
   'home.recentViewAll': 'View Library',
   'home.resumeAi': 'Your Create with AI request',
   'home.resumeAiAction': 'Continue',
+  'reuse.loaded':
+    'These settings come from a saved recipe. Nothing is generated until you ask.',
+  'reuse.startFresh': 'Start without this recipe',
+  'reuse.loading': 'Loading the saved recipe…',
+  'reuse.unavailable': 'This recipe isn’t available.',
+  'reuse.unavailableHint':
+    'It may have been removed from Blendify, or it belongs to another account.',
+  'reuse.error': 'The recipe couldn’t be loaded.',
+  'reuse.retry': 'Try again',
+  'reuse.genreUnavailable': 'No longer available',
+  'reuse.exclusions': 'Left out',
+  'reuse.removeExclusion': 'Remove {name}',
+  'reuse.durationActive':
+    'Target length is {minutes} minutes. The song count is the pool used to reach that length.',
+  'reuse.useSongCount': 'Use the song count instead',
+  'reuse.durationCleared': 'Target length removed. The song count is now the limit.',
+  'reuse.durationResult': 'The playlist was fitted to about {minutes} minutes.',
+  'reuse.omittedSeeds': 'Couldn’t use {names}. The playlist includes only what resolved.',
 } as const
 
 export type MessageKey = keyof typeof en
