@@ -52,7 +52,7 @@ describe("useLibraryList refreshLibrary", () => {
     });
 
     expect(result.current.refreshSummary).toBe(
-      "Checked. 1 in your Spotify library, 0 not in it, 0 not found.",
+      "Checked. 1 still in your Spotify library.",
     );
     expect(result.current.refreshError).toBeNull();
   });
@@ -77,7 +77,7 @@ describe("useLibraryList refreshLibrary", () => {
     });
 
     expect(result.current.refreshSummary).toBe(
-      "Checked. 2 in your Spotify library, 1 not in it, 1 not found.",
+      "Checked. 2 still in your Spotify library, 1 not in your Spotify library, 1 not reachable on Spotify.",
     );
   });
 

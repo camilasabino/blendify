@@ -1,8 +1,10 @@
+import { useId } from "react";
 import { ListChecks, RefreshCw, Trash2, X } from "lucide-react";
 import type { PlaylistSummary } from "@blendify/contracts";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LibraryItem } from "@/components/playlist/library-item";
 import {
+  spotifySelectionNote,
   toBulkPending,
   type ConfirmCopy,
 } from "@/components/playlist/library-list-helpers";
@@ -35,39 +37,48 @@ function LibraryToolbar({
   onRefresh: () => void;
 }>) {
   const t = useT();
+  const hintId = useId();
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
-      <SearchField
-        value={search}
-        onChange={onSearchChange}
-        placeholder={t("library.searchPlaceholder")}
-        clearLabel={t("library.clearSearch")}
-        className="flex-1 sm:max-w-sm"
-      />
-      <div className="flex gap-2">
-        {showSelectionToggle ? (
-          <Button size="sm" variant="ghost" onClick={onToggleSelecting}>
-            {selecting ? (
-              <X aria-hidden className="size-3.5" />
-            ) : (
-              <ListChecks aria-hidden className="size-3.5" />
-            )}
-            {selecting
-              ? t("library.doneSelecting")
-              : t("library.editSelection")}
+    <div className="space-y-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchField
+          value={search}
+          onChange={onSearchChange}
+          placeholder={t("library.searchPlaceholder")}
+          clearLabel={t("library.clearSearch")}
+          className="min-w-0 flex-1 sm:max-w-sm"
+        />
+        <div className="flex flex-wrap gap-2">
+          {showSelectionToggle ? (
+            <Button size="sm" variant="ghost" onClick={onToggleSelecting}>
+              {selecting ? (
+                <X aria-hidden className="size-3.5" />
+              ) : (
+                <ListChecks aria-hidden className="size-3.5" />
+              )}
+              {selecting
+                ? t("library.doneSelecting")
+                : t("library.editSelection")}
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={refreshing}
+            disabled={busy || selecting}
+            aria-describedby={hintId}
+            onClick={onRefresh}
+          >
+            {!refreshing ? (
+              <RefreshCw aria-hidden className="size-3.5" />
+            ) : null}
+            {t("library.refresh")}
           </Button>
-        ) : null}
-        <Button
-          size="sm"
-          variant="ghost"
-          loading={refreshing}
-          disabled={busy || selecting}
-          onClick={onRefresh}
-        >
-          {!refreshing ? <RefreshCw aria-hidden className="size-3.5" /> : null}
-          {t("library.refresh")}
-        </Button>
+        </div>
       </div>
+      <p id={hintId} className="type-caption max-w-[62ch] text-ink-muted">
+        {t("library.refreshHint")}
+      </p>
     </div>
   );
 }
@@ -87,12 +98,17 @@ function LibrarySelectionBar({
 }>) {
   const t = useT();
   const hasSelection = selectedPlaylists.length > 0;
+  const eligibility = spotifySelectionNote(
+    selectedPlaylists.length,
+    selectedRemovable.length,
+    t,
+  );
 
   return (
     <div className="flex flex-col gap-3 rounded-card border border-divider bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-2">
         {hasSelection ? (
-          <p className="text-sm font-medium text-cream-100">
+          <p className="type-label text-ink">
             {selectedPlaylists.length === 1
               ? t("library.selectedCountOne")
               : t("library.selectedCountMany", {
@@ -100,9 +116,14 @@ function LibrarySelectionBar({
                 })}
           </p>
         ) : (
-          <p className="text-sm text-cream-300">{t("library.selectHint")}</p>
+          <p className="text-sm text-ink-secondary">{t("library.selectHint")}</p>
         )}
-        <label className="inline-flex items-center gap-2 text-sm text-cream-200">
+        {eligibility ? (
+          <p className="type-caption max-w-[48ch] text-pretty text-ink-secondary">
+            {eligibility}
+          </p>
+        ) : null}
+        <label className="inline-flex items-center gap-2 text-sm text-ink-secondary">
           <Checkbox
             checked={allVisibleSelected}
             onChange={() => onToggleAllVisible(!allVisibleSelected)}
@@ -211,10 +232,10 @@ function LibraryPlaylistList({
   const t = useT();
   return (
     <>
-      <p className="text-xs text-cream-400">
+      <p className="type-caption tabular-nums text-ink-muted">
         {t("library.showingCount", { shown: playlists.length, total })}
       </p>
-      <ul className="space-y-3">
+      <ul className="m-0 divide-y divide-row-line overflow-visible rounded-card border border-divider bg-card p-0">
         {playlists.map((playlist) => (
           <LibraryItem
             key={playlist.id}
@@ -292,7 +313,7 @@ export function LibraryList() {
         <p
           role="status"
           aria-live="polite"
-          className="rounded-card border border-divider bg-card px-4 py-3 text-sm text-cream-200"
+          className="rounded-card border border-divider bg-card px-4 py-3 text-sm text-pretty text-ink-secondary"
         >
           {list.refreshSummary}
         </p>

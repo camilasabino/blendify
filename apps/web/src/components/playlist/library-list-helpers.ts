@@ -1,11 +1,14 @@
 import type {
   AvailabilityCheckResult,
   BulkLibraryAction,
+  BulkLibraryResult,
   PlaylistAvailability,
+  PlaylistKind,
   PlaylistSummary,
 } from "@blendify/contracts";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import type { MessageKey } from "@/i18n/messages";
+import { formatSpotifyLimitMessage } from "@/lib/api-error";
 
 type Translate = (
   key: MessageKey,
@@ -18,6 +21,25 @@ export function libraryKindKey(
   return kind === "artist_mix" || kind === "genre_mix"
     ? "library.kindMix"
     : "library.kindDiscover";
+}
+
+export function libraryGenerationKindKey(
+  kind: PlaylistKind,
+):
+  | "library.kindArtistMix"
+  | "library.kindGenreMix"
+  | "library.kindDiscoverArtist"
+  | "library.kindDiscoverTrack" {
+  switch (kind) {
+    case "artist_mix":
+      return "library.kindArtistMix";
+    case "genre_mix":
+      return "library.kindGenreMix";
+    case "discover_artist":
+      return "library.kindDiscoverArtist";
+    case "discover_track":
+      return "library.kindDiscoverTrack";
+  }
 }
 
 export type ConfirmCopy = {
@@ -157,27 +179,143 @@ export function toBulkPending({
   };
 }
 
+export function spotifySelectionNote(
+  selectedCount: number,
+  eligibleCount: number,
+  t: Translate,
+): string | null {
+  if (selectedCount === 0 || eligibleCount === selectedCount) {
+    return null;
+  }
+  if (eligibleCount === 0) {
+    return t("library.selectionSpotifyNone");
+  }
+  return t("library.selectionSpotifyMixed", {
+    eligible: eligibleCount,
+    selected: selectedCount,
+  });
+}
+
+export function buildBulkPartialMessage(
+  result: BulkLibraryResult,
+  t: Translate,
+): string {
+  if (result.affected === 0) {
+    return t("library.bulkPartialNone", { failed: result.failed });
+  }
+  return t(
+    result.action === "remove_from_spotify"
+      ? "library.bulkPartialSpotify"
+      : "library.bulkPartialBlendify",
+    { affected: result.affected, failed: result.failed },
+  );
+}
+
 export function buildAvailabilitySummary(
   result: AvailabilityCheckResult,
   t: Translate,
 ): string {
+  const notice = providerNotice(result, t);
   if (!result.completed) {
-    return t("library.refreshIncomplete", {
-      availableCount: result.availableCount,
-    });
+    return stoppedSummary(result, t, notice);
   }
   if (result.error) {
-    return t("library.refreshPartial", {
-      availableCount: result.availableCount,
-      absentCount: result.absentCount,
-      notFoundCount: result.notFoundCount,
+    return partialSummary(result, t, notice);
+  }
+  return successSummary(result, t);
+}
+
+function providerNotice(
+  result: AvailabilityCheckResult,
+  t: Translate,
+): string | null {
+  const error = result.error;
+  if (!error) {
+    return null;
+  }
+  if (error.category === "authentication") {
+    return t("errors.spotifyReauthRequired");
+  }
+  if (error.category === "rate_limit") {
+    return formatSpotifyLimitMessage(t, {
+      seconds: error.retryAfterSeconds,
+      source: error.retryAfterSeconds ? "spotify" : null,
     });
   }
-  return t("library.refreshSuccess", {
-    availableCount: result.availableCount,
-    absentCount: result.absentCount,
-    notFoundCount: result.notFoundCount,
-  });
+  return null;
+}
+
+function stoppedSummary(
+  result: AvailabilityCheckResult,
+  t: Translate,
+  notice: string | null,
+): string {
+  if (result.availableCount > 0) {
+    return joinParts([
+      notice,
+      notice ? null : t("library.refreshStoppedLead"),
+      t("library.refreshConfirmed", { count: result.availableCount }),
+      t("library.refreshKeptRest"),
+    ]);
+  }
+  return joinParts([
+    notice,
+    notice ? t("library.refreshKeptAll") : t("library.refreshStoppedNone"),
+  ]);
+}
+
+function partialSummary(
+  result: AvailabilityCheckResult,
+  t: Translate,
+  notice: string | null,
+): string {
+  const details = outcomeDetails(result, t);
+  return joinParts([
+    notice,
+    notice ? null : t("library.refreshPartialLead"),
+    details ? `${details}.` : null,
+    keptClause(result.unchangedCount, t),
+  ]);
+}
+
+function successSummary(result: AvailabilityCheckResult, t: Translate): string {
+  const details = outcomeDetails(result, t);
+  if (!details) {
+    return t("library.refreshNone");
+  }
+  return t("library.refreshChecked", { details });
+}
+
+function outcomeDetails(
+  result: AvailabilityCheckResult,
+  t: Translate,
+): string | null {
+  const parts = [
+    result.availableCount > 0
+      ? t("library.refreshAvailable", { count: result.availableCount })
+      : null,
+    result.absentCount > 0
+      ? t("library.refreshAbsent", { count: result.absentCount })
+      : null,
+    result.notFoundCount > 0
+      ? t("library.refreshNotFound", { count: result.notFoundCount })
+      : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
+function keptClause(count: number, t: Translate): string | null {
+  if (count <= 0) {
+    return null;
+  }
+  if (count === 1) {
+    return t("library.refreshKeptOne");
+  }
+  return t("library.refreshKeptMany", { count });
+}
+
+function joinParts(parts: Array<string | null>): string {
+  return parts.filter((part): part is string => part !== null).join(" ");
 }
 
 export function pendingReferencesRemovedPlaylist(

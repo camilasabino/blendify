@@ -1,12 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAvailabilitySummary,
+  buildBulkPartialMessage,
+  libraryGenerationKindKey,
   libraryKindKey,
   pendingReferencesRemovedPlaylist,
   publicationAvailabilityNote,
+  spotifySelectionNote,
 } from "./library-list-helpers";
 import type { AvailabilityCheckResult } from "@blendify/contracts";
+import { en } from "@/i18n/locales/en";
+import type { MessageKey } from "@/i18n/messages";
 import { activePlaylist } from "@/test/playlist-fixtures";
+
+function translate(
+  key: MessageKey,
+  vars?: Record<string, string | number>,
+): string {
+  let text: string = en[key];
+  for (const [name, value] of Object.entries(vars ?? {})) {
+    text = text.replaceAll(`{${name}}`, String(value));
+  }
+  return text;
+}
 
 describe("libraryKindKey", () => {
   it("groups playlist kinds into Mix and Discover", () => {
@@ -31,23 +47,20 @@ describe("publicationAvailabilityNote", () => {
   });
 });
 
-describe("buildAvailabilitySummary", () => {
-  const translate = (key: string, vars?: Record<string, string | number>) => {
-    const table: Record<string, string> = {
-      "library.refreshSuccess":
-        "Checked. {availableCount} available, {absentCount} absent, {notFoundCount} not found.",
-      "library.refreshIncomplete":
-        "Stopped. {availableCount} confirmed. The rest were left unchanged.",
-      "library.refreshPartial":
-        "Partial. {availableCount} available, {absentCount} absent, {notFoundCount} not found.",
-    };
-    let text = table[key] ?? key;
-    for (const [name, value] of Object.entries(vars ?? {})) {
-      text = text.replaceAll(`{${name}}`, String(value));
-    }
-    return text;
-  };
+describe("libraryGenerationKindKey", () => {
+  it("names each generation kind", () => {
+    expect(libraryGenerationKindKey("artist_mix")).toBe("library.kindArtistMix");
+    expect(libraryGenerationKindKey("genre_mix")).toBe("library.kindGenreMix");
+    expect(libraryGenerationKindKey("discover_artist")).toBe(
+      "library.kindDiscoverArtist",
+    );
+    expect(libraryGenerationKindKey("discover_track")).toBe(
+      "library.kindDiscoverTrack",
+    );
+  });
+});
 
+describe("buildAvailabilitySummary", () => {
   const base: AvailabilityCheckResult = {
     completed: true,
     checkedCount: 3,
@@ -58,28 +71,117 @@ describe("buildAvailabilitySummary", () => {
     error: null,
   };
 
-  it("reports the three outcomes when the check finished", () => {
-    expect(buildAvailabilitySummary(base, translate as never)).toBe(
-      "Checked. 1 available, 1 absent, 1 not found.",
+  it("reports only the outcomes that actually changed", () => {
+    expect(buildAvailabilitySummary(base, translate)).toBe(
+      "Checked. 1 still in your Spotify library, 1 not in your Spotify library, 1 not reachable on Spotify.",
     );
+  });
+
+  it("omits zero counts from a clean check", () => {
+    expect(
+      buildAvailabilitySummary(
+        {
+          ...base,
+          checkedCount: 2,
+          availableCount: 2,
+          absentCount: 0,
+          notFoundCount: 0,
+        },
+        translate,
+      ),
+    ).toBe("Checked. 2 still in your Spotify library.");
   });
 
   it("does not present an unfinished listing as a complete check", () => {
     expect(
       buildAvailabilitySummary(
-        { ...base, completed: false, error: { category: "rate_limit" } },
-        translate as never,
+        {
+          ...base,
+          completed: false,
+          availableCount: 1,
+          absentCount: 0,
+          notFoundCount: 0,
+          error: { category: "rate_limit", retryAfterSeconds: 30 },
+        },
+        translate,
       ),
-    ).toBe("Stopped. 1 confirmed. The rest were left unchanged.");
+    ).toBe(
+      "Spotify is temporarily limiting requests from Blendify and asked to wait about 30 seconds before trying again. 1 confirmed in your Spotify library. The rest kept their previous status.",
+    );
   });
 
-  it("reports individual failures separately from a finished listing", () => {
+  it("does not describe a finished check as successful when an error remains", () => {
     expect(
       buildAvailabilitySummary(
-        { ...base, error: { category: "forbidden" } },
-        translate as never,
+        {
+          ...base,
+          unchangedCount: 2,
+          error: { category: "forbidden" },
+        },
+        translate,
       ),
-    ).toBe("Partial. 1 available, 1 absent, 1 not found.");
+    ).toBe(
+      "Some publications couldn’t be confirmed. 1 still in your Spotify library, 1 not in your Spotify library, 1 not reachable on Spotify. 2 kept their previous status.",
+    );
+    expect(
+      buildAvailabilitySummary(
+        { ...base, error: { category: "authentication" } },
+        translate,
+      ),
+    ).not.toMatch(/^Checked\./);
+  });
+
+  it("says when nothing was published to check", () => {
+    expect(
+      buildAvailabilitySummary(
+        {
+          ...base,
+          checkedCount: 0,
+          availableCount: 0,
+          absentCount: 0,
+          notFoundCount: 0,
+        },
+        translate,
+      ),
+    ).toBe("No publications to check. Saved creations stay in Blendify.");
+  });
+});
+
+describe("spotifySelectionNote", () => {
+  it("stays quiet when every selected publication can be removed", () => {
+    expect(spotifySelectionNote(2, 2, translate)).toBeNull();
+  });
+
+  it("names how many of a mixed selection can leave Spotify", () => {
+    expect(spotifySelectionNote(4, 2, translate)).toBe(
+      "2 of 4 can be removed from Spotify. The others are not in your Spotify library or were not found there.",
+    );
+  });
+
+  it("says when none of the selection can leave Spotify", () => {
+    expect(spotifySelectionNote(3, 0, translate)).toBe(
+      "None of the selected publications can be removed from Spotify.",
+    );
+  });
+});
+
+describe("buildBulkPartialMessage", () => {
+  it("does not claim removals that did not happen", () => {
+    expect(
+      buildBulkPartialMessage(
+        { action: "remove_from_spotify", affected: 0, failed: 3 },
+        translate,
+      ),
+    ).toBe("Nothing was removed. 3 left unchanged.");
+  });
+
+  it("separates Spotify removals from rows left unchanged", () => {
+    expect(
+      buildBulkPartialMessage(
+        { action: "remove_from_spotify", affected: 2, failed: 1 },
+        translate,
+      ),
+    ).toBe("Removed 2 from your Spotify library. 1 left unchanged.");
   });
 });
 

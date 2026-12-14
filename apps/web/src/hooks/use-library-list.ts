@@ -10,6 +10,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import {
   buildAvailabilitySummary,
+  buildBulkPartialMessage,
   buildConfirmCopy,
   pendingReferencesRemovedPlaylist,
   toggleIdInSet,
@@ -71,11 +72,15 @@ export function useLibraryList() {
       setPending(null);
       void queryClient.invalidateQueries({ queryKey: ["playlists"] });
     },
-    onError: () =>
+    onError: (_error, variables) =>
       setPending({
         kind: "alert",
         title: t("library.actionFailedTitle"),
-        description: t("library.purgeSpotifyError"),
+        description: t(
+          variables.spotify
+            ? "library.purgeSpotifyError"
+            : "library.removeError",
+        ),
       }),
   });
 
@@ -95,8 +100,12 @@ export function useLibraryList() {
       if (result.failed > 0) {
         setPending({
           kind: "alert",
-          title: t("library.actionPartialTitle"),
-          description: t("library.bulkPartial", result),
+          title: t(
+            result.affected === 0
+              ? "library.actionNoneTitle"
+              : "library.actionPartialTitle",
+          ),
+          description: buildBulkPartialMessage(result, t),
         });
       }
     },
@@ -135,7 +144,6 @@ export function useLibraryList() {
       void queryClient.invalidateQueries({ queryKey: ["playlists", "detail"] });
       setRefreshSummary(buildAvailabilitySummary(result, t));
     } catch (error) {
-      // Keep any partial sync that already landed in the DB.
       await libraryQuery.refetch();
       setRefreshError(getApiErrorMessage(error, t, "library.refreshError"));
     } finally {

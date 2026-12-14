@@ -3,13 +3,17 @@ import userEvent from "@testing-library/user-event";
 import type { PlaylistAvailability, PlaylistSummary } from "@blendify/contracts";
 import { LibraryItem } from "@/components/playlist/library-item";
 import {
+  jsonResponse,
   renderWithProviders,
   setAuthState,
   stubApi,
   testUser,
 } from "@/test/app-harness";
 import { playlistCoverUrl } from "@/lib/api";
-import { spotifyJazzPlaylist } from "@/test/playlist-fixtures";
+import {
+  jazzGeneration,
+  spotifyJazzPlaylist,
+} from "@/test/playlist-fixtures";
 
 function summary(
   hasCover = false,
@@ -77,7 +81,7 @@ describe("LibraryItem cover", () => {
 
 const AVAILABILITY_COPY = {
   absent: "Not in your Spotify library",
-  not_found: "Playlist not found on Spotify",
+  not_found: "Not reachable on Spotify",
   unknown: "Availability not verified",
 } as const;
 
@@ -91,7 +95,7 @@ describe("LibraryItem publication availability", () => {
     expect(
       screen.getByRole("heading", { name: spotifyJazzPlaylist.name }),
     ).toBeVisible();
-    expect(screen.getByText("Mix")).toBeVisible();
+    expect(screen.getByText(/Artist Mix/)).toBeVisible();
   });
 
   it.each([
@@ -111,7 +115,7 @@ describe("LibraryItem publication availability", () => {
       expect(
         screen.getByRole("heading", { name: spotifyJazzPlaylist.name }),
       ).toBeVisible();
-      expect(screen.getByText("Mix")).toBeVisible();
+      expect(screen.getByText(/Artist Mix/)).toBeVisible();
       expect(
         container.querySelector(`img[src="${playlistCoverUrl("playlist-1")}"]`),
       ).not.toBeNull();
@@ -147,7 +151,7 @@ describe("LibraryItem publication actions", () => {
       renderItem(summary(false, state));
 
       expect(screen.getByRole("link", { name: "Open in Spotify" })).toBeVisible();
-      await user.click(screen.getByRole("button", { name: "More actions" }));
+      await user.click(screen.getByRole("button", { name: /More actions/ }));
       expect(screen.getByRole("menuitem", { name: "Copy link" })).toBeVisible();
       expect(
         screen.getByRole("menuitem", { name: "Remove from Spotify" }),
@@ -173,7 +177,7 @@ describe("LibraryItem publication actions", () => {
 
     expect(screen.getByText(AVAILABILITY_COPY.unknown)).toBeVisible();
     expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("button", { name: /More actions/ }));
     expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
     expect(
       screen.getByRole("menuitem", { name: "Remove from Spotify" }),
@@ -191,7 +195,7 @@ describe("LibraryItem publication actions", () => {
 
       expect(screen.getByText(AVAILABILITY_COPY[state])).toBeVisible();
       expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
-      await user.click(screen.getByRole("button", { name: "More actions" }));
+      await user.click(screen.getByRole("button", { name: /More actions/ }));
       expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
       expect(
         screen.queryByRole("menuitem", { name: "Remove from Spotify" }),
@@ -287,5 +291,71 @@ describe("LibraryItem cover link-back", () => {
 
     expect(coverLink(container)).toBeNull();
     expect(container.querySelector("button a")).toBeNull();
+  });
+});
+
+describe("LibraryItem recipe actions", () => {
+  it("offers view and reuse on every publication state", () => {
+    renderItem(summary(false, "absent"));
+
+    expect(
+      screen.getByRole("button", { name: /View recipe for/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("link", { name: /Reuse recipe for/ })).toHaveAttribute(
+      "href",
+      "/app/mix?reuse=playlist-1",
+    );
+    expect(screen.getByText("Checked Sep 25")).toBeVisible();
+  });
+
+  it("opens Discover when the creation is a track discovery", () => {
+    renderItem({ ...summary(), kind: "discover_track" });
+
+    expect(screen.getByRole("link", { name: /Reuse recipe for/ })).toHaveAttribute(
+      "href",
+      "/app/discover?reuse=playlist-1",
+    );
+  });
+
+  it("loads the saved recipe locally and keeps the rest of the row usable", async () => {
+    const user = userEvent.setup();
+    const { calls } = renderItem(summary(), {
+      "GET /api/playlists/playlist-1": () =>
+        jsonResponse({
+          ...spotifyJazzPlaylist,
+          kind: "discover_track",
+          trackCount: 12,
+          totalDurationMs: 2_400_000,
+          generation: {
+            ...jazzGeneration,
+            kind: "discover_track",
+            targetTrackCount: 30,
+            seed: {
+              id: "track-1",
+              name: "So What",
+              artistId: "artist-1",
+              artistName: "Miles Davis",
+            },
+            exclusions: {
+              artists: ["Cover Band"],
+              tracks: [{ title: "Live Take", artist: null }],
+            },
+            targetDurationMinutes: 45,
+          },
+        }),
+    });
+
+    await user.click(screen.getByRole("button", { name: /View recipe for/ }));
+
+    expect(await screen.findByText("So What — Miles Davis")).toBeVisible();
+    expect(screen.getByText("30 songs")).toBeVisible();
+    expect(screen.getByText(/12 songs/)).toBeVisible();
+    expect(screen.getByText("Cover Band · Live Take")).toBeVisible();
+    expect(screen.getByText("45 min")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Reuse recipe for/ })).toBeVisible();
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      "GET /api/playlists/playlist-1",
+    ]);
+    expect(calls.some((call) => call.url.includes("spotify.com"))).toBe(false);
   });
 });

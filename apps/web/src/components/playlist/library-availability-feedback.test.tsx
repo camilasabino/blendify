@@ -90,20 +90,20 @@ describe("Library publication availability feedback", () => {
       await screen.findByRole("link", { name: "Open in Spotify" }),
     ).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("button", { name: /More actions/ }));
     await user.click(
       screen.getByRole("menuitem", { name: "Remove from Spotify" }),
     );
     await user.click(screen.getByRole("button", { name: "Remove" }));
 
     expect(
-      await screen.findByText("Playlist not found on Spotify"),
+      await screen.findByText("Not reachable on Spotify"),
     ).toBeVisible();
     expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
     expect(
       screen.getByRole("heading", { name: activePlaylist.name }),
     ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("button", { name: /More actions/ }));
     expect(
       screen.getByRole("menuitem", { name: "Remove from Blendify" }),
     ).toBeVisible();

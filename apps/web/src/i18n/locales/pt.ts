@@ -300,10 +300,9 @@ export const pt: Record<MessageKey, string> = {
   'artist.exploreResolveError':
     'Não foi possível adicionar esse artista. Tente buscá-lo.',
   'artist.suggestMore': 'Mostrar mais',
-  'library.eyebrow': 'Biblioteca',
   'library.title': 'Sua biblioteca',
   'library.subtitle':
-    'Playlists salvas no Blendify. Abra no Spotify enquanto ainda estiverem na sua biblioteca, ou remova.',
+    'As criações que você salvou e a receita de cada uma.',
   'library.loading': 'Carregando biblioteca…',
   'library.loadError': 'Não foi possível carregar sua biblioteca.',
   'common.retry': 'Tentar de novo',
@@ -314,13 +313,24 @@ export const pt: Record<MessageKey, string> = {
   'library.refresh': 'Verificar disponibilidade',
   'library.refreshError':
     'Não foi possível verificar a disponibilidade. Tente de novo em breve.',
-  'library.refreshSuccess':
-    'Verificado. {availableCount} na sua biblioteca do Spotify, {absentCount} fora dela, {notFoundCount} não encontradas.',
-  'library.refreshIncomplete':
-    'A verificação parou antes do fim. {availableCount} confirmadas na sua biblioteca do Spotify. O restante ficou como estava.',
-  'library.refreshPartial':
-    'A biblioteca do Spotify foi listada, mas algumas playlists não puderam ser verificadas. {availableCount} na sua biblioteca, {absentCount} fora dela, {notFoundCount} não encontradas. O restante ficou como estava.',
-  'library.searchPlaceholder': 'Buscar playlists…',
+  'library.refreshHint':
+    'Verifica se as publicações ainda estão na sua biblioteca do Spotify. As criações salvas não mudam.',
+  'library.refreshChecked': 'Verificado. {details}.',
+  'library.refreshAvailable': '{count} ainda estão na sua biblioteca do Spotify',
+  'library.refreshAbsent': '{count} não estão na sua biblioteca do Spotify',
+  'library.refreshNotFound': '{count} não podem ser abertas no Spotify',
+  'library.refreshStoppedLead': 'A verificação parou antes do fim.',
+  'library.refreshStoppedNone':
+    'A verificação parou antes do fim. Nada novo foi confirmado. As publicações mantiveram o estado anterior.',
+  'library.refreshConfirmed': '{count} confirmadas na sua biblioteca do Spotify.',
+  'library.refreshKeptRest': 'O restante manteve o estado anterior.',
+  'library.refreshKeptAll': 'As publicações mantiveram o estado anterior.',
+  'library.refreshPartialLead': 'Algumas publicações não puderam ser confirmadas.',
+  'library.refreshKeptOne': '1 manteve o estado anterior.',
+  'library.refreshKeptMany': '{count} mantiveram o estado anterior.',
+  'library.refreshNone':
+    'Não há publicações para verificar. As criações salvas continuam no Blendify.',
+  'library.searchPlaceholder': 'Buscar criações…',
   'library.clearSearch': 'Limpar busca',
   'library.searchEmptyTitle': 'Sem resultados',
   'library.searchEmptyBody': 'Tente outro nome ou limpe a busca.',
@@ -359,7 +369,7 @@ export const pt: Record<MessageKey, string> = {
   'stats.resetError': 'Não foi possível redefinir as estatísticas. Tente de novo.',
   'library.selectAllVisible': 'Selecionar todas',
   'library.deselectAll': 'Desmarcar todas',
-  'library.selectHint': 'Selecione as playlists que deseja remover.',
+  'library.selectHint': 'Selecione as criações que você quer remover.',
   'library.selectedCountOne': '1 selecionada',
   'library.selectedCountMany': '{count} selecionadas',
   'library.selectItem': 'Selecionar {name}',
@@ -370,14 +380,23 @@ export const pt: Record<MessageKey, string> = {
   'library.bulkRemoveSelected': 'Remover {count} do Blendify',
   'library.bulkRemoveTitle': 'Remover do Blendify?',
   'library.bulkPurgeSelectedConfirm':
-    'Remover da sua biblioteca do Spotify as {count} playlists selecionadas? Elas permanecem no Blendify.',
+    'Remover {count} publicações da sua biblioteca do Spotify? Elas saem da sua biblioteca. As criações, receitas e capas ficam no Blendify, e as músicas permanecem.',
   'library.bulkRemoveSelectedConfirm':
-    'Remover do Blendify as {count} playlists selecionadas? Elas continuam no Spotify.',
-  'library.bulkPartial': 'Concluído para {affected}, mas {failed} falharam. Atualize a página e tente novamente, se necessário.',
+    'Remover {count} criações do Blendify? Isso apaga as receitas e capas salvas. O Spotify não muda.',
+  'library.bulkPartialBlendify':
+    '{affected} removidas do Blendify. {failed} sem alteração.',
+  'library.bulkPartialSpotify':
+    '{affected} removidas da sua biblioteca do Spotify. {failed} sem alteração.',
+  'library.bulkPartialNone': 'Nada foi removido. {failed} sem alteração.',
+  'library.actionNoneTitle': 'Nada foi removido',
+  'library.selectionSpotifyMixed':
+    '{eligible} de {selected} podem ser removidas do Spotify. As outras não estão na sua biblioteca do Spotify ou não foram encontradas lá.',
+  'library.selectionSpotifyNone':
+    'Nenhuma das publicações selecionadas pode ser removida do Spotify.',
   'library.bulkError':
     'Não foi possível concluir a ação selecionada. Tente novamente.',
   'library.availabilityAbsent': 'Não está mais na sua biblioteca do Spotify',
-  'library.availabilityNotFound': 'Playlist não encontrada no Spotify',
+  'library.availabilityNotFound': 'Não dá para abrir no Spotify',
   'library.availabilityUnknown': 'Disponibilidade não verificada',
   'library.openSpotify': 'Abrir no Spotify',
   'library.copy': 'Copiar link',
@@ -386,9 +405,11 @@ export const pt: Record<MessageKey, string> = {
   'library.removeFromLibrary': 'Remover do Blendify',
   'library.purgeSpotify': 'Remover do Spotify',
   'library.deleteConfirmActive':
-    'Remover “{name}” do Blendify? Ela permanecerá no Spotify.',
+    'Remover “{name}” do Blendify? Isso apaga a criação, a receita e a capa salvas. O Spotify não muda.',
   'library.purgeSpotifyConfirm':
-    'Remover “{name}” da sua biblioteca do Spotify? Ela permanece no Blendify.',
+    'Remover “{name}” da sua biblioteca do Spotify? A publicação sai da sua biblioteca. A criação, a receita e a capa ficam no Blendify, e as músicas permanecem.',
+  'library.removeError':
+    'Não foi possível remover esta criação do Blendify. Tente de novo.',
   'library.purgeSpotifyError': 'Não foi possível remover a playlist do Spotify. Verifique sua conexão e tente novamente.',
   'common.cancel': 'Cancelar',
   'common.loading': 'Carregando…',
@@ -418,7 +439,33 @@ export const pt: Record<MessageKey, string> = {
   'preview.showFewer': 'Ver menos',
   'library.kindMix': 'Mistura',
   'library.kindDiscover': 'Descobrir',
-  'library.titleMany': '{first}, {second} e mais {count}',
+  'library.kindArtistMix': 'Mistura de artistas',
+  'library.kindGenreMix': 'Mistura de gêneros',
+  'library.kindDiscoverArtist': 'Descobrir a partir de um artista',
+  'library.kindDiscoverTrack': 'Descobrir a partir de uma música',
+  'library.viewRecipe': 'Ver receita',
+  'library.hideRecipe': 'Ocultar receita',
+  'library.viewRecipeNamed': 'Ver a receita de {name}',
+  'library.hideRecipeNamed': 'Ocultar a receita de {name}',
+  'library.reuseRecipe': 'Reutilizar receita',
+  'library.reuseRecipeNamed': 'Reutilizar a receita de {name}',
+  'library.moreNamed': 'Mais ações para {name}',
+  'library.recipeLoading': 'Carregando receita…',
+  'library.recipeError': 'Não foi possível carregar esta receita.',
+  'library.recipeKind': 'Tipo',
+  'library.recipeSeeds': 'Ponto de partida',
+  'library.recipeFamiliarity': 'Familiaridade',
+  'library.recipePerArtist': 'Por artista',
+  'library.recipePerGenre': 'Por gênero',
+  'library.recipeRequested': 'Pedidas',
+  'library.recipeOrder': 'Ordem',
+  'library.recipeFilters': 'Filtros',
+  'library.recipeExclusions': 'Exclusões',
+  'library.recipeDuration': 'Duração desejada',
+  'library.recipeResult': 'Resultado original',
+  'library.recipeTrackSeed': '{title} — {artist}',
+  'library.recipeMinutes': '{count} min',
+  'library.checkedOn': 'Verificado em {date}',
   'landing.accessNote':
     'A conexão com o Spotify está limitada a contas habilitadas.',
   'landing.accessMore': 'Saiba mais',

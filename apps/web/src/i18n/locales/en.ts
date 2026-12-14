@@ -295,10 +295,9 @@ export const en = {
   'artist.exploreResolveError':
     'Couldn’t add that artist. Try searching for them instead.',
   'artist.suggestMore': 'Show more',
-  'library.eyebrow': 'Library',
   'library.title': 'Your Library',
   'library.subtitle':
-    'Playlists saved in Blendify. Open them in Spotify while they are still in your library, or remove them.',
+    'The creations you saved, and the recipe behind each one.',
   'library.loading': 'Loading library…',
   'library.loadError': 'Couldn’t load your library.',
   'common.retry': 'Try again',
@@ -309,13 +308,24 @@ export const en = {
   'library.refresh': 'Check availability',
   'library.refreshError':
     'Couldn’t check availability. Try again in a bit.',
-  'library.refreshSuccess':
-    'Checked. {availableCount} in your Spotify library, {absentCount} not in it, {notFoundCount} not found.',
-  'library.refreshIncomplete':
-    'The check stopped early. {availableCount} confirmed in your Spotify library. The rest were left unchanged.',
-  'library.refreshPartial':
-    'Spotify’s library was listed, but some playlists couldn’t be checked. {availableCount} in your library, {absentCount} not in it, {notFoundCount} not found. The rest were left unchanged.',
-  'library.searchPlaceholder': 'Search playlists…',
+  'library.refreshHint':
+    'Checks whether publications are still in your Spotify library. Saved creations stay as they are.',
+  'library.refreshChecked': 'Checked. {details}.',
+  'library.refreshAvailable': '{count} still in your Spotify library',
+  'library.refreshAbsent': '{count} not in your Spotify library',
+  'library.refreshNotFound': '{count} not reachable on Spotify',
+  'library.refreshStoppedLead': 'The check stopped early.',
+  'library.refreshStoppedNone':
+    'The check stopped early. Nothing new was confirmed. Publications kept their previous status.',
+  'library.refreshConfirmed': '{count} confirmed in your Spotify library.',
+  'library.refreshKeptRest': 'The rest kept their previous status.',
+  'library.refreshKeptAll': 'Publications kept their previous status.',
+  'library.refreshPartialLead': 'Some publications couldn’t be confirmed.',
+  'library.refreshKeptOne': '1 kept its previous status.',
+  'library.refreshKeptMany': '{count} kept their previous status.',
+  'library.refreshNone':
+    'No publications to check. Saved creations stay in Blendify.',
+  'library.searchPlaceholder': 'Search creations…',
   'library.clearSearch': 'Clear search',
   'library.searchEmptyTitle': 'No results',
   'library.searchEmptyBody': 'Try a different name or clear the search.',
@@ -354,7 +364,7 @@ export const en = {
   'stats.resetError': 'Couldn’t reset stats. Try again.',
   'library.selectAllVisible': 'Select all',
   'library.deselectAll': 'Deselect all',
-  'library.selectHint': 'Select the playlists you want to remove.',
+  'library.selectHint': 'Select the creations you want to remove.',
   'library.selectedCountOne': '1 selected',
   'library.selectedCountMany': '{count} selected',
   'library.selectItem': 'Select {name}',
@@ -365,14 +375,22 @@ export const en = {
   'library.bulkRemoveSelected': 'Remove {count} from Blendify',
   'library.bulkRemoveTitle': 'Remove from Blendify?',
   'library.bulkPurgeSelectedConfirm':
-    'Remove {count} selected playlists from your Spotify library? They stay in Blendify.',
+    'Remove {count} publications from your Spotify library? They leave your library. The creations, recipes, and covers stay in Blendify, and their songs are left in place.',
   'library.bulkRemoveSelectedConfirm':
-    'Remove {count} selected playlists from Blendify? They stay on Spotify.',
-  'library.bulkPartial':
-    'Done for {affected}, but {failed} failed. Refresh and retry if needed.',
+    'Remove {count} creations from Blendify? This deletes their saved recipes and covers. Spotify is not changed.',
+  'library.bulkPartialBlendify':
+    'Removed {affected} from Blendify. {failed} left unchanged.',
+  'library.bulkPartialSpotify':
+    'Removed {affected} from your Spotify library. {failed} left unchanged.',
+  'library.bulkPartialNone': 'Nothing was removed. {failed} left unchanged.',
+  'library.actionNoneTitle': 'Nothing was removed',
+  'library.selectionSpotifyMixed':
+    '{eligible} of {selected} can be removed from Spotify. The others are not in your Spotify library or were not found there.',
+  'library.selectionSpotifyNone':
+    'None of the selected publications can be removed from Spotify.',
   'library.bulkError': 'Couldn’t complete the selected action. Try again.',
   'library.availabilityAbsent': 'Not in your Spotify library',
-  'library.availabilityNotFound': 'Playlist not found on Spotify',
+  'library.availabilityNotFound': 'Not reachable on Spotify',
   'library.availabilityUnknown': 'Availability not verified',
   'library.openSpotify': 'Open in Spotify',
   'library.copy': 'Copy link',
@@ -381,9 +399,11 @@ export const en = {
   'library.removeFromLibrary': 'Remove from Blendify',
   'library.purgeSpotify': 'Remove from Spotify',
   'library.deleteConfirmActive':
-    'Remove “{name}” from Blendify? It will remain on Spotify.',
+    'Remove “{name}” from Blendify? This deletes the saved creation, recipe, and cover. Spotify is not changed.',
   'library.purgeSpotifyConfirm':
-    'Remove “{name}” from your Spotify library? It stays in Blendify.',
+    'Remove “{name}” from your Spotify library? The publication leaves your library. The creation, recipe, and cover stay in Blendify, and its songs are left in place.',
+  'library.removeError':
+    'Couldn’t remove this creation from Blendify. Try again.',
   'library.purgeSpotifyError':
     'Couldn’t remove the playlist from Spotify. Check your connection and try again.',
   'common.cancel': 'Cancel',
@@ -413,7 +433,33 @@ export const en = {
   'preview.showFewer': 'Show fewer',
   'library.kindMix': 'Mix',
   'library.kindDiscover': 'Discover',
-  'library.titleMany': '{first}, {second} + {count} more',
+  'library.kindArtistMix': 'Artist Mix',
+  'library.kindGenreMix': 'Genre Mix',
+  'library.kindDiscoverArtist': 'Discover from an artist',
+  'library.kindDiscoverTrack': 'Discover from a song',
+  'library.viewRecipe': 'View recipe',
+  'library.hideRecipe': 'Hide recipe',
+  'library.viewRecipeNamed': 'View recipe for {name}',
+  'library.hideRecipeNamed': 'Hide recipe for {name}',
+  'library.reuseRecipe': 'Reuse recipe',
+  'library.reuseRecipeNamed': 'Reuse recipe for {name}',
+  'library.moreNamed': 'More actions for {name}',
+  'library.recipeLoading': 'Loading recipe…',
+  'library.recipeError': 'Couldn’t load this recipe.',
+  'library.recipeKind': 'Kind',
+  'library.recipeSeeds': 'Seeds',
+  'library.recipeFamiliarity': 'Familiarity',
+  'library.recipePerArtist': 'Per artist',
+  'library.recipePerGenre': 'Per genre',
+  'library.recipeRequested': 'Requested',
+  'library.recipeOrder': 'Order',
+  'library.recipeFilters': 'Filters',
+  'library.recipeExclusions': 'Exclusions',
+  'library.recipeDuration': 'Target length',
+  'library.recipeResult': 'Original result',
+  'library.recipeTrackSeed': '{title} — {artist}',
+  'library.recipeMinutes': '{count} min',
+  'library.checkedOn': 'Checked {date}',
   'landing.accessNote':
     'Only enabled Spotify accounts can connect to Blendify.',
   'landing.accessMore': 'Learn more',
