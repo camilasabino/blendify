@@ -15,14 +15,17 @@ for arg in "$@"; do
     --yes|-y) ASSUME_YES=true ;;
     -h|--help)
       echo "Usage: ./scripts/reset.sh [--yes]"
-      echo "  Stops the app, deletes Postgres/Redis volumes, remigrates, and starts again."
+      echo "  Stops this worktree's app, deletes the shared Postgres/Redis volumes, remigrates, and starts again."
+      echo "  Contracts, the local env file, and port conflicts are checked after confirmation and before any delete."
+      echo "  --yes skips the confirmation prompt."
       exit 0
       ;;
   esac
 done
 
 if [[ "$ASSUME_YES" != true ]]; then
-  echo "This will STOP Blendify and DELETE local Postgres + Redis data."
+  echo "This will STOP this worktree's app and DELETE the shared local Postgres and Redis volumes."
+  echo "Another worktree using blendify-postgres or blendify-redis loses that data too."
   read -r -p "Continue? [y/N] " reply
   case "$reply" in
     y|Y|yes|YES) ;;
@@ -34,6 +37,7 @@ if [[ "$ASSUME_YES" != true ]]; then
 fi
 
 echo "==> Resetting Blendify"
+preflight_startup
 
 "$SCRIPT_DIR/stop.sh" --infra
 
@@ -49,7 +53,7 @@ npm run db:generate
 npx -w @blendify/api prisma migrate reset --force --skip-seed
 
 echo "→ Starting app"
-"$SCRIPT_DIR/start.sh" --no-migrate
+bring_up false
 
 echo
 echo "✓ Reset complete (DB wiped + app running)"

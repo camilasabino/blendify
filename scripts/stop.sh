@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop Blendify API + Web + AI service (and optionally Docker infra).
+# Stop Blendify processes recorded for this worktree (and optionally Docker infra).
 # Usage:
 #   ./scripts/stop.sh
 #   ./scripts/stop.sh --infra   # also docker compose down
@@ -15,20 +15,31 @@ for arg in "$@"; do
     --infra|-i) STOP_INFRA=true ;;
     -h|--help)
       echo "Usage: ./scripts/stop.sh [--infra]"
-      echo "  Stops API (:$API_PORT), Web (:$WEB_PORT), and AI service (:$AI_PORT)."
-      echo "  --infra  also runs docker compose down"
+      echo "  Stops API, Web, and AI processes recorded in this worktree ($ROOT)."
+      echo "  Listeners that belong to another worktree or app are left running."
+      echo "  --infra  runs docker compose down for the shared Postgres and Redis containers."
+      echo "  That database is not private to this worktree."
       exit 0
       ;;
   esac
 done
 
+api_had=false
+web_had=false
+ai_had=false
+[[ -f "$API_PID_FILE" ]] && api_had=true
+[[ -f "$WEB_PID_FILE" ]] && web_had=true
+[[ -f "$AI_PID_FILE" ]] && ai_had=true
+
 echo "==> Stopping Blendify app"
-stop_pidfile "$API_PID_FILE" "API"
-stop_pidfile "$WEB_PID_FILE" "Web"
-stop_pidfile "$AI_PID_FILE" "AI service"
-kill_port "$API_PORT"
-kill_port "$WEB_PORT"
-kill_port "$AI_PORT"
+if ! stop_recorded_processes; then
+  echo "✗ Could not stop every recorded process. Listeners that do not belong to this worktree were left running."
+  exit 1
+fi
+
+[[ "$api_had" == true ]] && note_port_after_stop "$API_PORT" "API"
+[[ "$web_had" == true ]] && note_port_after_stop "$WEB_PORT" "Web"
+[[ "$ai_had" == true ]] && note_port_after_stop "$AI_PORT" "AI service"
 
 if [[ "$STOP_INFRA" == true ]]; then
   echo "→ Stopping Docker infra (Postgres + Redis)"
