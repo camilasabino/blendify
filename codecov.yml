@@ -1,0 +1,40 @@
+# Informational history for the four CI coverage reports.
+# Project coverage is Codecov's merged line ratio, not an average of flags.
+codecov:
+  notify:
+    after_n_builds: 4
+
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+comment:
+  layout: "condensed_header, flags, condensed_footer"
+  behavior: default
+  require_changes: false
+  require_base: false
+  require_head: true
+  after_n_builds: 4
+
+flags:
+  api:
+    paths:
+      - apps/api/
+    carryforward: false
+  web:
+    paths:
+      - apps/web/
+    carryforward: false
+  ai:
+    paths:
+      - apps/ai/
+    carryforward: false
+  contracts:
+    paths:
+      - packages/contracts/
+    carryforward: false

@@ -316,8 +316,9 @@ abstraction for control flow that's local to one file.
 ### Test coverage
 
 Coverage is collected by the same suites that already run, with each runner's
-own reporter. There is no Codecov, Coveralls, or SonarCloud step, and there
-is no coverage threshold yet.
+own reporter. Codecov keeps the history and the pull request view. It does
+not gate merges, and there is no coverage threshold. Coveralls and SonarCloud
+are not part of the pipeline.
 
 From the repository root:
 
@@ -348,7 +349,9 @@ instrumentation. Web and contracts numbers come from Vitest's V8 provider.
 AI numbers come from coverage.py: line coverage, branch coverage, and the
 combined ratio coverage.py stores as `percent_covered` (executed statements
 and branches over both denominators).
-Averaging those percentages is not a repository coverage score.
+Averaging those percentages is not a repository coverage score. Codecov
+project coverage is the merged ratio of covered lines to coverable lines
+across the four reports. Each flag uses that same ratio for its own tree.
 
 A file counts even when no current test imports it, so an untested module
 lowers the percentage. HTML reports embed the measured first-party source.
@@ -365,8 +368,13 @@ both are skipped. If the command fails assertions and a report exists, that
 report is still published. If the command succeeds and the expected summary
 is missing, the summary step fails and the upload rejects an empty directory.
 Neither step sets `continue-on-error`, so a failed test keeps the job failed.
-The `e2e` job is unchanged. The aggregate `CI` gate still requires the same
-jobs.
+When the coverage command succeeds, the job prepares a repository-relative
+LCOV file and uploads it under the `api`, `web`, `ai`, or `contracts` flag
+only if that preparation succeeds. A failed command does not upload. Fork
+pull requests do not receive the repository token. A failure while preparing
+or uploading the report is logged and does not fail the job. The `e2e` job is unchanged. The aggregate `CI` gate still
+requires the same jobs. The dashboard is
+[Codecov](https://app.codecov.io/gh/camilasabino/blendify).
 
 Measured trees, and what is left out:
 

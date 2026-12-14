@@ -20,6 +20,24 @@
   <a href="https://github.com/camilasabino/blendify/actions/workflows/ci.yml">
     <img alt="CI" src="https://github.com/camilasabino/blendify/actions/workflows/ci.yml/badge.svg" />
   </a>
+  <a href="https://app.codecov.io/gh/camilasabino/blendify">
+    <img alt="Global coverage" src="https://codecov.io/gh/camilasabino/blendify/branch/main/graph/badge.svg" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://app.codecov.io/gh/camilasabino/blendify/flags">
+    <img alt="API coverage" src="https://img.shields.io/codecov/c/github/camilasabino/blendify/main?flag=api&label=API" />
+  </a>
+  <a href="https://app.codecov.io/gh/camilasabino/blendify/flags">
+    <img alt="Web coverage" src="https://img.shields.io/codecov/c/github/camilasabino/blendify/main?flag=web&label=Web" />
+  </a>
+  <a href="https://app.codecov.io/gh/camilasabino/blendify/flags">
+    <img alt="AI coverage" src="https://img.shields.io/codecov/c/github/camilasabino/blendify/main?flag=ai&label=AI" />
+  </a>
+  <a href="https://app.codecov.io/gh/camilasabino/blendify/flags">
+    <img alt="Contracts coverage" src="https://img.shields.io/codecov/c/github/camilasabino/blendify/main?flag=contracts&label=Contracts" />
+  </a>
 </p>
 
 <p align="center">
@@ -318,7 +336,9 @@ directory. CI collects that report inside the existing test jobs after the
 coverage command, posts the totals on the job summary, and keeps the artifact
 for 7 days. Setup failures skip those steps; a failing suite still publishes
 a report that was written; a passing suite with no summary fails the job.
-Metrics stay
+When the coverage command succeeds, CI also uploads that report to
+[Codecov](https://app.codecov.io/gh/camilasabino/blendify). The upload does
+not gate merges. Metrics stay
 per workspace; nothing is averaged, and no percentage is required yet. How to
 read the numbers, and which files are excluded, is in
 [`docs/engineering/code-conventions.md`](docs/engineering/code-conventions.md#test-coverage).
