@@ -9,6 +9,7 @@ import {
   type SpotifyPreviewDto,
   type SpotifyPreviewStreamEvent,
 } from '@blendify/contracts';
+import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
 import { PublishPlaylistService } from '@/application/services/publish-playlist.service';
 import { SpotifyPublicationRunner } from '@/application/services/spotify-publication.runner';
@@ -381,7 +382,9 @@ describe('Spotify Mode preview and save characterization', () => {
           },
         ],
         generation: {
-          version: 1,
+          version: 2,
+          exclusions: { artists: [], tracks: [] },
+          targetDurationMinutes: null,
           kind: 'artist_mix',
           tracksPerSeed: 3,
           popularity: 'balanced',
@@ -465,7 +468,7 @@ describe('Spotify Mode preview and save characterization', () => {
       });
 
       const state = await saved(previewId, {
-        coverImageBase64: 'jpeg-data',
+        coverImageBase64: syntheticJpegBase64(),
         persistToLibrary: false,
       });
 
@@ -481,7 +484,7 @@ describe('Spotify Mode preview and save characterization', () => {
       );
       expect(world.provider.uploadPlaylistCover).toHaveBeenCalledWith(
         SPOTIFY_PLAYLIST.id,
-        'jpeg-data',
+        syntheticJpegBase64(),
       );
       expect(world.playlists.save).not.toHaveBeenCalled();
       expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
@@ -585,7 +588,9 @@ describe('Spotify Mode preview and save characterization', () => {
         description: 'Made with Blendify from Jazz.',
         seeds: [{ type: 'genre', id: 'jazz', name: 'Jazz' }],
         generation: {
-          version: 1,
+          version: 2,
+          exclusions: { artists: [], tracks: [] },
+          targetDurationMinutes: null,
           kind: 'genre_mix',
           tracksPerSeed: 4,
           popularity: 'balanced',
@@ -759,7 +764,9 @@ describe('Spotify Mode preview and save characterization', () => {
           },
         ],
         generation: {
-          version: 1,
+          version: 2,
+          exclusions: { artists: [], tracks: [] },
+          targetDurationMinutes: null,
           kind: 'discover_artist',
           targetTrackCount: 15,
           popularity: 'balanced',
@@ -845,7 +852,9 @@ describe('Spotify Mode preview and save characterization', () => {
           },
         ],
         generation: {
-          version: 1,
+          version: 2,
+          exclusions: { artists: [], tracks: [] },
+          targetDurationMinutes: null,
           kind: 'discover_track',
           targetTrackCount: 15,
           popularity: 'balanced',
@@ -997,7 +1006,9 @@ describe('Spotify Mode preview and save characterization', () => {
       );
       const { previewId } = await previewDiscover();
 
-      const state = await saved(previewId, { coverImageBase64: 'jpeg-data' });
+      const state = await saved(previewId, {
+        coverImageBase64: syntheticJpegBase64(),
+      });
 
       expect(state.destination).toMatchObject({
         status: 'published',

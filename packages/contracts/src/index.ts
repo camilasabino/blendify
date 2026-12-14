@@ -1,9 +1,9 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-export * from './genre-labels';
-export * from './genre-lookup-key';
-export * from './music-region-names';
-export * from './mix-playlist-name';
+export * from "./genre-labels";
+export * from "./genre-lookup-key";
+export * from "./music-region-names";
+export * from "./mix-playlist-name";
 
 export const MAX_ARTISTS = 12;
 export const MAX_GENRES = 5;
@@ -14,52 +14,52 @@ export const TRANSFER_TOKEN_MAX_LENGTH = 48_000;
 export const MIN_RELEASE_YEAR = 1900;
 export const MAX_RELEASE_YEAR = 2100;
 
-export const POPULARITY_MODES = ['popular', 'balanced', 'rarities'] as const;
-export const TRACK_ORDER_MODES = ['artist', 'title', 'random'] as const;
+export const POPULARITY_MODES = ["popular", "balanced", "rarities"] as const;
+export const TRACK_ORDER_MODES = ["artist", "title", "random"] as const;
 export const PopularityMode = {
-  POPULAR: 'popular',
-  BALANCED: 'balanced',
-  RARITIES: 'rarities',
+  POPULAR: "popular",
+  BALANCED: "balanced",
+  RARITIES: "rarities",
 } as const;
 export const TrackOrderMode = {
-  ARTIST: 'artist',
-  TITLE: 'title',
-  RANDOM: 'random',
+  ARTIST: "artist",
+  TITLE: "title",
+  RANDOM: "random",
 } as const;
 export const PlaylistStatus = {
-  PENDING: 'PENDING',
-  COMPLETED: 'COMPLETED',
-  FAILED: 'FAILED',
+  PENDING: "PENDING",
+  COMPLETED: "COMPLETED",
+  FAILED: "FAILED",
 } as const;
 export const PLAYLIST_KINDS = [
-  'artist_mix',
-  'genre_mix',
-  'discover_artist',
-  'discover_track',
+  "artist_mix",
+  "genre_mix",
+  "discover_artist",
+  "discover_track",
 ] as const;
-export const PLAYLIST_STATUSES = ['PENDING', 'COMPLETED', 'FAILED'] as const;
-export const BULK_LIBRARY_ACTIONS = ['purge_active', 'clear_library'] as const;
+export const PLAYLIST_STATUSES = ["PENDING", "COMPLETED", "FAILED"] as const;
+export const BULK_LIBRARY_ACTIONS = ["purge_active", "clear_library"] as const;
 export const MUSIC_REGIONS = [
-  'latin',
-  'american',
-  'british',
-  'argentina',
-  'brazilian',
-  'uruguay',
-  'colombia',
-  'mexico',
-  'chile',
-  'peru',
-  'venezuela',
-  'spanish',
+  "latin",
+  "american",
+  "british",
+  "argentina",
+  "brazilian",
+  "uruguay",
+  "colombia",
+  "mexico",
+  "chile",
+  "peru",
+  "venezuela",
+  "spanish",
 ] as const;
-export const GENRE_LABEL_LOCALES = ['en', 'es', 'pt'] as const;
-export const RELEASE_DATE_PRECISIONS = ['year', 'month', 'day'] as const;
+export const GENRE_LABEL_LOCALES = ["en", "es", "pt"] as const;
+export const RELEASE_DATE_PRECISIONS = ["year", "month", "day"] as const;
 export const SELECTION_FILTER_NAMES = [
-  'region',
-  'femaleVocals',
-  'releaseRange',
-  'excludeLive',
+  "region",
+  "femaleVocals",
+  "releaseRange",
+  "excludeLive",
 ] as const;
 
 export const PopularityModeSchema = z.enum(POPULARITY_MODES);
@@ -97,7 +97,7 @@ export const UserSchema = z.object({
   displayName: z.string(),
   imageUrl: z.string().nullable(),
 });
-export const TERMS_VERSION = '2026-12-11';
+export const TERMS_VERSION = "2026-12-11";
 export const TermsStatusSchema = z.object({
   version: z.string().min(1),
   accepted: z.boolean(),
@@ -158,13 +158,13 @@ export const GenreSchema = z.object({
     .optional(),
 });
 
-export const PlaylistSeedSchema = z.discriminatedUnion('type', [
-  ArtistSchema.extend({ type: z.literal('artist') }),
+export const PlaylistSeedSchema = z.discriminatedUnion("type", [
+  ArtistSchema.extend({ type: z.literal("artist") }),
   GenreSchema.pick({ id: true, name: true }).extend({
-    type: z.literal('genre'),
+    type: z.literal("genre"),
     imageUrl: z.string().max(500).nullable().optional(),
   }),
-  TrackSeedSchema.extend({ type: z.literal('track') }),
+  TrackSeedSchema.extend({ type: z.literal("track") }),
 ]);
 
 const ReleaseYearSchema = z
@@ -180,14 +180,14 @@ export const ReleaseRangeSchema = z
   })
   .refine(
     (range) => range.fromYear !== undefined || range.toYear !== undefined,
-    { message: 'A release range needs at least one bound' },
+    { message: "A release range needs at least one bound" },
   )
   .refine(
     (range) =>
       range.fromYear === undefined ||
       range.toYear === undefined ||
       range.fromYear <= range.toYear,
-    { message: 'fromYear must not be after toYear', path: ['toYear'] },
+    { message: "fromYear must not be after toYear", path: ["toYear"] },
   );
 
 export const SelectionFiltersSchema = z.strictObject({
@@ -268,16 +268,16 @@ export function supportedSelectionFilters(
 ): SelectionFilters {
   const empty = emptySelectionFilters();
   return {
-    region: supportsSelectionFilter(kind, 'region')
+    region: supportsSelectionFilter(kind, "region")
       ? filters.region
       : empty.region,
-    femaleVocals: supportsSelectionFilter(kind, 'femaleVocals')
+    femaleVocals: supportsSelectionFilter(kind, "femaleVocals")
       ? filters.femaleVocals
       : empty.femaleVocals,
-    releaseRange: supportsSelectionFilter(kind, 'releaseRange')
+    releaseRange: supportsSelectionFilter(kind, "releaseRange")
       ? filters.releaseRange
       : empty.releaseRange,
-    excludeLive: supportsSelectionFilter(kind, 'excludeLive')
+    excludeLive: supportsSelectionFilter(kind, "excludeLive")
       ? filters.excludeLive
       : empty.excludeLive,
   };
@@ -288,7 +288,7 @@ function selectionFiltersFor(kind: PlaylistKind) {
     for (const filter of activeSelectionFilters(filters)) {
       if (!supportsSelectionFilter(kind, filter)) {
         ctx.addIssue({
-          code: 'custom',
+          code: "custom",
           path: [filter],
           message: `${filter} is not supported for ${kind}`,
         });
@@ -301,120 +301,160 @@ function selectionFiltersFieldFor(kind: PlaylistKind) {
   return selectionFiltersFor(kind).default(emptySelectionFilters);
 }
 
-export const GenerationSettingsSchema = z.object({
-  version: z.literal(1),
-  popularity: PopularityModeSchema,
-  orderMode: TrackOrderModeSchema,
+export const RECIPE_EXCLUSION_NAME_MAX_LENGTH = 200;
+export const RECIPE_EXCLUSION_MAX_ITEMS = 25;
+export const RECIPE_TARGET_DURATION_MINUTES_MAX = 10_080;
+
+export const RecipeTrackExclusionSchema = z.strictObject({
+  title: z.string().min(1).max(RECIPE_EXCLUSION_NAME_MAX_LENGTH),
+  artist: z.string().min(1).max(RECIPE_EXCLUSION_NAME_MAX_LENGTH).nullable(),
 });
 
-export const PlaylistGenerationSchema = z.discriminatedUnion('kind', [
+export const RecipeExclusionsSchema = z.strictObject({
+  artists: z
+    .array(z.string().min(1).max(RECIPE_EXCLUSION_NAME_MAX_LENGTH))
+    .max(RECIPE_EXCLUSION_MAX_ITEMS),
+  tracks: z.array(RecipeTrackExclusionSchema).max(RECIPE_EXCLUSION_MAX_ITEMS),
+});
+
+export const RecipeTargetDurationSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(RECIPE_TARGET_DURATION_MINUTES_MAX)
+  .nullable();
+
+export function emptyRecipeConstraints(): {
+  exclusions: { artists: []; tracks: [] };
+  targetDurationMinutes: null;
+} {
+  return {
+    exclusions: { artists: [], tracks: [] },
+    targetDurationMinutes: null,
+  };
+}
+
+export const GenerationSettingsSchema = z.object({
+  version: z.literal(2),
+  popularity: PopularityModeSchema,
+  orderMode: TrackOrderModeSchema,
+  exclusions: RecipeExclusionsSchema,
+  targetDurationMinutes: RecipeTargetDurationSchema,
+});
+
+export const PlaylistGenerationSchema = z.discriminatedUnion("kind", [
   GenerationSettingsSchema.extend({
-    kind: z.literal('artist_mix'),
+    kind: z.literal("artist_mix"),
     tracksPerSeed: z.number().int().min(1).max(MAX_TRACKS),
     seeds: z.array(ArtistSchema).min(1).max(MAX_ARTISTS),
-    filters: selectionFiltersFor('artist_mix'),
+    filters: selectionFiltersFor("artist_mix"),
   }),
   GenerationSettingsSchema.extend({
-    kind: z.literal('genre_mix'),
+    kind: z.literal("genre_mix"),
     tracksPerSeed: z.number().int().min(1).max(MAX_TRACKS),
     seeds: z
       .array(GenreSchema.pick({ id: true, name: true }))
       .min(1)
       .max(MAX_GENRES),
-    filters: selectionFiltersFor('genre_mix'),
+    filters: selectionFiltersFor("genre_mix"),
   }),
   GenerationSettingsSchema.extend({
-    kind: z.literal('discover_artist'),
+    kind: z.literal("discover_artist"),
     targetTrackCount: DiscoverTrackTargetSchema,
     seed: ArtistSchema,
-    filters: selectionFiltersFor('discover_artist'),
+    filters: selectionFiltersFor("discover_artist"),
   }),
   GenerationSettingsSchema.extend({
-    kind: z.literal('discover_track'),
+    kind: z.literal("discover_track"),
     targetTrackCount: DiscoverTrackTargetSchema,
     seed: TrackSeedSchema,
-    filters: selectionFiltersFor('discover_track'),
+    filters: selectionFiltersFor("discover_track"),
   }),
 ]);
 
 const PlaylistMetadataSchema = z.object({
-  name: z.string().max(PLAYLIST_NAME_MAX_LENGTH).default(''),
-  description: z.string().max(300).default(''),
+  name: z.string().max(PLAYLIST_NAME_MAX_LENGTH).default(""),
+  description: z.string().max(300).default(""),
 });
 
 export const ArtistMixRequestSchema = PlaylistMetadataSchema.extend({
-  kind: z.literal('artist_mix'),
+  kind: z.literal("artist_mix"),
   artistIds: z.array(z.string().min(1)).min(1).max(MAX_ARTISTS),
   artists: z.array(ArtistSchema).max(MAX_ARTISTS).optional(),
-  filters: selectionFiltersFieldFor('artist_mix'),
+  filters: selectionFiltersFieldFor("artist_mix"),
   tracksPerSeed: z.number().int().min(1).max(MAX_TRACKS),
   popularity: PopularityModeSchema,
-  orderMode: TrackOrderModeSchema.default('random'),
+  orderMode: TrackOrderModeSchema.default("random"),
 }).strict();
 
 export const GenreMixRequestSchema = PlaylistMetadataSchema.extend({
-  kind: z.literal('genre_mix'),
+  kind: z.literal("genre_mix"),
   genreIds: z.array(z.string().min(1)).min(1).max(MAX_GENRES),
-  filters: selectionFiltersFieldFor('genre_mix'),
+  filters: selectionFiltersFieldFor("genre_mix"),
   tracksPerSeed: z.number().int().min(1).max(MAX_TRACKS),
   popularity: PopularityModeSchema,
-  orderMode: TrackOrderModeSchema.default('random'),
+  orderMode: TrackOrderModeSchema.default("random"),
 }).strict();
 
 export const DiscoverArtistRequestSchema = PlaylistMetadataSchema.extend({
-  kind: z.literal('discover_artist'),
+  kind: z.literal("discover_artist"),
   artistId: z.string().min(1),
   artist: ArtistSchema.optional(),
   targetTrackCount: DiscoverTrackTargetSchema,
-  filters: selectionFiltersFieldFor('discover_artist'),
+  filters: selectionFiltersFieldFor("discover_artist"),
   popularity: PopularityModeSchema,
-  orderMode: TrackOrderModeSchema.default('random'),
+  orderMode: TrackOrderModeSchema.default("random"),
 }).strict();
 
 export const DiscoverTrackRequestSchema = PlaylistMetadataSchema.extend({
-  kind: z.literal('discover_track'),
+  kind: z.literal("discover_track"),
   trackId: z.string().min(1),
   track: TrackSeedSchema,
   targetTrackCount: DiscoverTrackTargetSchema,
-  filters: selectionFiltersFieldFor('discover_track'),
+  filters: selectionFiltersFieldFor("discover_track"),
   popularity: PopularityModeSchema,
-  orderMode: TrackOrderModeSchema.default('random'),
+  orderMode: TrackOrderModeSchema.default("random"),
 }).strict();
 
-export const GenerateMixRequestSchema = z.discriminatedUnion('kind', [
+export const GenerateMixRequestSchema = z.discriminatedUnion("kind", [
   ArtistMixRequestSchema,
   GenreMixRequestSchema,
 ]);
 
-export const GenerateDiscoverRequestSchema = z.discriminatedUnion('kind', [
+export const GenerateDiscoverRequestSchema = z.discriminatedUnion("kind", [
   DiscoverArtistRequestSchema,
   DiscoverTrackRequestSchema,
 ]);
 
-const PlaylistNameSchema = z.string().trim().min(1).max(PLAYLIST_NAME_MAX_LENGTH);
+const PlaylistNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(PLAYLIST_NAME_MAX_LENGTH);
 
-export const RenamePlaylistRequestSchema = z.object({
-  name: PlaylistNameSchema,
-}).strict();
+export const RenamePlaylistRequestSchema = z
+  .object({
+    name: PlaylistNameSchema,
+  })
+  .strict();
 
-export const BulkLibraryRequestSchema = z.object({
-  action: BulkLibraryActionSchema,
-  q: z.string().trim().max(100).optional(),
-  playlistIds: z.array(z.string().min(1)).optional(),
-}).strict();
+export const BulkLibraryRequestSchema = z
+  .object({
+    action: BulkLibraryActionSchema,
+    q: z.string().trim().max(100).optional(),
+    playlistIds: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
 
-const QueryBooleanSchema = z.preprocess(
-  (value) => {
-    if (value === '1' || value === 'true') {
-      return true;
-    }
-    if (value === '0' || value === 'false') {
-      return false;
-    }
-    return value;
-  },
-  z.boolean(),
-);
+const QueryBooleanSchema = z.preprocess((value) => {
+  if (value === "1" || value === "true") {
+    return true;
+  }
+  if (value === "0" || value === "false") {
+    return false;
+  }
+  return value;
+}, z.boolean());
 
 export const PlaylistLibraryQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(5),
@@ -427,7 +467,7 @@ export const DeletePlaylistQuerySchema = z.object({
 });
 
 export const SearchQuerySchema = z.object({
-  q: z.string().trim().max(100).default(''),
+  q: z.string().trim().max(100).default(""),
   limit: z.coerce.number().int().min(1).max(50).default(10),
   offset: z.coerce.number().int().nonnegative().default(0),
 });
@@ -442,7 +482,7 @@ export const StartPlaybackRequestSchema = z
   .strict()
   .refine(
     (value) => Boolean(value.contextUri || value.uris?.length),
-    'Playback requires a playlist or at least one track.',
+    "Playback requires a playlist or at least one track.",
   );
 
 export const PlaybackDeviceSchema = z.object({
@@ -464,6 +504,7 @@ export const PlaylistSummarySchema = z.object({
   spotifyUrl: z.string().nullable(),
   spotifyId: z.string().optional(),
   status: PlaylistStatusSchema,
+  hasCover: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -517,7 +558,7 @@ export const MAX_PLAYLIST_COVER_IDS = 50;
 export const PlaylistCoversQuerySchema = z.object({
   ids: z
     .string()
-    .transform((value) => value.split(',').filter(Boolean))
+    .transform((value) => value.split(",").filter(Boolean))
     .pipe(z.array(z.string()).min(1).max(MAX_PLAYLIST_COVER_IDS)),
 });
 
@@ -565,15 +606,15 @@ export const ApiErrorResponseSchema = z.object({
 });
 
 export const SPOTIFY_FAILURE_CATEGORIES = [
-  'upstream_error',
-  'timeout',
-  'network',
-  'forbidden',
-  'rejected',
+  "upstream_error",
+  "timeout",
+  "network",
+  "forbidden",
+  "rejected",
 ] as const;
 export const SpotifyFailureCategorySchema = z.enum(SPOTIFY_FAILURE_CATEGORIES);
 
-export const SPOTIFY_WAIT_SOURCES = ['spotify', 'blendify'] as const;
+export const SPOTIFY_WAIT_SOURCES = ["spotify", "blendify"] as const;
 export const SpotifyWaitSourceSchema = z.enum(SPOTIFY_WAIT_SOURCES);
 
 export const SpotifyFailureDetailsSchema = z.object({
@@ -581,7 +622,7 @@ export const SpotifyFailureDetailsSchema = z.object({
   category: SpotifyFailureCategorySchema,
   status: z.number().int().nullable(),
   retryAfterSeconds: z.number().int().positive().optional(),
-  retryAfterSource: z.literal('spotify').optional(),
+  retryAfterSource: z.literal("spotify").optional(),
 });
 
 export const SpotifyThrottleDetailsSchema = z.object({
@@ -590,8 +631,11 @@ export const SpotifyThrottleDetailsSchema = z.object({
   reason: z.string(),
 });
 
-export const PLAYLIST_PUBLISH_STEPS = ['add_tracks', 'save_to_library'] as const;
-export const PLAYLIST_TRACKS_ADDED_STATES = ['none', 'unknown', 'all'] as const;
+export const PLAYLIST_PUBLISH_STEPS = [
+  "add_tracks",
+  "save_to_library",
+] as const;
+export const PLAYLIST_TRACKS_ADDED_STATES = ["none", "unknown", "all"] as const;
 
 export const PlaylistPublishIncompleteDetailsSchema = z.object({
   spotifyId: z.string().min(1),
@@ -601,8 +645,8 @@ export const PlaylistPublishIncompleteDetailsSchema = z.object({
 });
 
 export const GENERATION_PHASES = [
-  'resolving_seeds',
-  'matching_tracks',
+  "resolving_seeds",
+  "matching_tracks",
 ] as const;
 export const GenerationPhaseSchema = z.enum(GENERATION_PHASES);
 
@@ -615,34 +659,31 @@ export const GenerationProgressSchema = z.object({
 });
 
 const GenerationProgressEventSchema = GenerationProgressSchema.extend({
-  type: z.literal('progress'),
+  type: z.literal("progress"),
 });
 const GenerationErrorEventSchema = ApiErrorResponseSchema.extend({
-  type: z.literal('error'),
+  type: z.literal("error"),
 });
 
-export const GeneratedPlaylistStreamEventSchema = z.discriminatedUnion(
-  'type',
-  [
-    GenerationProgressEventSchema,
-    z.object({
-      type: z.literal('result'),
-      playlist: GeneratedPlaylistSchema,
-    }),
-    GenerationErrorEventSchema,
-  ],
-);
+export const GeneratedPlaylistStreamEventSchema = z.discriminatedUnion("type", [
+  GenerationProgressEventSchema,
+  z.object({
+    type: z.literal("result"),
+    playlist: GeneratedPlaylistSchema,
+  }),
+  GenerationErrorEventSchema,
+]);
 
 export const SPOTIFY_PREVIEW_ID_LENGTH = 22;
 export const SPOTIFY_PUBLISH_INCOMPLETE_REASONS = [
-  'outcome_unknown',
-  'tracks_incomplete',
-  'library_not_saved',
-  'interrupted',
+  "outcome_unknown",
+  "tracks_incomplete",
+  "library_not_saved",
+  "interrupted",
 ] as const;
 export const SPOTIFY_PREVIEW_ERROR_CODES = [
-  'PREVIEW_NOT_FOUND',
-  'PREVIEW_SAVE_IN_PROGRESS',
+  "PREVIEW_NOT_FOUND",
+  "PREVIEW_SAVE_IN_PROGRESS",
 ] as const;
 
 export const SpotifyPreviewIdSchema = z
@@ -660,10 +701,10 @@ export const SpotifyPreviewSchema = z.strictObject({
   playlist: SpotifyPreviewPlaylistSchema,
 });
 
-export const SpotifyPreviewStreamEventSchema = z.discriminatedUnion('type', [
+export const SpotifyPreviewStreamEventSchema = z.discriminatedUnion("type", [
   GenerationProgressEventSchema,
   z.object({
-    type: z.literal('result'),
+    type: z.literal("result"),
     playlist: SpotifyPreviewSchema,
   }),
   GenerationErrorEventSchema,
@@ -673,17 +714,17 @@ export const SpotifyPublishIncompleteReasonSchema = z.enum(
   SPOTIFY_PUBLISH_INCOMPLETE_REASONS,
 );
 
-export const SpotifyDestinationSchema = z.discriminatedUnion('status', [
-  z.strictObject({ status: z.literal('publishing') }),
+export const SpotifyDestinationSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("publishing") }),
   z.strictObject({
-    status: z.literal('published'),
+    status: z.literal("published"),
     spotifyUrl: z.string().min(1).nullable(),
     savedToLibrary: z.boolean(),
     spotifyId: z.string().min(1),
     coverUploadFailed: z.boolean(),
   }),
   z.strictObject({
-    status: z.literal('publish_incomplete'),
+    status: z.literal("publish_incomplete"),
     spotifyUrl: z.string().min(1).nullable(),
     reason: SpotifyPublishIncompleteReasonSchema,
   }),
@@ -706,46 +747,46 @@ export const AI_PROMPT_MAX_LENGTH = 2_000;
 export const AI_REFINEMENT_MAX_LENGTH = AI_PROMPT_MAX_LENGTH;
 export const AI_CLARIFICATION_OPTION_ID_MAX_LENGTH = 64;
 export const AI_UNSUPPORTED_CONSTRAINT_CATEGORIES = [
-  'duration',
-  'era',
-  'energy',
-  'mood',
-  'activity',
-  'tempo',
-  'progression',
-  'artist_attribute',
-  'genre_exclusion',
-  'other',
+  "duration",
+  "era",
+  "energy",
+  "mood",
+  "activity",
+  "tempo",
+  "progression",
+  "artist_attribute",
+  "genre_exclusion",
+  "other",
 ] as const;
 export const AI_MOODS = [
-  'happy',
-  'calm',
-  'energetic',
-  'sad',
-  'romantic',
-  'angry',
-  'dark',
-  'nostalgic',
-  'dreamy',
+  "happy",
+  "calm",
+  "energetic",
+  "sad",
+  "romantic",
+  "angry",
+  "dark",
+  "nostalgic",
+  "dreamy",
 ] as const;
-export const AI_SESSION_STATUSES = ['ready', 'needs_clarification'] as const;
-export const AI_SEED_TYPES = ['artist', 'genre', 'track'] as const;
+export const AI_SESSION_STATUSES = ["ready", "needs_clarification"] as const;
+export const AI_SEED_TYPES = ["artist", "genre", "track"] as const;
 export const AI_CLARIFICATION_REASONS = [
-  'ambiguous_request',
-  'unsupported_constraint',
-  'not_a_playlist_request',
-  'mixed_seed_types',
-  'too_many_seeds',
-  'track_count_over_limit',
-  'invalid_duration',
-  'unsupported_ordering',
-  'unknown_genres',
-  'ambiguous_genres',
-  'conflicting_regions',
-  'unknown_region',
-  'region_not_supported',
-  'female_vocals_not_supported',
-  'invalid_release_range',
+  "ambiguous_request",
+  "unsupported_constraint",
+  "not_a_playlist_request",
+  "mixed_seed_types",
+  "too_many_seeds",
+  "track_count_over_limit",
+  "invalid_duration",
+  "unsupported_ordering",
+  "unknown_genres",
+  "ambiguous_genres",
+  "conflicting_regions",
+  "unknown_region",
+  "region_not_supported",
+  "female_vocals_not_supported",
+  "invalid_release_range",
 ] as const;
 
 export const AiUnsupportedConstraintCategorySchema = z.enum(
@@ -760,8 +801,8 @@ export const AiTrackReferenceSchema = z.strictObject({
 });
 
 export const AI_MOOD_NOT_APPLIED_REASONS = [
-  'seed_not_mood_based',
-  'explicit_genre_precedence',
+  "seed_not_mood_based",
+  "explicit_genre_precedence",
 ] as const;
 
 export const AiUnmetConstraintSchema = z.strictObject({
@@ -791,26 +832,26 @@ const AiClarificationOptionIdSchema = z
   .min(1)
   .max(AI_CLARIFICATION_OPTION_ID_MAX_LENGTH);
 
-export const AiClarificationOptionSchema = z.discriminatedUnion('type', [
+export const AiClarificationOptionSchema = z.discriminatedUnion("type", [
   z.strictObject({
     id: AiClarificationOptionIdSchema,
-    type: z.literal('set_kind'),
+    type: z.literal("set_kind"),
     kind: PlaylistKindSchema,
   }),
   z.strictObject({
     id: AiClarificationOptionIdSchema,
-    type: z.literal('keep_seed'),
+    type: z.literal("keep_seed"),
     seedType: AiSeedTypeSchema,
     label: z.string().min(1).max(200),
   }),
   z.strictObject({
     id: AiClarificationOptionIdSchema,
-    type: z.literal('set_track_count'),
+    type: z.literal("set_track_count"),
     trackCount: z.number().int().min(1).max(MAX_TRACKS),
   }),
   z.strictObject({
     id: AiClarificationOptionIdSchema,
-    type: z.literal('set_order_mode'),
+    type: z.literal("set_order_mode"),
     orderMode: TrackOrderModeSchema,
   }),
 ]);
@@ -837,24 +878,24 @@ export const AiSessionCreatedSchema = AiSessionSchema.extend({
 });
 
 export const AI_REFINEMENT_CLARIFICATION_REASONS = [
-  'ambiguous_request',
-  'unsupported_constraint',
-  'not_a_playlist_request',
-  'mixed_seed_types',
-  'too_many_seeds',
-  'track_count_over_limit',
-  'invalid_duration',
-  'unsupported_ordering',
-  'unknown_genres',
-  'ambiguous_genres',
-  'conflicting_regions',
-  'unknown_region',
-  'region_not_supported',
-  'female_vocals_not_supported',
-  'invalid_release_range',
-  'conflicting_changes',
-  'preserved_track_out_of_range',
-  'preserved_artist_not_found',
+  "ambiguous_request",
+  "unsupported_constraint",
+  "not_a_playlist_request",
+  "mixed_seed_types",
+  "too_many_seeds",
+  "track_count_over_limit",
+  "invalid_duration",
+  "unsupported_ordering",
+  "unknown_genres",
+  "ambiguous_genres",
+  "conflicting_regions",
+  "unknown_region",
+  "region_not_supported",
+  "female_vocals_not_supported",
+  "invalid_release_range",
+  "conflicting_changes",
+  "preserved_track_out_of_range",
+  "preserved_artist_not_found",
 ] as const;
 
 export const AiPreservationSchema = z.strictObject({
@@ -872,11 +913,11 @@ export const AiRefinementClarificationSchema = z.strictObject({
 });
 
 export const AI_GENERATION_FAILURE_CATEGORIES = [
-  'seed_not_found',
-  'provider_rate_limited',
-  'provider_unavailable',
-  'insufficient_results',
-  'failed',
+  "seed_not_found",
+  "provider_rate_limited",
+  "provider_unavailable",
+  "insufficient_results",
+  "failed",
 ] as const;
 
 export const AiGeneratedPlaylistSchema = GeneratedPlaylistSchema.omit({
@@ -884,14 +925,14 @@ export const AiGeneratedPlaylistSchema = GeneratedPlaylistSchema.omit({
   transfer: true,
 });
 
-export const AiGenerationUnmetConstraintSchema = z.discriminatedUnion('type', [
+export const AiGenerationUnmetConstraintSchema = z.discriminatedUnion("type", [
   z.strictObject({
-    type: z.literal('track_count'),
+    type: z.literal("track_count"),
     requested: z.number().int().min(1).max(MAX_TRACKS),
     actual: z.number().int().nonnegative(),
   }),
   z.strictObject({
-    type: z.literal('duration'),
+    type: z.literal("duration"),
     requestedMinutes: z.number().int().positive(),
     actualDurationMs: z.number().int().nonnegative(),
   }),
@@ -908,7 +949,7 @@ const aiGenerationOutcomeShape = {
 export const AiGenerationSchema = z.strictObject({
   sessionId: z.string().min(1),
   expiresAt: z.iso.datetime(),
-  status: z.literal('generated'),
+  status: z.literal("generated"),
   intent: AiIntentSummarySchema,
   ...aiGenerationOutcomeShape,
 });
@@ -933,8 +974,8 @@ export const AiGenerationFailureSchema = z
   })
   .refine(
     (failure) =>
-      failure.seedNotFound === null || failure.category === 'seed_not_found',
-    { path: ['seedNotFound'] },
+      failure.seedNotFound === null || failure.category === "seed_not_found",
+    { path: ["seedNotFound"] },
   );
 
 const PlaylistPositionSchema = z.number().int().min(1).max(MAX_TRACKS);
@@ -991,64 +1032,64 @@ const AiCountChangeShape = {
   to: z.number().int().positive().nullable(),
 };
 
-export const AiIntentChangeSchema = z.discriminatedUnion('field', [
+export const AiIntentChangeSchema = z.discriminatedUnion("field", [
   z.strictObject({
-    field: z.literal('kind'),
+    field: z.literal("kind"),
     from: PlaylistKindSchema,
     to: PlaylistKindSchema,
   }),
-  z.strictObject({ field: z.literal('artists'), ...AiNameListChangeShape }),
-  z.strictObject({ field: z.literal('genres'), ...AiNameListChangeShape }),
+  z.strictObject({ field: z.literal("artists"), ...AiNameListChangeShape }),
+  z.strictObject({ field: z.literal("genres"), ...AiNameListChangeShape }),
   z.strictObject({
-    field: z.literal('region'),
+    field: z.literal("region"),
     from: MusicRegionSchema.nullable(),
     to: MusicRegionSchema.nullable(),
   }),
   z.strictObject({
-    field: z.literal('femaleVocals'),
+    field: z.literal("femaleVocals"),
     from: z.boolean(),
     to: z.boolean(),
   }),
   z.strictObject({
-    field: z.literal('releaseRange'),
+    field: z.literal("releaseRange"),
     from: ReleaseRangeSchema.nullable(),
     to: ReleaseRangeSchema.nullable(),
   }),
   z.strictObject({
-    field: z.literal('excludeLive'),
+    field: z.literal("excludeLive"),
     from: z.boolean(),
     to: z.boolean(),
   }),
-  z.strictObject({ field: z.literal('seedTracks'), ...AiTrackListChangeShape }),
+  z.strictObject({ field: z.literal("seedTracks"), ...AiTrackListChangeShape }),
   z.strictObject({
-    field: z.literal('targetTrackCount'),
+    field: z.literal("targetTrackCount"),
     ...AiCountChangeShape,
   }),
   z.strictObject({
-    field: z.literal('targetDurationMinutes'),
+    field: z.literal("targetDurationMinutes"),
     ...AiCountChangeShape,
   }),
   z.strictObject({
-    field: z.literal('mood'),
+    field: z.literal("mood"),
     from: AiMoodSchema.nullable(),
     to: AiMoodSchema.nullable(),
   }),
   z.strictObject({
-    field: z.literal('popularity'),
+    field: z.literal("popularity"),
     from: PopularityModeSchema.nullable(),
     to: PopularityModeSchema.nullable(),
   }),
   z.strictObject({
-    field: z.literal('orderMode'),
+    field: z.literal("orderMode"),
     from: TrackOrderModeSchema.nullable(),
     to: TrackOrderModeSchema.nullable(),
   }),
   z.strictObject({
-    field: z.literal('excludeArtists'),
+    field: z.literal("excludeArtists"),
     ...AiNameListChangeShape,
   }),
   z.strictObject({
-    field: z.literal('excludeTracks'),
+    field: z.literal("excludeTracks"),
     ...AiTrackListChangeShape,
   }),
 ]);
@@ -1079,26 +1120,26 @@ const aiProposedRefinementShape = {
   notApplied: z.array(AiUnmetConstraintSchema),
 };
 
-export const AiRefinementSchema = z.discriminatedUnion('status', [
+export const AiRefinementSchema = z.discriminatedUnion("status", [
   z.strictObject({
     id: AiRefinementIdSchema,
-    status: z.literal('candidate_ready'),
+    status: z.literal("candidate_ready"),
     ...aiProposedRefinementShape,
     candidate: AiRefinementCandidateSchema,
     diff: AiRefinementDiffSchema,
   }),
   z.strictObject({
     id: AiRefinementIdSchema,
-    status: z.literal('candidate_failed'),
+    status: z.literal("candidate_failed"),
     ...aiProposedRefinementShape,
     error: AiGenerationFailureSchema,
   }),
   z.strictObject({
     id: AiRefinementIdSchema,
-    status: z.literal('needs_clarification'),
+    status: z.literal("needs_clarification"),
     clarification: AiRefinementClarificationSchema,
   }),
-  z.strictObject({ id: AiRefinementIdSchema, status: z.literal('unchanged') }),
+  z.strictObject({ id: AiRefinementIdSchema, status: z.literal("unchanged") }),
 ]);
 
 export const AiCurrentPreservationSchema = AiPreservationSchema.extend({
@@ -1111,22 +1152,22 @@ export const AiRefinementResultSchema = z.strictObject({
   refinement: AiRefinementSchema,
 });
 
-export const AiSessionExecutionSchema = z.discriminatedUnion('status', [
-  z.strictObject({ status: z.literal('generating') }),
+export const AiSessionExecutionSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("generating") }),
   z.strictObject({
-    status: z.literal('generated'),
+    status: z.literal("generated"),
     ...aiGenerationOutcomeShape,
   }),
   z.strictObject({
-    status: z.literal('generation_failed'),
+    status: z.literal("generation_failed"),
     error: AiGenerationFailureSchema,
   }),
 ]);
 
-export const AiSessionDestinationSchema = z.discriminatedUnion('status', [
+export const AiSessionDestinationSchema = z.discriminatedUnion("status", [
   ...SpotifyDestinationSchema.options,
   z.strictObject({
-    status: z.literal('transfer_prepared'),
+    status: z.literal("transfer_prepared"),
     transfer: PlaylistTransferSchema.strict(),
   }),
 ]);
@@ -1138,10 +1179,10 @@ export const AiSessionStateSchema = AiSessionSchema.extend({
   refinement: AiRefinementSchema.nullable(),
 });
 
-export const AiGenerationStreamEventSchema = z.discriminatedUnion('type', [
+export const AiGenerationStreamEventSchema = z.discriminatedUnion("type", [
   GenerationProgressEventSchema,
   z.object({
-    type: z.literal('result'),
+    type: z.literal("result"),
     playlist: AiGenerationSchema,
   }),
   GenerationErrorEventSchema,
@@ -1207,20 +1248,20 @@ export type PlaylistCovers = z.infer<typeof PlaylistCoversSchema>;
 export type ArtistImages = z.infer<typeof ArtistImagesSchema>;
 export type BulkLibraryResult = z.infer<typeof BulkLibraryResultSchema>;
 export type LibrarySyncResult = z.infer<typeof LibrarySyncResultSchema>;
-export type PlaylistLibraryQuery = z.infer<
-  typeof PlaylistLibraryQuerySchema
->;
-export type DeletePlaylistQuery = z.infer<
-  typeof DeletePlaylistQuerySchema
->;
+export type PlaylistLibraryQuery = z.infer<typeof PlaylistLibraryQuerySchema>;
+export type DeletePlaylistQuery = z.infer<typeof DeletePlaylistQuerySchema>;
 export type SearchQuery = z.infer<typeof SearchQuerySchema>;
 export type RankedSeedUsage = z.infer<typeof RankedSeedUsageSchema>;
 export type UserUsageStats = z.infer<typeof UserUsageStatsSchema>;
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>;
-export type SpotifyFailureCategory = z.infer<typeof SpotifyFailureCategorySchema>;
+export type SpotifyFailureCategory = z.infer<
+  typeof SpotifyFailureCategorySchema
+>;
 export type SpotifyFailureDetails = z.infer<typeof SpotifyFailureDetailsSchema>;
 export type SpotifyWaitSource = z.infer<typeof SpotifyWaitSourceSchema>;
-export type SpotifyThrottleDetails = z.infer<typeof SpotifyThrottleDetailsSchema>;
+export type SpotifyThrottleDetails = z.infer<
+  typeof SpotifyThrottleDetailsSchema
+>;
 export type PlaylistPublishStep = (typeof PLAYLIST_PUBLISH_STEPS)[number];
 export type PlaylistTracksAddedState =
   (typeof PLAYLIST_TRACKS_ADDED_STATES)[number];
@@ -1295,12 +1336,16 @@ export type AiGenerationFailureCategory =
 export type AiSeedNotFound = z.infer<typeof AiSeedNotFoundSchema>;
 export type AiGenerationFailureDto = z.infer<typeof AiGenerationFailureSchema>;
 export type AiSessionExecutionDto = z.infer<typeof AiSessionExecutionSchema>;
-export type AiSessionDestinationDto = z.infer<typeof AiSessionDestinationSchema>;
+export type AiSessionDestinationDto = z.infer<
+  typeof AiSessionDestinationSchema
+>;
 export type AiSessionStateDto = z.infer<typeof AiSessionStateSchema>;
 export type AiGenerationStreamEvent = z.infer<
   typeof AiGenerationStreamEventSchema
 >;
-export type CreateAiSessionRequest = z.infer<typeof CreateAiSessionRequestSchema>;
+export type CreateAiSessionRequest = z.infer<
+  typeof CreateAiSessionRequestSchema
+>;
 export type AnswerAiClarificationRequest = z.infer<
   typeof AnswerAiClarificationRequestSchema
 >;

@@ -16,6 +16,7 @@ import {
 } from '@blendify/contracts';
 import { GenreCatalogService } from '@/application/services/genre-catalog.service';
 import { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
+import { GetPlaylistCoverUseCase } from '@/application/use-cases/get-playlist-cover.use-case';
 import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
 import { GetStatsArtistImagesUseCase } from '@/application/use-cases/get-stats-artist-images.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
@@ -312,6 +313,7 @@ async function createApp(
       { provide: RemovePlaylistFromLibraryUseCase, useValue: world.remove },
       { provide: BulkLibraryUseCase, useValue: world.bulk },
       { provide: GetPlaylistCoversUseCase, useValue: { execute: jest.fn() } },
+      { provide: GetPlaylistCoverUseCase, useValue: { execute: jest.fn() } },
       { provide: GetUserStatsUseCase, useValue: world.stats },
       { provide: ResetUserStatsUseCase, useValue: world.resetStats },
       {
@@ -1104,7 +1106,9 @@ describe('Guest Mode HTTP boundary', () => {
           name: 'Blendify · Mix · Sade',
           description: 'Made with Blendify from Sade.',
           generation: {
-            version: 1,
+            version: 2,
+            exclusions: { artists: [], tracks: [] },
+            targetDurationMinutes: null,
             kind: 'artist_mix',
             filters: {
               region: null,

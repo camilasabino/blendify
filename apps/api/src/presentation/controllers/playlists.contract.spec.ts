@@ -2,6 +2,8 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'http';
 import request from 'supertest';
+import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { GetPlaylistCoverUseCase } from '@/application/use-cases/get-playlist-cover.use-case';
 import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
 import { RemovePlaylistFromLibraryUseCase } from '@/application/use-cases/remove-playlist-from-library.use-case';
@@ -24,6 +26,7 @@ describe('PlaylistsController contracts', () => {
   const remove = { execute: jest.fn() };
   const bulk = { execute: jest.fn() };
   const covers = { execute: jest.fn() };
+  const cover = { execute: jest.fn() };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -36,6 +39,7 @@ describe('PlaylistsController contracts', () => {
         { provide: RemovePlaylistFromLibraryUseCase, useValue: remove },
         { provide: BulkLibraryUseCase, useValue: bulk },
         { provide: GetPlaylistCoversUseCase, useValue: covers },
+        { provide: GetPlaylistCoverUseCase, useValue: cover },
         ...inMemoryRequestLimitProviders(),
       ],
     })
@@ -119,6 +123,34 @@ describe('PlaylistsController contracts', () => {
       .expect(400);
 
     expect(covers.execute).not.toHaveBeenCalled();
+  });
+
+  it('serves the original cover as a private jpeg', async () => {
+    cover.execute.mockResolvedValue(Buffer.from([0xff, 0xd8]));
+
+    const response = await request(httpServer())
+      .get('/api/playlists/playlist-1/cover')
+      .expect(200);
+
+    expect(response.headers['content-type']).toMatch(/image\/jpeg/);
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(cover.execute).toHaveBeenCalledWith('user-1', 'playlist-1');
+    expect(Buffer.from(response.body).subarray(0, 2)).toEqual(
+      Buffer.from([0xff, 0xd8]),
+    );
+  });
+
+  it('rejects a cover the account does not own', async () => {
+    cover.execute.mockRejectedValue(
+      BusinessRuleError.playlistNotFound('playlist-2'),
+    );
+
+    await request(httpServer())
+      .get('/api/playlists/playlist-2/cover')
+      .expect(404);
+
+    expect(cover.execute).toHaveBeenCalledWith('user-1', 'playlist-2');
   });
 
   it('serves playlist detail separately from library summaries', async () => {

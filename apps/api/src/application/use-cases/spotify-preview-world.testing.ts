@@ -38,7 +38,9 @@ export function previewPlaylist(): SpotifyPreviewPlaylist {
     name: 'Blendify · Mix · Sade',
     description: 'Made with Blendify from Sade.',
     generation: {
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       kind: 'artist_mix',
       filters: {
         region: null,

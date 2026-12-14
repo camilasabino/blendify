@@ -3,10 +3,13 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
+  NotFoundException,
   Param,
   Patch,
   Post,
   Query,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -28,9 +31,11 @@ import { GetPlaylistDetailUseCase } from '@/application/use-cases/get-playlist-d
 import { RenamePlaylistUseCase } from '@/application/use-cases/rename-playlist.use-case';
 import { RemovePlaylistFromLibraryUseCase } from '@/application/use-cases/remove-playlist-from-library.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
+import { GetPlaylistCoverUseCase } from '@/application/use-cases/get-playlist-cover.use-case';
 import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
 import { CurrentUser } from '@/presentation/decorators/current-user.decorator';
 import { ZodValidationPipe } from '@/presentation/pipes/zod-validation.pipe';
+import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { User } from '@/domain/user/user.entity';
 
 type RenameRequest = z.output<typeof RenamePlaylistRequestSchema>;
@@ -49,6 +54,7 @@ export class PlaylistsController {
     private readonly remove: RemovePlaylistFromLibraryUseCase,
     private readonly bulk: BulkLibraryUseCase,
     private readonly covers: GetPlaylistCoversUseCase,
+    private readonly cover: GetPlaylistCoverUseCase,
   ) {}
 
   @Get()
@@ -93,6 +99,29 @@ export class PlaylistsController {
     query: PlaylistCoversQuery,
   ) {
     return this.covers.execute(user.id, query.ids);
+  }
+
+  @Get(':id/cover')
+  @Header('Content-Type', 'image/jpeg')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Original Blendify cover for a saved playlist' })
+  async getCover(
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+  ): Promise<StreamableFile> {
+    try {
+      const image = await this.cover.execute(user.id, id);
+      return new StreamableFile(image);
+    } catch (error) {
+      if (
+        error instanceof BusinessRuleError &&
+        error.code === 'PLAYLIST_NOT_FOUND'
+      ) {
+        throw new NotFoundException();
+      }
+      throw error;
+    }
   }
 
   @Get(':id')

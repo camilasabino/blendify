@@ -57,7 +57,9 @@ const RESULT = {
     tracks: [TRACK],
   },
   recipe: {
-    version: 1 as const,
+    version: 2 as const,
+    exclusions: { artists: [], tracks: [] },
+    targetDurationMinutes: null,
     kind: 'artist_mix' as const,
     filters: {
       region: null,

@@ -65,6 +65,7 @@ const SPOTIFY_BACKED_ROUTES = [
   'POST /api/playlists/bulk',
   'GET /api/playlists/covers',
   'GET /api/playlists/:id',
+  'GET /api/playlists/:id/cover',
   'PATCH /api/playlists/:id',
   'DELETE /api/playlists/:id',
   'GET /api/stats',

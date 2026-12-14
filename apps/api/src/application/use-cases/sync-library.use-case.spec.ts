@@ -21,7 +21,9 @@ function makePlaylist(id: string, spotifyId: string, name: string): Playlist {
         releaseRange: null,
         excludeLive: false,
       },
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       popularity: PopularityMode.BALANCED,
       orderMode: TrackOrderMode.ARTIST,
       tracksPerSeed: 10,
@@ -32,7 +34,6 @@ function makePlaylist(id: string, spotifyId: string, name: string): Playlist {
     spotifyId,
     `https://open.spotify.com/playlist/${spotifyId}`,
   );
-  playlist.markCompleted();
   return playlist;
 }
 
@@ -55,14 +56,14 @@ function makeFactory(provider: unknown): MusicProviderFactoryPort {
 }
 
 describe('SyncLibraryUseCase', () => {
-  it('stores only the synced name, link, count and duration', async () => {
+  it('refreshes the publication URL and keeps the original creation', async () => {
     const playlist = makePlaylist('playlist-1', 'sp1', 'Mix');
     const { repository, save } = makeRepository([playlist]);
     const provider = {
       listLibraryPlaylistIds: jest.fn().mockResolvedValue(new Set(['sp1'])),
       getPlaylistSnapshot: jest.fn().mockResolvedValue({
         name: 'Synced',
-        url: 'https://open.spotify.com/playlist/sp1',
+        url: 'https://open.spotify.com/playlist/sp1?si=new',
         trackCount: 3,
         totalDurationMs: 3_000,
       }),
@@ -73,10 +74,12 @@ describe('SyncLibraryUseCase', () => {
     );
 
     expect(save).toHaveBeenCalledWith(playlist);
-    expect(playlist.name.getValue()).toBe('Synced');
-    expect(playlist.trackCount).toBe(3);
-    expect(playlist.totalDurationMs).toBe(3_000);
-    expect(playlist.tracks).toEqual([]);
+    expect(playlist.name.getValue()).toBe('Mix');
+    expect(playlist.trackCount).toBe(0);
+    expect(playlist.totalDurationMs).toBe(0);
+    expect(playlist.spotifyUrl).toBe(
+      'https://open.spotify.com/playlist/sp1?si=new',
+    );
   });
 
   it('checks every library playlist in one pass, independent of any page size', async () => {
@@ -107,9 +110,9 @@ describe('SyncLibraryUseCase', () => {
     expect(result.removedCount).toBe(0);
   });
 
-  it('deletes a playlist confirmed missing (absent from listing and a 404 snapshot)', async () => {
+  it('keeps a creation when Spotify no longer lists it', async () => {
     const playlist = makePlaylist('playlist-1', 'sp1', 'Evening mix');
-    const { repository, deleteMany } = makeRepository([playlist]);
+    const { repository, deleteMany, save } = makeRepository([playlist]);
     const provider = {
       listLibraryPlaylistIds: jest.fn().mockResolvedValue(new Set()),
       getPlaylistSnapshot: jest.fn().mockResolvedValue(null),
@@ -120,8 +123,10 @@ describe('SyncLibraryUseCase', () => {
       makeFactory(provider),
     ).execute('user-1');
 
-    expect(deleteMany).toHaveBeenCalledWith('user-1', ['playlist-1']);
-    expect(result.removedCount).toBe(1);
+    expect(deleteMany).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    expect(playlist.name.getValue()).toBe('Evening mix');
+    expect(result.removedCount).toBe(0);
     expect(result.checkedCount).toBe(1);
   });
 
@@ -161,7 +166,7 @@ describe('SyncLibraryUseCase', () => {
     expect(result.removedCount).toBe(0);
   });
 
-  it('deletes multiple confirmed-missing playlists spanning what would be different UI pages in a single atomic call', async () => {
+  it('keeps every creation when only some publications are still listed', async () => {
     const playlists = [
       makePlaylist('playlist-1', 'sp1', 'Mix one'),
       makePlaylist('playlist-2', 'sp2', 'Mix two'),
@@ -189,12 +194,13 @@ describe('SyncLibraryUseCase', () => {
       makeFactory(provider),
     ).execute('user-1');
 
-    expect(deleteMany).toHaveBeenCalledTimes(1);
-    expect(deleteMany).toHaveBeenCalledWith('user-1', [
-      'playlist-1',
-      'playlist-3',
+    expect(deleteMany).not.toHaveBeenCalled();
+    expect(playlists.map((playlist) => playlist.name.getValue())).toEqual([
+      'Mix one',
+      'Mix two',
+      'Mix three',
     ]);
-    expect(result.removedCount).toBe(2);
+    expect(result.removedCount).toBe(0);
     expect(result.checkedCount).toBe(3);
   });
 
@@ -291,7 +297,7 @@ describe('SyncLibraryUseCase', () => {
     expect(result.removedCount).toBe(0);
   });
 
-  it('skips not-yet-completed playlists', async () => {
+  it('does not ask Spotify about a creation that was never published', async () => {
     const pending = Playlist.create({
       id: 'playlist-2',
       userId: 'user-1',
@@ -306,7 +312,9 @@ describe('SyncLibraryUseCase', () => {
           releaseRange: null,
           excludeLive: false,
         },
-        version: 1,
+        version: 2,
+        exclusions: { artists: [], tracks: [] },
+        targetDurationMinutes: null,
         popularity: PopularityMode.BALANCED,
         orderMode: TrackOrderMode.ARTIST,
         tracksPerSeed: 10,

@@ -64,7 +64,8 @@ export function toPlaylistSummary(playlist: Playlist): PlaylistSummary {
     totalDurationMs: playlist.totalDurationMs,
     spotifyUrl: playlist.spotifyUrl ?? null,
     spotifyId: playlist.spotifyId,
-    status: playlist.status,
+    status: 'COMPLETED',
+    hasCover: playlist.hasCover,
     createdAt: playlist.createdAt.toISOString(),
     updatedAt: playlist.updatedAt.toISOString(),
   };

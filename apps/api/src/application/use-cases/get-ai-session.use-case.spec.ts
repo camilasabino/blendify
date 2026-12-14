@@ -120,7 +120,9 @@ describe('GetAiSessionUseCase', () => {
           result: {
             playlist: { name: 'Mix', description: '', seeds: [], tracks: [] },
             recipe: {
-              version: 1,
+              version: 2,
+              exclusions: { artists: [], tracks: [] },
+              targetDurationMinutes: null,
               kind: 'artist_mix',
               filters: {
                 region: null,

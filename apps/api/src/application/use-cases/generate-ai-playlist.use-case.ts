@@ -10,11 +10,13 @@ import {
   type AiSession,
 } from '@/domain/ai/ai-session';
 import {
+  appliedRecipeConstraints,
   exclusionMatcher,
   selectAiTracks,
   totalDurationMs,
 } from '@/domain/ai/ai-track-selection';
 import { unmetGenerationConstraints } from '@/domain/ai/ai-unmet-constraints';
+import { withAppliedRecipeConstraints } from '@/domain/playlist/recipe-constraints';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { AiSessionError } from '@/domain/errors/ai-session.error';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
@@ -202,7 +204,15 @@ export class GenerateAiPlaylistUseCase {
       });
     }
 
-    const playlist = withSelectedTracks(generated, selection);
+    const playlist = withSelectedTracks(
+      generated,
+      selection,
+      appliedRecipeConstraints({
+        exclusions: plan.exclusions,
+        targetTrackCount: plan.targetTrackCount,
+        targetDurationMinutes: plan.targetDurationMinutes,
+      }),
+    );
     const durationMs = totalDurationMs(playlist.tracks);
     return {
       playlist: toGeneratedPlaylistPreview(playlist),
@@ -291,6 +301,7 @@ function requireReviewedIntent(session: AiSession): AiIntent {
 function withSelectedTracks(
   generated: GeneratedPlaylist,
   tracks: Track[],
+  applied: ReturnType<typeof appliedRecipeConstraints>,
 ): GeneratedPlaylist {
   const keptCover =
     generated.coverArtwork &&
@@ -303,7 +314,7 @@ function withSelectedTracks(
   return GeneratedPlaylist.create({
     name: generated.name,
     description: generated.description,
-    generation: generated.generation,
+    generation: withAppliedRecipeConstraints(generated.generation, applied),
     seeds: [...generated.seeds],
     tracks,
     coverArtwork: keptCover

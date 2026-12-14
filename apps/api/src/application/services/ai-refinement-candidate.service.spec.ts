@@ -70,7 +70,9 @@ function resultOf(
   const playlist = GeneratedPlaylist.create({
     name: 'Blendify · Mix · Ed Sheeran',
     generation: {
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       kind: 'artist_mix',
       filters: {
         region: null,
@@ -105,7 +107,9 @@ function freshGeneration(generated: readonly Track[]): GeneratedPlaylist {
   return GeneratedPlaylist.create({
     name: 'Blendify · Mix · Ed Sheeran',
     generation: {
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       kind: 'artist_mix',
       filters: {
         region: null,

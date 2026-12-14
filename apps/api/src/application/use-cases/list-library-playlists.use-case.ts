@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   PLAYLIST_REPOSITORY,
   PlaylistRepositoryPort,
@@ -8,8 +8,6 @@ import type { PlaylistLibraryPage } from '@blendify/contracts';
 
 @Injectable()
 export class ListLibraryPlaylistsUseCase {
-  private readonly logger = new Logger(ListLibraryPlaylistsUseCase.name);
-
   constructor(
     @Inject(PLAYLIST_REPOSITORY)
     private readonly playlists: PlaylistRepositoryPort,
@@ -27,8 +25,6 @@ export class ListLibraryPlaylistsUseCase {
     const offset = Math.max(options.offset ?? 0, 0);
     const q = options.q?.trim() || undefined;
 
-    await this.purgeFailedPlaylists(userId);
-
     const page = await this.playlists.listLibraryPage(userId, {
       limit,
       offset,
@@ -41,17 +37,5 @@ export class ListLibraryPlaylistsUseCase {
       limit,
       offset,
     };
-  }
-
-  private async purgeFailedPlaylists(userId: string): Promise<void> {
-    try {
-      await this.playlists.deleteFailedByUserId(userId);
-    } catch (error) {
-      this.logger.warn(
-        `Could not purge failed playlists: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    }
   }
 }

@@ -1,310 +1,366 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { useLocaleStore } from '@/i18n/use-locale'
-import { writeStoredAiSession } from '@/lib/ai-session-storage'
-import { usePlaylistRunStore } from '@/stores/playlist-run-store'
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useLocaleStore } from "@/i18n/use-locale";
+import { writeStoredAiSession } from "@/lib/ai-session-storage";
+import { usePlaylistRunStore } from "@/stores/playlist-run-store";
 import {
   jsonResponse,
   renderWithProviders,
   setAuthState,
   stubApi,
   testUser,
-} from '@/test/app-harness'
-import { activePlaylist, emptyLibraryPage } from '@/test/playlist-fixtures'
-import { AppHomePage } from './app-home-page'
+} from "@/test/app-harness";
+import { activePlaylist, emptyLibraryPage } from "@/test/playlist-fixtures";
+import { AppHomePage } from "./app-home-page";
 
 const mixSpec = {
-  mode: 'spotify',
-  feature: 'mix',
-  request: { kind: 'artist', artistIds: ['artist-1'] },
-} as never
+  mode: "spotify",
+  feature: "mix",
+  request: { kind: "artist", artistIds: ["artist-1"] },
+} as never;
 
 function renderHome() {
-  return renderWithProviders(<AppHomePage />, { route: '/app' })
+  return renderWithProviders(<AppHomePage />, { route: "/app" });
 }
 
 function stubLibrary(playlists: unknown[] = []) {
   return stubApi({
-    'GET /api/playlists': () =>
+    "GET /api/playlists": () =>
       jsonResponse(
         playlists.length > 0
-          ? { ...emptyLibraryPage, playlists, total: playlists.length, limit: 3 }
+          ? {
+              ...emptyLibraryPage,
+              playlists,
+              total: playlists.length,
+              limit: 3,
+            }
           : emptyLibraryPage,
       ),
-  })
+  });
 }
 
 function methodLinks(name: string) {
-  return within(screen.getByRole('list', { name }))
-    .getAllByRole('link')
-    .map((link) => link.getAttribute('href'))
+  return within(screen.getByRole("list", { name }))
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"));
 }
 
 afterEach(() => {
-  useLocaleStore.getState().setLocale('en')
-  sessionStorage.clear()
-  usePlaylistRunStore.getState().discard()
-  vi.unstubAllGlobals()
-})
+  useLocaleStore.getState().setLocale("en");
+  sessionStorage.clear();
+  usePlaylistRunStore.getState().discard();
+  vi.unstubAllGlobals();
+});
 
-describe('Create home', () => {
-  describe('Guest Mode', () => {
+describe("Create home", () => {
+  describe("Guest Mode", () => {
     beforeEach(() => {
-      setAuthState(null)
-    })
+      setAuthState(null);
+    });
 
-    it('leads with the three creation paths at equal weight', () => {
-      renderHome()
+    it("leads with the three creation paths at equal weight", () => {
+      renderHome();
 
       expect(
-        screen.getByRole('heading', { level: 1, name: 'What do you want to create?' }),
-      ).toBeVisible()
-      expect(methodLinks('Ways to create')).toEqual([
-        '/app/mix',
-        '/app/discover',
-        '/app/ai',
-      ])
+        screen.getByRole("heading", {
+          level: 1,
+          name: "What do you want to create?",
+        }),
+      ).toBeVisible();
+      expect(methodLinks("Ways to create")).toEqual([
+        "/app/mix",
+        "/app/discover",
+        "/app/ai",
+      ]);
       expect(
-        screen.getByRole('link', { name: /Combine artists or genres/ }),
-      ).toHaveAttribute('href', '/app/mix')
+        screen.getByRole("link", { name: /Combine artists or genres/ }),
+      ).toHaveAttribute("href", "/app/mix");
       expect(
-        screen.getByRole('link', { name: /Describe the playlist you have in mind/ }),
-      ).toHaveAttribute('href', '/app/ai')
-    })
+        screen.getByRole("link", {
+          name: /Describe the playlist you have in mind/,
+        }),
+      ).toHaveAttribute("href", "/app/ai");
+    });
 
-    it('states the limit of each method', () => {
-      renderHome()
+    it("states the limit of each method", () => {
+      renderHome();
 
-      expect(screen.getByText('Up to 12 artists or 5 genres')).toBeVisible()
-      expect(screen.getByText('One artist or one song')).toBeVisible()
-    })
+      expect(screen.getByText("Up to 12 artists or 5 genres")).toBeVisible();
+      expect(screen.getByText("One artist or one song")).toBeVisible();
+    });
 
-    it('has no eyebrow above the headline', () => {
-      renderHome()
+    it("has no eyebrow above the headline", () => {
+      renderHome();
 
-      expect(screen.getByRole('heading', { level: 1 }).previousElementSibling).toBeNull()
-    })
-
-    it('invites connecting Spotify as a secondary action, without Library or Stats shortcuts', () => {
-      renderHome()
-
-      const invitation = screen.getByRole('region', {
-        name: 'Want to save playlists straight to Spotify?',
-      })
       expect(
-        within(invitation).getByRole('button', { name: 'Connect Spotify' }),
-      ).toBeVisible()
-      expect(screen.queryByRole('link', { name: /Library/ })).toBeNull()
-      expect(screen.queryByRole('link', { name: /Stats/ })).toBeNull()
-      expect(screen.queryByText('Recently saved')).toBeNull()
-    })
+        screen.getByRole("heading", { level: 1 }).previousElementSibling,
+      ).toBeNull();
+    });
 
-    it('keeps every card a single link with an accessible name', () => {
-      renderHome()
+    it("invites connecting Spotify as a secondary action, without Library or Stats shortcuts", () => {
+      renderHome();
 
-      for (const card of screen.getAllByRole('link')) {
-        expect(card.querySelectorAll('a, button')).toHaveLength(0)
-        expect(card).toHaveAccessibleName()
+      const invitation = screen.getByRole("region", {
+        name: "Want to save playlists straight to Spotify?",
+      });
+      expect(
+        within(invitation).getByRole("button", { name: "Connect Spotify" }),
+      ).toBeVisible();
+      expect(screen.queryByRole("link", { name: /Library/ })).toBeNull();
+      expect(screen.queryByRole("link", { name: /Stats/ })).toBeNull();
+      expect(screen.queryByText("Recently saved")).toBeNull();
+    });
+
+    it("keeps every card a single link with an accessible name", () => {
+      renderHome();
+
+      for (const card of screen.getAllByRole("link")) {
+        expect(card.querySelectorAll("a, button")).toHaveLength(0);
+        expect(card).toHaveAccessibleName();
       }
-    })
-  })
+    });
+  });
 
-  describe('Spotify Mode', () => {
+  describe("Spotify Mode", () => {
     beforeEach(() => {
-      setAuthState(testUser)
-    })
+      setAuthState(testUser);
+    });
 
-    it('keeps the creation paths and drops the Library and Stats shortcuts', async () => {
-      const { calls } = stubLibrary()
-      renderHome()
+    it("keeps the creation paths and drops the Library and Stats shortcuts", async () => {
+      const { calls } = stubLibrary();
+      renderHome();
 
-      expect(methodLinks('Ways to create')).toEqual([
-        '/app/mix',
-        '/app/discover',
-        '/app/ai',
-      ])
-      expect(screen.queryByText('Also in Blendify')).toBeNull()
-      expect(screen.queryByRole('link', { name: /Stats/ })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Connect Spotify' })).toBeNull()
-      expect(screen.getByText(/no playlist is created in your Spotify account until you save it/)).toBeVisible()
-      await waitFor(() => {
-        expect(calls).toHaveLength(1)
-      })
-    })
-
-    it('lists the latest saved playlists with a single link to the Library', async () => {
-      const { calls } = stubLibrary([activePlaylist])
-      renderHome()
-
-      const section = await screen.findByRole('region', { name: 'Recently saved' })
-      expect(within(section).getAllByRole('listitem')).toHaveLength(1)
-      expect(within(section).getByText('Evening mix')).toBeVisible()
-      expect(within(section).getByRole('link', { name: 'View Library' })).toHaveAttribute(
-        'href',
-        '/app/library',
-      )
-      expect(calls.map((call) => call.url)).toEqual(['/api/playlists?limit=3&offset=0'])
-    })
-
-    it('shows a saved playlist cover already in the cache without requesting covers', async () => {
-      const { calls } = stubLibrary([activePlaylist])
-      const { queryClient } = renderHome()
-      const coverUrl = 'https://i.scdn.co/image/ab67616d0000b273cover'
-      queryClient.setQueryData(['playlists', 'covers', [activePlaylist.id]], {
-        covers: { [activePlaylist.id]: coverUrl },
-      })
-
-      const section = await screen.findByRole('region', { name: 'Recently saved' })
-      expect(section.querySelector(`img[src="${coverUrl}"]`)).not.toBeNull()
-      expect(calls.map((call) => call.url)).toEqual(['/api/playlists?limit=3&offset=0'])
-    })
-
-    it('draws a record fallback and requests no covers when none is cached', async () => {
-      const { calls } = stubLibrary([activePlaylist])
-      renderHome()
-
-      const section = await screen.findByRole('region', { name: 'Recently saved' })
-      expect(section.querySelector('img')).toBeNull()
-      expect(section.querySelector('svg circle')).not.toBeNull()
-      expect(calls.map((call) => call.url)).toEqual(['/api/playlists?limit=3&offset=0'])
-    })
-
-    it('stays quiet when nothing is saved yet', async () => {
-      const { calls } = stubLibrary()
-      renderHome()
-
-      await waitFor(() => {
-        expect(calls).toHaveLength(1)
-      })
-      expect(screen.queryByRole('region', { name: 'Recently saved' })).toBeNull()
-    })
-
-    it('stays quiet when the library request fails', async () => {
-      const { calls } = stubApi({
-        'GET /api/playlists': () =>
-          jsonResponse({ statusCode: 500, code: 'INTERNAL', message: 'x' }, 500),
-      })
-      renderHome()
-
-      await waitFor(() => {
-        expect(calls).toHaveLength(1)
-      })
-      expect(screen.queryByRole('region', { name: 'Recently saved' })).toBeNull()
-      expect(methodLinks('Ways to create')).toHaveLength(3)
-    })
-  })
-
-  describe('resuming', () => {
-    beforeEach(() => {
-      setAuthState(testUser)
-      stubLibrary()
-    })
-
-    it('shows nothing to resume on a first visit', () => {
-      renderHome()
-
-      expect(screen.queryByRole('region', { name: 'Playlist creation' })).toBeNull()
+      expect(methodLinks("Ways to create")).toEqual([
+        "/app/mix",
+        "/app/discover",
+        "/app/ai",
+      ]);
+      expect(screen.queryByText("Also in Blendify")).toBeNull();
+      expect(screen.queryByRole("link", { name: /Stats/ })).toBeNull();
       expect(
-        screen.queryByRole('region', { name: 'Your Create with AI request' }),
-      ).toBeNull()
-    })
+        screen.queryByRole("button", { name: "Connect Spotify" }),
+      ).toBeNull();
+      expect(
+        screen.getByText(
+          /no playlist is created in your Spotify account until you save it/,
+        ),
+      ).toBeVisible();
+      await waitFor(() => {
+        expect(calls).toHaveLength(1);
+      });
+    });
 
-    it('offers the stored Create with AI request', () => {
-      writeStoredAiSession({
-        sessionId: 'session-id',
-        accessKey: 'access-key',
-        prompt: 'Upbeat songs for a long run',
-        playlistTitle: null,
-      })
-      renderHome()
+    it("lists the latest saved playlists with a single link to the Library", async () => {
+      const { calls } = stubLibrary([activePlaylist]);
+      renderHome();
 
-      const resume = screen.getByRole('region', { name: 'Your Create with AI request' })
-      expect(within(resume).getByText('Upbeat songs for a long run')).toBeVisible()
-      expect(within(resume).getByRole('link', { name: 'Continue' })).toHaveAttribute(
-        'href',
-        '/app/ai',
-      )
-    })
+      const section = await screen.findByRole("region", {
+        name: "Recently saved",
+      });
+      expect(within(section).getAllByRole("listitem")).toHaveLength(1);
+      expect(within(section).getByText("Evening mix")).toBeVisible();
+      expect(
+        within(section).getByRole("link", { name: "View Library" }),
+      ).toHaveAttribute("href", "/app/library");
+      expect(calls.map((call) => call.url)).toEqual([
+        "/api/playlists?limit=3&offset=0",
+      ]);
+    });
 
-    it('resumes a Mix still being built and links back to it', () => {
-      usePlaylistRunStore.getState().begin(mixSpec)
-      renderHome()
+    it("shows the stored cover on a first visit without asking Spotify", async () => {
+      const { calls } = stubLibrary([{ ...activePlaylist, hasCover: true }]);
+      renderHome();
 
-      const resume = screen.getByRole('region', { name: 'Playlist creation' })
-      expect(within(resume).getByText('Creating your Mix')).toBeVisible()
-      expect(within(resume).getByRole('link', { name: 'View progress' })).toHaveAttribute(
-        'href',
-        '/app/mix',
-      )
-      expect(within(resume).queryByRole('button', { name: 'Close' })).toBeNull()
-    })
+      const section = await screen.findByRole("region", {
+        name: "Recently saved",
+      });
+      const image = section.querySelector("img");
+      expect(image).toHaveAttribute(
+        "src",
+        "http://127.0.0.1:3000/api/playlists/playlist-1/cover",
+      );
+      expect(calls.map((call) => call.url)).toEqual([
+        "/api/playlists?limit=3&offset=0",
+      ]);
+      expect(calls.some((call) => call.url.includes("spotify"))).toBe(false);
+    });
 
-    it('lets a finished run be dismissed', async () => {
-      const user = userEvent.setup()
-      const run = usePlaylistRunStore.getState().begin(mixSpec)
-      act(() => {
-        usePlaylistRunStore.getState().fail(run!.id, new Error('failed'))
-      })
-      renderHome()
+    it("draws the shared fallback when the creation has no cover", async () => {
+      const { calls } = stubLibrary([activePlaylist]);
+      renderHome();
 
-      const resume = screen.getByRole('region', { name: 'Playlist creation' })
-      await user.click(within(resume).getByRole('button', { name: 'Close' }))
+      const section = await screen.findByRole("region", {
+        name: "Recently saved",
+      });
+      expect(section.querySelector("img")).toBeNull();
+      expect(section.querySelector("svg circle")).not.toBeNull();
+      expect(calls.map((call) => call.url)).toEqual([
+        "/api/playlists?limit=3&offset=0",
+      ]);
+    });
 
-      expect(screen.queryByRole('region', { name: 'Playlist creation' })).toBeNull()
-    })
-  })
+    it("stays quiet when nothing is saved yet", async () => {
+      const { calls } = stubLibrary();
+      renderHome();
 
-  describe('while the session is still unknown', () => {
-    it('shows the creation paths without guessing the account mode', () => {
-      stubLibrary()
-      setAuthState(null, false)
-      renderHome()
+      await waitFor(() => {
+        expect(calls).toHaveLength(1);
+      });
+      expect(
+        screen.queryByRole("region", { name: "Recently saved" }),
+      ).toBeNull();
+    });
 
-      expect(methodLinks('Ways to create')).toHaveLength(3)
-      expect(screen.queryByRole('button', { name: 'Connect Spotify' })).toBeNull()
-      expect(screen.queryByText('Recently saved')).toBeNull()
-    })
-  })
+    it("stays quiet when the library request fails", async () => {
+      const { calls } = stubApi({
+        "GET /api/playlists": () =>
+          jsonResponse(
+            { statusCode: 500, code: "INTERNAL", message: "x" },
+            500,
+          ),
+      });
+      renderHome();
 
-  describe('restricted access', () => {
-    it('explains the limit and keeps the methods as information, not dead ends', () => {
-      setAuthState(null, true, false)
-      renderHome()
+      await waitFor(() => {
+        expect(calls).toHaveLength(1);
+      });
+      expect(
+        screen.queryByRole("region", { name: "Recently saved" }),
+      ).toBeNull();
+      expect(methodLinks("Ways to create")).toHaveLength(3);
+    });
+  });
 
-      expect(screen.getByText(/authorized for this integration/)).toBeVisible()
-      const methods = screen.getByRole('list', { name: 'Ways to create' })
-      expect(within(methods).getAllByRole('listitem')).toHaveLength(3)
-      expect(within(methods).queryByRole('link')).toBeNull()
-      expect(screen.queryByRole('region', { name: 'Playlist creation' })).toBeNull()
-      expect(screen.queryByText('Recently saved')).toBeNull()
-    })
-  })
-
-  describe('translations', () => {
+  describe("resuming", () => {
     beforeEach(() => {
-      setAuthState(null)
-    })
+      setAuthState(testUser);
+      stubLibrary();
+    });
 
-    it('asks the question in Spanish', () => {
-      renderHome()
+    it("shows nothing to resume on a first visit", () => {
+      renderHome();
+
+      expect(
+        screen.queryByRole("region", { name: "Playlist creation" }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("region", { name: "Your Create with AI request" }),
+      ).toBeNull();
+    });
+
+    it("offers the stored Create with AI request", () => {
+      writeStoredAiSession({
+        sessionId: "session-id",
+        accessKey: "access-key",
+        prompt: "Upbeat songs for a long run",
+        playlistTitle: null,
+      });
+      renderHome();
+
+      const resume = screen.getByRole("region", {
+        name: "Your Create with AI request",
+      });
+      expect(
+        within(resume).getByText("Upbeat songs for a long run"),
+      ).toBeVisible();
+      expect(
+        within(resume).getByRole("link", { name: "Continue" }),
+      ).toHaveAttribute("href", "/app/ai");
+    });
+
+    it("resumes a Mix still being built and links back to it", () => {
+      usePlaylistRunStore.getState().begin(mixSpec);
+      renderHome();
+
+      const resume = screen.getByRole("region", { name: "Playlist creation" });
+      expect(within(resume).getByText("Creating your Mix")).toBeVisible();
+      expect(
+        within(resume).getByRole("link", { name: "View progress" }),
+      ).toHaveAttribute("href", "/app/mix");
+      expect(
+        within(resume).queryByRole("button", { name: "Close" }),
+      ).toBeNull();
+    });
+
+    it("lets a finished run be dismissed", async () => {
+      const user = userEvent.setup();
+      const run = usePlaylistRunStore.getState().begin(mixSpec);
       act(() => {
-        useLocaleStore.getState().setLocale('es')
-      })
+        usePlaylistRunStore.getState().fail(run!.id, new Error("failed"));
+      });
+      renderHome();
 
-      expect(screen.getByRole('heading', { level: 1, name: '¿Qué quieres crear?' })).toBeVisible()
-      expect(methodLinks('Formas de crear')).toHaveLength(3)
-      expect(screen.getByText('Hasta 12 artistas o 5 géneros')).toBeVisible()
-    })
+      const resume = screen.getByRole("region", { name: "Playlist creation" });
+      await user.click(within(resume).getByRole("button", { name: "Close" }));
 
-    it('asks the question in Brazilian Portuguese', () => {
-      renderHome()
+      expect(
+        screen.queryByRole("region", { name: "Playlist creation" }),
+      ).toBeNull();
+    });
+  });
+
+  describe("while the session is still unknown", () => {
+    it("shows the creation paths without guessing the account mode", () => {
+      stubLibrary();
+      setAuthState(null, false);
+      renderHome();
+
+      expect(methodLinks("Ways to create")).toHaveLength(3);
+      expect(
+        screen.queryByRole("button", { name: "Connect Spotify" }),
+      ).toBeNull();
+      expect(screen.queryByText("Recently saved")).toBeNull();
+    });
+  });
+
+  describe("restricted access", () => {
+    it("explains the limit and keeps the methods as information, not dead ends", () => {
+      setAuthState(null, true, false);
+      renderHome();
+
+      expect(screen.getByText(/authorized for this integration/)).toBeVisible();
+      const methods = screen.getByRole("list", { name: "Ways to create" });
+      expect(within(methods).getAllByRole("listitem")).toHaveLength(3);
+      expect(within(methods).queryByRole("link")).toBeNull();
+      expect(
+        screen.queryByRole("region", { name: "Playlist creation" }),
+      ).toBeNull();
+      expect(screen.queryByText("Recently saved")).toBeNull();
+    });
+  });
+
+  describe("translations", () => {
+    beforeEach(() => {
+      setAuthState(null);
+    });
+
+    it("asks the question in Spanish", () => {
+      renderHome();
       act(() => {
-        useLocaleStore.getState().setLocale('pt')
-      })
+        useLocaleStore.getState().setLocale("es");
+      });
 
-      expect(screen.getByRole('heading', { level: 1, name: 'O que você quer criar?' })).toBeVisible()
-      expect(methodLinks('Formas de criar')).toHaveLength(3)
-      expect(screen.getByText('Até 12 artistas ou 5 gêneros')).toBeVisible()
-    })
-  })
-})
+      expect(
+        screen.getByRole("heading", { level: 1, name: "¿Qué quieres crear?" }),
+      ).toBeVisible();
+      expect(methodLinks("Formas de crear")).toHaveLength(3);
+      expect(screen.getByText("Hasta 12 artistas o 5 géneros")).toBeVisible();
+    });
+
+    it("asks the question in Brazilian Portuguese", () => {
+      renderHome();
+      act(() => {
+        useLocaleStore.getState().setLocale("pt");
+      });
+
+      expect(
+        screen.getByRole("heading", {
+          level: 1,
+          name: "O que você quer criar?",
+        }),
+      ).toBeVisible();
+      expect(methodLinks("Formas de criar")).toHaveLength(3);
+      expect(screen.getByText("Até 12 artistas ou 5 gêneros")).toBeVisible();
+    });
+  });
+});

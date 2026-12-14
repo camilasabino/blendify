@@ -34,7 +34,7 @@ export class PublishPlaylistService {
     playlist: Playlist;
     provider: MusicProviderPort;
     spotifyUserId: string;
-    coverImageBase64?: string;
+    cover?: Buffer;
     persistToLibrary: boolean;
     onRemotePlaylistCreated?: (remote: ProviderPlaylist) => Promise<void>;
   }): Promise<PublishedPlaylist> {
@@ -55,9 +55,12 @@ export class PublishPlaylistService {
     );
 
     let coverUploadFailed = false;
-    if (input.coverImageBase64) {
+    if (input.cover) {
       try {
-        await provider.uploadPlaylistCover(remote.id, input.coverImageBase64);
+        await provider.uploadPlaylistCover(
+          remote.id,
+          input.cover.toString('base64'),
+        );
       } catch (error) {
         coverUploadFailed = true;
         this.logger.warn(
@@ -67,11 +70,10 @@ export class PublishPlaylistService {
     }
 
     playlist.linkToSpotify(remote.id, remote.url);
-    playlist.markCompleted();
 
     if (input.persistToLibrary) {
       await this.completeStep(remote, 'save_to_library', () =>
-        this.playlists.save(playlist),
+        this.playlists.save(playlist, input.cover),
       );
     }
     return {

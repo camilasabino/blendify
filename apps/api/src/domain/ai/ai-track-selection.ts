@@ -110,6 +110,39 @@ export function exclusionMatcher(
   return (track) => matches(track).length > 0;
 }
 
+export function appliedRecipeConstraints(input: {
+  exclusions: AiExclusions;
+  targetTrackCount: number | null;
+  targetDurationMinutes: number | null;
+}): {
+  exclusions: {
+    artists: string[];
+    tracks: { title: string; artist: string | null }[];
+  };
+  targetDurationMinutes: number | null;
+} {
+  return {
+    exclusions: installedExclusions(input.exclusions),
+    targetDurationMinutes:
+      input.targetTrackCount === null ? input.targetDurationMinutes : null,
+  };
+}
+
+function installedExclusions(exclusions: AiExclusions): {
+  artists: string[];
+  tracks: { title: string; artist: string | null }[];
+} {
+  return {
+    artists: exclusions.artists.filter((name) => normalizeArtistName(name)),
+    tracks: exclusions.tracks
+      .filter((reference) => baseTitleKey(reference.title))
+      .map((reference) => ({
+        title: reference.title,
+        artist: reference.artist,
+      })),
+  };
+}
+
 export function matchingExclusions(
   exclusions: AiExclusions,
 ): (track: Track) => string[] {

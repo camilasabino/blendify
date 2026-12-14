@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  emptyRecipeConstraints,
   PopularityMode,
   type PlaylistGeneration,
   type PlaylistSeedDto,
@@ -220,7 +221,8 @@ export class GenerateArtistMixUseCase {
     const generation: PlaylistGeneration =
       input.generation ??
       ({
-        version: 1,
+        version: 2,
+        ...emptyRecipeConstraints(),
         kind: 'artist_mix',
         tracksPerSeed: input.tracksPerSeed,
         seeds: artists.map((artist) => ({

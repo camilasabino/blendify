@@ -10,6 +10,7 @@ import { PreviewError } from '@/domain/errors/preview.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
+import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import {
   SPOTIFY_PREVIEW_MAX_BYTES,
   SPOTIFY_PREVIEW_TTL_MS,
@@ -369,7 +370,7 @@ describe('Spotify preview use cases', () => {
         previewId: preview.previewId,
         userId: OWNER.id,
         name: 'Late night',
-        coverImageBase64: 'cover',
+        coverImageBase64: syntheticJpegBase64(),
         persistToLibrary: false,
       });
 
@@ -381,7 +382,7 @@ describe('Spotify preview use cases', () => {
       expect(input.playlist.name.getValue()).toBe('Late night');
       expect(input.playlist.description).toBe(preview.playlist.description);
       expect(input.playlist.generation).toEqual(preview.playlist.generation);
-      expect(input.coverImageBase64).toBe('cover');
+      expect(input.cover?.toString('base64')).toBe(syntheticJpegBase64());
       expect(input.persistToLibrary).toBe(false);
       expect(state.destination).toMatchObject({
         status: 'published',

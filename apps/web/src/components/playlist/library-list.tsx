@@ -1,20 +1,19 @@
-import { ListChecks, RefreshCw, Trash2, X } from 'lucide-react'
-import type { PlaylistSummary } from '@blendify/contracts'
-import { Checkbox } from '@/components/ui/checkbox'
-import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
-import { LibraryItem } from '@/components/playlist/library-item'
+import { ListChecks, RefreshCw, Trash2, X } from "lucide-react";
+import type { PlaylistSummary } from "@blendify/contracts";
+import { Checkbox } from "@/components/ui/checkbox";
+import { LibraryItem } from "@/components/playlist/library-item";
 import {
   toBulkPending,
   type ConfirmCopy,
-} from '@/components/playlist/library-list-helpers'
-import type { PendingLibraryConfirm } from '@/components/playlist/library-types'
-import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/ui/dialog'
-import { EmptyState, ErrorState } from '@/components/ui/feedback'
-import { SearchField } from '@/components/ui/search-field'
-import { LoadingState } from '@/components/ui/spinner'
-import { useLibraryList } from '@/hooks/use-library-list'
-import { useT } from '@/i18n/use-t'
+} from "@/components/playlist/library-list-helpers";
+import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { SearchField } from "@/components/ui/search-field";
+import { LoadingState } from "@/components/ui/spinner";
+import { useLibraryList } from "@/hooks/use-library-list";
+import { useT } from "@/i18n/use-t";
 
 function LibraryToolbar({
   search,
@@ -26,23 +25,23 @@ function LibraryToolbar({
   busy,
   onRefresh,
 }: Readonly<{
-  search: string
-  onSearchChange: (value: string) => void
-  showSelectionToggle: boolean
-  selecting: boolean
-  onToggleSelecting: () => void
-  refreshing: boolean
-  busy: boolean
-  onRefresh: () => void
+  search: string;
+  onSearchChange: (value: string) => void;
+  showSelectionToggle: boolean;
+  selecting: boolean;
+  onToggleSelecting: () => void;
+  refreshing: boolean;
+  busy: boolean;
+  onRefresh: () => void;
 }>) {
-  const t = useT()
+  const t = useT();
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
       <SearchField
         value={search}
         onChange={onSearchChange}
-        placeholder={t('library.searchPlaceholder')}
-        clearLabel={t('library.clearSearch')}
+        placeholder={t("library.searchPlaceholder")}
+        clearLabel={t("library.clearSearch")}
         className="flex-1 sm:max-w-sm"
       />
       <div className="flex gap-2">
@@ -54,8 +53,8 @@ function LibraryToolbar({
               <ListChecks aria-hidden className="size-3.5" />
             )}
             {selecting
-              ? t('library.doneSelecting')
-              : t('library.editSelection')}
+              ? t("library.doneSelecting")
+              : t("library.editSelection")}
           </Button>
         ) : null}
         <Button
@@ -66,11 +65,11 @@ function LibraryToolbar({
           onClick={onRefresh}
         >
           {!refreshing ? <RefreshCw aria-hidden className="size-3.5" /> : null}
-          {t('library.refresh')}
+          {t("library.refresh")}
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 function LibrarySelectionBar({
@@ -80,14 +79,14 @@ function LibrarySelectionBar({
   onToggleAllVisible,
   onAskConfirm,
 }: Readonly<{
-  selectedPlaylists: PlaylistSummary[]
-  selectedActive: PlaylistSummary[]
-  allVisibleSelected: boolean
-  onToggleAllVisible: (selectAll: boolean) => void
-  onAskConfirm: (confirm: PendingLibraryConfirm) => void
+  selectedPlaylists: PlaylistSummary[];
+  selectedActive: PlaylistSummary[];
+  allVisibleSelected: boolean;
+  onToggleAllVisible: (selectAll: boolean) => void;
+  onAskConfirm: (confirm: PendingLibraryConfirm) => void;
 }>) {
-  const t = useT()
-  const hasSelection = selectedPlaylists.length > 0
+  const t = useT();
+  const hasSelection = selectedPlaylists.length > 0;
 
   return (
     <div className="flex flex-col gap-3 rounded-card border border-divider bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -95,13 +94,13 @@ function LibrarySelectionBar({
         {hasSelection ? (
           <p className="text-sm font-medium text-cream-100">
             {selectedPlaylists.length === 1
-              ? t('library.selectedCountOne')
-              : t('library.selectedCountMany', {
+              ? t("library.selectedCountOne")
+              : t("library.selectedCountMany", {
                   count: selectedPlaylists.length,
                 })}
           </p>
         ) : (
-          <p className="text-sm text-cream-300">{t('library.selectHint')}</p>
+          <p className="text-sm text-cream-300">{t("library.selectHint")}</p>
         )}
         <label className="inline-flex items-center gap-2 text-sm text-cream-200">
           <Checkbox
@@ -109,8 +108,8 @@ function LibrarySelectionBar({
             onChange={() => onToggleAllVisible(!allVisibleSelected)}
           />
           {allVisibleSelected
-            ? t('library.deselectAll')
-            : t('library.selectAllVisible')}
+            ? t("library.deselectAll")
+            : t("library.selectAllVisible")}
         </label>
       </div>
       {hasSelection ? (
@@ -121,14 +120,14 @@ function LibrarySelectionBar({
             onClick={() =>
               onAskConfirm(
                 toBulkPending({
-                  action: 'clear_library',
+                  action: "clear_library",
                   playlists: selectedPlaylists,
                 }),
               )
             }
           >
             <Trash2 aria-hidden className="size-3.5" />
-            {t('library.bulkRemoveSelected', {
+            {t("library.bulkRemoveSelected", {
               count: selectedPlaylists.length,
             })}
           </Button>
@@ -139,14 +138,14 @@ function LibrarySelectionBar({
               onClick={() =>
                 onAskConfirm(
                   toBulkPending({
-                    action: 'purge_active',
+                    action: "purge_active",
                     playlists: selectedActive,
                   }),
                 )
               }
             >
               <Trash2 aria-hidden className="size-3.5" />
-              {t('library.bulkPurgeSelected', {
+              {t("library.bulkPurgeSelected", {
                 count: selectedActive.length,
               })}
             </Button>
@@ -154,7 +153,7 @@ function LibrarySelectionBar({
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function LibraryConfirmDialog({
@@ -164,35 +163,32 @@ function LibraryConfirmDialog({
   onCancel,
   onConfirm,
 }: Readonly<{
-  pending: PendingLibraryConfirm | null
-  confirmCopy: ConfirmCopy
-  busy: boolean
-  onCancel: () => void
-  onConfirm: () => void
+  pending: PendingLibraryConfirm | null;
+  confirmCopy: ConfirmCopy;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
 }>) {
-  const t = useT()
-  const isAlert = pending?.kind === 'alert'
+  const t = useT();
+  const isAlert = pending?.kind === "alert";
   return (
     <ConfirmDialog
       open
       title={confirmCopy.title}
       description={confirmCopy.description}
-      confirmLabel={
-        isAlert ? t('library.dismiss') : t('library.confirmAction')
-      }
-      cancelLabel={isAlert ? undefined : t('common.cancel')}
-      workingLabel={t('library.working')}
+      confirmLabel={isAlert ? t("library.dismiss") : t("library.confirmAction")}
+      cancelLabel={isAlert ? undefined : t("common.cancel")}
+      workingLabel={t("library.working")}
       danger={confirmCopy.danger}
       busy={busy}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />
-  )
+  );
 }
 
 function LibraryPlaylistList({
   playlists,
-  covers,
   total,
   selecting,
   selectedIds,
@@ -202,29 +198,27 @@ function LibraryPlaylistList({
   fetchingNextPage,
   onLoadMore,
 }: Readonly<{
-  playlists: PlaylistSummary[]
-  covers: Readonly<Record<string, string>>
-  total: number
-  selecting: boolean
-  selectedIds: Set<string>
-  onToggleSelect: (id: string) => void
-  onAskConfirm: (confirm: PendingLibraryConfirm) => void
-  hasNextPage: boolean
-  fetchingNextPage: boolean
-  onLoadMore: () => void
+  playlists: PlaylistSummary[];
+  total: number;
+  selecting: boolean;
+  selectedIds: Set<string>;
+  onToggleSelect: (id: string) => void;
+  onAskConfirm: (confirm: PendingLibraryConfirm) => void;
+  hasNextPage: boolean;
+  fetchingNextPage: boolean;
+  onLoadMore: () => void;
 }>) {
-  const t = useT()
+  const t = useT();
   return (
     <>
       <p className="text-xs text-cream-400">
-        {t('library.showingCount', { shown: playlists.length, total })}
+        {t("library.showingCount", { shown: playlists.length, total })}
       </p>
       <ul className="space-y-3">
         {playlists.map((playlist) => (
           <LibraryItem
             key={playlist.id}
             playlist={playlist}
-            coverUrl={covers[playlist.id]}
             selecting={selecting}
             selected={selectedIds.has(playlist.id)}
             onToggleSelect={onToggleSelect}
@@ -232,9 +226,6 @@ function LibraryPlaylistList({
           />
         ))}
       </ul>
-      {Object.keys(covers).length > 0 ? (
-        <SpotifyAttribution label={t('attribution.libraryCovers')} />
-      ) : null}
       {hasNextPage ? (
         <div className="flex justify-center">
           <Button
@@ -242,37 +233,37 @@ function LibraryPlaylistList({
             loading={fetchingNextPage}
             onClick={onLoadMore}
           >
-            {t('library.loadMore')}
+            {t("library.loadMore")}
           </Button>
         </div>
       ) : null}
     </>
-  )
+  );
 }
 
 export function LibraryList() {
-  const list = useLibraryList()
-  const t = list.t
+  const list = useLibraryList();
+  const t = list.t;
 
   if (list.libraryQuery.isLoading) {
-    return <LoadingState label={t('library.loading')} />
+    return <LoadingState label={t("library.loading")} />;
   }
   if (list.libraryQuery.isError) {
     return (
       <ErrorState
-        message={t('library.loadError')}
-        retryLabel={t('common.retry')}
+        message={t("library.loadError")}
+        retryLabel={t("common.retry")}
         onRetry={() => void list.libraryQuery.refetch()}
       />
-    )
+    );
   }
 
   const emptyTitle = list.debouncedSearch
-    ? 'library.searchEmptyTitle'
-    : 'library.emptyTitle'
+    ? "library.searchEmptyTitle"
+    : "library.emptyTitle";
   const emptyBody = list.debouncedSearch
-    ? 'library.searchEmptyBody'
-    : 'library.emptyBody'
+    ? "library.searchEmptyBody"
+    : "library.emptyBody";
 
   return (
     <div className="space-y-6">
@@ -292,7 +283,7 @@ export function LibraryList() {
       {list.refreshError ? (
         <ErrorState
           message={list.refreshError}
-          retryLabel={t('common.retry')}
+          retryLabel={t("common.retry")}
           onRetry={() => void list.refreshLibrary()}
         />
       ) : null}
@@ -324,13 +315,12 @@ export function LibraryList() {
           action={
             list.debouncedSearch
               ? undefined
-              : { to: '/app/mix', label: t('library.emptyCta') }
+              : { to: "/app/mix", label: t("library.emptyCta") }
           }
         />
       ) : (
         <LibraryPlaylistList
           playlists={list.playlists}
-          covers={list.covers}
           total={list.total}
           selecting={list.selecting}
           selectedIds={list.selectedIds}
@@ -351,5 +341,5 @@ export function LibraryList() {
         />
       ) : null}
     </div>
-  )
+  );
 }

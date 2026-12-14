@@ -31,9 +31,11 @@ import type {
   AiRefinementCandidate,
 } from '@/domain/ai/ai-session';
 import {
+  appliedRecipeConstraints,
   exclusionMatcher,
   totalDurationMs,
 } from '@/domain/ai/ai-track-selection';
+import { withAppliedRecipeConstraints } from '@/domain/playlist/recipe-constraints';
 import { unmetGenerationConstraints } from '@/domain/ai/ai-unmet-constraints';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { AiSessionError } from '@/domain/errors/ai-session.error';
@@ -311,11 +313,21 @@ export class AiRefinementCandidateBuilder {
     const playlist = GeneratedPlaylist.create({
       name: generated?.name ?? current.name,
       description: generated?.description ?? current.description,
-      generation: generated?.generation ?? {
-        ...currentResult.recipe,
-        filters: aiSelectionFilters(proposed),
-        orderMode: proposed.orderMode ?? AI_DEFAULT_ORDER_MODE,
-      },
+      generation: withAppliedRecipeConstraints(
+        generated?.generation ?? {
+          ...currentResult.recipe,
+          filters: aiSelectionFilters(proposed),
+          orderMode: proposed.orderMode ?? AI_DEFAULT_ORDER_MODE,
+        },
+        appliedRecipeConstraints({
+          exclusions: {
+            artists: proposed.excludeArtists,
+            tracks: proposed.excludeTracks,
+          },
+          targetTrackCount: proposed.targetTrackCount,
+          targetDurationMinutes: proposed.targetDurationMinutes,
+        }),
+      ),
       seeds: [...(generated?.seeds ?? current.seeds)],
       tracks,
       coverArtwork: coverFor(

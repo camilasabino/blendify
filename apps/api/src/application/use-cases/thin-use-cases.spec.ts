@@ -35,7 +35,9 @@ function makePlaylist(): Playlist {
         releaseRange: null,
         excludeLive: false,
       },
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       popularity: PopularityMode.BALANCED,
       orderMode: TrackOrderMode.ARTIST,
       tracksPerSeed: 10,
@@ -118,99 +120,37 @@ describe('thin application use cases', () => {
     expect(forMarket).toHaveBeenCalledWith('AR');
   });
 
-  it('RenamePlaylistUseCase renames locally and syncs Spotify when linked', async () => {
+  it('RenamePlaylistUseCase does not change the stored name', async () => {
     const playlist = makePlaylist();
-    playlist.linkToSpotify('sp1', 'https://open.spotify.com/playlist/sp1');
-    const save = jest
-      .fn()
-      .mockImplementation((p: Playlist) => Promise.resolve(p));
-    const updatePlaylistDetails = jest.fn().mockResolvedValue(undefined);
+    const save = jest.fn();
     const playlists = {
       findById: jest.fn().mockResolvedValue(playlist),
       save,
     } as unknown as PlaylistRepositoryPort;
-    const providers = {
-      forUser: () => ({ updatePlaylistDetails }),
-    } as unknown as MusicProviderFactoryPort;
 
-    const detail = await new RenamePlaylistUseCase(
-      playlists,
-      providers,
-    ).execute('user-1', 'playlist-1', 'Renamed');
-
-    expect(detail.name).toBe('Renamed');
-    expect(updatePlaylistDetails).toHaveBeenCalledWith('sp1', {
-      name: 'Renamed',
-    });
-    expect(save).toHaveBeenCalled();
+    await expect(
+      new RenamePlaylistUseCase(playlists).execute(
+        'user-1',
+        'playlist-1',
+        'Renamed',
+      ),
+    ).rejects.toMatchObject({ code: 'PLAYLIST_NAME_IMMUTABLE' });
+    expect(playlist.name.getValue()).toBe('Evening mix');
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('RenamePlaylistUseCase rejects playlists the user does not own', async () => {
     const playlists = {
       findById: jest.fn().mockResolvedValue(null),
     } as unknown as PlaylistRepositoryPort;
-    const providers = {
-      forUser: jest.fn(),
-    } as unknown as MusicProviderFactoryPort;
 
     await expect(
-      new RenamePlaylistUseCase(playlists, providers).execute(
+      new RenamePlaylistUseCase(playlists).execute(
         'user-1',
         'missing',
         'Renamed',
       ),
     ).rejects.toMatchObject({ code: 'PLAYLIST_NOT_FOUND' });
-  });
-
-  it('RenamePlaylistUseCase skips the Spotify sync when the playlist is not linked', async () => {
-    const playlist = makePlaylist();
-    const save = jest
-      .fn()
-      .mockImplementation((p: Playlist) => Promise.resolve(p));
-    const playlists = {
-      findById: jest.fn().mockResolvedValue(playlist),
-      save,
-    } as unknown as PlaylistRepositoryPort;
-    const updatePlaylistDetails = jest.fn();
-    const providers = {
-      forUser: () => ({ updatePlaylistDetails }),
-    } as unknown as MusicProviderFactoryPort;
-
-    const detail = await new RenamePlaylistUseCase(
-      playlists,
-      providers,
-    ).execute('user-1', 'playlist-1', 'Renamed');
-
-    expect(detail.name).toBe('Renamed');
-    expect(updatePlaylistDetails).not.toHaveBeenCalled();
-    expect(save).toHaveBeenCalled();
-  });
-
-  it('RenamePlaylistUseCase saves locally even when the Spotify sync fails', async () => {
-    const playlist = makePlaylist();
-    playlist.linkToSpotify('sp1', 'https://open.spotify.com/playlist/sp1');
-    const save = jest
-      .fn()
-      .mockImplementation((p: Playlist) => Promise.resolve(p));
-    const playlists = {
-      findById: jest.fn().mockResolvedValue(playlist),
-      save,
-    } as unknown as PlaylistRepositoryPort;
-    const providers = {
-      forUser: () => ({
-        updatePlaylistDetails: jest
-          .fn()
-          .mockRejectedValue(new Error('spotify down')),
-      }),
-    } as unknown as MusicProviderFactoryPort;
-
-    const detail = await new RenamePlaylistUseCase(
-      playlists,
-      providers,
-    ).execute('user-1', 'playlist-1', 'Renamed');
-
-    expect(detail.name).toBe('Renamed');
-    expect(save).toHaveBeenCalled();
   });
 
   it('RemovePlaylistFromLibraryUseCase deletes Blendify-only entries', async () => {

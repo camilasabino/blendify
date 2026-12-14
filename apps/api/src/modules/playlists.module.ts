@@ -11,6 +11,7 @@ import { SaveSpotifyPreviewUseCase } from '@/application/use-cases/save-spotify-
 import { SPOTIFY_PREVIEW_REPOSITORY } from '@/domain/repositories/spotify-preview.repository.port';
 import { RedisSpotifyPreviewRepository } from '@/infrastructure/preview/redis-spotify-preview.repository';
 import { PreviewsController } from '@/presentation/controllers/previews.controller';
+import { GetPlaylistCoverUseCase } from '@/application/use-cases/get-playlist-cover.use-case';
 import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
 import { PlaylistsController } from '@/presentation/controllers/playlists.controller';
 import { GenerationModule } from './generation.module';
@@ -35,6 +36,7 @@ import { PublicationModule } from './publication.module';
     RemovePlaylistFromLibraryUseCase,
     BulkLibraryUseCase,
     GetPlaylistCoversUseCase,
+    GetPlaylistCoverUseCase,
   ],
 })
 export class PlaylistsModule {}

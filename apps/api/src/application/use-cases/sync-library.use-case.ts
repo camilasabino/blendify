@@ -9,7 +9,6 @@ import {
   PlaylistRepositoryPort,
 } from '@/domain/repositories/playlist.repository.port';
 import { Playlist } from '@/domain/playlist/playlist.entity';
-import { PlaylistStatus } from '@/domain/playlist/playlist-status';
 import { isSpotifyQuotaError } from '@/domain/genre/catalog-resolve';
 import type { LibrarySyncResult } from '@blendify/contracts';
 
@@ -29,23 +28,13 @@ export class SyncLibraryUseCase {
     const provider = this.providers.forUser(userId);
     const libraryIds = await this.fetchLibraryPlaylistIds(provider);
 
-    const confirmedMissingIds: string[] = [];
     for (const playlist of library) {
-      await this.syncPlaylist(
-        playlist,
-        provider,
-        libraryIds,
-        confirmedMissingIds,
-      );
-    }
-
-    if (confirmedMissingIds.length > 0) {
-      await this.playlists.deleteMany(userId, confirmedMissingIds);
+      await this.syncPlaylist(playlist, provider, libraryIds);
     }
 
     return {
       checkedCount: library.length,
-      removedCount: confirmedMissingIds.length,
+      removedCount: 0,
     };
   }
 
@@ -71,19 +60,13 @@ export class SyncLibraryUseCase {
     playlist: Playlist,
     provider: MusicProviderPort,
     libraryIds: Set<string> | null,
-    confirmedMissingIds: string[],
   ): Promise<void> {
-    if (!playlist.spotifyId || playlist.status !== PlaylistStatus.COMPLETED) {
+    if (!playlist.spotifyId) {
       return;
     }
 
     try {
-      await this.syncCompletedPlaylist(
-        playlist,
-        provider,
-        libraryIds,
-        confirmedMissingIds,
-      );
+      await this.syncCompletedPlaylist(playlist, provider, libraryIds);
     } catch (error) {
       if (isSpotifyQuotaError(error)) {
         throw error;
@@ -97,32 +80,20 @@ export class SyncLibraryUseCase {
     playlist: Playlist,
     provider: MusicProviderPort,
     libraryIds: Set<string> | null,
-    confirmedMissingIds: string[],
   ): Promise<void> {
-    const spotifyId = playlist.spotifyId!;
-    const stillInLibrary =
-      libraryIds === null ? true : libraryIds.has(spotifyId);
+    const spotifyId = playlist.spotifyId;
+    if (!spotifyId) {
+      return;
+    }
     const remote = await provider.getPlaylistSnapshot(spotifyId);
-
-    if (!remote) {
-      if (!stillInLibrary) {
-        this.logger.log(
-          `Playlist ${playlist.id} absent from the Spotify library and confirmed 404 — marking for removal`,
-        );
-        confirmedMissingIds.push(playlist.id);
-        return;
-      }
-      throw new Error(
-        `Spotify listed playlist ${playlist.id} as present but its individual lookup returned 404 — insufficient evidence to delete`,
-      );
+    if (!remote?.url || remote.url === playlist.spotifyUrl) {
+      return;
+    }
+    if (libraryIds !== null && !libraryIds.has(spotifyId)) {
+      return;
     }
 
-    playlist.syncFromSpotify({
-      name: remote.name,
-      url: remote.url,
-      trackCount: remote.trackCount,
-      totalDurationMs: remote.totalDurationMs,
-    });
+    playlist.refreshPublicationUrl(remote.url);
     await this.playlists.save(playlist);
   }
 }

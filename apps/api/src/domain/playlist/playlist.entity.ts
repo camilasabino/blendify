@@ -7,7 +7,15 @@ import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { Track } from '@/domain/track/track.entity';
 import { PlaylistName } from '@/domain/value-objects/playlist-name.vo';
 import { MAX_TRACKS } from '@/domain/constants';
-import { PlaylistStatus } from './playlist-status';
+
+export const PLAYLIST_AVAILABILITY = [
+  'available',
+  'absent',
+  'not_found',
+  'unknown',
+] as const;
+
+export type PlaylistAvailability = (typeof PLAYLIST_AVAILABILITY)[number];
 
 export interface PlaylistProps {
   id: string;
@@ -18,7 +26,9 @@ export interface PlaylistProps {
   spotifyUrl?: string;
   seeds: PlaylistSeedDto[];
   generation: PlaylistGeneration;
-  status: PlaylistStatus;
+  availability: PlaylistAvailability;
+  availabilityCheckedAt: Date | null;
+  hasCover: boolean;
   trackCount: number;
   totalDurationMs: number;
   createdAt: Date;
@@ -36,17 +46,19 @@ export interface PlaylistCreateInput {
 }
 
 export class Playlist {
-  private _name: PlaylistName;
-  private readonly _description: string;
   private _spotifyId?: string;
   private _spotifyUrl?: string;
-  private _trackCount: number;
-  private _status: PlaylistStatus;
-  private _totalDurationMs: number;
+  private _availability: PlaylistAvailability;
+  private _availabilityCheckedAt: Date | null;
+  private _hasCover: boolean;
+  private readonly _trackCount: number;
+  private readonly _totalDurationMs: number;
   private _updatedAt: Date;
 
   readonly id: string;
   readonly userId: string;
+  readonly name: PlaylistName;
+  readonly description: string;
   readonly seeds: readonly PlaylistSeedDto[];
   readonly generation: PlaylistGeneration;
   readonly createdAt: Date;
@@ -55,15 +67,17 @@ export class Playlist {
   private constructor(props: PlaylistProps, tracks: readonly Track[]) {
     this.id = props.id;
     this.userId = props.userId;
-    this._name = props.name;
-    this._description = props.description;
+    this.name = props.name;
+    this.description = props.description;
     this._spotifyId = props.spotifyId;
     this._spotifyUrl = props.spotifyUrl;
     this.seeds = structuredClone(props.seeds);
     this.tracks = [...tracks];
     this._trackCount = props.trackCount;
     this.generation = structuredClone(props.generation);
-    this._status = props.status;
+    this._availability = props.availability;
+    this._availabilityCheckedAt = props.availabilityCheckedAt;
+    this._hasCover = props.hasCover;
     this._totalDurationMs = props.totalDurationMs;
     this.createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
@@ -89,7 +103,9 @@ export class Playlist {
         description: input.description?.trim() ?? '',
         seeds: input.seeds,
         generation: input.generation,
-        status: PlaylistStatus.PENDING,
+        availability: 'available',
+        availabilityCheckedAt: now,
+        hasCover: false,
         trackCount: input.tracks.length,
         totalDurationMs: input.tracks.reduce(
           (sum, track) => sum + track.durationMs,
@@ -106,14 +122,6 @@ export class Playlist {
     return new Playlist(props, []);
   }
 
-  get name(): PlaylistName {
-    return this._name;
-  }
-
-  get description(): string {
-    return this._description;
-  }
-
   get spotifyId(): string | undefined {
     return this._spotifyId;
   }
@@ -126,8 +134,16 @@ export class Playlist {
     return this.generation.kind;
   }
 
-  get status(): PlaylistStatus {
-    return this._status;
+  get availability(): PlaylistAvailability {
+    return this._availability;
+  }
+
+  get availabilityCheckedAt(): Date | null {
+    return this._availabilityCheckedAt;
+  }
+
+  get hasCover(): boolean {
+    return this._hasCover;
   }
 
   get totalDurationMs(): number {
@@ -142,41 +158,17 @@ export class Playlist {
     return this._trackCount;
   }
 
-  rename(name: string): void {
-    this._name = PlaylistName.create(name);
-    this.touch();
-  }
-
   linkToSpotify(spotifyId: string, spotifyUrl: string): void {
     this._spotifyId = spotifyId;
     this._spotifyUrl = spotifyUrl;
     this.touch();
   }
 
-  syncFromSpotify(snapshot: {
-    name: string;
-    url: string;
-    trackCount: number;
-    totalDurationMs: number;
-  }): void {
-    const safeName =
-      snapshot.name.trim().slice(0, 100) || this._name.getValue();
-    this._name = PlaylistName.create(safeName);
-    this._spotifyUrl = snapshot.url;
-    this._trackCount = Math.max(0, snapshot.trackCount);
-    if (snapshot.totalDurationMs > 0 || snapshot.trackCount === 0) {
-      this._totalDurationMs = snapshot.totalDurationMs;
+  refreshPublicationUrl(spotifyUrl: string): void {
+    if (this._spotifyUrl === spotifyUrl) {
+      return;
     }
-    this.touch();
-  }
-
-  markCompleted(): void {
-    this._status = PlaylistStatus.COMPLETED;
-    this.touch();
-  }
-
-  markFailed(): void {
-    this._status = PlaylistStatus.FAILED;
+    this._spotifyUrl = spotifyUrl;
     this.touch();
   }
 

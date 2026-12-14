@@ -17,6 +17,7 @@ import {
   type SpotifyPreviewDto,
   type SpotifyPreviewStreamEvent,
 } from '@blendify/contracts';
+import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import { PublishPlaylistService } from '@/application/services/publish-playlist.service';
 import { SpotifyPublicationRunner } from '@/application/services/spotify-publication.runner';
 import { CreateSpotifyPreviewUseCase } from '@/application/use-cases/create-spotify-preview.use-case';
@@ -510,7 +511,7 @@ describe('Spotify previews over HTTP', () => {
       const preview = await generate();
 
       const res = await save(preview.previewId, 'user-1', {
-        coverImageBase64: 'aGVsbG8=',
+        coverImageBase64: syntheticJpegBase64(),
         persistToLibrary: false,
       }).expect(200);
 

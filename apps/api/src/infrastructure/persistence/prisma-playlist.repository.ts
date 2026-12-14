@@ -1,9 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import {
-  Playlist as PlaylistModel,
-  PlaylistStatus as PrismaStatus,
-  Prisma,
-} from '@prisma/client';
+import { Prisma, type Playlist as PlaylistModel } from '@prisma/client';
 import {
   PlaylistGenerationSchema,
   PlaylistSeedSchema,
@@ -24,38 +20,56 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async save(playlist: Playlist): Promise<Playlist> {
-    const tracksPerSeed =
-      'tracksPerSeed' in playlist.generation
-        ? playlist.generation.tracksPerSeed
-        : null;
-    const data = {
-      userId: playlist.userId,
-      name: playlist.name.getValue(),
-      description: playlist.description,
-      spotifyId: playlist.spotifyId ?? null,
-      spotifyUrl: playlist.spotifyUrl ?? null,
-      kind: playlist.kind,
-      status: playlist.status,
-      totalDurationMs: playlist.totalDurationMs,
-      seedCount: playlist.seeds.length,
-      trackCount: playlist.trackCount,
-      tracksPerSeed,
-      seeds: toJson(playlist.seeds.map(toDurableSeed)),
-      generation: toJson(toDurableGeneration(playlist.generation)),
-    };
+  async save(playlist: Playlist, cover?: Buffer): Promise<Playlist> {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.playlist.findUnique({
+        where: { id: playlist.id },
+        select: { id: true },
+      });
+      if (!existing) {
+        await tx.playlist.create({ data: creationData(playlist) });
+        if (cover) {
+          await tx.playlistCover.create({
+            data: {
+              playlistId: playlist.id,
+              image: Uint8Array.from(cover),
+              byteSize: cover.length,
+            },
+          });
+        }
+      } else {
+        await tx.playlist.update({
+          where: { id: playlist.id },
+          data: publicationData(playlist),
+        });
+      }
 
-    const saved = await this.prisma.playlist.upsert({
-      where: { id: playlist.id },
-      create: { id: playlist.id, ...data },
-      update: data,
+      const saved = await tx.playlist.findUniqueOrThrow({
+        where: { id: playlist.id },
+      });
+      const storedCover = await tx.playlistCover.findUnique({
+        where: { playlistId: playlist.id },
+        select: { playlistId: true },
+      });
+      return this.toDomain(saved, storedCover !== null);
     });
-    return this.toDomain(saved);
   }
 
   async findById(id: string): Promise<Playlist | null> {
     const row = await this.prisma.playlist.findUnique({ where: { id } });
-    return row && this.isReadable(row) ? this.toDomain(row) : null;
+    if (!row || !this.isReadable(row)) {
+      return null;
+    }
+    const covers = await this.coverIds([row.id]);
+    return this.toDomain(row, covers.has(row.id));
+  }
+
+  async findCover(userId: string, playlistId: string): Promise<Buffer | null> {
+    const row = await this.prisma.playlistCover.findFirst({
+      where: { playlistId, playlist: { userId } },
+      select: { image: true },
+    });
+    return row ? Buffer.from(row.image) : null;
   }
 
   async listLibrary(
@@ -66,9 +80,9 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
       where: this.libraryWhere(userId, filter),
       orderBy: { createdAt: 'desc' },
     });
-    return rows
-      .filter((row) => this.isReadable(row))
-      .map((row) => this.toDomain(row));
+    const readable = rows.filter((row) => this.isReadable(row));
+    const covers = await this.coverIds(readable.map((row) => row.id));
+    return readable.map((row) => this.toDomain(row, covers.has(row.id)));
   }
 
   async listLibraryPage(
@@ -92,18 +106,12 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
       where: { id: { in: pageIds } },
     });
     const byId = new Map(rows.map((row) => [row.id, row]));
+    const covers = await this.coverIds(pageIds);
     const items = pageIds.flatMap((id) => {
       const row = byId.get(id);
-      return row ? [this.toDomain(row)] : [];
+      return row ? [this.toDomain(row, covers.has(id))] : [];
     });
     return { total: readableIds.length, items };
-  }
-
-  async deleteFailedByUserId(userId: string): Promise<number> {
-    const result = await this.prisma.playlist.deleteMany({
-      where: { userId, status: PrismaStatus.FAILED },
-    });
-    return result.count;
   }
 
   async delete(id: string): Promise<void> {
@@ -119,6 +127,17 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
     });
   }
 
+  private async coverIds(playlistIds: string[]): Promise<Set<string>> {
+    if (playlistIds.length === 0) {
+      return new Set();
+    }
+    const rows = await this.prisma.playlistCover.findMany({
+      where: { playlistId: { in: playlistIds } },
+      select: { playlistId: true },
+    });
+    return new Set(rows.map((row) => row.playlistId));
+  }
+
   private libraryWhere(
     userId: string,
     filter: PlaylistLibraryFilter,
@@ -126,7 +145,6 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
     const q = filter.q?.trim();
     return {
       userId,
-      status: { not: PrismaStatus.FAILED },
       ...(filter.playlistIds?.length ? { id: { in: filter.playlistIds } } : {}),
       ...(q ? { name: { contains: q, mode: 'insensitive' as const } } : {}),
     };
@@ -144,7 +162,7 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
     return readable;
   }
 
-  private toDomain(row: PlaylistModel): Playlist {
+  private toDomain(row: PlaylistModel, hasCover: boolean): Playlist {
     const seeds = parseSeeds(row.seeds);
     const generation = PlaylistGenerationSchema.parse(row.generation);
     return Playlist.rehydrate({
@@ -156,13 +174,43 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
       spotifyUrl: row.spotifyUrl ?? undefined,
       seeds,
       generation,
-      status: row.status,
+      availability: row.availability,
+      availabilityCheckedAt: row.availabilityCheckedAt,
+      hasCover,
       trackCount: row.trackCount,
       totalDurationMs: row.totalDurationMs,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });
   }
+}
+
+function creationData(playlist: Playlist): Prisma.PlaylistUncheckedCreateInput {
+  return {
+    id: playlist.id,
+    userId: playlist.userId,
+    name: playlist.name.getValue(),
+    description: playlist.description,
+    spotifyId: playlist.spotifyId ?? null,
+    spotifyUrl: playlist.spotifyUrl ?? null,
+    kind: playlist.kind,
+    availability: playlist.availability,
+    availabilityCheckedAt: playlist.availabilityCheckedAt,
+    totalDurationMs: playlist.totalDurationMs,
+    seedCount: playlist.seeds.length,
+    trackCount: playlist.trackCount,
+    seeds: toJson(playlist.seeds.map(toDurableSeed)),
+    generation: toJson(toDurableGeneration(playlist.generation)),
+    createdAt: playlist.createdAt,
+  };
+}
+
+function publicationData(playlist: Playlist): Prisma.PlaylistUpdateInput {
+  return {
+    spotifyUrl: playlist.spotifyUrl ?? null,
+    availability: playlist.availability,
+    availabilityCheckedAt: playlist.availabilityCheckedAt,
+  };
 }
 
 function parseSeeds(value: Prisma.JsonValue): PlaylistSeedDto[] {
