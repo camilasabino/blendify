@@ -2,45 +2,36 @@ import { useId } from 'react'
 import { CalendarRange, MicVocal } from 'lucide-react'
 import {
   SELECTION_FILTER_SUPPORT,
-  supportedSelectionFilters,
   supportsAnySelectionFilter,
   type PlaylistKind,
   type SelectionFilters,
 } from '@blendify/contracts'
 import { RegionSelect } from '@/components/genres/region-select'
 import { FilterSelect } from '@/components/playlist/filter-select'
-import { selectionFilterLabels } from '@/components/playlist/generation-options'
 import {
   decadeReleaseRange,
   releaseDecades,
   releaseRangeDecade,
   releaseRangeLabel,
 } from '@/components/playlist/release-decades'
-import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import type { MessageKey } from '@/i18n/messages'
 import { useT } from '@/i18n/use-t'
 
-type ResultFiltersSectionProps = Readonly<{
-  step: number
+type ResultFilterFieldsProps = Readonly<{
   kind: PlaylistKind
   filters: SelectionFilters
   onChange: (filters: SelectionFilters) => void
-  expanded: boolean
-  onToggle: () => void
   regionHintKey: MessageKey
 }>
 
-export function ResultFiltersSection({
-  step,
+export function ResultFilterFields({
   kind,
   filters,
   onChange,
-  expanded,
-  onToggle,
   regionHintKey,
-}: ResultFiltersSectionProps) {
+}: ResultFilterFieldsProps) {
   const t = useT()
 
   if (!supportsAnySelectionFilter(kind)) {
@@ -49,25 +40,11 @@ export function ResultFiltersSection({
 
   const supported = SELECTION_FILTER_SUPPORT[kind]
   const currentYear = new Date().getFullYear()
-  const activeLabels = selectionFilterLabels(
-    supportedSelectionFilters(kind, filters),
-    t,
-  )
 
   return (
-    <FormSection
-      step={step}
-      title={t('create.refineResults')}
-      disclosure={{
-        expanded,
-        onToggle,
-        summary:
-          activeLabels.length > 0
-            ? activeLabels.join(' · ')
-            : t('create.refineResultsNone'),
-      }}
-    >
-      <div className="space-y-5">
+    <div className="space-y-4">
+      <h3 className="type-label text-ink">{t('create.refineResults')}</h3>
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
         {supported.region ? (
           <RegionSelect
             value={filters.region}
@@ -123,7 +100,7 @@ export function ResultFiltersSection({
           />
         ) : null}
       </div>
-    </FormSection>
+    </div>
   )
 }
 
@@ -139,10 +116,10 @@ function ExcludeLiveToggle({
   const hintId = `${id}-hint`
 
   return (
-    <div className="flex items-center justify-between gap-4 sm:max-w-xs">
+    <div className="flex items-start justify-between gap-4 sm:max-w-xs">
       <div className="min-w-0">
         <Label htmlFor={id}>{t('create.excludeLive')}</Label>
-        <p id={hintId} className="mt-1 text-sm text-cream-400">
+        <p id={hintId} className="mt-1 text-sm text-ink-muted">
           {t('create.excludeLiveHint')}
         </p>
       </div>

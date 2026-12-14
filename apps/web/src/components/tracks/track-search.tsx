@@ -46,7 +46,7 @@ export function TrackSearch(props: TrackSearchProps) {
           {track.albumImageUrl ? (
             <SpotifyArtwork src={track.albumImageUrl} className="size-9" />
           ) : (
-            <span className="flex size-9 shrink-0 items-center justify-center rounded bg-charcoal-600 text-xs text-cream-200">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded bg-selected-strong text-xs text-ink-secondary">
               {track.name.slice(0, 1)}
             </span>
           )}
@@ -54,20 +54,20 @@ export function TrackSearch(props: TrackSearchProps) {
             <TrackTitle
               name={track.name}
               explicit={track.explicit}
-              className="text-sm text-cream-50"
+              className="text-sm text-ink"
             />
             <span
-              className="block truncate text-xs text-cream-400"
+              className="block truncate type-caption text-ink-muted"
               title={formatCreditedArtists(track)}
             >
               {formatCreditedArtists(track)}
             </span>
           </span>
-          <span className="shrink-0 text-xs tabular-nums text-cream-500">
+          <span className="shrink-0 type-caption tabular-nums text-ink-muted">
             {formatDuration(track.durationMs)}
           </span>
           {selected ? (
-            <span className="shrink-0 text-xs text-cream-400">
+            <span className="shrink-0 type-caption text-ink-muted">
               {t('search.added')}
             </span>
           ) : null}

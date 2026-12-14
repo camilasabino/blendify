@@ -172,7 +172,6 @@ export function recreateNote(
 }
 
 export type GenerationFormCopy = {
-  detailsTitle: MessageKey
   generate: MessageKey
   generating: MessageKey
   generateNew: MessageKey
@@ -186,7 +185,6 @@ export function generationFormCopy(
 ): GenerationFormCopy {
   if (mode === 'guest') {
     return {
-      detailsTitle: 'create.stepSize',
       generate: 'create.generateGuest',
       generating: 'create.generatingGuest',
       generateNew: 'create.generateNewGuest',
@@ -196,7 +194,6 @@ export function generationFormCopy(
     }
   }
   return {
-    detailsTitle: 'create.stepSize',
     generate: 'spotifyPreview.generate',
     generating: 'spotifyPreview.generating',
     generateNew: 'spotifyPreview.generateNew',

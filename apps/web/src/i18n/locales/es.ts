@@ -56,7 +56,6 @@ export const es: Record<MessageKey, string> = {
   'preferences.persistToLibrary': 'Guardar en la biblioteca',
   'preferences.persistToLibraryHint':
     'Guarda las playlists en tu biblioteca de Blendify. Desactívalo para guardarlas solo en Spotify; tus estadísticas seguirán actualizándose.',
-  'discover.eyebrow': 'Descubrir',
   'discover.title': 'Empieza con un artista o una canción',
   'discover.subtitle':
     'Elige un punto de partida y crearemos una playlist con música relacionada.',
@@ -77,7 +76,6 @@ export const es: Record<MessageKey, string> = {
     'No encontramos canciones que cumplan con esta selección. Prueba con otro punto de partida o ajusta los filtros en Refinar resultados.',
   'discover.resolveFailed':
     'No encontramos esa canción en Spotify. Prueba con otra.',
-  'create.eyebrow': 'Mezclar',
   'create.title': 'Crea tu mezcla',
   'create.subtitle':
     'Elige artistas o géneros y ajusta la mezcla.',
@@ -90,6 +88,19 @@ export const es: Record<MessageKey, string> = {
   'create.genres': 'Géneros',
   'create.refineResults': 'Refinar resultados',
   'create.refineResultsNone': 'Opcional · Sin filtros',
+  'create.advanced': 'Avanzado',
+  'create.noFilters': 'Sin filtros',
+  'create.orderSummary': 'Orden: {order}',
+  'recipe.title': 'Tu receta',
+  'recipe.emptyArtists': 'Los artistas que elijas aparecerán aquí.',
+  'recipe.emptyGenres': 'Los géneros que elijas aparecerán aquí.',
+  'recipe.emptySeed': 'Tu punto de partida aparecerá aquí.',
+  'recipe.stackArtists': 'Artistas de esta receta: {names}',
+  'recipe.stackGenres': 'Géneros de esta receta: {names}',
+  'recipe.filters': 'Filtros',
+  'recipe.songs': 'Canciones',
+  'recipe.budgetValue': '≈ {count}',
+  'recipe.budgetCap': 'de {cap} canciones',
   'create.region': 'Región',
   'create.regionAny': 'Cualquier región',
   'create.regionHint': 'Opcional · Filtra los artistas por región para todos los géneros seleccionados.',
@@ -597,7 +608,6 @@ export const es: Record<MessageKey, string> = {
     'Tu playlist de Descubrir quedó sin terminar',
   'errors.invalidGenerationResponse':
     'Blendify recibió una respuesta inesperada. Intenta de nuevo.',
-  'create.stepSize': 'Tamaño',
   'create.generateGuest': 'Generar playlist',
   'create.generatingGuest': 'Generando…',
   'create.generateNewGuest': 'Generar playlist nueva',

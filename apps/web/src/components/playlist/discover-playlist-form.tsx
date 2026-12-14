@@ -1,8 +1,8 @@
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Compass, X } from 'lucide-react'
+import { Compass } from 'lucide-react'
 import {
   type Artist,
   type GenerateDiscoverRequest,
@@ -17,39 +17,42 @@ import {
   type SelectionFilters,
   type TrackDto,
 } from '@blendify/contracts'
-import { ArtistSearch } from '@/components/artists/artist-search'
-import { TrackTitle } from '@/components/brand/explicit-badge'
-import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
-import { SpotifyLink } from '@/components/brand/spotify-link'
-import { TrackSearch } from '@/components/tracks/track-search'
-import { GenerationResultPanel } from '@/components/playlist/generation-result-panel'
 import {
+  DiscoverRecipePanel,
+  type DiscoverRecipeSeed,
+} from '@/components/playlist/discover-recipe-panel'
+import {
+  DiscoverSeedField,
+  type DiscoverSeedMode,
+} from '@/components/playlist/discover-seed-field'
+import { GenerationResultPanel } from '@/components/playlist/generation-result-panel'
+import { AdvancedOptions } from '@/components/playlist/generation-advanced'
+import { useAdvancedSummary } from '@/components/playlist/use-advanced-summary'
+import {
+  FamiliarityControl,
   GENERATION_ORDER_MODES,
   GenerationSettingsCollapse,
   GenerationSubmitBar,
-  OrderModeSection,
-  PopularityModeSection,
+  GenerationWorkspace,
+  OrderControl,
 } from '@/components/playlist/generation-form-shared'
 import { runFailureView } from '@/components/playlist/generation-result-helpers'
 import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
-import { ResultFiltersSection } from '@/components/playlist/result-filters-section'
+import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import {
   buildGenerationSummary,
   buildRecipeSummary,
   generationFormCopy,
   recreateNote,
 } from '@/components/playlist/generation-options'
-import { Label } from '@/components/ui/label'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { FormSection } from '@/components/ui/form-section'
 import { RangeSlider } from '@/components/ui/range-slider'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useT } from '@/i18n/use-t'
-import { artistSpotifyUrl, trackSpotifyUrl } from '@/lib/spotify-links'
-import { cn, focusRing, formatCreditedArtists } from '@/lib/utils'
+import { formatCreditedArtists } from '@/lib/utils'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useCopiedLink } from '@/hooks/use-generation-feedback'
 import {
@@ -61,7 +64,7 @@ import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-c
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
 import { formatSongCount } from '@/lib/song-count'
 
-type SeedMode = 'artist' | 'track'
+type SeedMode = DiscoverSeedMode
 
 const DEFAULT_DISCOVER_TRACK_COUNT = 10
 
@@ -94,99 +97,6 @@ function discoverDisabledReason(
   return null
 }
 
-function DiscoverSeedField({
-  seedMode,
-  artist,
-  track,
-  seedSearchId,
-  seedErrorId,
-  selectedArtistIds,
-  selectedTrackIds,
-  onSelectArtist,
-  onSelectTrack,
-  onRemoveArtist,
-  onRemoveTrack,
-  t,
-}: Readonly<{
-  seedMode: SeedMode
-  artist: Artist | null
-  track: TrackDto | null
-  seedSearchId: string
-  seedErrorId?: string
-  selectedArtistIds: Set<string>
-  selectedTrackIds: Set<string>
-  onSelectArtist: (artist: Artist) => void
-  onSelectTrack: (track: TrackDto) => void
-  onRemoveArtist: () => void
-  onRemoveTrack: () => void
-  t: ReturnType<typeof useT>
-}>) {
-  if (seedMode === 'artist') {
-    return (
-      <div className="space-y-3">
-        <Label htmlFor={artist ? undefined : seedSearchId}>
-          {t('discover.artist')}
-        </Label>
-        {artist ? (
-          <SelectedSeed
-            imageUrl={artist.imageUrl}
-            title={artist.name}
-            action={
-              <SpotifyLink
-                href={artistSpotifyUrl(artist)}
-                label={t('spotify.openArtist', { name: artist.name })}
-              />
-            }
-            imageRounded
-            removeLabel={t('create.removeArtist', { name: artist.name })}
-            onRemove={onRemoveArtist}
-          />
-        ) : (
-          <ArtistSearch
-            inputId={seedSearchId}
-            errorId={seedErrorId}
-            selectedIds={selectedArtistIds}
-            onSelect={onSelectArtist}
-          />
-        )}
-      </div>
-    )
-  }
-  return (
-    <div className="space-y-3">
-      <Label htmlFor={track ? undefined : seedSearchId}>
-        {t('discover.track')}
-      </Label>
-      {track ? (
-        <SelectedSeed
-          imageUrl={track.albumImageUrl}
-          title={track.name}
-          subtitle={formatCreditedArtists(track)}
-          explicit={track.explicit}
-          action={
-            <SpotifyLink
-              href={trackSpotifyUrl(track)}
-              label={t('guestResult.openTrackInSpotify', {
-                track: track.name,
-                artists: formatCreditedArtists(track),
-              })}
-            />
-          }
-          removeLabel={t('discover.removeTrack', { name: track.name })}
-          onRemove={onRemoveTrack}
-        />
-      ) : (
-        <TrackSearch
-          inputId={seedSearchId}
-          errorId={seedErrorId}
-          selectedIds={selectedTrackIds}
-          onSelect={onSelectTrack}
-        />
-      )}
-    </div>
-  )
-}
-
 export function DiscoverPlaylistForm() {
   const t = useT()
   const genreLabel = useGenreLabel()
@@ -196,11 +106,13 @@ export function DiscoverPlaylistForm() {
   const [artist, setArtist] = useState<Artist | null>(null)
   const [track, setTrack] = useState<TrackDto | null>(null)
   const [filters, setFilters] = useState<SelectionFilters>(emptySelectionFilters)
-  const [filtersExpanded, setFiltersExpanded] = useState(false)
+  const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const copiedLink = useCopiedLink()
   const formRef = useRef<HTMLFormElement>(null)
   const seedSearchId = useId()
   const rootErrorId = useId()
+  const formId = useId()
+  const budgetId = useId()
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -311,7 +223,7 @@ export function DiscoverPlaylistForm() {
       activeSelectionFilters(supportedSelectionFilters(discoverKind, filters))
         .length > 0
     ) {
-      setFiltersExpanded(true)
+      setAdvancedExpanded(true)
     }
     settingsCollapse.expandSettings()
     focusSettings()
@@ -322,7 +234,7 @@ export function DiscoverPlaylistForm() {
     setArtist(null)
     setTrack(null)
     setFilters(emptySelectionFilters())
-    setFiltersExpanded(false)
+    setAdvancedExpanded(false)
     playlistRun.dismiss()
     copiedLink.reset()
     form.reset(DEFAULT_VALUES)
@@ -341,6 +253,9 @@ export function DiscoverPlaylistForm() {
   )
   const seedName = seedMode === 'artist' ? artist?.name : track?.name
   const targetTrackCount = form.watch('targetTrackCount')
+  const popularity = form.watch('popularity')
+  const orderMode = form.watch('orderMode')
+  const advancedSummary = useAdvancedSummary(discoverKind, filters, orderMode)
   const resultGeneration = result ? outcomePlaylist(result)?.generation : null
   const settingsSummary = result && resultGeneration
     ? buildRecipeSummary(resultGeneration, outcomeTrackCount(result), t, genreLabel)
@@ -348,20 +263,24 @@ export function DiscoverPlaylistForm() {
         {
           seedNames: seedName ? [seedName] : [],
           filters,
-          popularity: form.watch('popularity'),
-          orderMode: form.watch('orderMode'),
+          popularity,
+          orderMode,
           trackCount: targetTrackCount,
         },
         t,
       )
-  const estimateSummary = seedName
-    ? [
-        targetTrackCount === 1
-          ? t('create.estimateSongsOne')
-          : t('create.estimateSongs', { count: targetTrackCount }),
-        t('discover.summarySeed', { seed: seedName }),
-      ].join(' · ')
-    : null
+  let recipeSeed: DiscoverRecipeSeed | null = null
+  if (seedMode === 'artist' && artist) {
+    recipeSeed = { kind: 'artist', name: artist.name, imageUrl: artist.imageUrl }
+  } else if (seedMode === 'track' && track) {
+    recipeSeed = {
+      kind: 'track',
+      name: track.name,
+      imageUrl: track.albumImageUrl,
+      credit: formatCreditedArtists(track),
+      explicit: track.explicit,
+    }
+  }
 
   const requestedTrackCount = result ? outcomeRequestedTrackCount(result) : 0
   const failureView = runFailureView(failure, t, 'discover.failed', 'discover')
@@ -373,73 +292,88 @@ export function DiscoverPlaylistForm() {
       : discoverDisabledReason(seedMode, Boolean(artist), Boolean(track), t)
   }
 
-  return (
-    <PageContainer width="form">
-      <PageHeader
-        eyebrow={t('discover.eyebrow')}
-        title={t('discover.title')}
-        description={t('discover.subtitle')}
+  const recipe = (
+    <DiscoverRecipePanel
+      seed={recipeSeed}
+      kind={discoverKind}
+      filters={filters}
+      popularity={popularity}
+      orderMode={orderMode}
+      songs={targetTrackCount}
+      budgetId={budgetId}
+    >
+      <GenerationSubmitBar
+        formId={formId}
+        isGenerating={isGenerating}
+        disabledReason={disabledReason}
+        error={rootError}
+        errorId={rootErrorId}
+        idleLabel={result ? t(formCopy.generateNew) : t(formCopy.generate)}
+        busyLabel={t(formCopy.generating)}
+        describedBy={budgetId}
+        icon={Compass}
       />
+    </DiscoverRecipePanel>
+  )
 
-      <div
-        ref={settingsCollapse.resultPanelRef}
-        tabIndex={-1}
-        className="scroll-mt-24 outline-none empty:hidden"
-      >
-        <GenerationResultPanel
-          mode={submittedMode}
-          isGenerating={isGenerating}
-          result={result}
-          progress={progress}
-          failure={failureView}
-          requestedTrackCount={requestedTrackCount}
-          workingTitleKey={workingCopy.workingTitle}
-          workingHintKey={workingCopy.workingHint}
-          requestStarted={playlistRun.isActive}
-          preparedTransfer={playlistRun.preparedTransfer}
-          onTransferPrepared={playlistRun.attachTransfer}
-          spotify={
-            playlistRun.spotifySession && playlistRun.run
-              ? {
-                  session: playlistRun.spotifySession,
-                  actions: playlistRun.spotifyActions,
-                  focusOnArrival: !playlistRun.run.seen,
-                }
-              : null
-          }
-          copied={copiedLink.copied}
-          onCopy={(url) => void copiedLink.copy(url)}
-          onRetry={() => void playlistRun.rerun()}
-          onAdjust={adjustAndRecreate}
-          onCreateAnother={createAnother}
-        />
-      </div>
+  return (
+    <PageContainer>
+      <PageHeader title={t('discover.title')} description={t('discover.subtitle')} />
 
-      <GenerationSettingsCollapse
-        active={settingsCollapse.isActive}
-        collapsed={settingsCollapse.collapsed}
-        onToggle={settingsCollapse.toggleSettings}
-        summary={settingsSummary}
-        note={recreateNote(result, playlistRun.spotifySession, t)}
-      >
-        <form
-          ref={formRef}
+      <GenerationWorkspace aside={settingsCollapse.collapsed ? null : recipe}>
+        <div
+          ref={settingsCollapse.resultPanelRef}
           tabIndex={-1}
-          onSubmit={(event) => void submit(event)}
-          className="space-y-8 outline-none"
+          className="scroll-mt-24 outline-none empty:hidden"
         >
-          <fieldset
-            disabled={isGenerating}
-            className="min-w-0 space-y-8"
+          <GenerationResultPanel
+            mode={submittedMode}
+            isGenerating={isGenerating}
+            result={result}
+            progress={progress}
+            failure={failureView}
+            requestedTrackCount={requestedTrackCount}
+            workingTitleKey={workingCopy.workingTitle}
+            workingHintKey={workingCopy.workingHint}
+            requestStarted={playlistRun.isActive}
+            preparedTransfer={playlistRun.preparedTransfer}
+            onTransferPrepared={playlistRun.attachTransfer}
+            spotify={
+              playlistRun.spotifySession && playlistRun.run
+                ? {
+                    session: playlistRun.spotifySession,
+                    actions: playlistRun.spotifyActions,
+                    focusOnArrival: !playlistRun.run.seen,
+                  }
+                : null
+            }
+            copied={copiedLink.copied}
+            onCopy={(url) => void copiedLink.copy(url)}
+            onRetry={() => void playlistRun.rerun()}
+            onAdjust={adjustAndRecreate}
+            onCreateAnother={createAnother}
+          />
+        </div>
+
+        <GenerationSettingsCollapse
+          active={settingsCollapse.isActive}
+          collapsed={settingsCollapse.collapsed}
+          onToggle={settingsCollapse.toggleSettings}
+          summary={settingsSummary}
+          note={recreateNote(result, playlistRun.spotifySession, t)}
+        >
+          <form
+            id={formId}
+            ref={formRef}
+            tabIndex={-1}
+            onSubmit={(event) => void submit(event)}
+            className="outline-none"
           >
-            <FormSection
-              step={1}
-              accent="amber"
-              title={t('discover.stepSeed')}
+            <fieldset
+              disabled={isGenerating}
+              className="min-w-0 space-y-6 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
             >
               <SegmentedControl
-                layout="grid"
-                className="w-full"
                 label={t('discover.stepSeed')}
                 value={seedMode}
                 options={[
@@ -469,22 +403,9 @@ export function DiscoverPlaylistForm() {
                 }}
                 t={t}
               />
-            </FormSection>
 
-            <PopularityModeSection control={form.control} step={2} />
-
-            <ResultFiltersSection
-              step={3}
-              kind={discoverKind}
-              filters={filters}
-              onChange={setFilters}
-              expanded={filtersExpanded}
-              onToggle={() => setFiltersExpanded((expanded) => !expanded)}
-              regionHintKey="discover.regionHint"
-            />
-
-            <FormSection step={4} title={t(formCopy.detailsTitle)}>
-              <div className="divide-y divide-divider">
+              <div className="space-y-6 border-t border-divider pt-6">
+                <FamiliarityControl control={form.control} />
                 <Controller
                   control={form.control}
                   name="targetTrackCount"
@@ -502,23 +423,24 @@ export function DiscoverPlaylistForm() {
                   )}
                 />
               </div>
-            </FormSection>
 
-            <OrderModeSection control={form.control} step={5} />
-          </fieldset>
-
-          <GenerationSubmitBar
-            isGenerating={isGenerating}
-            disabledReason={disabledReason}
-            error={rootError}
-            errorId={rootErrorId}
-            idleLabel={result ? t(formCopy.generateNew) : t(formCopy.generate)}
-            busyLabel={t(formCopy.generating)}
-            summary={estimateSummary}
-            icon={Compass}
-          />
-        </form>
-      </GenerationSettingsCollapse>
+              <AdvancedOptions
+                expanded={advancedExpanded}
+                onToggle={() => setAdvancedExpanded((expanded) => !expanded)}
+                summary={advancedSummary}
+              >
+                <OrderControl control={form.control} />
+                <ResultFilterFields
+                  kind={discoverKind}
+                  filters={filters}
+                  onChange={setFilters}
+                  regionHintKey="discover.regionHint"
+                />
+              </AdvancedOptions>
+            </fieldset>
+          </form>
+        </GenerationSettingsCollapse>
+      </GenerationWorkspace>
 
       <ReplacePreviewDialog
         replaced={playlistRun.pendingReplacement}
@@ -526,70 +448,5 @@ export function DiscoverPlaylistForm() {
         onCancel={playlistRun.cancelReplacement}
       />
     </PageContainer>
-  )
-}
-
-function SelectedSeed({
-  imageUrl,
-  title,
-  subtitle,
-  explicit,
-  action,
-  imageRounded,
-  removeLabel,
-  onRemove,
-}: Readonly<{
-  imageUrl?: string | null
-  title: string
-  subtitle?: string
-  explicit?: boolean
-  action?: ReactNode
-  imageRounded?: boolean
-  removeLabel: string
-  onRemove: () => void
-}>) {
-  return (
-    <div className="flex items-center gap-3 rounded-card border border-accent-line bg-accent-soft px-3 py-2.5">
-      {imageUrl ? (
-        <SpotifyArtwork
-          src={imageUrl}
-          shape={imageRounded ? 'circle' : 'square'}
-          className="size-11"
-        />
-      ) : (
-        <span
-          className={cn(
-            'flex size-11 shrink-0 items-center justify-center bg-charcoal-700 text-sm text-cream-200',
-            imageRounded ? 'rounded-full' : 'rounded-control',
-          )}
-        >
-          {title.slice(0, 1)}
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <TrackTitle
-          name={title}
-          explicit={explicit}
-          className="text-sm font-medium text-cream-50"
-        />
-        {subtitle ? (
-          <p className="truncate text-xs text-cream-400" title={subtitle}>
-            {subtitle}
-          </p>
-        ) : null}
-      </div>
-      {action}
-      <button
-        type="button"
-        onClick={onRemove}
-        className={cn(
-          'rounded-control p-1.5 text-cream-300 transition-colors hover:bg-hover hover:text-cream-50',
-          focusRing,
-        )}
-        aria-label={removeLabel}
-      >
-        <X aria-hidden className="size-4" />
-      </button>
-    </div>
   )
 }

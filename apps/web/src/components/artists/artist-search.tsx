@@ -46,13 +46,13 @@ export function ArtistSearch(props: ArtistSearchProps) {
               className="size-8 rounded-full object-cover"
             />
           ) : (
-            <span className="flex size-8 items-center justify-center rounded-full bg-charcoal-600 text-xs text-cream-200">
+            <span className="flex size-8 items-center justify-center rounded-full bg-selected-strong text-xs text-ink-secondary">
               {artist.name.slice(0, 1)}
             </span>
           )}
-          <span className="truncate text-sm text-cream-50">{artist.name}</span>
+          <span className="truncate text-sm text-ink">{artist.name}</span>
           {selected ? (
-            <span className="ml-auto shrink-0 text-xs text-cream-400">
+            <span className="ml-auto shrink-0 type-caption text-ink-muted">
               {t('search.added')}
             </span>
           ) : null}

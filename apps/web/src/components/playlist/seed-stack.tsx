@@ -1,10 +1,11 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export type StackSeed = Readonly<{
   id: string
   name: string
   imageUrl?: string | null
+  icon?: ReactNode
 }>
 
 type SeedStackProps = Readonly<{
@@ -42,6 +43,8 @@ export function SeedStack({
         <span key={seed.id} aria-hidden className={cn(disc, 'bg-selected-strong')} style={discStyle(index)}>
           {seed.imageUrl ? (
             <img src={seed.imageUrl} alt="" loading="lazy" className="size-full object-cover" />
+          ) : seed.icon ? (
+            seed.icon
           ) : (
             <span className="font-display font-semibold text-ink-secondary" style={{ fontSize: size * 0.4 }}>
               {seed.name.trim().slice(0, 1).toUpperCase()}

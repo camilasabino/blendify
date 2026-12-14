@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Plus, RefreshCw, Sparkles } from 'lucide-react'
+import { Plus, RefreshCw } from 'lucide-react'
 import {
   api,
   getApiErrorMessage,
@@ -61,7 +61,7 @@ function ExploreSeedPicker({
   }
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-cream-400">
+      <span className="type-caption text-ink-muted">
         {t('artist.exploreSeedHint')}
       </span>
       {selected.map((artist) => (
@@ -104,13 +104,13 @@ function SimilarSuggestionsList({
               onClick={() => onResolve(artist.name)}
               aria-label={t('create.addSuggestion', { name: artist.name })}
               className={cn(
-                'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-sm text-cream-100 transition-colors',
-                'hover:border-control-hover hover:bg-hover hover:text-cream-50',
+                'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-sm text-ink transition-colors',
+                'hover:border-control-hover hover:bg-hover',
                 'disabled:cursor-wait disabled:opacity-60',
                 focusRing,
               )}
             >
-              <span className="truncate font-medium tracking-tight">
+              <span className="truncate tracking-tight">
                 {artist.name}
               </span>
               {busy ? (
@@ -142,7 +142,7 @@ function SuggestMoreButton({
       disabled={fetching || !hasMore}
       onClick={onLoadMore}
       className={cn(
-        'inline-flex min-h-8 items-center gap-2 rounded-control text-sm font-medium text-accent-fg transition-colors hover:text-amber-300 disabled:opacity-50',
+        'inline-flex min-h-8 items-center gap-2 rounded-control text-sm font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
         focusRing,
       )}
     >
@@ -253,18 +253,17 @@ export function ArtistSimilarSuggestions({
   return (
     <div
       className={cn(
-        'space-y-3 rounded-card border border-divider bg-card p-4',
+        'space-y-3',
         className,
       )}
     >
       <div className="space-y-1">
-        <h3 className="flex items-center gap-2 font-sans text-sm font-semibold text-cream-100">
-          <Sparkles aria-hidden className="size-4 shrink-0 text-accent-fg" />
+        <h3 className="type-label text-ink">
           {selected.length > 1
             ? t('create.suggestions')
             : t('create.suggestionsFor', { name: seed.name })}
         </h3>
-        <p className="text-sm leading-relaxed text-cream-400">
+        <p className="type-caption text-ink-muted">
           {t('create.suggestionsHint')}
         </p>
       </div>
@@ -276,7 +275,7 @@ export function ArtistSimilarSuggestions({
       />
 
       {similarQuery.isLoading ? (
-        <div className="flex items-center gap-2 py-2 text-sm text-cream-400">
+        <div className="flex items-center gap-2 py-2 text-ink-muted">
           <Spinner size="sm" />
           {t('common.loading')}
         </div>
@@ -291,7 +290,7 @@ export function ArtistSimilarSuggestions({
       {resolveError ? <FieldError>{resolveError}</FieldError> : null}
 
       {!similarQuery.isLoading && suggestions.length === 0 ? (
-        <p className="text-sm text-cream-400">{emptyLabel}</p>
+        <p className="text-ink-muted">{emptyLabel}</p>
       ) : null}
 
       <SimilarSuggestionsList

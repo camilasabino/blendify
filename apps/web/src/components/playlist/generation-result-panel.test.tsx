@@ -566,22 +566,49 @@ describe('GenerationResultPanel in Guest Mode', () => {
 })
 
 describe('GenerationSubmitBar', () => {
-  it('describes the CTA with the estimated playlist size', () => {
+  it('describes the CTA with the recipe budget it points to', () => {
     render(
-      <GenerationSubmitBar
-        isGenerating={false}
-        disabledReason={null}
-        error={null}
-        idleLabel="Create playlist"
-        busyLabel="Creating…"
-        summary="≈ 40 songs · 10 per artist"
-        icon={Sparkles}
-      />,
+      <>
+        <p id="budget">≈ 40 of 50 songs · 10 songs per artist</p>
+        <GenerationSubmitBar
+          isGenerating={false}
+          disabledReason={null}
+          error={null}
+          idleLabel="Create playlist"
+          busyLabel="Creating…"
+          describedBy="budget"
+          icon={Sparkles}
+        />
+      </>,
     )
 
     expect(
       screen.getByRole('button', { name: 'Create playlist' }),
-    ).toHaveAccessibleDescription('≈ 40 songs · 10 per artist')
+    ).toHaveAccessibleDescription('≈ 40 of 50 songs · 10 songs per artist')
+  })
+
+  it('submits the form it is bound to from outside its element', async () => {
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    )
+    render(
+      <>
+        <form id="generation" onSubmit={onSubmit} />
+        <GenerationSubmitBar
+          formId="generation"
+          isGenerating={false}
+          disabledReason={null}
+          error={null}
+          idleLabel="Create playlist"
+          busyLabel="Creating…"
+          icon={Sparkles}
+        />
+      </>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create playlist' }))
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 
   it('explains why the CTA is disabled', () => {

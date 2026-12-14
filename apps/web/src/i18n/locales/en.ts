@@ -55,7 +55,6 @@ export const en = {
   'preferences.persistToLibrary': 'Save to Library',
   'preferences.persistToLibraryHint':
     'Saves playlists to your Blendify Library. Turn this off to save them only on Spotify; your stats will still update.',
-  'discover.eyebrow': 'Discover',
   'discover.title': 'Start with one artist or song',
   'discover.subtitle':
     'Choose a starting point and we’ll build a playlist with related music.',
@@ -76,7 +75,6 @@ export const en = {
     'We couldn’t find songs that match this selection. Try a different starting point, or adjust the filters in Refine results.',
   'discover.resolveFailed':
     'Couldn’t find that song on Spotify. Try another one.',
-  'create.eyebrow': 'Mix',
   'create.title': 'Create your mix',
   'create.subtitle':
     'Choose artists or genres and fine-tune the mix.',
@@ -89,6 +87,19 @@ export const en = {
   'create.genres': 'Genres',
   'create.refineResults': 'Refine results',
   'create.refineResultsNone': 'Optional · No filters',
+  'create.advanced': 'Advanced',
+  'create.noFilters': 'No filters',
+  'create.orderSummary': 'Order: {order}',
+  'recipe.title': 'Your recipe',
+  'recipe.emptyArtists': 'The artists you choose will appear here.',
+  'recipe.emptyGenres': 'The genres you choose will appear here.',
+  'recipe.emptySeed': 'Your starting point will appear here.',
+  'recipe.stackArtists': 'Artists in this recipe: {names}',
+  'recipe.stackGenres': 'Genres in this recipe: {names}',
+  'recipe.filters': 'Filters',
+  'recipe.songs': 'Songs',
+  'recipe.budgetValue': '≈ {count}',
+  'recipe.budgetCap': 'of {cap} songs',
   'create.region': 'Region',
   'create.regionAny': 'Any region',
   'create.regionHint': 'Optional · Filters artists by region for all selected genres.',
@@ -587,7 +598,6 @@ export const en = {
     'Your Discover playlist wasn’t finished',
   'errors.invalidGenerationResponse':
     'Blendify received an unexpected response. Please try again.',
-  'create.stepSize': 'Size',
   'create.generateGuest': 'Generate playlist',
   'create.generatingGuest': 'Generating…',
   'create.generateNewGuest': 'Generate new playlist',

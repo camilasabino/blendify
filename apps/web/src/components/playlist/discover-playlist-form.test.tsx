@@ -109,7 +109,7 @@ describe('DiscoverPlaylistForm Spotify preview', () => {
     await user.click(screen.getByRole('button', { name: 'Generate preview' }))
     await screen.findByRole('button', { name: 'Try again' })
 
-    expect(screen.getByText('Sade')).toBeVisible()
+    expect(screen.getAllByText('Sade')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Generate preview' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText('Preview · not saved yet')
@@ -166,13 +166,12 @@ describe('DiscoverPlaylistForm region filter', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
 
-    const toggle = screen.getByRole('button', { name: 'Refine results' })
+    const toggle = screen.getByRole('button', { name: 'Advanced' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: /Region/ })).toBeNull()
     await user.click(toggle)
-    const section = screen
-      .getByRole('heading', { name: 'Refine results' })
-      .closest('section')!
+    const section = screen.getByRole('heading', { name: 'Refine results' })
+      .parentElement!
     const region = screen.getByRole('button', { name: /Region/ })
     expect(section).toContainElement(region)
     expect(region).toHaveTextContent('Any region')
@@ -193,7 +192,7 @@ describe('DiscoverPlaylistForm region filter', () => {
     expect(screen.getByText(/^Sade · Argentina · /)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Try different settings' }))
-    expect(screen.getByRole('button', { name: 'Refine results' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute(
       'aria-expanded',
       'true',
     )
@@ -251,10 +250,9 @@ describe('DiscoverPlaylistForm region filter', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
 
-    await user.click(screen.getByRole('button', { name: 'Refine results' }))
-    const section = screen
-      .getByRole('heading', { name: 'Refine results' })
-      .closest('section')!
+    await user.click(screen.getByRole('button', { name: 'Advanced' }))
+    const section = screen.getByRole('heading', { name: 'Refine results' })
+      .parentElement!
     const selects = within(section)
       .getAllByRole('button')
       .filter((control) => control.getAttribute('aria-haspopup') === 'listbox')
@@ -329,7 +327,7 @@ describe('DiscoverPlaylistForm validation errors', () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
 
     const submit = screen.getByRole('button', { name: 'Generate playlist' })
-    fireEvent.submit(submit.closest('form')!)
+    fireEvent.submit((submit as HTMLButtonElement).form!)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Choose an artist first.',
@@ -377,14 +375,104 @@ describe('DiscoverPlaylistForm seed presentation', () => {
       (await screen.findByRole('option', { name: /Stay/ })).firstElementChild!,
     )
 
-    expect(screen.getByText('The Kid LAROI, Justin Bieber')).toBeVisible()
-    expect(screen.getByRole('img', { name: 'Explicit content' })).toBeVisible()
+    const credits = screen.getAllByText('The Kid LAROI, Justin Bieber')
+    expect(credits).toHaveLength(2)
+    credits.forEach((credit) => expect(credit).toBeVisible())
+    const explicitMarks = screen.getAllByRole('img', { name: 'Explicit content' })
+    expect(explicitMarks).toHaveLength(2)
     expect(
       screen.getByRole('link', {
         name: 'Open Stay by The Kid LAROI, Justin Bieber in Spotify',
       }),
     ).toHaveAttribute('href', 'https://open.spotify.com/track/stay1')
-    const artwork = document.querySelector('img[src="https://i.scdn.co/image/stay"]')
-    expect(artwork).toHaveClass('object-contain', 'rounded-[4px]')
+    const artworks = document.querySelectorAll('img[src="https://i.scdn.co/image/stay"]')
+    expect(artworks).toHaveLength(2)
+    artworks.forEach((artwork) =>
+      expect(artwork).toHaveClass('object-contain', 'rounded-[4px]'),
+    )
+  })
+})
+
+describe('DiscoverPlaylistForm recipe and defaults', () => {
+  function recipe() {
+    return screen
+      .getByRole('heading', { name: 'Your recipe' })
+      .closest('section') as HTMLElement
+  }
+
+  it('highlights the starting point and mirrors it in the recipe', async () => {
+    setAuthState(null)
+    stubApi({ 'GET /api/artists/search': sadeSearch })
+    const user = userEvent.setup()
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+
+    expect(within(recipe()).getByText('Your starting point will appear here.')).toBeVisible()
+    expect(within(recipe()).getByText('of 50 songs')).toBeVisible()
+    await pickSade(user)
+
+    expect(
+      screen.getByRole('button', { name: 'Remove Sade' }),
+    ).toBeVisible()
+    expect(within(recipe()).getByText('Sade')).toBeVisible()
+    expect(within(recipe()).getByText('based on Sade')).toBeVisible()
+    expect(within(recipe()).getByText('≈ 10')).toBeVisible()
+    expect(within(recipe()).getByText('Balanced')).toBeVisible()
+  })
+
+  it('sends the unchanged defaults for an artist seed', async () => {
+    setAuthState(null)
+    const { calls } = stubApi({
+      'GET /api/artists/search': sadeSearch,
+      'POST /api/generate/discover': () =>
+        ndjsonResponse({ type: 'result', playlist: guestJazzPlaylist }),
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+
+    await pickSade(user)
+    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+
+    await vi.waitFor(() => {
+      expect(calls.some((call) => call.url === '/api/generate/discover')).toBe(true)
+    })
+    const request = calls.find((call) => call.url === '/api/generate/discover')
+    expect(request?.body).toMatchObject({
+      kind: 'discover_artist',
+      artistId: 'artist-1',
+      targetTrackCount: 10,
+      popularity: 'balanced',
+      orderMode: 'random',
+      filters: {
+        region: null,
+        femaleVocals: false,
+        releaseRange: null,
+        excludeLive: false,
+      },
+    })
+  })
+
+  it('moves order into Advanced and keeps familiarity as a main control', async () => {
+    setAuthState(null)
+    const { calls } = stubApi({
+      'GET /api/artists/search': sadeSearch,
+      'POST /api/generate/discover': () =>
+        ndjsonResponse({ type: 'result', playlist: guestJazzPlaylist }),
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+
+    await pickSade(user)
+    expect(screen.queryByRole('radio', { name: 'Artist A–Z' })).toBeNull()
+    await user.click(screen.getByRole('radio', { name: 'Popular' }))
+    await user.click(screen.getByRole('button', { name: 'Advanced' }))
+    await user.click(screen.getByRole('radio', { name: 'Artist A–Z' }))
+    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+
+    await vi.waitFor(() => {
+      expect(calls.some((call) => call.url === '/api/generate/discover')).toBe(true)
+    })
+    expect(
+      calls.find((call) => call.url === '/api/generate/discover')?.body,
+    ).toMatchObject({ popularity: 'popular', orderMode: 'artist' })
   })
 })

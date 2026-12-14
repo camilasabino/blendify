@@ -6,7 +6,9 @@ import {
   type PlaylistKind,
   type SelectionFilters,
 } from '@blendify/contracts'
-import { ResultFiltersSection } from '@/components/playlist/result-filters-section'
+import { AdvancedOptions } from '@/components/playlist/generation-advanced'
+import { useAdvancedSummary } from '@/components/playlist/use-advanced-summary'
+import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import { messages } from '@/i18n/messages'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { renderWithProviders } from '@/test/app-harness'
@@ -22,25 +24,29 @@ function Harness({
 }>) {
   const [filters, setFilters] = useState(initial)
   const [expanded, setExpanded] = useState(false)
+  const summary = useAdvancedSummary(kind, filters, 'random')
 
   return (
-    <ResultFiltersSection
-      step={3}
-      kind={kind}
-      filters={filters}
-      onChange={(next) => {
-        setFilters(next)
-        onFilters?.(next)
-      }}
+    <AdvancedOptions
       expanded={expanded}
       onToggle={() => setExpanded((open) => !open)}
-      regionHintKey="discover.regionHint"
-    />
+      summary={summary}
+    >
+      <ResultFilterFields
+        kind={kind}
+        filters={filters}
+        onChange={(next) => {
+          setFilters(next)
+          onFilters?.(next)
+        }}
+        regionHintKey="discover.regionHint"
+      />
+    </AdvancedOptions>
   )
 }
 
 function disclosure() {
-  return screen.getByRole('button', { name: 'Refine results' })
+  return screen.getByRole('button', { name: 'Advanced' })
 }
 
 afterEach(() => {
@@ -48,23 +54,22 @@ afterEach(() => {
   useLocaleStore.getState().setLocale('en')
 })
 
-describe('ResultFiltersSection disclosure', () => {
+describe('Advanced filters disclosure', () => {
   it('starts collapsed without rendering any control', () => {
     renderWithProviders(<Harness kind="genre_mix" />)
 
     expect(disclosure()).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByText('Optional · No filters')).toBeVisible()
+    expect(disclosure()).toHaveAccessibleDescription('No filters · Order: Random')
     expect(screen.queryByRole('button', { name: /Region/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Vocals/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Decade/ })).toBeNull()
     expect(screen.queryByRole('switch')).toBeNull()
   })
 
-  it('keeps the step number and the heading while collapsed', () => {
+  it('names the disclosure with the Advanced heading', () => {
     renderWithProviders(<Harness kind="genre_mix" />)
 
-    const heading = screen.getByRole('heading', { name: 'Refine results' })
-    expect(heading.closest('section')).toHaveTextContent('3')
+    const heading = screen.getByRole('heading', { name: 'Advanced' })
     expect(heading).toContainElement(disclosure())
   })
 
@@ -80,6 +85,9 @@ describe('ResultFiltersSection disclosure', () => {
       disclosure().getAttribute('aria-controls')!,
     )!
     expect(content).toContainElement(region)
+    expect(
+      within(content).getByRole('heading', { name: 'Refine results' }),
+    ).toBeVisible()
     const order = within(content)
       .getAllByRole('button')
       .map((control) => control.textContent)
@@ -136,8 +144,7 @@ describe('ResultFiltersSection disclosure', () => {
     )
 
     await user.click(disclosure())
-    expect(screen.getByText('Argentina')).toBeVisible()
-    expect(screen.queryByText('Optional · No filters')).toBeNull()
+    expect(disclosure()).toHaveAccessibleDescription('Argentina · Order: Random')
 
     await user.click(disclosure())
     expect(screen.getByRole('button', { name: /Region/ })).toHaveTextContent(
@@ -147,7 +154,7 @@ describe('ResultFiltersSection disclosure', () => {
 
 })
 
-describe('ResultFiltersSection collapsed summary', () => {
+describe('Advanced collapsed summary', () => {
   const base = emptySelectionFilters()
 
   it.each([
@@ -172,8 +179,8 @@ describe('ResultFiltersSection collapsed summary', () => {
     renderWithProviders(<Harness kind="genre_mix" initial={filters} />)
 
     expect(disclosure()).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByText(summary)).toBeVisible()
-    expect(screen.queryByText('Optional · No filters')).toBeNull()
+    expect(screen.getByText(`${summary} · Order: Random`)).toBeVisible()
+    expect(screen.queryByText(/No filters/)).toBeNull()
     expect(document.body).not.toHaveTextContent(/excludeLive|releaseRange|femaleVocals/)
   })
 
@@ -185,22 +192,22 @@ describe('ResultFiltersSection collapsed summary', () => {
       />,
     )
 
-    expect(screen.getByText('Optional · No filters')).toBeVisible()
+    expect(screen.getByText('No filters · Order: Random')).toBeVisible()
   })
 
   it('is localized', () => {
     renderWithProviders(<Harness kind="genre_mix" />)
     act(() => useLocaleStore.getState().setLocale('es'))
 
-    expect(screen.getByText(messages.es['create.refineResultsNone'])).toBeVisible()
-    expect(messages.es['create.refineResultsNone']).toBe('Opcional · Sin filtros')
-    expect(messages.pt['create.refineResultsNone']).not.toBe(
-      messages.en['create.refineResultsNone'],
-    )
+    expect(
+      screen.getByText('Sin filtros · Orden: Al azar'),
+    ).toBeVisible()
+    expect(messages.es['create.advanced']).toBe('Avanzado')
+    expect(messages.pt['create.advanced']).toBe('Avançado')
   })
 })
 
-describe('ResultFiltersSection current decade', () => {
+describe('Advanced filters current decade', () => {
   async function decadeOptions() {
     const user = userEvent.setup()
     const submitted: SelectionFilters[] = []

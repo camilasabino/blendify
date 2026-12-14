@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, RefreshCw, Sparkles } from 'lucide-react'
+import { Plus, RefreshCw } from 'lucide-react'
 import { api, type Genre } from '@/lib/api'
 import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
@@ -79,7 +79,7 @@ function GenreCatalogResults({
   const label = useGenreLabel()
   return (
     <div className="space-y-2">
-      <h3 className="font-sans text-sm font-medium text-cream-300">
+      <h3 className="type-label text-ink">
         {searching ? t('genre.results') : t('genre.mains')}
       </h3>
       <div className="flex flex-wrap gap-2">
@@ -97,7 +97,7 @@ function GenreCatalogResults({
           )
         })}
         {searching && !searchFetching && searchEmpty ? (
-          <p className="text-sm text-cream-400">{t('genre.empty')}</p>
+          <p className="text-ink-muted">{t('genre.empty')}</p>
         ) : null}
       </div>
     </div>
@@ -136,22 +136,21 @@ function GenreExploreSection({
     explorePage > 0 ? t('genre.exploreExhausted') : t('genre.exploreEmpty')
 
   return (
-    <div className="space-y-3 rounded-card border border-divider bg-card p-4">
+    <div className="space-y-3">
       <div className="space-y-1">
-        <h3 className="flex items-center gap-2 font-sans text-sm font-semibold text-cream-100">
-          <Sparkles aria-hidden className="size-4 shrink-0 text-accent-fg" />
+        <h3 className="type-label text-ink">
           {selected.length > 1
             ? t('create.suggestions')
             : t('create.suggestionsFor', { name: label(seed) })}
         </h3>
-        <p className="text-sm leading-relaxed text-cream-400">
+        <p className="type-caption text-ink-muted">
           {t('create.suggestionsHint')}
         </p>
       </div>
 
       {selected.length > 1 ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-cream-400">
+          <span className="type-caption text-ink-muted">
             {t('genre.exploreSeedHint')}
           </span>
           {selected.map((genre) => (
@@ -167,14 +166,14 @@ function GenreExploreSection({
       ) : null}
 
       {exploreLoading ? (
-        <div className="flex items-center gap-2 py-2 text-sm text-cream-400">
+        <div className="flex items-center gap-2 py-2 text-ink-muted">
           <Spinner size="sm" />
           {t('common.loading')}
         </div>
       ) : null}
 
       {!exploreLoading && explore.length === 0 ? (
-        <p className="text-sm text-cream-400">{emptyLabel}</p>
+        <p className="text-ink-muted">{emptyLabel}</p>
       ) : null}
 
       {explore.length > 0 ? (
@@ -187,13 +186,13 @@ function GenreExploreSection({
                 onClick={() => onSelect(genre)}
                 aria-label={t('create.addSuggestion', { name: label(genre) })}
                 className={cn(
-                  'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-sm text-cream-100 transition-colors',
-                  'hover:border-control-hover hover:bg-hover hover:text-cream-50',
+                  'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-sm text-ink transition-colors',
+                  'hover:border-control-hover hover:bg-hover',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                   focusRing,
                 )}
               >
-                <span className="truncate font-medium tracking-tight">
+                <span className="truncate tracking-tight">
                   {label(genre)}
                 </span>
                 <Plus aria-hidden className="size-3.5 shrink-0 text-accent-fg" />
@@ -209,7 +208,7 @@ function GenreExploreSection({
           disabled={exploreFetching || !exploreHasMore}
           onClick={onLoadMore}
           className={cn(
-            'inline-flex min-h-8 items-center gap-2 rounded-control text-sm font-medium text-accent-fg transition-colors hover:text-amber-300 disabled:opacity-50',
+            'inline-flex min-h-8 items-center gap-2 rounded-control text-sm font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
             focusRing,
           )}
         >

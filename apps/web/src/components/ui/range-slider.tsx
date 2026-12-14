@@ -35,22 +35,22 @@ export function RangeSlider({
   const fill = Math.min(100, Math.max(0, ((current - min) / span) * 100))
 
   return (
-    <div className="min-w-0 pb-4">
+    <div className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <Label htmlFor={id}>{label}</Label>
-        <span className="min-w-28 shrink-0 text-end text-sm font-medium tabular-nums text-cream-50">
+        <span className="min-w-28 shrink-0 text-end font-semibold tabular-nums text-ink">
           {valueText}
         </span>
       </div>
       {hint ? (
-        <p id={hintId} className="mt-1 text-xs text-cream-400">
+        <p id={hintId} className="type-caption mt-1 text-ink-muted">
           {hint}
         </p>
       ) : null}
       <div className="mt-3 flex items-center gap-4">
         <span
           aria-hidden
-          className="w-8 shrink-0 text-end text-xs tabular-nums text-cream-400"
+          className="w-8 shrink-0 text-end type-caption tabular-nums text-ink-muted"
         >
           {min}
         </span>
@@ -80,7 +80,7 @@ export function RangeSlider({
         />
         <span
           aria-hidden
-          className="w-8 shrink-0 text-xs tabular-nums text-cream-400"
+          className="w-8 shrink-0 type-caption tabular-nums text-ink-muted"
         >
           {max}
         </span>

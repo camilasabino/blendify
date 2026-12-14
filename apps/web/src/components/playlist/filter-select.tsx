@@ -76,17 +76,17 @@ export function FilterSelect<T>({
           onClick={popover.toggle}
           onKeyDown={onTriggerKeyDown}
           className={cn(
-            'flex h-10 w-full items-center gap-2 rounded-control border border-control bg-field px-3 text-left text-sm transition-colors duration-200 hover:border-control-hover',
-            isActive ? 'border-accent-line text-cream-50' : 'text-cream-200',
+            'flex h-11 w-full items-center gap-2 rounded-control border border-control bg-field px-3 text-left text-sm transition-colors duration-200 hover:border-control-hover',
+            isActive ? 'border-accent-line text-ink' : 'text-ink-secondary',
             focusRing,
           )}
         >
-          <Icon aria-hidden className="size-4 shrink-0 text-cream-400" />
+          <Icon aria-hidden className="size-4 shrink-0 text-ink-muted" />
           <span className="flex-1 truncate">{selected?.label}</span>
           <ChevronDown
             aria-hidden
             className={cn(
-              'size-4 shrink-0 text-cream-400 transition-transform motion-reduce:transition-none',
+              'size-4 shrink-0 text-ink-muted transition-transform motion-reduce:transition-none',
               open && 'rotate-180',
             )}
           />
@@ -121,7 +121,7 @@ export function FilterSelect<T>({
                   onClick={() => select(option.id)}
                   className={cn(
                     'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
-                    isSelected ? 'text-accent-fg' : 'text-cream-100',
+                    isSelected ? 'text-accent-fg' : 'text-ink',
                   )}
                 >
                   <span className="flex-1">{option.label}</span>
@@ -135,7 +135,7 @@ export function FilterSelect<T>({
           </div>
         ) : null}
       </div>
-      <p id={hintId} className="text-sm text-cream-400">
+      <p id={hintId} className="type-caption text-ink-muted">
         {hint}
       </p>
     </div>

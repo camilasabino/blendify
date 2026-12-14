@@ -25,4 +25,16 @@ describe('SeedStack', () => {
 
     expect(screen.getByRole('img', { name: 'Seeds' }).children).toHaveLength(2)
   })
+
+  it('renders a provided icon instead of an initial', () => {
+    render(
+      <SeedStack
+        seeds={[{ id: 'g', name: 'Jazz', icon: <svg data-testid="genre-icon" /> }]}
+        label="Genres"
+      />,
+    )
+
+    expect(screen.getByTestId('genre-icon')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Genres' })).not.toHaveTextContent('J')
+  })
 })

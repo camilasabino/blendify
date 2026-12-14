@@ -207,6 +207,6 @@ test.describe('Track count slider touch', () => {
     }
     await page.touchscreen.tap(box.x + box.width - 2, box.y + box.height / 2)
     await expect(slider).toHaveValue('50')
-    await expect(page.getByText('50 songs')).toBeVisible()
+    await expect(page.getByText('50 songs', { exact: true })).toBeVisible()
   })
 })

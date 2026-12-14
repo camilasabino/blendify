@@ -1,6 +1,7 @@
 import {
   appSectionOf,
   isCreateHome,
+  usesShellWidth,
   showsSectionLinks,
   visibleSections,
 } from '@/lib/app-navigation'
@@ -69,5 +70,19 @@ describe('showsSectionLinks', () => {
   it('hides links for a section the listener cannot reach', () => {
     expect(showsSectionLinks('library', '/app/stats', ['create'])).toBe(false)
     expect(showsSectionLinks(null, '/terms', ['create'])).toBe(false)
+  })
+})
+
+describe('usesShellWidth', () => {
+  it('gives the Create home, Mix and Discover the full shell width', () => {
+    expect(usesShellWidth('/app')).toBe(true)
+    expect(usesShellWidth('/app/mix')).toBe(true)
+    expect(usesShellWidth('/app/discover/')).toBe(true)
+  })
+
+  it('keeps every other view on the reading width', () => {
+    expect(usesShellWidth('/app/ai')).toBe(false)
+    expect(usesShellWidth('/app/library')).toBe(false)
+    expect(usesShellWidth('/app/stats')).toBe(false)
   })
 })

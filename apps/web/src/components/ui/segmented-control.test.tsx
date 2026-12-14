@@ -51,4 +51,31 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: 'Artists' })).toBeDisabled()
     expect(screen.getByRole('radio', { name: 'Genres' })).toBeDisabled()
   })
+
+  it('can show its label and fill the available width', () => {
+    render(
+      <SegmentedControl
+        label="Familiarity"
+        labelVisible
+        layout="fill"
+        value="a"
+        onChange={() => undefined}
+        options={[
+          { value: 'a', label: 'Popular' },
+          { value: 'b', label: 'Balanced' },
+          { value: 'c', label: 'Lesser-known' },
+        ]}
+      />,
+    )
+
+    const group = screen.getByRole('group', { name: 'Familiarity' })
+    expect(screen.getByText('Familiarity', { selector: 'legend' })).not.toHaveClass(
+      'sr-only',
+    )
+    expect(group.firstElementChild?.nextElementSibling).toHaveClass(
+      'grid-flow-col',
+      'w-full',
+    )
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+  })
 })

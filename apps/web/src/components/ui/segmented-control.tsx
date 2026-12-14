@@ -18,7 +18,8 @@ type SegmentedControlProps<T extends string> = Readonly<{
   label: string
   className?: string
   size?: SegmentSize
-  layout?: 'inline' | 'grid'
+  layout?: 'inline' | 'grid' | 'fill'
+  labelVisible?: boolean
 }>
 
 export function SegmentedControl<T extends string>({
@@ -29,18 +30,22 @@ export function SegmentedControl<T extends string>({
   className,
   size = 'md',
   layout = 'inline',
+  labelVisible = false,
 }: SegmentedControlProps<T>) {
   const name = useId()
 
   return (
     <fieldset className={cn('min-w-0', className)}>
-      <legend className="sr-only">{label}</legend>
+      <legend className={cn(labelVisible ? 'type-label mb-2 text-ink' : 'sr-only')}>
+        {label}
+      </legend>
       <div
         className={cn(
           segmentGroupClass,
-          layout === 'grid'
-            ? 'grid grid-cols-2 gap-0.5 rounded-card'
-            : 'inline-flex items-center gap-0.5 rounded-full',
+          layout === 'inline' && 'inline-flex items-center gap-0.5 rounded-full',
+          layout === 'grid' && 'grid grid-cols-2 gap-0.5 rounded-card',
+          layout === 'fill' &&
+            'grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-card',
         )}
       >
         {options.map((option) => {
@@ -51,7 +56,8 @@ export function SegmentedControl<T extends string>({
               className={cn(
                 'cursor-pointer',
                 segmentOptionClass(selected, size),
-                layout === 'grid' ? 'rounded-[0.6875rem]' : 'rounded-full',
+                layout === 'inline' ? 'rounded-full' : 'rounded-[0.6875rem]',
+                layout === 'fill' && 'px-1 text-[0.8125rem] min-[420px]:px-1.5 min-[420px]:text-sm sm:px-4 sm:text-base',
                 focusWithinRing,
                 'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
               )}

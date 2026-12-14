@@ -136,7 +136,7 @@ describe('Guest routing', () => {
         name: 'Start with one artist or song',
       }),
     ).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Size' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     expect(
       screen.getByRole('button', { name: 'Generate playlist' }),
     ).toBeInTheDocument()
@@ -428,7 +428,7 @@ describe('Spotify Mode routing', () => {
     renderApp('/app/discover')
 
     expect(
-      await screen.findByRole('heading', { name: 'Size' }),
+      await screen.findByRole('heading', { name: 'Your recipe' }),
     ).toBeVisible()
     expect(
       screen.getByRole('button', { name: 'Generate preview' }),

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DiscoverPlaylistForm } from '@/components/playlist/discover-playlist-form'
 import { MixPlaylistForm } from '@/components/playlist/mix-playlist-form'
@@ -20,6 +20,14 @@ import { guestJazzPlaylist, jazzPreview } from '@/test/playlist-fixtures'
 vi.mock('@/lib/playlist-cover', () => ({
   renderPlaylistCoverBase64: vi.fn().mockResolvedValue('cover-data'),
 }))
+
+function expectBudget(songs: string, detail: string) {
+  const recipe = screen
+    .getByRole('heading', { name: 'Your recipe' })
+    .closest('section') as HTMLElement
+  expect(within(recipe).getByText(`≈ ${songs}`)).toBeVisible()
+  expect(within(recipe).getByText(detail)).toBeVisible()
+}
 
 const genres = [
   { id: 'jazz', name: 'Jazz' },
@@ -119,7 +127,7 @@ describe('Mix track-count slider', () => {
 
     expect(await screen.findByText('Up to 25 songs per artist')).toBeVisible()
     expect(slider('Songs per artist')).toHaveValue('25')
-    expect(screen.getByText('≈ 50 songs · 25 songs per artist')).toBeVisible()
+    expectBudget('50', '25 songs per artist')
     expect(screen.getByText('Adjusted to 25 songs')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Remove Portishead' }))
@@ -127,7 +135,7 @@ describe('Mix track-count slider', () => {
     expect(slider('Songs per artist')).toHaveValue('25')
     expect(slider('Songs per artist')).toHaveAttribute('max', '50')
     expect(screen.getByText('Up to 50 songs per artist')).toBeVisible()
-    expect(screen.getByText('≈ 25 songs · 25 songs per artist')).toBeVisible()
+    expectBudget('25', '25 songs per artist')
 
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
     await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
@@ -159,7 +167,7 @@ describe('Mix track-count slider', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Add artists' }))
 
-    expect(await screen.findByText('≈ 1 song · 1 song per artist')).toBeVisible()
+    expectBudget('1', '1 song per artist')
     expect(screen.getByText('1 song')).toBeVisible()
   })
 
@@ -191,7 +199,7 @@ describe('Mix track-count slider', () => {
     expect(slider('Songs per genre')).toHaveValue('10')
     expect(slider('Songs per genre')).toHaveAttribute('max', '10')
     expect(screen.getByText('Up to 10 songs per genre')).toBeVisible()
-    expect(screen.getByText('≈ 50 songs · 10 songs per genre')).toBeVisible()
+    expectBudget('50', '10 songs per genre')
 
     await user.click(screen.getByRole('radio', { name: 'Artists' }))
     expect(slider('Songs per artist')).toHaveValue('18')
@@ -324,7 +332,7 @@ describe('Mix track-count slider', () => {
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     setSlider('Songs per genre', 12)
     await user.click(await screen.findByRole('button', { name: 'Jazz' }))
-    expect(screen.getByRole('heading', { name: 'Size' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Generate preview' }))
     await screen.findByText('Preview · not saved yet')
 
@@ -388,7 +396,7 @@ describe('Discover track-count slider', () => {
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,
     )
-    expect(screen.getByText('≈ 23 songs · based on Sade')).toBeVisible()
+    expectBudget('23', 'based on Sade')
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
     await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
 
@@ -444,7 +452,7 @@ describe('Discover track-count slider', () => {
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,
     )
-    expect(screen.getByText('≈ 10 songs · based on Sade')).toBeVisible()
+    expectBudget('10', 'based on Sade')
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
     await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
 
@@ -474,7 +482,7 @@ describe('Discover track-count slider', () => {
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,
     )
-    expect(screen.getByText('≈ 1 song · based on Sade')).toBeVisible()
+    expectBudget('1', 'based on Sade')
   })
 
   it('retries the explicit count from the run snapshot', async () => {

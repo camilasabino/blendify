@@ -18,8 +18,8 @@ import { clearStoredSpotifyPreview } from '@/lib/spotify-preview-storage'
 import { consumeAppReturnTarget } from '@/lib/app-return-target'
 import {
   appSectionOf,
-  isCreateHome,
   showsSectionLinks,
+  usesShellWidth,
   visibleSections,
 } from '@/lib/app-navigation'
 import { APP_HOME_PATH } from '@/lib/app-routes'
@@ -201,7 +201,7 @@ export function AppShell() {
         id="main-content"
         tabIndex={-1}
         className={cn(
-          isCreateHome(location.pathname) ? shellGutter : pageGutter,
+          usesShellWidth(location.pathname) ? shellGutter : pageGutter,
           'relative z-10 flex-1 py-8 outline-none sm:py-10',
         )}
       >

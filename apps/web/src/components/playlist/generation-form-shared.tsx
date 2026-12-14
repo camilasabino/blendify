@@ -9,9 +9,8 @@ import {
 } from '@/components/playlist/generation-options'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
-import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
-import { RadioCardGroup } from '@/components/ui/radio-card-group'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
@@ -25,73 +24,81 @@ export const GENERATION_ORDER_MODES = [
 type PopularityFields = FieldValues & { popularity: PopularityMode }
 type OrderFields = FieldValues & { orderMode: TrackOrderMode }
 
-export function PopularityModeSection<T extends PopularityFields>({
+export function FamiliarityControl<T extends PopularityFields>({
   control,
-  step,
 }: Readonly<{
   control: Control<T>
-  step: number
 }>) {
   const t = useT()
   return (
-    <FormSection
-      step={step}
-      title={t('create.reach')}
-      description={t('create.mixHint')}
-    >
-      <Controller
-        control={control}
-        name={'popularity' as Path<T>}
-        render={({ field }) => (
-          <RadioCardGroup
-            label={t('create.reach')}
-            value={field.value as PopularityMode}
-            onChange={field.onChange}
-            options={POPULARITY_OPTIONS.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey),
-              hint: t(option.hintKey),
-              icon: option.icon,
-            }))}
-          />
-        )}
-      />
-    </FormSection>
+    <Controller
+      control={control}
+      name={'popularity' as Path<T>}
+      render={({ field }) => {
+        const value = field.value as PopularityMode
+        const selected = POPULARITY_OPTIONS.find(
+          (option) => option.value === value,
+        )
+        return (
+          <div className="min-w-0">
+            <SegmentedControl
+              layout="fill"
+              labelVisible
+              label={t('create.reach')}
+              value={value}
+              onChange={field.onChange}
+              options={POPULARITY_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(option.labelKey),
+              }))}
+            />
+            {selected ? (
+              <p className="type-caption mt-2 text-ink-muted">
+                {t(selected.hintKey)}
+              </p>
+            ) : null}
+          </div>
+        )
+      }}
+    />
   )
 }
 
-export function OrderModeSection<T extends OrderFields>({
+export function OrderControl<T extends OrderFields>({
   control,
-  step,
 }: Readonly<{
   control: Control<T>
-  step: number
 }>) {
   const t = useT()
   return (
-    <FormSection
-      step={step}
-      title={t('create.order')}
-      description={t('create.orderHint')}
-    >
-      <Controller
-        control={control}
-        name={'orderMode' as Path<T>}
-        render={({ field }) => (
-          <RadioCardGroup
-            label={t('create.order')}
-            value={field.value as TrackOrderMode}
-            onChange={field.onChange}
-            options={ORDER_OPTIONS.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey),
-              hint: t(option.hintKey),
-              icon: option.icon,
-            }))}
-          />
-        )}
-      />
-    </FormSection>
+    <Controller
+      control={control}
+      name={'orderMode' as Path<T>}
+      render={({ field }) => {
+        const value = field.value as TrackOrderMode
+        const selected = ORDER_OPTIONS.find((option) => option.value === value)
+        return (
+          <div className="min-w-0">
+            <SegmentedControl
+              layout="fill"
+              labelVisible
+              label={t('create.order')}
+              value={value}
+              onChange={field.onChange}
+              options={ORDER_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(option.labelKey),
+              }))}
+            />
+            {selected ? (
+              <p className="type-caption mt-2 text-ink-muted">
+                {t(selected.hintKey)}
+              </p>
+            ) : null}
+          </div>
+        )
+      }}
+    />
   )
 }
 
@@ -121,7 +128,7 @@ export function CoverToggle({
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
         <Label htmlFor={id}>{t('create.generateCover')}</Label>
-        <p id={hintId} className="mt-1 text-xs leading-relaxed text-cream-400">
+        <p id={hintId} className="type-caption mt-1 text-ink-muted">
           {hint}
         </p>
       </div>
@@ -137,69 +144,70 @@ export function CoverToggle({
 }
 
 export function GenerationSubmitBar({
+  formId,
   isGenerating,
   disabledReason,
   error,
   errorId,
   idleLabel,
   busyLabel,
-  summary,
+  describedBy,
   icon: Icon,
 }: Readonly<{
+  formId?: string
   isGenerating: boolean
   disabledReason: string | null
   error: string | null
   errorId?: string
   idleLabel: string
   busyLabel: string
-  summary?: string | null
+  describedBy?: string
   icon: LucideIcon
 }>) {
   const reasonId = useId()
-  const summaryId = useId()
   const showReason = Boolean(disabledReason) && !isGenerating
-  const showSummary = Boolean(summary) && !showReason
-  let describedBy: string | undefined
-  if (showReason) {
-    describedBy = reasonId
-  }
-  else if (showSummary) {
-    describedBy = summaryId
-  }
+  const describedByIds = [showReason ? reasonId : null, describedBy]
+    .filter(Boolean)
+    .join(' ')
 
   return (
-    <div className="space-y-3 pt-2">
+    <div className="space-y-3">
       <FieldError id={errorId} role="alert">
         {error}
       </FieldError>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <Button
-          type="submit"
-          size="lg"
-          className={cn(
-            'w-full sm:w-auto',
-            isGenerating ? 'animate-pulse-glow' : '',
-          )}
-          loading={isGenerating}
-          disabled={Boolean(disabledReason)}
-          aria-describedby={describedBy}
-        >
-          {!isGenerating ? <Icon aria-hidden className="size-4" /> : null}
-          {isGenerating ? busyLabel : idleLabel}
-        </Button>
-        {showSummary ? (
-          <p
-            id={summaryId}
-            className="text-center text-sm tabular-nums text-cream-300 sm:text-left"
-          >
-            {summary}
-          </p>
-        ) : null}
-      </div>
+      <Button
+        type="submit"
+        form={formId}
+        size="lg"
+        className={cn('w-full', isGenerating ? 'animate-pulse-glow' : '')}
+        loading={isGenerating}
+        disabled={Boolean(disabledReason)}
+        aria-describedby={describedByIds || undefined}
+      >
+        {!isGenerating ? <Icon aria-hidden className="size-4" /> : null}
+        {isGenerating ? busyLabel : idleLabel}
+      </Button>
       {showReason ? (
-        <p id={reasonId} className="text-sm text-cream-400">
+        <p id={reasonId} className="type-caption text-ink-muted">
           {disabledReason}
         </p>
+      ) : null}
+    </div>
+  )
+}
+
+export function GenerationWorkspace({
+  aside,
+  children,
+}: Readonly<{
+  aside: ReactNode
+  children: ReactNode
+}>) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:items-start lg:gap-8">
+      <div className="min-w-0 space-y-6">{children}</div>
+      {aside ? (
+        <aside className="min-w-0 lg:sticky lg:top-24">{aside}</aside>
       ) : null}
     </div>
   )
@@ -238,22 +246,22 @@ export function GenerationSettingsCollapse({
         >
           <SlidersHorizontal aria-hidden className="size-4 shrink-0 text-accent-fg" />
           <span className="min-w-0 flex-1">
-            <span className="block font-display text-sm font-semibold text-cream-50">
+            <span className="block type-heading text-ink">
               {t('create.settings')}
             </span>
             {summary.length > 0 ? (
-              <span className="mt-0.5 block text-xs text-cream-400">
+              <span className="type-caption mt-0.5 block text-ink-secondary">
                 {summary.join(' · ')}
               </span>
             ) : null}
           </span>
-          <span className="shrink-0 text-xs font-medium text-accent-fg">
+          <span className="shrink-0 type-caption font-semibold text-accent-fg">
             {collapsed ? t('create.showSettings') : t('create.hideSettings')}
           </span>
           <ChevronDown
             aria-hidden
             className={cn(
-              'size-4 shrink-0 text-cream-400 transition-transform motion-reduce:transition-none',
+              'size-4 shrink-0 text-ink-secondary transition-transform motion-reduce:transition-none',
               !collapsed && 'rotate-180',
             )}
           />
@@ -265,7 +273,7 @@ export function GenerationSettingsCollapse({
         className={cn(active && !collapsed && 'animate-fade-up space-y-6')}
       >
         {active && note ? (
-          <p className="rounded-card border border-divider bg-card px-4 py-3 text-sm text-cream-200">
+          <p className="rounded-card border border-divider bg-card px-4 py-3 text-sm text-ink-secondary">
             {note}
           </p>
         ) : null}

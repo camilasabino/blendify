@@ -3,7 +3,7 @@ import { useForm, Controller, type Control } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
-import { Blend, ChevronDown, Music2 } from 'lucide-react'
+import { Blend } from 'lucide-react'
 import {
   api,
   getApiErrorMessage,
@@ -17,49 +17,44 @@ import {
   activeSelectionFilters,
   emptySelectionFilters,
   supportedSelectionFilters,
-  supportsAnySelectionFilter,
   type PopularityMode,
   type SelectionFilters,
 } from '@blendify/contracts'
-import { ArtistSearch } from '@/components/artists/artist-search'
-import { ArtistChipList } from '@/components/artists/artist-chip-list'
-import { ArtistSimilarSuggestions } from '@/components/artists/artist-similar'
 import { useGenreLabel } from '@/components/genres/genre-labels'
-import { GenrePicker } from '@/components/genres/genre-picker'
 import { useGenreMixPlaylistName } from '@/components/playlist/genre-mix-playlist-name'
 import { GenerationResultPanel } from '@/components/playlist/generation-result-panel'
+import { AdvancedOptions } from '@/components/playlist/generation-advanced'
+import { useAdvancedSummary } from '@/components/playlist/use-advanced-summary'
 import {
+  FamiliarityControl,
   GENERATION_ORDER_MODES,
   GenerationSettingsCollapse,
   GenerationSubmitBar,
-  OrderModeSection,
-  PopularityModeSection,
+  GenerationWorkspace,
+  OrderControl,
 } from '@/components/playlist/generation-form-shared'
 import { runFailureView } from '@/components/playlist/generation-result-helpers'
+import {
+  MixArtistSource,
+  MixGenreSource,
+} from '@/components/playlist/mix-seed-sources'
 import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
+import { MixRecipePanel } from '@/components/playlist/mix-recipe-panel'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
-import { ResultFiltersSection } from '@/components/playlist/result-filters-section'
+import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import {
   buildGenerationSummary,
   buildRecipeSummary,
   generationFormCopy,
   recreateNote,
 } from '@/components/playlist/generation-options'
-import { Button } from '@/components/ui/button'
-import { FieldError } from '@/components/ui/feedback'
-import { Label } from '@/components/ui/label'
-import { RangeSlider } from '@/components/ui/range-slider'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { FormSection } from '@/components/ui/form-section'
+import { RangeSlider } from '@/components/ui/range-slider'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Textarea } from '@/components/ui/textarea'
-import { ClearAllButton } from '@/components/ui/chip'
 import { useT } from '@/i18n/use-t'
 import {
-  cn,
   estimateTrackCount,
-  focusRing,
   maxTracksPerArtist,
   maxTracksPerGenre,
   normalizeArtistName,
@@ -93,25 +88,6 @@ function clampedTrackCount(
   }
   const base = Number.isFinite(current) ? current : fallback
   return Math.min(max, Math.max(1, Math.round(base)))
-}
-
-function perSourceLabel(
-  mode: MixSeedMode,
-  count: number,
-  t: ReturnType<typeof useT>,
-): string {
-  if (count === 1) {
-    return t(mode === 'artists' ? 'create.perArtistOne' : 'create.perGenreOne')
-  }
-  return t(mode === 'artists' ? 'create.perArtist' : 'create.perGenre', {
-    songs: count,
-  })
-}
-
-function estimateLabel(count: number, t: ReturnType<typeof useT>): string {
-  return count === 1
-    ? t('create.estimateSongsOne')
-    : t('create.estimateSongs', { count })
 }
 
 const DEFAULT_VALUES: FormValues = {
@@ -171,171 +147,6 @@ function mixDisabledReason(
   return null
 }
 
-function MixArtistSource({
-  artists,
-  artistSearchId,
-  seedErrorId,
-  selectedIds,
-  onAddArtist,
-  onRemoveArtist,
-  onClearArtists,
-  pasteOpen,
-  onTogglePaste,
-  pasteId,
-  pasteRegionId,
-  pasteHintId,
-  pasteErrorId,
-  pasteList,
-  onPasteChange,
-  onResolve,
-  resolvePending,
-  resolveError,
-  t,
-}: Readonly<{
-  artists: Artist[]
-  artistSearchId: string
-  seedErrorId?: string
-  selectedIds: Set<string>
-  onAddArtist: (artist: Artist) => void
-  onRemoveArtist: (id: string) => void
-  onClearArtists: () => void
-  pasteOpen: boolean
-  onTogglePaste: () => void
-  pasteId: string
-  pasteRegionId: string
-  pasteHintId: string
-  pasteErrorId: string
-  pasteList: string
-  onPasteChange: (value: string) => void
-  onResolve: () => void
-  resolvePending: boolean
-  resolveError: string | null
-  t: ReturnType<typeof useT>
-}>) {
-  return (
-    <div className="space-y-3">
-      <SelectionHeader
-        labelFor={artistSearchId}
-        label={t('create.artists')}
-        count={artists.length}
-        max={MAX_ARTISTS}
-        clearLabel={t('create.clearAll')}
-        onClear={onClearArtists}
-      />
-      <ArtistSearch
-        inputId={artistSearchId}
-        errorId={seedErrorId}
-        selectedIds={selectedIds}
-        onSelect={onAddArtist}
-        disabled={artists.length >= MAX_ARTISTS}
-      />
-      {artists.length === 0 ? (
-        <p className="text-sm text-cream-400">
-          {t('create.artistsEmpty', { max: MAX_ARTISTS })}
-        </p>
-      ) : (
-        <ArtistChipList artists={artists} onRemove={onRemoveArtist} />
-      )}
-      <ArtistSimilarSuggestions
-        selected={artists}
-        max={MAX_ARTISTS}
-        onSelect={onAddArtist}
-      />
-
-      <div className="border-t border-divider pt-3">
-        <button
-          type="button"
-          aria-expanded={pasteOpen}
-          aria-controls={pasteRegionId}
-          onClick={onTogglePaste}
-          className={cn(
-            'inline-flex min-h-9 items-center gap-2 rounded-control text-sm font-medium text-cream-200 transition-colors hover:text-cream-50',
-            focusRing,
-          )}
-        >
-          <ChevronDown
-            aria-hidden
-            className={cn(
-              'size-4 text-cream-400 transition-transform motion-reduce:transition-none',
-              pasteOpen && 'rotate-180',
-            )}
-          />
-          {t('create.paste')}
-        </button>
-        <div id={pasteRegionId} hidden={!pasteOpen} className="space-y-2 pt-2">
-          <Label htmlFor={pasteId} className="sr-only">
-            {t('create.paste')}
-          </Label>
-          <Textarea
-            id={pasteId}
-            placeholder={t('create.pastePlaceholder')}
-            value={pasteList}
-            onChange={(e) => onPasteChange(e.target.value)}
-            aria-invalid={resolveError ? true : undefined}
-            aria-describedby={
-              resolveError ? `${pasteErrorId} ${pasteHintId}` : pasteHintId
-            }
-            rows={4}
-          />
-          <p id={pasteHintId} className="text-xs text-cream-400">
-            {t('create.pasteHint')}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={onResolve}
-              loading={resolvePending}
-              disabled={!pasteList.trim()}
-            >
-              {!resolvePending ? <Music2 aria-hidden className="size-4" /> : null}
-              {t('create.resolve')}
-            </Button>
-            <FieldError id={pasteErrorId} role="alert">
-              {resolveError}
-            </FieldError>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function MixGenreSource({
-  genres,
-  seedErrorId,
-  onToggleGenre,
-  onRemoveGenre,
-  onClearGenres,
-  t,
-}: Readonly<{
-  genres: Genre[]
-  seedErrorId?: string
-  onToggleGenre: (genre: Genre) => void
-  onRemoveGenre: (id: string) => void
-  onClearGenres: () => void
-  t: ReturnType<typeof useT>
-}>) {
-  return (
-    <div className="space-y-3">
-      <SelectionHeader
-        label={t('create.genres')}
-        count={genres.length}
-        max={MAX_GENRES}
-        clearLabel={t('create.clearAll')}
-        onClear={onClearGenres}
-      />
-      <GenrePicker
-        selected={genres}
-        max={MAX_GENRES}
-        onToggle={onToggleGenre}
-        onRemove={onRemoveGenre}
-        errorId={seedErrorId}
-      />
-    </div>
-  )
-}
-
 export function MixPlaylistForm() {
   const t = useT()
   const capabilities = useCapabilities()
@@ -346,7 +157,7 @@ export function MixPlaylistForm() {
   const [filters, setFilters] = useState<SelectionFilters>(
     emptySelectionFilters,
   )
-  const [filtersExpanded, setFiltersExpanded] = useState(false)
+  const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const genreLabel = useGenreLabel()
   const genreMixPlaylistName = useGenreMixPlaylistName()
   const [pasteList, setPasteList] = useState('')
@@ -362,6 +173,8 @@ export function MixPlaylistForm() {
   const pasteHintId = useId()
   const pasteErrorId = useId()
   const rootErrorId = useId()
+  const formId = useId()
+  const budgetId = useId()
 
   const artistTrackMax = maxTracksPerArtist(artists.length)
   const genreTrackMax = maxTracksPerGenre(genres.length)
@@ -588,7 +401,7 @@ export function MixPlaylistForm() {
     if (
       activeSelectionFilters(supportedSelectionFilters(mixKind, filters)).length > 0
     ) {
-      setFiltersExpanded(true)
+      setAdvancedExpanded(true)
     }
     settingsCollapse.expandSettings()
     focusSettings()
@@ -599,7 +412,7 @@ export function MixPlaylistForm() {
     setArtists([])
     setGenres([])
     setFilters(emptySelectionFilters())
-    setFiltersExpanded(false)
+    setAdvancedExpanded(false)
     setPasteList('')
     setPasteOpen(false)
     setResolveError(null)
@@ -614,7 +427,6 @@ export function MixPlaylistForm() {
 
   const formCopy = generationFormCopy(capabilities.mode, 'mix')
   const mixKind = mode === 'artists' ? 'artist_mix' : 'genre_mix'
-  const detailsStep = supportsAnySelectionFilter(mixKind) ? 4 : 3
   const { result, progress, failure } = playlistRun
   const submittedMode = playlistRun.run?.spec.mode ?? capabilities.mode
   const workingCopy = generationFormCopy(submittedMode, 'mix')
@@ -623,6 +435,7 @@ export function MixPlaylistForm() {
     isGenerating,
     result !== null,
   )
+  const advancedSummary = useAdvancedSummary(mixKind, filters, orderMode)
   const resultGeneration = result ? outcomePlaylist(result)?.generation : null
   const settingsSummary = result && resultGeneration
     ? buildRecipeSummary(resultGeneration, outcomeTrackCount(result), t, genreLabel)
@@ -639,13 +452,6 @@ export function MixPlaylistForm() {
         },
         t,
       )
-  const estimateSummary =
-    sourceCount > 0
-      ? [
-          estimateLabel(estimate.total, t),
-          perSourceLabel(mode, tracksPerSource, t),
-        ].join(' · ')
-      : null
   const requestedTrackCount = result ? outcomeRequestedTrackCount(result) : 0
   const failureView = runFailureView(failure, t, 'create.failed', 'mix')
   const rootError = form.formState.errors.root?.message ?? null
@@ -656,73 +462,90 @@ export function MixPlaylistForm() {
       : mixDisabledReason(mode, artists.length, genres.length, t)
   }
 
-  return (
-    <PageContainer width="form">
-      <PageHeader
-        eyebrow={t('create.eyebrow')}
-        title={t('create.title')}
-        description={t('create.subtitle')}
+  const recipe = (
+    <MixRecipePanel
+      source={
+        mode === 'artists' ? { mode, artists } : { mode, genres }
+      }
+      filters={filters}
+      popularity={popularity}
+      orderMode={orderMode}
+      songs={estimate.total}
+      tracksPerSource={tracksPerSource}
+      budgetId={budgetId}
+    >
+      <GenerationSubmitBar
+        formId={formId}
+        isGenerating={isGenerating}
+        disabledReason={disabledReason}
+        error={rootError}
+        errorId={rootErrorId}
+        idleLabel={result ? t(formCopy.generateNew) : t(formCopy.generate)}
+        busyLabel={t(formCopy.generating)}
+        describedBy={budgetId}
+        icon={Blend}
       />
+    </MixRecipePanel>
+  )
 
-      <div
-        ref={settingsCollapse.resultPanelRef}
-        tabIndex={-1}
-        className="scroll-mt-24 outline-none empty:hidden"
-      >
-        <GenerationResultPanel
-          mode={submittedMode}
-          isGenerating={isGenerating}
-          result={result}
-          progress={progress}
-          failure={failureView}
-          requestedTrackCount={requestedTrackCount}
-          workingTitleKey={workingCopy.workingTitle}
-          workingHintKey={workingCopy.workingHint}
-          requestStarted={playlistRun.isActive}
-          preparedTransfer={playlistRun.preparedTransfer}
-          onTransferPrepared={playlistRun.attachTransfer}
-          spotify={
-            playlistRun.spotifySession && playlistRun.run
-              ? {
-                  session: playlistRun.spotifySession,
-                  actions: playlistRun.spotifyActions,
-                  focusOnArrival: !playlistRun.run.seen,
-                }
-              : null
-          }
-          copied={copiedLink.copied}
-          onCopy={(url) => void copiedLink.copy(url)}
-          onRetry={() => void playlistRun.rerun()}
-          onAdjust={adjustAndRecreate}
-          onCreateAnother={createAnother}
-        />
-      </div>
+  return (
+    <PageContainer>
+      <PageHeader title={t('create.title')} description={t('create.subtitle')} />
 
-      <GenerationSettingsCollapse
-        active={settingsCollapse.isActive}
-        collapsed={settingsCollapse.collapsed}
-        onToggle={settingsCollapse.toggleSettings}
-        summary={settingsSummary}
-        note={recreateNote(result, playlistRun.spotifySession, t)}
-      >
-        <form
-          ref={formRef}
+      <GenerationWorkspace aside={settingsCollapse.collapsed ? null : recipe}>
+        <div
+          ref={settingsCollapse.resultPanelRef}
           tabIndex={-1}
-          onSubmit={(event) => void submit(event)}
-          className="space-y-8 outline-none"
+          className="scroll-mt-24 outline-none empty:hidden"
         >
-          <fieldset
-            disabled={isGenerating}
-            className="min-w-0 space-y-8"
+          <GenerationResultPanel
+            mode={submittedMode}
+            isGenerating={isGenerating}
+            result={result}
+            progress={progress}
+            failure={failureView}
+            requestedTrackCount={requestedTrackCount}
+            workingTitleKey={workingCopy.workingTitle}
+            workingHintKey={workingCopy.workingHint}
+            requestStarted={playlistRun.isActive}
+            preparedTransfer={playlistRun.preparedTransfer}
+            onTransferPrepared={playlistRun.attachTransfer}
+            spotify={
+              playlistRun.spotifySession && playlistRun.run
+                ? {
+                    session: playlistRun.spotifySession,
+                    actions: playlistRun.spotifyActions,
+                    focusOnArrival: !playlistRun.run.seen,
+                  }
+                : null
+            }
+            copied={copiedLink.copied}
+            onCopy={(url) => void copiedLink.copy(url)}
+            onRetry={() => void playlistRun.rerun()}
+            onAdjust={adjustAndRecreate}
+            onCreateAnother={createAnother}
+          />
+        </div>
+
+        <GenerationSettingsCollapse
+          active={settingsCollapse.isActive}
+          collapsed={settingsCollapse.collapsed}
+          onToggle={settingsCollapse.toggleSettings}
+          summary={settingsSummary}
+          note={recreateNote(result, playlistRun.spotifySession, t)}
+        >
+          <form
+            id={formId}
+            ref={formRef}
+            tabIndex={-1}
+            onSubmit={(event) => void submit(event)}
+            className="outline-none"
           >
-            <FormSection
-              step={1}
-              accent="amber"
-              title={t('create.stepSource')}
+            <fieldset
+              disabled={isGenerating}
+              className="min-w-0 space-y-6 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
             >
               <SegmentedControl
-                layout="grid"
-                className="w-full"
                 label={t('create.stepSource')}
                 value={mode}
                 options={[
@@ -767,22 +590,9 @@ export function MixPlaylistForm() {
                   t={t}
                 />
               )}
-            </FormSection>
 
-            <PopularityModeSection control={form.control} step={2} />
-
-            <ResultFiltersSection
-              step={3}
-              kind={mixKind}
-              filters={filters}
-              onChange={setFilters}
-              expanded={filtersExpanded}
-              onToggle={() => setFiltersExpanded((expanded) => !expanded)}
-              regionHintKey="create.regionHint"
-            />
-
-            <FormSection step={detailsStep} title={t(formCopy.detailsTitle)}>
-              <div className="divide-y divide-divider">
+              <div className="space-y-6 border-t border-divider pt-6">
+                <FamiliarityControl control={form.control} />
                 {mode === 'artists' ? (
                   <TracksPerSeedField
                     id="tracksPerArtist"
@@ -809,23 +619,24 @@ export function MixPlaylistForm() {
                   />
                 )}
               </div>
-            </FormSection>
 
-            <OrderModeSection control={form.control} step={detailsStep + 1} />
-          </fieldset>
-
-          <GenerationSubmitBar
-            isGenerating={isGenerating}
-            disabledReason={disabledReason}
-            error={rootError}
-            errorId={rootErrorId}
-            idleLabel={result ? t(formCopy.generateNew) : t(formCopy.generate)}
-            busyLabel={t(formCopy.generating)}
-            summary={estimateSummary}
-            icon={Blend}
-          />
-        </form>
-      </GenerationSettingsCollapse>
+              <AdvancedOptions
+                expanded={advancedExpanded}
+                onToggle={() => setAdvancedExpanded((expanded) => !expanded)}
+                summary={advancedSummary}
+              >
+                <OrderControl control={form.control} />
+                <ResultFilterFields
+                  kind={mixKind}
+                  filters={filters}
+                  onChange={setFilters}
+                  regionHintKey="create.regionHint"
+                />
+              </AdvancedOptions>
+            </fieldset>
+          </form>
+        </GenerationSettingsCollapse>
+      </GenerationWorkspace>
 
       <ReplacePreviewDialog
         replaced={playlistRun.pendingReplacement}
@@ -833,42 +644,6 @@ export function MixPlaylistForm() {
         onCancel={playlistRun.cancelReplacement}
       />
     </PageContainer>
-  )
-}
-
-function SelectionHeader({
-  labelFor,
-  label,
-  count,
-  max,
-  clearLabel,
-  onClear,
-}: Readonly<{
-  labelFor?: string
-  label: string
-  count: number
-  max: number
-  clearLabel: string
-  onClear: () => void
-}>) {
-  return (
-    <div className="flex min-h-8 items-center gap-2">
-      {labelFor ? (
-        <Label htmlFor={labelFor}>{label}</Label>
-      ) : (
-        <span className="text-sm font-medium leading-none text-cream-200">
-          {label}
-        </span>
-      )}
-      <span className="rounded-control bg-charcoal-700 px-2 py-0.5 text-xs tabular-nums text-cream-300">
-        {count}/{max}
-      </span>
-      {count > 0 ? (
-        <span className="ml-auto">
-          <ClearAllButton onClick={onClear}>{clearLabel}</ClearAllButton>
-        </span>
-      ) : null}
-    </div>
   )
 }
 

@@ -228,9 +228,8 @@ describe('Spotify Mix generation across navigation', () => {
 
     expect(await screen.findByText('Generating your preview')).toBeVisible()
     expect(await screen.findByText('42%')).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: 'Generating…', hidden: true }),
-    ).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /Show settings/ }))
+    expect(screen.getByRole('button', { name: 'Generating…' })).toBeDisabled()
     expect(screen.queryByRole('region', { name: 'Playlist creation' })).toBeNull()
     expect(generationCalls(calls)).toHaveLength(1)
 
