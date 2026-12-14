@@ -1,5 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { supportedSelectionFilters } from '@blendify/contracts';
+import {
+  emptyRecipeConstraints,
+  supportedSelectionFilters,
+} from '@blendify/contracts';
 import type { z } from 'zod';
 import {
   CATALOG_MATCH_SEARCH_LIMIT,
@@ -248,7 +251,8 @@ export class GenerateDiscoverPlaylistUseCase {
           },
         ],
         generation: {
-          version: 1,
+          version: 2,
+          ...emptyRecipeConstraints(),
           kind: 'discover_artist',
           targetTrackCount: input.targetTrackCount,
           seed: {
@@ -362,7 +366,8 @@ export class GenerateDiscoverPlaylistUseCase {
       ],
       tracks,
       generation: {
-        version: 1,
+        version: 2,
+        ...emptyRecipeConstraints(),
         kind: 'discover_track',
         targetTrackCount: input.targetTrackCount,
         seed: {

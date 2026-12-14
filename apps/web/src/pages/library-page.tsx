@@ -11,7 +11,6 @@ export function LibraryPage() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow={t('library.eyebrow')}
         title={t('library.title')}
         description={t('library.subtitle')}
       />

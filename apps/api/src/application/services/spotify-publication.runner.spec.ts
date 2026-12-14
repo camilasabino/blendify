@@ -4,6 +4,7 @@ import { PlaylistPublishIncompleteError } from '@/domain/errors/playlist-publish
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import { Playlist } from '@/domain/playlist/playlist.entity';
+import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import type {
   PublishingSpotifyDestination,
   SpotifyDestination,
@@ -153,7 +154,9 @@ function playlist(): Playlist {
       }),
     ],
     generation: {
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       kind: 'artist_mix',
       filters: {
         region: null,
@@ -207,7 +210,7 @@ function setup() {
     userId: USER.id,
     store,
     persistToLibrary: true,
-    coverImageBase64: 'cover',
+    coverImageBase64: syntheticJpegBase64(),
     loadPlaylist,
     inProgressError: () => new InProgress(),
     onOutcome: (event) => events.push(event),
@@ -245,6 +248,19 @@ function spotifyRejection(): SpotifyProviderError {
 }
 
 describe('SpotifyPublicationRunner', () => {
+  it('rejects an invalid cover before any remote playlist or quota spend', async () => {
+    const world = setup();
+    world.request.coverImageBase64 = 'not-a-jpeg';
+
+    await expect(world.run()).rejects.toMatchObject({
+      code: 'INVALID_PLAYLIST_COVER',
+    });
+
+    expect(world.publish).not.toHaveBeenCalled();
+    expect(world.quota.consume).not.toHaveBeenCalled();
+    expect(world.store.record).toBeNull();
+  });
+
   beforeEach(() => {
     jest.useFakeTimers({ doNotFake: ['setImmediate'] });
   });
@@ -286,7 +302,7 @@ describe('SpotifyPublicationRunner', () => {
       expect(world.publish).toHaveBeenCalledTimes(1);
       const input = world.pending[0].input;
       expect(input.spotifyUserId).toBe('spotify-user-1');
-      expect(input.coverImageBase64).toBe('cover');
+      expect(input.cover?.toString('base64')).toBe(syntheticJpegBase64());
       expect(input.persistToLibrary).toBe(true);
       expect(input.playlist.tracks.map((track) => track.uri)).toEqual([
         'spotify:track:t1',

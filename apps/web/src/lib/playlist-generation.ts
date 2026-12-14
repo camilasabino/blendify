@@ -89,3 +89,15 @@ export function outcomeRequestedTrackCount(outcome: GenerationOutcome): number {
   }
   return generation.targetTrackCount
 }
+
+export function outcomeFillRequestCount(outcome: GenerationOutcome): number {
+  const generation = outcomePlaylist(outcome)?.generation
+  if (
+    generation &&
+    generation.targetDurationMinutes !== null &&
+    generation.targetDurationMinutes > 0
+  ) {
+    return outcomeTrackCount(outcome)
+  }
+  return outcomeRequestedTrackCount(outcome)
+}

@@ -1,5 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { GenreMixRequestSchema } from '@blendify/contracts';
+import {
+  emptyRecipeConstraints,
+  GenreMixRequestSchema,
+} from '@blendify/contracts';
 import {
   CATALOG_PROVIDER_FACTORY,
   type CatalogProviderFactoryPort,
@@ -126,7 +129,8 @@ export class GenerateGenreMixUseCase {
       name: playlistName,
       description: playlistDescription,
       generation: {
-        version: 1,
+        version: 2,
+        ...emptyRecipeConstraints(),
         kind: 'genre_mix',
         tracksPerSeed: input.tracksPerSeed,
         seeds: genres.map(({ id, name }) => ({ id, name })),

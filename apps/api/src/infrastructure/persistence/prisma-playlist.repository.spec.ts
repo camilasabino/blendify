@@ -10,6 +10,7 @@ import {
 import type { Playlist as PlaylistModel } from '@prisma/client';
 import { toPlaylistDetail } from '@/application/dto/playlist-response.dto';
 import { Playlist } from '@/domain/playlist/playlist.entity';
+import { PlaylistName } from '@/domain/value-objects/playlist-name.vo';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
@@ -19,7 +20,9 @@ import type { PrismaService } from './prisma.service';
 const generation = {
   kind: 'artist_mix' as const,
   filters: emptySelectionFilters(),
-  version: 1 as const,
+  version: 2 as const,
+  exclusions: { artists: [], tracks: [] },
+  targetDurationMinutes: null,
   popularity: PopularityMode.BALANCED,
   orderMode: TrackOrderMode.ARTIST,
   tracksPerSeed: 10,
@@ -35,11 +38,11 @@ function row(overrides: Partial<PlaylistModel> = {}): PlaylistModel {
     spotifyId: 'spotify-1',
     spotifyUrl: 'https://open.spotify.com/playlist/spotify-1',
     kind: 'artist_mix',
-    status: 'COMPLETED',
+    availability: 'available',
+    availabilityCheckedAt: new Date('2026-01-01T00:00:00Z'),
     totalDurationMs: 141_000,
     seedCount: 1,
     trackCount: 1,
-    tracksPerSeed: 10,
     seeds: [{ type: 'artist', id: 'kid-id', name: 'The Kid LAROI' }],
     generation,
     createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -49,15 +52,33 @@ function row(overrides: Partial<PlaylistModel> = {}): PlaylistModel {
 }
 
 function createRepository() {
-  const prisma = {
-    playlist: {
-      findUnique: jest.fn(),
-      findMany: jest.fn(),
-      upsert: jest.fn((args: { create: PlaylistModel }) =>
-        Promise.resolve(row(args.create)),
-      ),
-    },
+  const playlist = {
+    findUnique: jest.fn().mockResolvedValue(null),
+    findUniqueOrThrow: jest.fn(() => Promise.resolve(row())),
+    findMany: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    updateMany: jest.fn(),
+    deleteMany: jest.fn(),
   };
+  const playlistCover = {
+    create: jest.fn(),
+    findUnique: jest.fn().mockResolvedValue(null),
+    findMany: jest.fn().mockResolvedValue([]),
+    findFirst: jest.fn(),
+  };
+  const prisma: {
+    playlist: typeof playlist;
+    playlistCover: typeof playlistCover;
+    $transaction: jest.Mock;
+  } = {
+    playlist,
+    playlistCover,
+    $transaction: jest.fn(),
+  };
+  prisma.$transaction.mockImplementation(
+    (run: (tx: typeof prisma) => Promise<unknown>) => run(prisma),
+  );
   return {
     prisma,
     repository: new PrismaPlaylistRepository(
@@ -83,7 +104,9 @@ const providerTrack = Track.create({
 });
 
 const settings = {
-  version: 1 as const,
+  version: 2 as const,
+  exclusions: { artists: [], tracks: [] },
+  targetDurationMinutes: null,
   popularity: PopularityMode.BALANCED,
   orderMode: TrackOrderMode.RANDOM,
   filters: emptySelectionFilters(),
@@ -199,7 +222,7 @@ describe('PrismaPlaylistRepository Spotify content minimization', () => {
           generation: recipe,
         }),
       );
-      const stored = prisma.playlist.upsert.mock.calls[0][0].create;
+      const stored = prisma.playlist.create.mock.calls[0][0].data;
 
       expect(stored.seeds).toEqual([storedSeed]);
       expect(stored.generation).toEqual(storedRecipe);
@@ -271,7 +294,9 @@ describe('PrismaPlaylistRepository Genre Mix region', () => {
     seeds: [{ type: 'genre', id: 'rock', name: 'Rock' }],
     generation: {
       kind: 'genre_mix',
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       popularity: PopularityMode.BALANCED,
       orderMode: TrackOrderMode.RANDOM,
       tracksPerSeed: 10,
@@ -311,24 +336,165 @@ describe('PrismaPlaylistRepository Genre Mix region', () => {
     expect(detail.generation).not.toHaveProperty('region');
   });
 
-  it('re-serializes the recipe with only filters.region', async () => {
+  it('stores the recipe on insert and does not rewrite it afterwards', async () => {
     const { prisma, repository } = createRepository();
-    prisma.playlist.findUnique.mockResolvedValue(genreMixRow());
-    prisma.playlist.upsert.mockImplementation(
-      (args: { create: PlaylistModel }) => Promise.resolve(row(args.create)),
+    prisma.playlist.findUnique.mockResolvedValueOnce(null);
+    prisma.playlist.findUniqueOrThrow.mockResolvedValue(genreMixRow());
+
+    const playlist = await repository.save(
+      Playlist.create({
+        id: 'playlist-1',
+        userId: 'user-1',
+        name: 'Evening mix',
+        seeds: [{ type: 'genre', id: 'rock', name: 'Rock' }],
+        tracks: [providerTrack],
+        generation: PlaylistGenerationSchema.parse(genreMixRow().generation),
+      }),
     );
 
-    const playlist = await repository.findById('playlist-1');
-    playlist!.rename('Renamed mix');
-    const saved = await repository.save(playlist!);
-    const stored = prisma.playlist.upsert.mock.calls[0][0].create
-      .generation as Record<string, unknown>;
-
-    expect(stored).toMatchObject({ filters: { region: 'argentina' } });
-    expect(stored).not.toHaveProperty('region');
-    expect(saved.generation).toMatchObject({
+    expect(
+      prisma.playlist.create.mock.calls[0][0].data.generation,
+    ).toMatchObject({
       filters: { region: 'argentina' },
     });
+    expect(prisma.playlist.create.mock.calls[0][0].data.name).toBe(
+      'Evening mix',
+    );
+
+    prisma.playlist.findUnique.mockResolvedValue({ id: 'playlist-1' });
+    playlist.refreshPublicationUrl('https://open.spotify.com/playlist/next');
+    await repository.save(playlist);
+
+    expect(prisma.playlist.update.mock.calls[0][0].data).toEqual({
+      spotifyUrl: 'https://open.spotify.com/playlist/next',
+      availability: 'available',
+      availabilityCheckedAt: playlist.availabilityCheckedAt,
+    });
+    expect(prisma.playlist.update.mock.calls[0][0].data).not.toHaveProperty(
+      'name',
+    );
+    expect(prisma.playlist.update.mock.calls[0][0].data).not.toHaveProperty(
+      'generation',
+    );
+    expect(prisma.playlistCover.create).not.toHaveBeenCalled();
+  });
+
+  it('stores a cover with the creation and does not replace it', async () => {
+    const { prisma, repository } = createRepository();
+    const cover = Buffer.from([1, 2, 3]);
+    prisma.playlist.findUnique.mockResolvedValueOnce(null);
+    prisma.playlistCover.findUnique.mockResolvedValue({
+      playlistId: 'playlist-1',
+    });
+
+    const created = await repository.save(
+      Playlist.create({
+        id: 'playlist-1',
+        userId: 'user-1',
+        name: 'Evening mix',
+        seeds: [{ type: 'artist', id: 'kid-id', name: 'Synthetic Artist' }],
+        tracks: [providerTrack],
+        generation: PlaylistGenerationSchema.parse(generation),
+      }),
+      cover,
+    );
+
+    expect(prisma.playlistCover.create).toHaveBeenCalledWith({
+      data: {
+        playlistId: 'playlist-1',
+        image: Uint8Array.from(cover),
+        byteSize: 3,
+      },
+    });
+    expect(created.hasCover).toBe(true);
+
+    prisma.playlistCover.findUnique.mockResolvedValue({
+      playlistId: 'playlist-1',
+    });
+    prisma.playlist.findUnique.mockResolvedValue({ id: 'playlist-1' });
+    const again = await repository.save(created, Buffer.from([9]));
+
+    expect(prisma.playlistCover.create).toHaveBeenCalledTimes(1);
+    expect(again.hasCover).toBe(true);
+  });
+
+  it('writes publication evidence only when it is newer than the stored check', async () => {
+    const { prisma, repository } = createRepository();
+    const checkedAt = new Date('2026-06-01T00:00:00.000Z');
+    const playlist = Playlist.rehydrate({
+      id: 'playlist-1',
+      userId: 'user-1',
+      name: PlaylistName.create('Evening mix'),
+      description: 'original',
+      spotifyId: 'spotify-1',
+      spotifyUrl: 'https://open.spotify.com/playlist/spotify-1',
+      seeds: [{ type: 'artist', id: 'kid-id', name: 'The Kid LAROI' }],
+      generation,
+      availability: 'absent',
+      availabilityCheckedAt: checkedAt,
+      hasCover: true,
+      trackCount: 1,
+      totalDurationMs: 141_000,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    prisma.playlist.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(repository.applyPublicationEvidence(playlist)).resolves.toBe(
+      true,
+    );
+
+    expect(prisma.playlist.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'playlist-1',
+        userId: 'user-1',
+        OR: [
+          { availabilityCheckedAt: null },
+          { availabilityCheckedAt: { lt: checkedAt } },
+        ],
+      },
+      data: {
+        spotifyUrl: 'https://open.spotify.com/playlist/spotify-1',
+        availability: 'absent',
+        availabilityCheckedAt: checkedAt,
+      },
+    });
+    expect(prisma.playlist.updateMany.mock.calls[0][0].data).not.toHaveProperty(
+      'name',
+    );
+    expect(prisma.playlist.updateMany.mock.calls[0][0].data).not.toHaveProperty(
+      'generation',
+    );
+    expect(prisma.playlist.updateMany.mock.calls[0][0].data).not.toHaveProperty(
+      'seeds',
+    );
+    expect(prisma.playlist.create).not.toHaveBeenCalled();
+    expect(prisma.playlist.update).not.toHaveBeenCalled();
+  });
+
+  it('does not insert a playlist when newer evidence or a missing row rejects the write', async () => {
+    const { prisma, repository } = createRepository();
+    const playlist = Playlist.rehydrate({
+      id: 'playlist-1',
+      userId: 'user-1',
+      name: PlaylistName.create('Evening mix'),
+      description: '',
+      seeds: [{ type: 'artist', id: 'kid-id', name: 'The Kid LAROI' }],
+      generation,
+      availability: 'available',
+      availabilityCheckedAt: new Date('2026-06-01T00:00:00.000Z'),
+      hasCover: false,
+      trackCount: 1,
+      totalDurationMs: 141_000,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    prisma.playlist.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(repository.applyPublicationEvidence(playlist)).resolves.toBe(
+      false,
+    );
+    expect(prisma.playlist.create).not.toHaveBeenCalled();
   });
 });
 
@@ -336,7 +502,12 @@ describe('PrismaPlaylistRepository unreadable records', () => {
   const unreadable = (): PlaylistModel => ({
     ...row(),
     id: 'unreadable',
-    generation: { kind: 'artist_mix', version: 1 },
+    generation: {
+      kind: 'artist_mix',
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
+    },
   });
 
   it('treats an unreadable record as missing', async () => {

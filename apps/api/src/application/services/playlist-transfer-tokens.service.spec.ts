@@ -17,7 +17,9 @@ const JWT_SECRET = 'transfer-token-test-secret';
 const NOW = new Date('2026-09-25T12:00:00.000Z');
 
 const generation: PlaylistGeneration = {
-  version: 1,
+  version: 2,
+  exclusions: { artists: [], tracks: [] },
+  targetDurationMinutes: null,
   kind: 'artist_mix',
   filters: {
     region: null,

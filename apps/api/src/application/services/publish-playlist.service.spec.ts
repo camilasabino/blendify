@@ -37,7 +37,9 @@ function makePlaylist(): Playlist {
         releaseRange: null,
         excludeLive: false,
       },
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       popularity: PopularityMode.BALANCED,
       orderMode: TrackOrderMode.RANDOM,
       tracksPerSeed: 1,
@@ -69,7 +71,7 @@ describe('PublishPlaylistService', () => {
       playlist,
       provider,
       spotifyUserId: 'spotify-user-1',
-      coverImageBase64: 'jpeg-data',
+      cover: Buffer.from('jpeg-data'),
       persistToLibrary: true,
     });
 
@@ -84,13 +86,13 @@ describe('PublishPlaylistService', () => {
     ]);
     expect(uploadPlaylistCover).toHaveBeenCalledWith(
       'spotify-playlist-1',
-      'jpeg-data',
+      Buffer.from('jpeg-data').toString('base64'),
     );
-    expect(save).toHaveBeenCalledWith(playlist);
+    expect(save).toHaveBeenCalledWith(playlist, Buffer.from('jpeg-data'));
     expect(result).toMatchObject({
       id: 'playlist-1',
       spotifyId: 'spotify-playlist-1',
-      status: 'COMPLETED',
+      publication: { state: 'available' },
       trackCount: 1,
     });
   });
@@ -116,14 +118,43 @@ describe('PublishPlaylistService', () => {
       playlist,
       provider,
       spotifyUserId: 'spotify-user-1',
-      coverImageBase64: 'jpeg-data',
+      cover: Buffer.from('jpeg-data'),
       persistToLibrary: false,
     });
 
     expect(save).not.toHaveBeenCalled();
-    expect(result.status).toBe('COMPLETED');
+    expect(result.publication.state).toBe('available');
+    expect(result.spotifyId).toBe('spotify-playlist-1');
     expect(result.coverUploadFailed).toBe(true);
     expect(result.trackCount).toBe(1);
+  });
+
+  it('keeps the local cover when Spotify rejects the upload and Library is enabled', async () => {
+    const playlist = makePlaylist();
+    const cover = Buffer.from('jpeg-data');
+    const save = jest.fn().mockResolvedValue(playlist);
+    const playlists = { save } as unknown as PlaylistRepositoryPort;
+    const provider = {
+      createPlaylist: jest.fn().mockResolvedValue({
+        id: 'spotify-playlist-1',
+        url: 'https://open.spotify.com/playlist/spotify-playlist-1',
+      }),
+      addTracksToPlaylist: jest.fn().mockResolvedValue(undefined),
+      uploadPlaylistCover: jest
+        .fn()
+        .mockRejectedValue(new Error('upload failed')),
+    } as unknown as MusicProviderPort;
+
+    const result = await new PublishPlaylistService(playlists).execute({
+      playlist,
+      provider,
+      spotifyUserId: 'spotify-user-1',
+      cover,
+      persistToLibrary: true,
+    });
+
+    expect(save).toHaveBeenCalledWith(playlist, cover);
+    expect(result.coverUploadFailed).toBe(true);
   });
 
   it('reports the created Spotify playlist before adding tracks', async () => {

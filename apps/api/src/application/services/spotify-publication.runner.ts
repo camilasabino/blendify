@@ -40,6 +40,7 @@ import {
   DESTINATION_LEASE_MS,
   DESTINATION_LEASE_RENEW_INTERVAL_MS,
 } from './destination-lease.policy';
+import { playlistCoverBytes } from '@/domain/playlist/playlist-cover';
 import { usageRecordFor } from './playlist-usage-record';
 import { PublishPlaylistService } from './publish-playlist.service';
 
@@ -144,8 +145,9 @@ export class SpotifyPublicationRunner {
         return await this.settleAbandoned(request, current);
       }
       const playlist = await request.loadPlaylist(user);
+      const cover = coverBytes(request.coverImageBase64);
       await this.quota.consume(user.id);
-      return await this.publishOnce(request, { playlist, user, lease });
+      return await this.publishOnce(request, { playlist, user, lease, cover });
     } finally {
       await lease.release();
     }
@@ -171,7 +173,12 @@ export class SpotifyPublicationRunner {
 
   private async publishOnce(
     request: SpotifyPublicationRequest,
-    attempt: { playlist: Playlist; user: User; lease: DestinationLease },
+    attempt: {
+      playlist: Playlist;
+      user: User;
+      lease: DestinationLease;
+      cover?: Buffer;
+    },
   ): Promise<SpotifyPublicationResult> {
     const { playlist, user, lease } = attempt;
     if (lease.isLost) {
@@ -194,7 +201,7 @@ export class SpotifyPublicationRunner {
         playlist,
         provider,
         spotifyUserId: user.spotifyId,
-        coverImageBase64: request.coverImageBase64,
+        cover: attempt.cover,
         persistToLibrary: request.persistToLibrary,
         onRemotePlaylistCreated: async (created) => {
           remoteCreated = true;
@@ -315,6 +322,13 @@ export class SpotifyPublicationRunner {
       request.onDiagnostic?.('usage_not_recorded', error);
     }
   }
+}
+
+function coverBytes(base64: string | undefined): Buffer | undefined {
+  if (!base64) {
+    return undefined;
+  }
+  return playlistCoverBytes(base64);
 }
 
 function reused(

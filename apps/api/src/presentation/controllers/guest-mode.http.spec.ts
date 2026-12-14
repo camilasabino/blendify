@@ -16,7 +16,9 @@ import {
 } from '@blendify/contracts';
 import { GenreCatalogService } from '@/application/services/genre-catalog.service';
 import { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
-import { GetPlaylistCoversUseCase } from '@/application/use-cases/get-playlist-covers.use-case';
+import { GetPlaylistCoverUseCase } from '@/application/use-cases/get-playlist-cover.use-case';
+import { CheckPublicationAvailabilityUseCase } from '@/application/use-cases/check-publication-availability.use-case';
+import { RemovePublicationUseCase } from '@/application/use-cases/remove-publication.use-case';
 import { GetStatsArtistImagesUseCase } from '@/application/use-cases/get-stats-artist-images.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
 import { ControlPlaybackUseCase } from '@/application/use-cases/control-playback.use-case';
@@ -29,9 +31,7 @@ import { GetUserStatsUseCase } from '@/application/use-cases/get-user-stats.use-
 import { CreatePlaylistTransferUseCase } from '@/application/use-cases/create-playlist-transfer.use-case';
 import { PlaylistTransferTokens } from '@/application/services/playlist-transfer-tokens.service';
 import { ListLibraryPlaylistsUseCase } from '@/application/use-cases/list-library-playlists.use-case';
-import { SyncLibraryUseCase } from '@/application/use-cases/sync-library.use-case';
 import { RemovePlaylistFromLibraryUseCase } from '@/application/use-cases/remove-playlist-from-library.use-case';
-import { RenamePlaylistUseCase } from '@/application/use-cases/rename-playlist.use-case';
 import { ResetUserStatsUseCase } from '@/application/use-cases/reset-user-stats.use-case';
 import { SearchArtistsUseCase } from '@/application/use-cases/search-artists.use-case';
 import { SearchTracksUseCase } from '@/application/use-cases/search-tracks.use-case';
@@ -223,10 +223,10 @@ function createWorld() {
     },
     searchTracks: { execute: jest.fn(() => Promise.resolve([])) },
     library: { execute: jest.fn() },
-    sync: { execute: jest.fn() },
+    availability: { execute: jest.fn() },
     detail: { execute: jest.fn() },
-    rename: { execute: jest.fn() },
     remove: { execute: jest.fn() },
+    removePublication: { execute: jest.fn() },
     bulk: { execute: jest.fn() },
     stats: { execute: jest.fn() },
     resetStats: { execute: jest.fn() },
@@ -306,12 +306,15 @@ async function createApp(
       { provide: SearchArtistsUseCase, useValue: world.searchArtists },
       { provide: SearchTracksUseCase, useValue: world.searchTracks },
       { provide: ListLibraryPlaylistsUseCase, useValue: world.library },
-      { provide: SyncLibraryUseCase, useValue: world.sync },
+      {
+        provide: CheckPublicationAvailabilityUseCase,
+        useValue: world.availability,
+      },
       { provide: GetPlaylistDetailUseCase, useValue: world.detail },
-      { provide: RenamePlaylistUseCase, useValue: world.rename },
       { provide: RemovePlaylistFromLibraryUseCase, useValue: world.remove },
+      { provide: RemovePublicationUseCase, useValue: world.removePublication },
       { provide: BulkLibraryUseCase, useValue: world.bulk },
-      { provide: GetPlaylistCoversUseCase, useValue: { execute: jest.fn() } },
+      { provide: GetPlaylistCoverUseCase, useValue: { execute: jest.fn() } },
       { provide: GetUserStatsUseCase, useValue: world.stats },
       { provide: ResetUserStatsUseCase, useValue: world.resetStats },
       {
@@ -532,16 +535,13 @@ describe('Guest Mode HTTP boundary', () => {
     const protectedRoutes = [
       { method: 'get', path: '/api/playlists' },
       { method: 'get', path: '/api/playlists/playlist-1' },
-      {
-        method: 'patch',
-        path: '/api/playlists/playlist-1',
-        body: { name: 'Renamed' },
-      },
-      { method: 'delete', path: '/api/playlists/playlist-1?fromSpotify=true' },
+      { method: 'post', path: '/api/playlists/availability' },
+      { method: 'delete', path: '/api/playlists/playlist-1' },
+      { method: 'post', path: '/api/playlists/playlist-1/publication/remove' },
       {
         method: 'post',
         path: '/api/playlists/bulk',
-        body: { action: 'clear_library' },
+        body: { action: 'remove_from_blendify', playlistIds: ['playlist-1'] },
       },
       { method: 'get', path: '/api/stats' },
       { method: 'delete', path: '/api/stats' },
@@ -566,9 +566,10 @@ describe('Guest Mode HTTP boundary', () => {
     function expectNothingReached() {
       for (const useCase of [
         world.library,
+        world.availability,
         world.detail,
-        world.rename,
         world.remove,
+        world.removePublication,
         world.bulk,
         world.stats,
         world.resetStats,
@@ -1104,7 +1105,9 @@ describe('Guest Mode HTTP boundary', () => {
           name: 'Blendify · Mix · Sade',
           description: 'Made with Blendify from Sade.',
           generation: {
-            version: 1,
+            version: 2,
+            exclusions: { artists: [], tracks: [] },
+            targetDurationMinutes: null,
             kind: 'artist_mix',
             filters: {
               region: null,

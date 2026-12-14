@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cn, focusRing } from '@/lib/utils'
 
@@ -53,6 +53,8 @@ export function RemovableChip({
   highlighted,
   className,
 }: RemovableChipProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const visibleUrl = imageUrl && imageUrl !== failedUrl ? imageUrl : null
   return (
     <li
       className={cn(
@@ -62,14 +64,15 @@ export function RemovableChip({
       )}
     >
       {leading}
-      {imageUrl ? (
+      {visibleUrl ? (
         <img
-          src={imageUrl}
+          src={visibleUrl}
           alt=""
+          onError={() => setFailedUrl(visibleUrl)}
           className="size-8 rounded-full object-cover"
         />
       ) : null}
-      {!imageUrl && !leading ? (
+      {!visibleUrl && !leading ? (
         <span className="flex size-8 items-center justify-center rounded-full bg-selected-strong font-display text-sm text-ink-secondary">
           {label.slice(0, 1)}
         </span>

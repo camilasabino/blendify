@@ -22,6 +22,7 @@ import type {
   PlanRefinementRequest,
   PlanRefinementResponse,
 } from '@blendify/contracts/ai-service';
+import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import {
   AI_SESSION_KEY_HEADER,
   aiSessionId,
@@ -98,8 +99,6 @@ function sessionRoute(sessionKey: string, suffix = ''): string {
 const PROMPT = '30 deep cuts from Radiohead and Interpol, no Coldplay';
 const INTERPRET_LIMIT = 3;
 const GENERATION_LIMIT = 2;
-const MAX_COVER_IMAGE_BASE64_LENGTH = 400_000;
-
 function interpreted(
   overrides: Record<string, unknown> = {},
 ): InterpretIntentResponse {
@@ -428,7 +427,9 @@ function generatedPlaylist(
   return GeneratedPlaylist.create({
     name: 'Blendify · Radiohead · Interpol',
     generation: {
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       kind: 'artist_mix',
       filters: {
         region: null,
@@ -1769,7 +1770,7 @@ describe('Create with AI sessions over HTTP', () => {
     it('accepts the largest supported cover image with the publish request', async () => {
       const owner = await sessionCookie('user-1');
       const sessionKey = await generatedSession(owner);
-      const coverImageBase64 = 'A'.repeat(MAX_COVER_IMAGE_BASE64_LENGTH);
+      const coverImageBase64 = syntheticJpegBase64();
 
       const response = await publish(
         sessionKey,
@@ -1952,7 +1953,7 @@ describe('Create with AI sessions over HTTP', () => {
 
       const covered = await publish(
         withCover,
-        { ...PUBLISH, coverImageBase64: 'AAAA' },
+        { ...PUBLISH, coverImageBase64: syntheticJpegBase64() },
         owner,
       ).expect(200);
       world.playlists.save.mockRejectedValueOnce(new Error('db down'));
@@ -3552,7 +3553,9 @@ describe('Create with AI sessions over HTTP', () => {
       return GeneratedPlaylist.create({
         name: `Blendify · ${SENTINELS.providerArtist}`,
         generation: {
-          version: 1,
+          version: 2,
+          exclusions: { artists: [], tracks: [] },
+          targetDurationMinutes: null,
           kind: 'artist_mix',
           filters: {
             region: null,

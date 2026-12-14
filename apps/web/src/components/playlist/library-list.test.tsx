@@ -1,29 +1,29 @@
-import { render, screen } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
-import { LibraryList } from './library-list'
-import { useLibraryList } from '@/hooks/use-library-list'
-import { activePlaylist } from '@/test/playlist-fixtures'
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+import { LibraryList } from "./library-list";
+import { useLibraryList } from "@/hooks/use-library-list";
+import { activePlaylist } from "@/test/playlist-fixtures";
 
 function renderWithQueryClient(children: React.ReactNode) {
-  const client = new QueryClient()
+  const client = new QueryClient();
   return render(
     <MemoryRouter>
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     </MemoryRouter>,
-  )
+  );
 }
 
-vi.mock('@/hooks/use-library-list')
+vi.mock("@/hooks/use-library-list");
 
 function baseListState() {
-  const t = (key: string) => key
+  const t = (key: string) => key;
   return {
     t,
-    search: '',
+    search: "",
     setSearch: vi.fn(),
-    debouncedSearch: '',
+    debouncedSearch: "",
     pending: null,
     setPending: vi.fn(),
     selecting: false,
@@ -40,11 +40,10 @@ function baseListState() {
       fetchNextPage: vi.fn(),
     },
     playlists: [activePlaylist],
-    covers: {},
     total: 1,
     isLibraryEmpty: false,
     selectedPlaylists: [],
-    selectedActive: [],
+    selectedRemovable: [],
     allVisibleSelected: false,
     busy: false,
     confirmCopy: null,
@@ -53,30 +52,33 @@ function baseListState() {
     toggleSelecting: vi.fn(),
     setAllVisibleSelected: vi.fn(),
     confirmPending: vi.fn(),
-  }
+  };
 }
 
-describe('LibraryList sync summary banner', () => {
-  it('renders the summary as an accessible status region', () => {
+describe("LibraryList sync summary banner", () => {
+  it("renders the summary as an accessible status region", () => {
     vi.mocked(useLibraryList).mockReturnValue({
       ...baseListState(),
-      refreshSummary: 'Library synced with Spotify.',
-    } as unknown as ReturnType<typeof useLibraryList>)
+      refreshSummary:
+        "Checked. 1 in your Spotify library, 0 not in it, 0 not found.",
+    } as unknown as ReturnType<typeof useLibraryList>);
 
-    renderWithQueryClient(<LibraryList />)
+    renderWithQueryClient(<LibraryList />);
 
-    const status = screen.getByRole('status')
-    expect(status).toHaveTextContent('Library synced with Spotify.')
-  })
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent(
+      "Checked. 1 in your Spotify library, 0 not in it, 0 not found.",
+    );
+  });
 
-  it('does not render a status region when there is no summary', () => {
+  it("does not render a status region when there is no summary", () => {
     vi.mocked(useLibraryList).mockReturnValue({
       ...baseListState(),
       refreshSummary: null,
-    } as unknown as ReturnType<typeof useLibraryList>)
+    } as unknown as ReturnType<typeof useLibraryList>);
 
-    renderWithQueryClient(<LibraryList />)
+    renderWithQueryClient(<LibraryList />);
 
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-})
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

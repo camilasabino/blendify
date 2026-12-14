@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -15,7 +15,6 @@ import {
   emptySelectionFilters,
   supportedSelectionFilters,
   type SelectionFilters,
-  type TrackDto,
 } from '@blendify/contracts'
 import {
   DiscoverRecipePanel,
@@ -56,17 +55,39 @@ import { formatCreditedArtists } from '@/lib/utils'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useCopiedLink } from '@/hooks/use-generation-feedback'
 import {
+  outcomeFillRequestCount,
   outcomePlaylist,
-  outcomeRequestedTrackCount,
   outcomeTrackCount,
 } from '@/lib/playlist-generation'
 import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-collapse'
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
+import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
+import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
 import { formatSongCount } from '@/lib/song-count'
+import {
+  DISCOVER_TRACK_COUNT,
+  artistWithArtwork,
+  discoverDraftFromRecipe,
+  discoverTrackRequestSeed,
+  emptyExclusions,
+  omittedSeedNames,
+  recipeConstraintPayload,
+  trackWithArtwork,
+  type DiscoverTrackSeed,
+  type RecipeExclusionsDraft,
+} from '@/lib/recipe-reuse'
+import { isRunBusy, usePlaylistRunStore } from '@/stores/playlist-run-store'
+import {
+  RecipeDurationControl,
+  RecipeExclusionList,
+  RecipeOutcomeNotes,
+  RecipeReuseBanner,
+  RecipeReuseStatus,
+} from '@/components/playlist/recipe-reuse-panel'
 
 type SeedMode = DiscoverSeedMode
 
-const DEFAULT_DISCOVER_TRACK_COUNT = 10
+const DEFAULT_DISCOVER_TRACK_COUNT = DISCOVER_TRACK_COUNT
 
 const formSchema = z.object({
   popularity: z.enum(['popular', 'balanced', 'rarities']),
@@ -104,7 +125,14 @@ export function DiscoverPlaylistForm() {
   const playlistRun = usePlaylistRun('discover')
   const [seedMode, setSeedMode] = useState<SeedMode>('artist')
   const [artist, setArtist] = useState<Artist | null>(null)
-  const [track, setTrack] = useState<TrackDto | null>(null)
+  const [track, setTrack] = useState<DiscoverTrackSeed | null>(null)
+  const reuse = useRecipeReuse('discover')
+  const [exclusions, setExclusions] = useState<RecipeExclusionsDraft>(emptyExclusions)
+  const [targetDurationMinutes, setTargetDurationMinutes] = useState<number | null>(null)
+  const [constraintNote, setConstraintNote] = useState<string | null>(null)
+  const [submittedSeeds, setSubmittedSeeds] = useState<{ id: string; name: string }[]>([])
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null)
+  const clearDraftRef = useRef<() => void>(() => {})
   const [filters, setFilters] = useState<SelectionFilters>(emptySelectionFilters)
   const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const copiedLink = useCopiedLink()
@@ -118,6 +146,79 @@ export function DiscoverPlaylistForm() {
     resolver: zodResolver(formSchema),
     defaultValues: DEFAULT_VALUES,
   })
+
+  function clearReuseDraft() {
+    setSeedMode('artist')
+    setArtist(null)
+    setTrack(null)
+    setFilters(emptySelectionFilters())
+    setExclusions(emptyExclusions())
+    setTargetDurationMinutes(null)
+    setConstraintNote(null)
+    setSubmittedSeeds([])
+    setAdvancedExpanded(false)
+    form.reset(DEFAULT_VALUES)
+    form.clearErrors()
+    setHydratedKey(null)
+    const run = usePlaylistRunStore.getState().run
+    if (run?.spec.feature === 'discover' && !isRunBusy(run)) {
+      usePlaylistRunStore.getState().discard()
+    }
+  }
+
+  clearDraftRef.current = clearReuseDraft
+
+  useEffect(() => {
+    if (reuse.phase === 'off') {
+      if (hydratedKey !== null) {
+        clearDraftRef.current()
+      }
+      return
+    }
+    const generation = reuse.generation
+    if (reuse.phase !== 'ready' || !generation || !reuse.reuseId || !reuse.userId) {
+      return
+    }
+    const key = `${reuse.userId}:${reuse.reuseId}`
+    if (hydratedKey === key) {
+      return
+    }
+    const draft = discoverDraftFromRecipe(generation)
+    if (!draft) {
+      return
+    }
+    setSeedMode(draft.seedMode)
+    setArtist(draft.artist)
+    setTrack(draft.track)
+    setFilters(draft.filters)
+    setExclusions(draft.exclusions)
+    setTargetDurationMinutes(draft.targetDurationMinutes)
+    setConstraintNote(null)
+    setSubmittedSeeds([])
+    setAdvancedExpanded(activeSelectionFilters(draft.filters).length > 0)
+    form.reset({
+      popularity: draft.popularity,
+      targetTrackCount: draft.targetTrackCount,
+      orderMode: draft.orderMode,
+    })
+    form.clearErrors()
+    setHydratedKey(key)
+    const run = usePlaylistRunStore.getState().run
+    if (run?.spec.feature === 'discover' && !isRunBusy(run)) {
+      usePlaylistRunStore.getState().discard()
+    }
+  }, [form, hydratedKey, reuse.generation, reuse.phase, reuse.reuseId, reuse.userId])
+
+  const artwork = useRecipeArtwork({
+    active:
+      hydratedKey !== null &&
+      ((seedMode === 'artist' && artist !== null) || (seedMode === 'track' && track !== null)),
+    scopeKey: hydratedKey,
+    artistIds: seedMode === 'artist' && artist && !artist.imageUrl ? [artist.id] : [],
+    trackIds: seedMode === 'track' && track && !track.albumImageUrl ? [track.id] : [],
+  })
+  const shownArtist = artist ? artistWithArtwork(artist, artwork.artists) : null
+  const shownTrack = trackWithArtwork(track, artwork.tracks)
 
   const selectedArtistIds = useMemo(
     () => new Set(artist ? [artist.id] : []),
@@ -139,14 +240,28 @@ export function DiscoverPlaylistForm() {
     playlistRun.dismiss()
   }
 
-  function selectTrack(next: TrackDto) {
+  function selectTrack(next: DiscoverTrackSeed) {
     setTrack(next)
     form.clearErrors('root')
     playlistRun.dismiss()
   }
 
+  function chooseExplicitSize() {
+    if (targetDurationMinutes === null) {
+      return
+    }
+    setTargetDurationMinutes(null)
+    setConstraintNote(t('reuse.durationCleared'))
+  }
+
   function onSubmit(values: FormValues) {
     if (playlistRun.isActive || playlistRun.busyFeature || !capabilities.isResolved) {
+      return
+    }
+    if (
+      reuse.phase !== 'off' &&
+      hydratedKey !== `${reuse.userId}:${reuse.reuseId}`
+    ) {
       return
     }
     if (seedMode === 'artist' && !artist) {
@@ -163,22 +278,21 @@ export function DiscoverPlaylistForm() {
       filters,
       popularity: values.popularity,
       orderMode: values.orderMode,
+      ...recipeConstraintPayload(exclusions, targetDurationMinutes),
     }
+    setSubmittedSeeds(
+      seedMode === 'track' && track
+        ? [{ id: track.id, name: track.name }]
+        : artist
+          ? [{ id: artist.id, name: artist.name }]
+          : [],
+    )
     let request: GenerateDiscoverRequest
     if (seedMode === 'track' && track) {
       request = {
         kind: 'discover_track',
         trackId: track.id,
-        track: {
-          id: track.id,
-          name: track.name,
-          artistId: track.artistId,
-          artistName: track.artistName,
-          albumImageUrl: track.albumImageUrl ?? null,
-          uri: track.uri,
-          durationMs: track.durationMs,
-          popularity: track.popularity,
-        },
+        track: discoverTrackRequestSeed(track),
         description: t('playlist.discoverDescription.track', {
           seed: track.name,
           artist: track.artistName,
@@ -230,14 +344,9 @@ export function DiscoverPlaylistForm() {
   }
 
   function createAnother() {
-    setSeedMode('artist')
-    setArtist(null)
-    setTrack(null)
-    setFilters(emptySelectionFilters())
-    setAdvancedExpanded(false)
-    playlistRun.dismiss()
+    clearReuseDraft()
+    reuse.leave()
     copiedLink.reset()
-    form.reset(DEFAULT_VALUES)
     focusSettings()
   }
 
@@ -270,19 +379,35 @@ export function DiscoverPlaylistForm() {
         t,
       )
   let recipeSeed: DiscoverRecipeSeed | null = null
-  if (seedMode === 'artist' && artist) {
-    recipeSeed = { kind: 'artist', name: artist.name, imageUrl: artist.imageUrl }
-  } else if (seedMode === 'track' && track) {
+  if (seedMode === 'artist' && shownArtist) {
+    recipeSeed = { kind: 'artist', name: shownArtist.name, imageUrl: shownArtist.imageUrl }
+  } else if (seedMode === 'track' && shownTrack) {
     recipeSeed = {
       kind: 'track',
-      name: track.name,
-      imageUrl: track.albumImageUrl,
-      credit: formatCreditedArtists(track),
-      explicit: track.explicit,
+      name: shownTrack.name,
+      imageUrl: shownTrack.albumImageUrl,
+      credit: formatCreditedArtists(shownTrack),
+      explicit: shownTrack.explicit,
     }
   }
 
-  const requestedTrackCount = result ? outcomeRequestedTrackCount(result) : 0
+  const requestedTrackCount = result ? outcomeFillRequestCount(result) : 0
+  const omittedNames =
+    resultGeneration &&
+    (resultGeneration.kind === 'discover_artist' || resultGeneration.kind === 'discover_track')
+      ? omittedSeedNames(submittedSeeds, [resultGeneration.seed.id])
+      : []
+  const resultDuration =
+    resultGeneration &&
+    resultGeneration.targetDurationMinutes !== null &&
+    resultGeneration.targetDurationMinutes > 0
+      ? resultGeneration.targetDurationMinutes
+      : null
+  const recipeKey =
+    reuse.userId && reuse.reuseId ? `${reuse.userId}:${reuse.reuseId}` : null
+  const formReady = reuse.phase === 'off' || (recipeKey !== null && hydratedKey === recipeKey)
+  const statusPhase =
+    reuse.phase === 'error' ? 'error' : reuse.phase === 'unavailable' ? 'unavailable' : 'loading'
   const failureView = runFailureView(failure, t, 'discover.failed', 'discover')
   const rootError = form.formState.errors.root?.message ?? null
   let disabledReason: string | null = t('common.loading')
@@ -320,12 +445,16 @@ export function DiscoverPlaylistForm() {
     <PageContainer>
       <PageHeader title={t('discover.title')} description={t('discover.subtitle')} />
 
-      <GenerationWorkspace aside={settingsCollapse.collapsed ? null : recipe}>
+      <GenerationWorkspace aside={!formReady || settingsCollapse.collapsed ? null : recipe}>
         <div
           ref={settingsCollapse.resultPanelRef}
           tabIndex={-1}
           className="scroll-mt-24 outline-none empty:hidden"
         >
+          <RecipeOutcomeNotes
+            omittedNames={omittedNames}
+            durationMinutes={resultDuration}
+          />
           <GenerationResultPanel
             mode={submittedMode}
             isGenerating={isGenerating}
@@ -362,6 +491,17 @@ export function DiscoverPlaylistForm() {
           summary={settingsSummary}
           note={recreateNote(result, playlistRun.spotifySession, t)}
         >
+          {formReady ? null : (
+            <RecipeReuseStatus
+              phase={statusPhase}
+              onLeave={createAnother}
+              onRetry={reuse.retry}
+            />
+          )}
+          {formReady && reuse.phase === 'ready' ? (
+            <RecipeReuseBanner onLeave={createAnother} />
+          ) : null}
+          {formReady ? (
           <form
             id={formId}
             ref={formRef}
@@ -385,8 +525,8 @@ export function DiscoverPlaylistForm() {
 
               <DiscoverSeedField
                 seedMode={seedMode}
-                artist={artist}
-                track={track}
+                artist={shownArtist}
+                track={shownTrack}
                 seedSearchId={seedSearchId}
                 seedErrorId={rootError ? rootErrorId : undefined}
                 selectedArtistIds={selectedArtistIds}
@@ -417,12 +557,38 @@ export function DiscoverPlaylistForm() {
                       max={MAX_TRACKS}
                       value={field.value}
                       valueText={formatSongCount(field.value, t)}
-                      onChange={field.onChange}
+                      onChange={(next) => {
+                        chooseExplicitSize()
+                        field.onChange(next)
+                      }}
                       onBlur={field.onBlur}
                     />
                   )}
                 />
               </div>
+
+              <RecipeDurationControl
+                minutes={targetDurationMinutes}
+                note={constraintNote}
+                onUseSongCount={chooseExplicitSize}
+              />
+              <RecipeExclusionList
+                exclusions={exclusions}
+                onRemoveArtist={(name) =>
+                  setExclusions((current) => ({
+                    ...current,
+                    artists: current.artists.filter((artistName) => artistName !== name),
+                  }))
+                }
+                onRemoveTrack={(title, artistName) =>
+                  setExclusions((current) => ({
+                    ...current,
+                    tracks: current.tracks.filter(
+                      (item) => item.title !== title || item.artist !== artistName,
+                    ),
+                  }))
+                }
+              />
 
               <AdvancedOptions
                 expanded={advancedExpanded}
@@ -439,6 +605,7 @@ export function DiscoverPlaylistForm() {
               </AdvancedOptions>
             </fieldset>
           </form>
+          ) : null}
         </GenerationSettingsCollapse>
       </GenerationWorkspace>
 

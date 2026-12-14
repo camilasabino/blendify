@@ -62,6 +62,7 @@ function createResolver() {
     getArtistsByIds: jest.fn<Promise<Artist[]>, [string[]]>(() =>
       Promise.resolve([]),
     ),
+    getTracksByIds: jest.fn(() => Promise.resolve([])),
   } satisfies CatalogProviderPort;
   const resolver = new AiIntentResolver({ forMarket: () => catalog });
   return { catalog, resolver };

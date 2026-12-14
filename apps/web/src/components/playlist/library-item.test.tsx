@@ -1,297 +1,365 @@
-import { fireEvent, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import {
-  PLAYLIST_NAME_MAX_LENGTH,
-  type PlaylistSummary,
-} from '@blendify/contracts'
-import { LibraryItem } from '@/components/playlist/library-item'
+import { fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { PlaylistAvailability, PlaylistSummary } from "@blendify/contracts";
+import { LibraryItem } from "@/components/playlist/library-item";
 import {
   jsonResponse,
   renderWithProviders,
   setAuthState,
   stubApi,
   testUser,
-} from '@/test/app-harness'
-import { spotifyJazzPlaylist } from '@/test/playlist-fixtures'
+} from "@/test/app-harness";
+import { playlistCoverUrl } from "@/lib/api";
+import {
+  jazzGeneration,
+  spotifyJazzPlaylist,
+} from "@/test/playlist-fixtures";
 
-const COVER_URL = 'https://mosaic.scdn.co/640/playlist-1'
-
-function summary(): PlaylistSummary {
+function summary(
+  hasCover = false,
+  state: PlaylistAvailability = "available",
+): PlaylistSummary {
   return {
     ...spotifyJazzPlaylist,
-    kind: 'artist_mix',
-    seeds: [
-      {
-        type: 'artist',
-        id: 'artist-1',
-        name: 'Sade',
-        imageUrl: 'https://i.scdn.co/image/sade',
-      },
-    ],
-  }
+    kind: "artist_mix",
+    hasCover,
+    publication: {
+      ...spotifyJazzPlaylist.publication,
+      state,
+    },
+  };
 }
 
 function renderItem(
   playlist: PlaylistSummary,
   routes: Parameters<typeof stubApi>[0] = {},
-  coverUrl?: string,
 ) {
-  setAuthState(testUser)
-  const api = stubApi(routes)
+  setAuthState(testUser);
+  const api = stubApi(routes);
   const view = renderWithProviders(
     <ul>
       <LibraryItem
         playlist={playlist}
-        coverUrl={coverUrl}
         selecting={false}
         selected={false}
         onToggleSelect={vi.fn()}
         onAskConfirm={vi.fn()}
       />
     </ul>,
-    { route: '/app/library' },
-  )
-  return { ...view, ...api }
+    { route: "/app/library" },
+  );
+  return { ...view, ...api };
 }
 
-const RENAME_ROUTE = 'PATCH /api/playlists/playlist-1'
+afterEach(() => vi.unstubAllGlobals());
 
-async function openRename(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'More actions' }))
-  await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
-  return screen.getByRole('textbox', { name: 'Playlist name' })
-}
+describe("LibraryItem cover", () => {
+  it("never shows seed artwork as the playlist cover", () => {
+    const { container } = renderItem(summary());
 
-afterEach(() => vi.unstubAllGlobals())
+    expect(
+      container.querySelector('img[src="https://i.scdn.co/image/sade"]'),
+    ).toBeNull();
+  });
 
-describe('LibraryItem cover', () => {
-  it('never shows seed artwork as the playlist cover', () => {
-    const { container } = renderItem(summary())
+  it("shows the stored Blendify cover, not a Spotify image", () => {
+    const { container } = renderItem(summary(true));
+    const src = playlistCoverUrl("playlist-1");
 
-    expect(container.querySelector('img[src="https://i.scdn.co/image/sade"]')).toBeNull()
-  })
+    expect(container.querySelector(`img[src="${src}"]`)).not.toBeNull();
+    expect(container.querySelector('img[src*="scdn.co"]')).toBeNull();
+  });
 
-  it('shows the playlist image that Spotify reports for the playlist', () => {
-    const { container } = renderItem(summary(), {}, COVER_URL)
+  it("falls back to the placeholder when the cover fails to load", () => {
+    const { container } = renderItem(summary(true));
 
-    expect(container.querySelector(`img[src="${COVER_URL}"]`)).not.toBeNull()
-  })
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
 
-  it('falls back to the placeholder when the cover fails to load', () => {
-    const { container } = renderItem(summary(), {}, COVER_URL)
+    expect(container.querySelector("img")).toBeNull();
+  });
+});
 
-    fireEvent.error(container.querySelector('img') as HTMLImageElement)
+const AVAILABILITY_COPY = {
+  absent: "Not in your Spotify library",
+  not_found: "Not reachable on Spotify",
+  unknown: "Availability not verified",
+} as const;
 
-    expect(container.querySelector('img')).toBeNull()
-  })
-})
+describe("LibraryItem publication availability", () => {
+  it("shows no availability note while the publication is available", () => {
+    renderItem(summary());
 
-const DETAIL_ROUTE = 'GET /api/playlists/playlist-1'
-const EMBED_SELECTOR = 'iframe[src*="open.spotify.com/embed/playlist/playlist-1"]'
+    expect(screen.queryByText(AVAILABILITY_COPY.absent)).toBeNull();
+    expect(screen.queryByText(AVAILABILITY_COPY.not_found)).toBeNull();
+    expect(screen.queryByText(AVAILABILITY_COPY.unknown)).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: spotifyJazzPlaylist.name }),
+    ).toBeVisible();
+    expect(screen.getByText(/Artist Mix/)).toBeVisible();
+  });
 
-function apiFailure(status: number, code: string) {
-  return () => jsonResponse({ statusCode: status, code, message: code }, status)
-}
+  it.each([
+    ["absent", AVAILABILITY_COPY.absent, "text-warning"],
+    ["not_found", AVAILABILITY_COPY.not_found, "text-warning"],
+    ["unknown", AVAILABILITY_COPY.unknown, "text-ink-secondary"],
+  ] as const)(
+    "explains a %s publication beside its metadata, without an error treatment",
+    (state, label, tone) => {
+      const { container } = renderItem(summary(true, state));
+      const note = screen.getByText(label);
 
-async function openPreview(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Preview' }))
-}
+      expect(note).toBeVisible();
+      expect(note).toHaveClass(tone);
+      expect(note.className).not.toMatch(/danger/);
+      expect(note.querySelector("svg")).not.toBeNull();
+      expect(
+        screen.getByRole("heading", { name: spotifyJazzPlaylist.name }),
+      ).toBeVisible();
+      expect(screen.getByText(/Artist Mix/)).toBeVisible();
+      expect(
+        container.querySelector(`img[src="${playlistCoverUrl("playlist-1")}"]`),
+      ).not.toBeNull();
+    },
+  );
 
-describe('LibraryItem preview', () => {
-  it('asks Spotify for the songs only when the preview is opened', async () => {
-    const user = userEvent.setup()
-    const { calls } = renderItem(summary(), {
-      [DETAIL_ROUTE]: () => jsonResponse(spotifyJazzPlaylist),
-    })
-    expect(calls).toHaveLength(0)
-
-    await openPreview(user)
-
-    await vi.waitFor(() => expect(calls).toHaveLength(1))
-  })
-
-  it('keeps playback available and offers a retry when Spotify is unavailable', async () => {
-    const user = userEvent.setup()
-    const { container, calls } = renderItem(summary(), {
-      [DETAIL_ROUTE]: apiFailure(503, 'SPOTIFY_UNAVAILABLE'),
-    })
-
-    await openPreview(user)
-
-    expect(await screen.findByRole('alert')).toBeVisible()
-    await vi.waitFor(() => {
-      expect(container.querySelector(EMBED_SELECTOR)).not.toBeNull()
-    })
-    expect(calls).toHaveLength(1)
-
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-
-    await vi.waitFor(() => expect(calls).toHaveLength(2))
-  })
-
-  it('explains the wait when Spotify is rate limiting', async () => {
-    const user = userEvent.setup()
-    renderItem(summary(), {
-      [DETAIL_ROUTE]: apiFailure(429, 'SPOTIFY_RATE_LIMITED'),
-    })
-
-    await openPreview(user)
-
-    expect(await screen.findByRole('alert')).not.toHaveTextContent(
-      'We couldn’t load the songs from Spotify.',
-    )
-  })
-
-  it('offers neither playback nor retry for a playlist that is gone from Spotify', async () => {
-    const user = userEvent.setup()
-    const { container } = renderItem(summary(), {
-      [DETAIL_ROUTE]: apiFailure(422, 'SPOTIFY_PLAYLIST_UNAVAILABLE'),
-    })
-
-    await openPreview(user)
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This playlist is no longer available on Spotify.',
-    )
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
-    expect(container.querySelector('iframe')).toBeNull()
-  })
-})
-
-describe('LibraryItem rename', () => {
-  it('labels the name field and applies the shared playlist name limit', async () => {
-    const user = userEvent.setup()
-    renderItem(summary())
-
-    const input = await openRename(user)
-
-    expect(input).toHaveFocus()
-    expect(input).toHaveAttribute('maxLength', String(PLAYLIST_NAME_MAX_LENGTH))
-  })
-
-  it('sends a single rename while the first one is still saving', async () => {
-    const user = userEvent.setup()
-    let resolveRename: (response: Response) => void = () => {}
-    const { calls } = renderItem(summary(), {
-      [RENAME_ROUTE]: () =>
-        new Promise<Response>((resolve) => {
-          resolveRename = resolve
-        }),
-    })
-
-    const input = await openRename(user)
-    await user.clear(input)
-    await user.type(input, 'Late night{Enter}{Enter}')
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    await user.keyboard('{Escape}')
-
-    expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(1)
-    expect(input).toBeInTheDocument()
-
-    resolveRename(jsonResponse({ ...summary(), name: 'Late night' }))
-    await vi.waitFor(() => {
-      expect(screen.queryByRole('textbox', { name: 'Playlist name' })).toBeNull()
-    })
-    expect(screen.getByRole('button', { name: 'More actions' })).toHaveFocus()
-  })
-
-  it('announces a failed rename on the field and keeps the draft', async () => {
-    const user = userEvent.setup()
-    renderItem(summary(), {
-      [RENAME_ROUTE]: () =>
-        jsonResponse(
-          { statusCode: 500, code: 'INTERNAL_ERROR', message: 'Boom' },
-          500,
-        ),
-    })
-
-    const input = await openRename(user)
-    await user.clear(input)
-    await user.type(input, 'Late night{Enter}')
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('Couldn’t rename the playlist. Try again.')
-    expect(input).toHaveAttribute('aria-invalid', 'true')
-    expect(input).toHaveAccessibleDescription(
-      'Couldn’t rename the playlist. Try again.',
-    )
-    expect(input).toHaveValue('Late night')
-
-    await user.type(input, '!')
-
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(input).not.toHaveAttribute('aria-invalid')
-  })
-})
-
-describe('LibraryItem cover link-back', () => {
-  function coverLink(container: HTMLElement) {
-    return container.querySelector('a[aria-label^="Open"][href*="open.spotify.com/playlist"]')
-  }
-
-  it('links the Spotify cover to the playlist on Spotify', () => {
-    const { container } = renderItem(summary(), {}, COVER_URL)
-
-    const link = coverLink(container) as HTMLElement
-    expect(link).toHaveAccessibleName(/^Open .+ in Spotify$/)
-    expect(link).toHaveAttribute('href', spotifyJazzPlaylist.spotifyUrl)
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(link.querySelector(`img[src="${COVER_URL}"]`)).not.toBeNull()
-  })
-
-  it('renders the cover whole, with the documented radius and no overlay', () => {
-    const { container } = renderItem(summary(), {}, COVER_URL)
-
-    const image = container.querySelector(`img[src="${COVER_URL}"]`) as HTMLImageElement
-    expect(image).toHaveClass('object-contain', 'rounded-[4px]', 'lg:rounded-[8px]')
-    expect(image).not.toHaveClass('object-cover')
-    expect(image.parentElement?.children).toHaveLength(1)
-  })
-
-  it('does not link a placeholder cover', () => {
-    const { container } = renderItem(summary())
-
-    expect(coverLink(container)).toBeNull()
-  })
-
-  it('drops the link when the cover fails to load', () => {
-    const { container } = renderItem(summary(), {}, COVER_URL)
-
-    fireEvent.error(container.querySelector(`img[src="${COVER_URL}"]`) as HTMLImageElement)
-
-    expect(coverLink(container)).toBeNull()
-  })
-
-  it('does not link an unsafe playlist URL', () => {
-    const { container } = renderItem(
-      { ...summary(), spotifyUrl: 'javascript:alert(1)' },
-      {},
-      COVER_URL,
-    )
-
-    expect(container.querySelector('a[href^="javascript:"]')).toBeNull()
-    expect(coverLink(container)).toBeNull()
-  })
-
-  it('keeps the cover unlinked while selecting so the row stays a single control', () => {
-    setAuthState(testUser)
-    stubApi({})
-    const { container } = renderWithProviders(
+  it("keeps the availability note visible while the row is being selected", () => {
+    setAuthState(testUser);
+    stubApi({});
+    renderWithProviders(
       <ul>
         <LibraryItem
-          playlist={summary()}
-          coverUrl={COVER_URL}
+          playlist={summary(false, "absent")}
           selecting
           selected={false}
           onToggleSelect={vi.fn()}
           onAskConfirm={vi.fn()}
         />
       </ul>,
-      { route: '/app/library' },
-    )
+      { route: "/app/library" },
+    );
 
-    expect(coverLink(container)).toBeNull()
-    expect(container.querySelector('button a')).toBeNull()
-  })
-})
+    expect(screen.getByText(AVAILABILITY_COPY.absent)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
+  });
+});
+
+describe("LibraryItem publication actions", () => {
+  it.each(["available", "unknown"] as const)(
+    "offers Open in Spotify and Copy link while the publication is %s",
+    async (state) => {
+      const user = userEvent.setup();
+      renderItem(summary(false, state));
+
+      expect(screen.getByRole("link", { name: "Open in Spotify" })).toBeVisible();
+      await user.click(screen.getByRole("button", { name: /More actions/ }));
+      expect(screen.getByRole("menuitem", { name: "Copy link" })).toBeVisible();
+      expect(
+        screen.getByRole("menuitem", { name: "Remove from Spotify" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("menuitem", { name: "Remove from Blendify" }),
+      ).toBeVisible();
+      if (state === "unknown") {
+        expect(screen.getByText(AVAILABILITY_COPY.unknown)).toBeVisible();
+      } else {
+        expect(screen.queryByText(AVAILABILITY_COPY.unknown)).toBeNull();
+      }
+    },
+  );
+
+  it("keeps removal from Spotify when availability is unknown and there is no link", async () => {
+    const user = userEvent.setup();
+    const playlist = summary(false, "unknown");
+    renderItem({
+      ...playlist,
+      publication: { ...playlist.publication, spotifyUrl: null },
+    });
+
+    expect(screen.getByText(AVAILABILITY_COPY.unknown)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /More actions/ }));
+    expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
+    expect(
+      screen.getByRole("menuitem", { name: "Remove from Spotify" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("menuitem", { name: "Remove from Blendify" }),
+    ).toBeVisible();
+  });
+
+  it.each(["absent", "not_found"] as const)(
+    "hides Open in Spotify and Copy link when the publication is %s",
+    async (state) => {
+      const user = userEvent.setup();
+      renderItem(summary(false, state));
+
+      expect(screen.getByText(AVAILABILITY_COPY[state])).toBeVisible();
+      expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
+      await user.click(screen.getByRole("button", { name: /More actions/ }));
+      expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
+      expect(
+        screen.queryByRole("menuitem", { name: "Remove from Spotify" }),
+      ).toBeNull();
+      expect(
+        screen.getByRole("menuitem", { name: "Remove from Blendify" }),
+      ).toBeVisible();
+    },
+  );
+});
+
+describe("LibraryItem cover link-back", () => {
+  function coverLink(container: HTMLElement) {
+    return container.querySelector(
+      'a[aria-label^="Open"][href*="open.spotify.com/playlist"]',
+    );
+  }
+
+  it("links the stored cover to the playlist on Spotify", () => {
+    const { container } = renderItem(summary(true));
+    const src = playlistCoverUrl(summary().id);
+
+    const link = coverLink(container) as HTMLElement;
+    expect(link).toHaveAccessibleName(/^Open .+ in Spotify$/);
+    expect(link).toHaveAttribute(
+      "href",
+      spotifyJazzPlaylist.publication.spotifyUrl,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link.querySelector(`img[src="${src}"]`)).not.toBeNull();
+  });
+
+  it("renders the stored cover whole, with the shared radius and no overlay", () => {
+    const { container } = renderItem(summary(true));
+    const src = playlistCoverUrl(summary().id);
+
+    const image = container.querySelector(
+      `img[src="${src}"]`,
+    ) as HTMLImageElement;
+    expect(image).toHaveClass("object-cover", "rounded-art");
+    expect(image.parentElement?.children).toHaveLength(1);
+  });
+
+  it("does not link a placeholder cover", () => {
+    const { container } = renderItem(summary());
+
+    expect(coverLink(container)).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("drops the link when the cover fails to load", () => {
+    const { container } = renderItem(summary(true));
+    const src = playlistCoverUrl(summary().id);
+
+    fireEvent.error(
+      container.querySelector(`img[src="${src}"]`) as HTMLImageElement,
+    );
+
+    expect(coverLink(container)).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("does not link an unsafe playlist URL", () => {
+    const playlist = summary(true);
+    const { container } = renderItem({
+      ...playlist,
+      publication: {
+        ...playlist.publication,
+        spotifyUrl: "javascript:alert(1)",
+      },
+    });
+
+    expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
+    expect(coverLink(container)).toBeNull();
+  });
+
+  it("keeps the cover unlinked while selecting so the row stays a single control", () => {
+    setAuthState(testUser);
+    stubApi({});
+    const { container } = renderWithProviders(
+      <ul>
+        <LibraryItem
+          playlist={summary(true)}
+          selecting
+          selected={false}
+          onToggleSelect={vi.fn()}
+          onAskConfirm={vi.fn()}
+        />
+      </ul>,
+      { route: "/app/library" },
+    );
+
+    expect(coverLink(container)).toBeNull();
+    expect(container.querySelector("button a")).toBeNull();
+  });
+});
+
+describe("LibraryItem recipe actions", () => {
+  it("offers view and reuse on every publication state", () => {
+    renderItem(summary(false, "absent"));
+
+    expect(
+      screen.getByRole("button", { name: /View recipe for/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("link", { name: /Reuse recipe for/ })).toHaveAttribute(
+      "href",
+      "/app/mix?reuse=playlist-1",
+    );
+    expect(screen.getByText("Checked Sep 25")).toBeVisible();
+  });
+
+  it("opens Discover when the creation is a track discovery", () => {
+    renderItem({ ...summary(), kind: "discover_track" });
+
+    expect(screen.getByRole("link", { name: /Reuse recipe for/ })).toHaveAttribute(
+      "href",
+      "/app/discover?reuse=playlist-1",
+    );
+  });
+
+  it("loads the saved recipe locally and keeps the rest of the row usable", async () => {
+    const user = userEvent.setup();
+    const { calls } = renderItem(summary(), {
+      "GET /api/playlists/playlist-1": () =>
+        jsonResponse({
+          ...spotifyJazzPlaylist,
+          kind: "discover_track",
+          trackCount: 12,
+          totalDurationMs: 2_400_000,
+          generation: {
+            ...jazzGeneration,
+            kind: "discover_track",
+            targetTrackCount: 30,
+            seed: {
+              id: "track-1",
+              name: "So What",
+              artistId: "artist-1",
+              artistName: "Miles Davis",
+            },
+            exclusions: {
+              artists: ["Cover Band"],
+              tracks: [{ title: "Live Take", artist: null }],
+            },
+            targetDurationMinutes: 45,
+          },
+        }),
+    });
+
+    await user.click(screen.getByRole("button", { name: /View recipe for/ }));
+
+    expect(await screen.findByText("So What — Miles Davis")).toBeVisible();
+    expect(screen.getByText("30 songs")).toBeVisible();
+    expect(screen.getByText(/12 songs/)).toBeVisible();
+    expect(screen.getByText("Cover Band · Live Take")).toBeVisible();
+    expect(screen.getByText("45 min")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Reuse recipe for/ })).toBeVisible();
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      "GET /api/playlists/playlist-1",
+    ]);
+    expect(calls.some((call) => call.url.includes("/api/catalog/artwork"))).toBe(
+      false,
+    );
+    expect(calls.some((call) => call.url.includes("/api/artists"))).toBe(false);
+    expect(calls.some((call) => call.url.includes("/api/tracks"))).toBe(false);
+  });
+});

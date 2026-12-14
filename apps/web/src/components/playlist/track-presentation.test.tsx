@@ -5,7 +5,6 @@ import type { AiRefinementDiffDto, TrackDto } from '@blendify/contracts'
 import { AiRefinementDiff } from '@/components/ai/ai-refinement-diff'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
-import PlaylistDetail from '@/components/playlist/playlist-detail'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { api } from '@/lib/api'
@@ -201,21 +200,6 @@ describe('PlaylistPreview device track list', () => {
     expect(click).toHaveBeenCalled()
     expect(clicked.some((href) => href.startsWith('javascript:'))).toBe(false)
     expect(clicked).toContain('https://open.spotify.com/playlist/pl1')
-  })
-})
-
-describe('Library playlist detail', () => {
-  it('attributes the track details to Spotify', () => {
-    render(
-      withQueries(
-        <PlaylistDetail
-          playlist={{ spotifyId: 'pl1', spotifyUrl: null, tracks: [collaboration] }}
-        />,
-      ),
-    )
-
-    expect(screen.getByText('Track details from')).toBeVisible()
-    expect(screen.getByRole('img', { name: 'Spotify' })).toBeVisible()
   })
 })
 

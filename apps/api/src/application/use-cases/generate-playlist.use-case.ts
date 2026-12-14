@@ -7,6 +7,11 @@ import type { z } from 'zod';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
+import {
+  acceptTrackExcluding,
+  playlistWithExecutedConstraints,
+  readRecipeConstraints,
+} from '@/application/services/executed-recipe-constraints';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import { GenerateGenreMixUseCase } from './generate-genre-mix.use-case';
 import { GenerateDiscoverPlaylistUseCase } from './generate-discover-playlist.use-case';
@@ -28,7 +33,31 @@ export class GeneratePlaylistUseCase {
     private readonly discover: GenerateDiscoverPlaylistUseCase,
   ) {}
 
-  execute(
+  async execute(
+    request: PlaylistGenerationRequest,
+    options?: PlaylistGenerationOptions,
+  ): Promise<GeneratedPlaylist> {
+    const constraints = readRecipeConstraints(request);
+    const acceptTrack = acceptTrackExcluding(
+      constraints.exclusions,
+      options?.acceptTrack,
+    );
+    const forwarded =
+      acceptTrack && acceptTrack !== options?.acceptTrack
+        ? { ...options, acceptTrack }
+        : options;
+    const generated = await this.dispatch(request, forwarded);
+    if (!constraints.active) {
+      return generated;
+    }
+    return playlistWithExecutedConstraints(
+      generated,
+      constraints,
+      request.popularity,
+    );
+  }
+
+  private dispatch(
     request: PlaylistGenerationRequest,
     options?: PlaylistGenerationOptions,
   ): Promise<GeneratedPlaylist> {

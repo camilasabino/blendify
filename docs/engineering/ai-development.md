@@ -61,10 +61,14 @@ Excluded from Git (`.gitignore`), Claude Code (`deny`) and Cursor
 private keys and credentials, database dumps and backups, logs and
 `.blendify/`, `.playwright-mcp/`, Playwright reports, traces and
 `test-results/`, HAR files, browser storage state, provider response
-recordings, private audit and planning documents (`docs/specs/`,
-`docs/followups/`, `docs/audits/`, `docs/compliance/`, `docs/private/`,
-`.local-design/`, `.claude/handoffs/`) and the documentation screenshots
-pending owner review (`docs/media/*.webp`, `docs/brand/social-preview.png`).
+recordings, `.cursor/mcp.json` when it holds tokens, and documentation
+screenshots that are not yet verified as synthetic (`docs/media/*.webp`,
+`docs/brand/social-preview.png`).
+
+Workspace source and planning documents stay readable, including untracked
+paths such as `docs/private/`, `docs/specs/`, `docs/followups/`,
+`docs/audits/`, `docs/compliance/`, `.local-design/`, and `.claude/handoffs/`.
+Those planning documents stay out of Git. Do not commit them.
 
 Tracked synthetic fixtures (`apps/web/e2e/fixtures/`, `apps/web/src/test/`,
 `packages/contracts/ai-service/*.fixtures.json`) and SQL migrations stay
