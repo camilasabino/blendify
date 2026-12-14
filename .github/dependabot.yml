@@ -4,13 +4,15 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: America/Argentina/Buenos_Aires
     open-pull-requests-limit: 5
     cooldown:
-      default-days: 3
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 14
+      semver-patch-days: 7
     commit-message:
       prefix: 'chore(deps)'
       prefix-development: 'chore(deps-dev)'
@@ -119,13 +121,15 @@ updates:
   - package-ecosystem: uv
     directory: /apps/ai
     schedule:
-      interval: weekly
-      day: tuesday
+      interval: monthly
       time: '06:00'
       timezone: America/Argentina/Buenos_Aires
     open-pull-requests-limit: 3
     cooldown:
-      default-days: 3
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 14
+      semver-patch-days: 7
     commit-message:
       prefix: 'chore(deps)'
     groups:
@@ -156,13 +160,12 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: wednesday
+      interval: monthly
       time: '06:00'
       timezone: America/Argentina/Buenos_Aires
     open-pull-requests-limit: 3
     cooldown:
-      default-days: 3
+      default-days: 7
     commit-message:
       prefix: 'ci(deps)'
     groups:
