@@ -23,6 +23,7 @@ function jsonOfSize(bytes: number): string {
 describe('bodyLimitFor', () => {
   it('uses the small default for unlisted routes', () => {
     expect(bodyLimitFor('POST', '/api/artists/resolve')).toBe('16kb');
+    expect(bodyLimitFor('POST', '/api/catalog/artwork')).toBe('16kb');
     expect(bodyLimitFor('GET', '/api/previews/mix')).toBe('16kb');
   });
 

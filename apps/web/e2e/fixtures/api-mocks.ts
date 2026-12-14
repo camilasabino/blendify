@@ -55,8 +55,18 @@ export async function mockEmptyLibrary(page: Page): Promise<void> {
       json: { playlists: [], total: 0, limit: 10, offset: 0 },
     }),
   )
-  await page.route('**/api/playlists/sync', (route) =>
-    route.fulfill({ json: { checkedCount: 0, removedCount: 0 } }),
+  await page.route('**/api/playlists/availability', (route) =>
+    route.fulfill({
+      json: {
+        completed: true,
+        checkedCount: 0,
+        availableCount: 0,
+        absentCount: 0,
+        notFoundCount: 0,
+        unchangedCount: 0,
+        error: null,
+      },
+    }),
   )
 }
 

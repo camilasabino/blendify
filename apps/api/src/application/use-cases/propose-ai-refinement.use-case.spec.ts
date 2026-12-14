@@ -101,7 +101,9 @@ const GENERATED: AiSessionExecution = {
       })),
     },
     recipe: {
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       kind: 'artist_mix',
       filters: {
         region: null,
@@ -160,7 +162,9 @@ function freshGeneration(ids = ['new-1', 'new-2', 'new-3']): GeneratedPlaylist {
   return GeneratedPlaylist.create({
     name: 'Blendify · Mix · Radiohead',
     generation: {
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       kind: 'artist_mix',
       filters: {
         region: null,
@@ -297,6 +301,7 @@ function createWorld(
     searchTracks: jest.fn(() => Promise.resolve([])),
     resolveTrack: jest.fn(() => Promise.resolve(null)),
     getArtistsByIds: jest.fn(() => Promise.resolve([])),
+    getTracksByIds: jest.fn(() => Promise.resolve([])),
   };
   const catalogs = { forMarket: jest.fn(() => catalog) };
   const discovery = {

@@ -18,6 +18,7 @@ const describeWithPostgres = databaseUrl ? describe : describe.skip;
 const PRISMA = join(__dirname, '../../../prisma');
 const PRISMA_CLI = require.resolve('prisma/build/index.js');
 const DROP = '20261213000000_drop_legacy_spotify_content_columns';
+const RESET = '20261215000000_original_creation_persistence';
 const PREVIOUS = [
   '20260731211000_init',
   '20260927043527_drop_missing_on_spotify',
@@ -29,7 +30,9 @@ const PREVIOUS = [
 const CDN = 'https://i.scdn.co/image/synthetic';
 const GENERATION = {
   kind: 'artist_mix',
-  version: 1,
+  version: 2,
+  exclusions: { artists: [], tracks: [] },
+  targetDurationMinutes: null,
   popularity: 'balanced',
   orderMode: 'random',
   filters: {
@@ -222,18 +225,12 @@ describeWithPostgres('Legacy Spotify column removal against Postgres', () => {
 
   it('works with the repositories of the current release', async () => {
     const { release, prisma, url } = await seededDatabase('repositories');
+    release.include(RESET);
     migrateDeploy(release.directory, url);
     const service = prisma as unknown as PrismaService;
     const playlists = new PrismaPlaylistRepository(service);
 
-    const library = await playlists.listLibrary('user-1', {});
-    expect(library.map(({ id }) => id).sort()).toEqual([
-      'with-count',
-      'without-count',
-    ]);
-    expect(library.find(({ id }) => id === 'with-count')).toMatchObject({
-      trackCount: 4,
-    });
+    expect(await playlists.listLibrary('user-1', {})).toEqual([]);
 
     await playlists.save(
       Playlist.create({
@@ -260,7 +257,7 @@ describeWithPostgres('Legacy Spotify column removal against Postgres', () => {
     ).resolves.toEqual([{ useCount: 5 }]);
     await expect(
       prisma.$queryRawUnsafe(`SELECT count(*)::int AS n FROM "playlists"`),
-    ).resolves.toEqual([{ n: 3 }]);
+    ).resolves.toEqual([{ n: 1 }]);
     await prisma.$disconnect();
   }, 90_000);
 

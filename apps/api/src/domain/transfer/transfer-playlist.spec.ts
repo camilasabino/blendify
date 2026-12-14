@@ -7,7 +7,9 @@ import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { toTransferPlaylist } from './transfer-playlist';
 
 const generation: PlaylistGeneration = {
-  version: 1,
+  version: 2,
+  exclusions: { artists: [], tracks: [] },
+  targetDurationMinutes: null,
   kind: 'artist_mix',
   filters: {
     region: null,

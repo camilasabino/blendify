@@ -74,7 +74,7 @@ Imports across directories use the `@/*` alias.
 
 | Dependency | Role |
 |---|---|
-| Spotify Web API | Catalog search and metadata, playlist publishing, playback. Catalog calls use an app token; publishing, library and playback use the signed-in user's token. |
+| Spotify Web API | Catalog search and metadata, playlist publishing, playback. Catalog calls use an app token. Publishing, an explicit availability check, removing a publication and playback use the signed-in user's token. Home, Library and View recipe do not call Spotify. |
 | Last.fm API | Discovery only: similar artists, similar tracks, and tag charts. The account that owns `LASTFM_API_KEY` needs an active Last.fm Pro subscription. Spotify stays the catalog and publishing provider. |
 | Soundiiz | Guest transfer. Only the title, description, and per-track title, artists, and ISRC are sent. |
 | AI service | Reached through the `INTENT_INTERPRETER` port (`infrastructure/ai`) over the private network with a bearer token. Requests carry only user-authored text and AI-safe intent state. Optional: without `AI_SERVICE_URL` and `AI_SERVICE_TOKEN` every `/api/ai/sessions` route, including existing sessions, answers `AI_UNAVAILABLE` while everything else keeps working. |

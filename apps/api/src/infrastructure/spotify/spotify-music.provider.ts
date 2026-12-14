@@ -7,13 +7,14 @@ import type {
 import type { MusicProviderFactoryPort } from '@/domain/repositories/music-provider.factory.port';
 import type {
   CreateProviderPlaylistInput,
+  LibraryPlaylistPage,
+  LibraryRemoval,
   MusicProviderPort,
   PlaybackDevice,
-  PlaylistRemoteSnapshot,
+  PlaylistPresence,
   ProviderPlaylist,
   StartPlaybackInput,
 } from '@/domain/repositories/music-provider.port';
-import type { Track } from '@/domain/track/track.entity';
 import { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { parseConfiguredMarket, resolveCatalogMarket } from './catalog-market';
@@ -46,7 +47,7 @@ export class SpotifyMusicProvider
 
   forUser(userId: string): MusicProviderPort {
     return new SpotifyUserMusicProvider(
-      new SpotifyPlaylistClient(userId, this.api, this.cache, this.inFlight),
+      new SpotifyPlaylistClient(userId, this.api),
       new SpotifyPlaybackClient(userId, this.api),
     );
   }
@@ -82,36 +83,16 @@ class SpotifyUserMusicProvider implements MusicProviderPort {
     return this.playlists.uploadPlaylistCover(playlistId, jpegBase64);
   }
 
-  getPlaylistSnapshot(
-    playlistId: string,
-  ): Promise<PlaylistRemoteSnapshot | null> {
-    return this.playlists.getPlaylistSnapshot(playlistId);
+  readLibraryPlaylistPage(offset: number): Promise<LibraryPlaylistPage> {
+    return this.playlists.readLibraryPlaylistPage(offset);
   }
 
-  getPlaylistTracks(playlistId: string): Promise<Track[] | null> {
-    return this.playlists.getPlaylistTracks(playlistId);
+  readPlaylistPresence(playlistId: string): Promise<PlaylistPresence> {
+    return this.playlists.readPlaylistPresence(playlistId);
   }
 
-  getPlaylistCovers(
-    playlistIds: readonly string[],
-    libraryPlaylistIds?: readonly string[],
-  ): Promise<ReadonlyMap<string, string>> {
-    return this.playlists.getPlaylistCovers(playlistIds, libraryPlaylistIds);
-  }
-
-  listLibraryPlaylistIds(): Promise<Set<string>> {
-    return this.playlists.listLibraryPlaylistIds();
-  }
-
-  updatePlaylistDetails(
-    playlistId: string,
-    details: { name?: string; description?: string; isPublic?: boolean },
-  ): Promise<void> {
-    return this.playlists.updatePlaylistDetails(playlistId, details);
-  }
-
-  deletePlaylist(playlistId: string): Promise<void> {
-    return this.playlists.deletePlaylist(playlistId);
+  removeFromLibrary(playlistId: string): Promise<LibraryRemoval> {
+    return this.playlists.removeFromLibrary(playlistId);
   }
 
   listPlaybackDevices(): Promise<PlaybackDevice[]> {

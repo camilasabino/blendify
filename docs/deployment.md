@@ -1003,6 +1003,14 @@ so it is scoped to `api.blendifymusic.com`.
 - The OAuth callback is a top-level `GET` navigation, so `Lax` sends
   `oauth_state`.
 - CORS allows exactly `FRONTEND_URL` with credentials; never `*`.
+- A saved cover is `GET /api/playlists/:id/cover`: `Content-Type: image/jpeg`,
+  `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`. The
+  page loads it as an image without `crossorigin`, so the host-only `Lax`
+  cookie is sent from `blendifymusic.com` to `api.blendifymusic.com` (same
+  site, cross-origin). The API does not set `Cross-Origin-Resource-Policy`,
+  and the web CSP does not restrict `img-src`. A missing or unowned cover is
+  `404`. Logging out drops the cookie, so the next image request is
+  unauthenticated.
 - `OriginCsrfGuard` rejects state-changing requests whose `Origin`/`Referer`
   is not exactly `FRONTEND_URL`. This matters because `SameSite=Lax` treats
   every `*.blendifymusic.com` subdomain as same-site.
@@ -1317,8 +1325,7 @@ content is never linked as Spotify content.
 | Selected seeds and artist chips, Discover seed | Icon link | Per-item icon link |
 | Guest, AI and Spotify Mode previews | Icon link per track; cover links to its source | "Track details from" (+ "and artwork" with Spotify artwork) and the full logo |
 | AI refinement diff | Icon link per proposed or removed track | "Track details from" and the full logo |
-| Library list | Cover links to the playlist | "Playlist covers and track details from" and the full logo |
-| Library preview, "Listen here" and "Play on a device" lists | Icon link beside each row's play button | "Track details from" and the full logo |
+| Library | Open in Spotify, when the publication is still available, uses the stored playlist URL | No Spotify cover or track-detail credit. A saved cover is the image Blendify keeps and is loaded from the API |
 | Stats | Artist photo and name link to the artist profile | "Artist details and images from" and the full logo |
 
 Metadata is shown as Spotify provides it: titles are never rewritten, every
@@ -1369,9 +1376,9 @@ call is idempotent: repeating it for an account that is already gone succeeds. N
 developer action is required, and the published contact address is only for
 privacy questions, not for routine deletions.
 
-Deleting never touches the user's Spotify account: no playlist is deleted,
-renamed or unfollowed, and Blendify stays in the user's list of authorized apps
-until they remove it at `https://www.spotify.com/account/apps/`.
+Deleting never touches the user's Spotify account. It does not remove a
+publication from the Spotify library, and Blendify stays in the user's list of
+authorized apps until they remove it at `https://www.spotify.com/account/apps/`.
 
 Operational notes:
 
@@ -2402,6 +2409,47 @@ than `f06207f` is not possible (section 22.4). A database restored from a dump
 taken before this migration has the columns again, and the pre-deploy refuses to
 drop them while they hold content: run the scrub script first, and the
 quarantine script of section 23.7.
+
+### 22.6 Original creation reset
+
+Migration `20261215000000_original_creation_persistence` is applied by
+`prisma migrate deploy` in the API pre-deploy. Prisma sends the whole file in
+one simple Query. PostgreSQL runs every statement in that message as one
+implicit transaction and rolls the message back if any statement fails. The
+file does not contain `BEGIN` or `COMMIT`. An explicit `BEGIN` would be worse:
+a failure would leave the session inside an aborted transaction, because
+execution stops before a later `ROLLBACK`. The statements are a `DELETE` of
+every local playlist row, drops of `status`, `tracksPerSeed` and the
+`PlaylistStatus` enum, the availability columns, and `playlist_covers` with
+`ON DELETE CASCADE`. All of those can run inside a transaction. The migration
+does not call Spotify. It does not read or write users, tokens, terms
+acceptance, usage stats or seed usage. Playlists already in the Spotify account
+stay there. There is no backfill.
+
+If a statement fails, no playlist row and no column change is kept. Prisma
+records the migration as failed, and the next deploy stops with `P3009` until
+`prisma migrate resolve --rolled-back 20261215000000_original_creation_persistence`
+runs through the tunnel. The previous API keeps serving. Fix the migration and
+redeploy. Do not resolve it as applied.
+
+The API that is running when the migration starts cannot serve the new schema.
+After the migration has been applied, redeploying that older API is not a
+rollback. Fix forward. A normal backup can still hold the deleted rows until
+it expires (section 23.7). Do not restore a backup only to recover them.
+
+Railway and the web host deploy the same commit through separate workflows, so
+they are not one switch. Merge only a commit that contains the migration, the
+API and the web together. Expect a short window:
+
+| What is live | What happens |
+|---|---|
+| Previous web, new API | Library still calls routes the new API no longer has |
+| New web, previous API | Library calls routes the previous API does not have |
+| Previous API, new schema | Playlist queries fail. Not a valid state to leave in place |
+
+Confirm `/api/health` and `prisma migrate status` before treating the new web
+as ready. After this release, Library is empty until the next save. Stats and
+the account remain. The account is asked to accept the new Terms of Use.
 
 ## 23. Spotify OAuth lifecycle and security
 

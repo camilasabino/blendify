@@ -99,7 +99,9 @@ function generated(tracks: Track[]): GeneratedPlaylist {
   return GeneratedPlaylist.create({
     name: 'Blendify · Radiohead · Interpol',
     generation: {
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       kind: 'artist_mix',
       filters: {
         region: null,
@@ -252,6 +254,7 @@ function createWorld(initial: AiSession | null = session()) {
       ),
     ),
     getArtistsByIds: jest.fn(() => Promise.resolve<Artist[]>([])),
+    getTracksByIds: jest.fn(() => Promise.resolve([])),
   } satisfies CatalogProviderPort;
   const catalogs = { forMarket: jest.fn(() => catalog) };
   const generator = {
@@ -1000,7 +1003,9 @@ describe('GenerateAiPlaylistUseCase', () => {
       GeneratedPlaylist.create({
         name: 'Blendify · Discover · Radiohead',
         generation: {
-          version: 1,
+          version: 2,
+          exclusions: { artists: [], tracks: [] },
+          targetDurationMinutes: null,
           kind: 'discover_artist',
           filters: {
             region: null,

@@ -74,15 +74,15 @@ describe('showsSectionLinks', () => {
 })
 
 describe('usesShellWidth', () => {
-  it('gives the Create home, Mix and Discover the full shell width', () => {
+  it('gives the Create home, Mix, Discover and Library the full shell width', () => {
     expect(usesShellWidth('/app')).toBe(true)
     expect(usesShellWidth('/app/mix')).toBe(true)
     expect(usesShellWidth('/app/discover/')).toBe(true)
+    expect(usesShellWidth('/app/library')).toBe(true)
   })
 
   it('keeps every other view on the reading width', () => {
     expect(usesShellWidth('/app/ai')).toBe(false)
-    expect(usesShellWidth('/app/library')).toBe(false)
     expect(usesShellWidth('/app/stats')).toBe(false)
   })
 })

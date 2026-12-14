@@ -146,6 +146,7 @@ export function createWorld(input: WorldInput) {
         ids.map((id) => Artist.create({ id: ArtistId.create(id), name: id })),
       ),
     ),
+    getTracksByIds: jest.fn(() => Promise.resolve([])),
   } satisfies CatalogProviderPort;
   const catalogs = { forMarket: () => catalog };
   const quota = { assertAvailable: jest.fn() };

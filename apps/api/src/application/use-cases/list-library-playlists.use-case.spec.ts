@@ -19,7 +19,9 @@ function makePlaylist(): Playlist {
         releaseRange: null,
         excludeLive: false,
       },
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       popularity: PopularityMode.BALANCED,
       orderMode: TrackOrderMode.ARTIST,
       tracksPerSeed: 10,
@@ -69,6 +71,7 @@ describe('ListLibraryPlaylistsUseCase', () => {
 
     expect(page.playlists).toHaveLength(1);
     expect(page.playlists[0]?.name).toBe('Evening mix');
+    expect(page.playlists[0]?.hasCover).toBe(false);
     expect(page.total).toBe(1);
   });
 

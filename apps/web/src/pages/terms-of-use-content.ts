@@ -2,7 +2,7 @@ import type { Locale } from '@/i18n/messages'
 import type { LegalDocument } from '@/components/legal/legal-document'
 import { SPOTIFY_APPS_URL } from './privacy-policy-content'
 
-export const TERMS_OF_USE_EFFECTIVE = '2026-12-11'
+export const TERMS_OF_USE_EFFECTIVE = '2026-12-14'
 
 export const SPOTIFY_TERMS_URL = 'https://www.spotify.com/legal/end-user-agreement/'
 
@@ -30,7 +30,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
       {
         title: 'What Blendify does',
         body: [
-          'Blendify helps you build playlists from music you already know. It combines catalog data from Spotify with discovery data from Last.fm, lets you preview a result, and, when you choose, saves it as a private playlist in your Spotify account. Depending on what is available to your account, it also offers Create with AI, a Library of the playlists you saved through Blendify, usage statistics and playback controls.',
+          'Blendify helps you build playlists from music you already know. It combines catalog data from Spotify with discovery data from Last.fm, lets you preview a result, and, when you choose, saves it as a private playlist in your Spotify account. Depending on what is available to your account, it also offers Create with AI, a Library of the creations you saved in Blendify, usage statistics and playback controls. That Library is Blendify’s record of those creations, not a copy of your Spotify library. Reusing a saved recipe starts a new generation when you ask for one, and it does not promise the same songs. Whether a published playlist is still in your Spotify library depends on Spotify. Listening to a published playlist happens in Spotify. The playback controls shown while you preview a generation remain available on the same conditions as before.',
           'Features can differ between accounts and over time. Some can be limited to certain accounts, or be unavailable, for technical, operational or provider-related reasons. Blendify is currently free; these terms do not include any subscription, payment or refund provisions.',
         ],
       },
@@ -38,7 +38,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
         title: 'Your Spotify account',
         body: [
           'To save playlists and use account features, you connect your own Spotify account through Spotify’s authorization screen. Blendify never sees your Spotify password. Your use of Spotify remains governed by Spotify’s own terms and policies, and you are responsible for complying with them.',
-          'Playlists you save to Spotify are stored by Spotify in your account. Disconnecting Blendify does not delete them. You can withdraw Blendify’s access at any time at spotify.com/account/apps.',
+          'Playlists you save to Spotify are stored by Spotify in your account. Disconnecting Blendify does not delete them. Removing a creation from Blendify deletes that Blendify record and does not change Spotify. Removing a publication from Spotify takes it out of your Spotify library and leaves the Blendify creation in place. You can withdraw Blendify’s access at any time at spotify.com/account/apps.',
         ],
       },
       {
@@ -145,7 +145,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
       {
         title: 'Qué hace Blendify',
         body: [
-          'Blendify te ayuda a armar playlists a partir de música que ya conoces. Combina datos de catálogo de Spotify con datos de descubrimiento de Last.fm, te deja previsualizar un resultado y, cuando tú lo eliges, lo guarda como playlist privada en tu cuenta de Spotify. Según lo que esté disponible para tu cuenta, también ofrece Crear con IA, una Biblioteca con las playlists que guardaste mediante Blendify, estadísticas de uso y controles de reproducción.',
+          'Blendify te ayuda a armar playlists a partir de música que ya conoces. Combina datos de catálogo de Spotify con datos de descubrimiento de Last.fm, te deja previsualizar un resultado y, cuando tú lo eliges, lo guarda como playlist privada en tu cuenta de Spotify. Según lo que esté disponible para tu cuenta, también ofrece Crear con IA, una Biblioteca con las creaciones que guardaste en Blendify, estadísticas de uso y controles de reproducción. Esa Biblioteca es el registro de Blendify de esas creaciones, no una copia de tu biblioteca de Spotify. Reutilizar una receta guardada inicia una generación nueva cuando tú lo pides, y no promete las mismas canciones. Que una playlist publicada siga en tu biblioteca de Spotify depende de Spotify. Escuchar una playlist publicada ocurre en Spotify. Los controles de reproducción que aparecen mientras previsualizas una generación siguen disponibles en las mismas condiciones de antes.',
           'Las funciones pueden diferir entre cuentas y cambiar con el tiempo. Algunas pueden estar limitadas a ciertas cuentas o no estar disponibles por motivos técnicos, operativos o de los proveedores. Blendify es gratuito por ahora; estos términos no incluyen suscripciones, pagos ni reembolsos.',
         ],
       },
@@ -153,7 +153,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
         title: 'Tu cuenta de Spotify',
         body: [
           'Para guardar playlists y usar las funciones de cuenta, conectas tu propia cuenta de Spotify desde la pantalla de autorización de Spotify. Blendify nunca ve tu contraseña de Spotify. Tu uso de Spotify sigue regido por los términos y políticas de Spotify, y eres responsable de cumplirlos.',
-          'Las playlists que guardas en Spotify las almacena Spotify en tu cuenta. Desconectar Blendify no las elimina. Puedes retirar el acceso de Blendify en cualquier momento en spotify.com/account/apps.',
+          'Las playlists que guardas en Spotify las almacena Spotify en tu cuenta. Desconectar Blendify no las elimina. Quitar una creación de Blendify borra ese registro de Blendify y no cambia Spotify. Quitar una publicación de Spotify la saca de tu biblioteca de Spotify y deja la creación de Blendify en su lugar. Puedes retirar el acceso de Blendify en cualquier momento en spotify.com/account/apps.',
         ],
       },
       {
@@ -260,7 +260,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
       {
         title: 'O que o Blendify faz',
         body: [
-          'O Blendify ajuda você a montar playlists a partir de músicas que você já conhece. Ele combina dados de catálogo do Spotify com dados de descoberta do Last.fm, permite visualizar um resultado e, quando você escolhe, o salva como playlist privada na sua conta do Spotify. Conforme o que estiver disponível para a sua conta, também oferece Criar com IA, uma Biblioteca com as playlists que você salvou pelo Blendify, estatísticas de uso e controles de reprodução.',
+          'O Blendify ajuda você a montar playlists a partir de músicas que você já conhece. Ele combina dados de catálogo do Spotify com dados de descoberta do Last.fm, permite visualizar um resultado e, quando você escolhe, o salva como playlist privada na sua conta do Spotify. Conforme o que estiver disponível para a sua conta, também oferece Criar com IA, uma Biblioteca com as criações que você salvou no Blendify, estatísticas de uso e controles de reprodução. Essa Biblioteca é o registro do Blendify dessas criações, não uma cópia da sua biblioteca do Spotify. Reutilizar uma receita salva inicia uma geração nova quando você pede, e não promete as mesmas músicas. Se uma playlist publicada continua na sua biblioteca do Spotify depende do Spotify. Ouvir uma playlist publicada acontece no Spotify. Os controles de reprodução mostrados enquanto você visualiza uma geração continuam disponíveis nas mesmas condições de antes.',
           'Os recursos podem variar entre contas e mudar com o tempo. Alguns podem ser limitados a certas contas ou ficar indisponíveis por motivos técnicos, operacionais ou dos provedores. O Blendify é gratuito atualmente; estes termos não incluem assinaturas, pagamentos nem reembolsos.',
         ],
       },
@@ -268,7 +268,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
         title: 'Sua conta do Spotify',
         body: [
           'Para salvar playlists e usar os recursos da conta, você conecta a sua própria conta do Spotify pela tela de autorização do Spotify. O Blendify nunca vê a sua senha do Spotify. O seu uso do Spotify continua regido pelos termos e políticas do Spotify, e você é responsável por cumpri-los.',
-          'As playlists que você salva no Spotify ficam armazenadas pelo Spotify na sua conta. Desconectar o Blendify não as exclui. Você pode retirar o acesso do Blendify a qualquer momento em spotify.com/account/apps.',
+          'As playlists que você salva no Spotify ficam armazenadas pelo Spotify na sua conta. Desconectar o Blendify não as exclui. Remover uma criação do Blendify apaga esse registro do Blendify e não altera o Spotify. Remover uma publicação do Spotify a tira da sua biblioteca do Spotify e deixa a criação do Blendify no lugar. Você pode retirar o acesso do Blendify a qualquer momento em spotify.com/account/apps.',
         ],
       },
       {

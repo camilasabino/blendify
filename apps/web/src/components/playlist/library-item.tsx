@@ -1,64 +1,41 @@
 import {
-  lazy,
-  Suspense,
   useEffect,
   useId,
-  useRef,
   useState,
-  type ComponentProps,
   type CSSProperties,
   type KeyboardEvent,
-  type ReactNode,
   type RefObject,
-} from 'react'
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryResult,
-} from '@tanstack/react-query'
+} from "react";
+import { Link } from "react-router-dom";
 import {
   Check,
   ChevronDown,
+  CircleHelp,
+  CircleMinus,
   Copy,
   ExternalLink,
   MoreHorizontal,
-  Music2,
-  Pencil,
+  SearchX,
   Trash2,
-} from 'lucide-react'
+} from "lucide-react";
+import type { PlaylistSummary } from "@blendify/contracts";
+import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import {
-  PLAYLIST_NAME_MAX_LENGTH,
-  type PlaylistDetail as PlaylistDetailDto,
-  type PlaylistStatus,
-  type PlaylistSummary,
-} from '@blendify/contracts'
-import { api, ApiError } from '@/lib/api'
-import {
-  getApiErrorMessage,
-  SPOTIFY_PLAYLIST_UNAVAILABLE,
-} from '@/lib/api-error'
-import type { PendingLibraryConfirm } from '@/components/playlist/library-types'
-import {
-  libraryDisplayTitle,
-  libraryKindKey,
-} from '@/components/playlist/library-list-helpers'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  ErrorState,
-  FieldError,
-  StatusBadge,
-  type StatusTone,
-} from '@/components/ui/feedback'
-import { Input } from '@/components/ui/input'
-import { Spinner } from '@/components/ui/spinner'
-import { popoverSurfaceClass, usePopover } from '@/hooks/use-popover'
-import { useLocaleStore } from '@/i18n/use-locale'
-import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
-import { useGenreLabel } from '@/components/genres/genre-labels'
-import { useT } from '@/i18n/use-t'
-import { formatSongCount } from '@/lib/song-count'
+  canOpenPublication,
+  canRemoveFromSpotify,
+  libraryGenerationKindKey,
+  publicationAvailabilityNote,
+} from "@/components/playlist/library-list-helpers";
+import { LibraryRecipePanel } from "@/components/playlist/library-recipe-panel";
+import { SavedPlaylistCover } from "@/components/playlist/saved-playlist-cover";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { StatusBadge } from "@/components/ui/feedback";
+import { popoverSurfaceClass, usePopover } from "@/hooks/use-popover";
+import { useLocaleStore } from "@/i18n/use-locale";
+import { useT } from "@/i18n/use-t";
+import { reusePath } from "@/lib/recipe-reuse";
+import { formatSongCount } from "@/lib/song-count";
 import {
   cn,
   copyToClipboard,
@@ -66,69 +43,29 @@ import {
   formatListeningTime,
   formatShortDate,
   toSpotifyUrl,
-} from '@/lib/utils'
-
-const PlaylistDetail = lazy(
-  () => import('@/components/playlist/playlist-detail'),
-)
-
-function exceptionalStatus(
-  status: PlaylistStatus,
-  t: ReturnType<typeof useT>,
-): { label: string; tone: StatusTone } | null {
-  if (status === 'PENDING') {
-    return {
-      label: t('library.statusPending'),
-      tone: 'warning',
-    }
-  }
-  if (status === 'FAILED') {
-    return {
-      label: t('library.statusFailed'),
-      tone: 'danger',
-    }
-  }
-  return null
-}
-
-function itemBorderClass(selecting: boolean, selected: boolean) {
-  if (selecting && selected) {
-    return 'border-accent-line bg-accent-soft'
-  }
-  if (selecting) {
-    return 'border-control hover:border-control-hover hover:bg-hover'
-  }
-  return 'border-divider'
-}
+} from "@/lib/utils";
 
 function LibraryItemCover({
-  imageUrl,
+  playlist,
   href,
   label,
 }: Readonly<{
-  imageUrl: string | undefined
-  href: string | null | undefined
-  label: string
+  playlist: PlaylistSummary;
+  href: string | null;
+  label: string;
 }>) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const showImage = Boolean(imageUrl) && imageUrl !== failedUrl
-  const frame = (
-    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-charcoal-700 lg:rounded-[8px]">
-      {showImage && imageUrl ? (
-        <SpotifyArtwork
-          src={imageUrl}
-          className="size-full"
-          loading="lazy"
-          onError={() => setFailedUrl(imageUrl)}
-        />
-      ) : (
-        <Music2 aria-hidden className="size-6 text-cream-500" />
-      )}
-    </div>
-  )
-  const url = showImage ? toSpotifyUrl(href) : null
+  const [unavailable, setUnavailable] = useState(false);
+  const visible = playlist.hasCover && !unavailable;
+  const cover = (
+    <SavedPlaylistCover
+      id={playlist.id}
+      hasCover={visible}
+      onUnavailable={() => setUnavailable(true)}
+    />
+  );
+  const url = visible ? toSpotifyUrl(href) : null;
   if (!url) {
-    return frame
+    return cover;
   }
   return (
     <a
@@ -137,91 +74,33 @@ function LibraryItemCover({
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className={cn('shrink-0 rounded-[4px] lg:rounded-[8px]', focusRing)}
+      className={cn("shrink-0 rounded-art", focusRing)}
     >
-      {frame}
+      {cover}
     </a>
-  )
+  );
 }
 
-function LibraryItemRenameField({
-  nameDraft,
-  onDraftChange,
-  onSubmit,
-  onCancel,
-  saving,
-  error,
-}: Readonly<{
-  nameDraft: string
-  onDraftChange: (value: string) => void
-  onSubmit: () => void
-  onCancel: () => void
-  saving: boolean
-  error: string | null
-}>) {
-  const t = useT()
-  const errorId = useId()
-  return (
-    <div className="flex max-w-md flex-wrap gap-2">
-      <Input
-        value={nameDraft}
-        maxLength={PLAYLIST_NAME_MAX_LENGTH}
-        aria-label={t('library.nameLabel')}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        onChange={(event) => onDraftChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-            event.preventDefault()
-            onSubmit()
-          }
-          if (event.key === 'Escape') {
-            onCancel()
-          }
-        }}
-        autoFocus
-      />
-      <Button size="sm" loading={saving} onClick={onSubmit}>
-        {t('library.save')}
-      </Button>
-      <Button size="sm" variant="ghost" disabled={saving} onClick={onCancel}>
-        {t('common.cancel')}
-      </Button>
-      <FieldError id={errorId} role="alert" className="basis-full">
-        {error}
-      </FieldError>
-    </div>
-  )
-}
+const availabilityIcon = {
+  absent: CircleMinus,
+  not_found: SearchX,
+  unknown: CircleHelp,
+} as const;
 
 function LibraryItemMeta({
   playlist,
-  title,
-  renaming,
-  selecting,
-  nameDraft,
-  onDraftChange,
-  onSubmitRename,
-  onCancelRename,
-  renamePending,
-  renameError,
-}: Readonly<{
-  playlist: PlaylistSummary
-  title: string
-  renaming: boolean
-  selecting: boolean
-  nameDraft: string
-  onDraftChange: (value: string) => void
-  onSubmitRename: () => void
-  onCancelRename: () => void
-  renamePending: boolean
-  renameError: string | null
-}>) {
-  const t = useT()
-  const locale = useLocaleStore((state) => state.locale)
-  const showRename = renaming && !selecting
-  const status = exceptionalStatus(playlist.status, t)
+}: Readonly<{ playlist: PlaylistSummary }>) {
+  const t = useT();
+  const locale = useLocaleStore((state) => state.locale);
+  const availability = publicationAvailabilityNote(playlist.publication.state);
+  const checked =
+    availability &&
+    availability.state !== "unknown" &&
+    playlist.publication.checkedAt
+      ? formatShortDate(playlist.publication.checkedAt, locale)
+      : null;
   const details = [
+    t(libraryGenerationKindKey(playlist.kind)),
     formatShortDate(playlist.createdAt, locale),
     formatSongCount(playlist.trackCount, t),
     playlist.totalDurationMs > 0
@@ -229,40 +108,41 @@ function LibraryItemMeta({
       : null,
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(" · ");
 
   return (
-    <>
-      {showRename ? (
-        <LibraryItemRenameField
-          nameDraft={nameDraft}
-          onDraftChange={onDraftChange}
-          onSubmit={onSubmitRename}
-          onCancel={onCancelRename}
-          saving={renamePending}
-          error={renameError}
-        />
-      ) : (
-        <h3
-          className="truncate font-sans text-base font-semibold text-cream-50"
-          title={playlist.name}
-        >
-          {title}
-        </h3>
-      )}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <StatusBadge>{t(libraryKindKey(playlist.kind))}</StatusBadge>
-        {status ? (
-          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-        ) : null}
-        <span className="text-xs tabular-nums text-cream-400">{details}</span>
-      </div>
-    </>
-  )
+    <div className="min-w-0 flex-1 space-y-1">
+      <h3
+        className="truncate text-control font-semibold text-ink"
+        title={playlist.name}
+      >
+        {playlist.name}
+      </h3>
+      <p className="type-caption text-ink-secondary">
+        <span className="tabular-nums">{details}</span>
+      </p>
+      {availability ? (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <StatusBadge
+            tone={availability.tone}
+            icon={availabilityIcon[availability.state]}
+            className="min-w-0 max-w-full shrink whitespace-normal text-left"
+          >
+            {t(availability.key)}
+          </StatusBadge>
+          {checked ? (
+            <span className="type-caption text-ink-muted">
+              {t("library.checkedOn", { date: checked })}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 const menuItemClass =
-  'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
+  "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
 function LibraryItemMenu({
   id,
@@ -273,23 +153,21 @@ function LibraryItemMenu({
   playlist,
   copied,
   onCopyLink,
-  onStartRename,
   onAskConfirm,
 }: Readonly<{
-  id: string
-  panelRef: RefObject<HTMLUListElement | null>
-  panelStyle: CSSProperties
-  placement: string | undefined
-  onKeyDown: (event: KeyboardEvent) => void
-  playlist: PlaylistSummary
-  copied: boolean
-  onCopyLink: () => void
-  onStartRename: () => void
-  onAskConfirm: (confirm: PendingLibraryConfirm) => void
+  id: string;
+  panelRef: RefObject<HTMLUListElement | null>;
+  panelStyle: CSSProperties;
+  placement: string | undefined;
+  onKeyDown: (event: KeyboardEvent) => void;
+  playlist: PlaylistSummary;
+  copied: boolean;
+  onCopyLink: () => void;
+  onAskConfirm: (confirm: PendingLibraryConfirm) => void;
 }>) {
-  const t = useT()
-  const showSpotifyActions = Boolean(playlist.spotifyUrl)
-  const showPurge = Boolean(playlist.spotifyId)
+  const t = useT();
+  const showLink = canOpenPublication(playlist);
+  const showSpotifyRemoval = canRemoveFromSpotify(playlist);
 
   return (
     <ul
@@ -297,46 +175,31 @@ function LibraryItemMenu({
       id={id}
       role="menu"
       tabIndex={-1}
-      aria-label={t('library.more')}
+      aria-label={t("library.more")}
       data-popover-panel
       data-placement={placement}
       style={panelStyle}
       onKeyDown={onKeyDown}
-      className={cn(popoverSurfaceClass, 'w-56 rounded-card py-1')}
+      className={cn(popoverSurfaceClass, "w-max min-w-56 max-w-[calc(100vw-2rem)] rounded-card py-1")}
     >
-      {showSpotifyActions ? (
-        <>
-          <li>
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              data-popover-item
-              className={cn(menuItemClass, 'text-cream-100')}
-              onClick={onCopyLink}
-            >
-              {copied ? (
-                <Check aria-hidden className="size-3.5" />
-              ) : (
-                <Copy aria-hidden className="size-3.5" />
-              )}
-              {copied ? t('library.copied') : t('library.copy')}
-            </button>
-          </li>
-          <li>
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              data-popover-item
-              className={cn(menuItemClass, 'text-cream-100')}
-              onClick={onStartRename}
-            >
-              <Pencil aria-hidden className="size-3.5" />
-              {t('library.rename')}
-            </button>
-          </li>
-        </>
+      {showLink ? (
+        <li>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            data-popover-item
+            className={cn(menuItemClass, "text-ink")}
+            onClick={onCopyLink}
+          >
+            {copied ? (
+              <Check aria-hidden className="size-3.5" />
+            ) : (
+              <Copy aria-hidden className="size-3.5" />
+            )}
+            {copied ? t("library.copied") : t("library.copy")}
+          </button>
+        </li>
       ) : null}
       <li>
         <button
@@ -344,335 +207,109 @@ function LibraryItemMenu({
           role="menuitem"
           tabIndex={-1}
           data-popover-item
-          className={cn(menuItemClass, 'text-cream-200')}
-          onClick={() => onAskConfirm({ kind: 'delete', playlist })}
+          className={cn(menuItemClass, "text-ink-secondary")}
+          onClick={() => onAskConfirm({ kind: "delete", playlist })}
         >
           <Trash2 aria-hidden className="size-3.5" />
-          {t('library.removeFromLibrary')}
+          {t("library.removeFromLibrary")}
         </button>
       </li>
-      {showPurge ? (
+      {showSpotifyRemoval ? (
         <li>
           <button
             type="button"
             role="menuitem"
             tabIndex={-1}
             data-popover-item
-            className={cn(menuItemClass, 'text-danger')}
-            onClick={() => onAskConfirm({ kind: 'purge', playlist })}
+            className={cn(menuItemClass, "text-danger")}
+            onClick={() => onAskConfirm({ kind: "spotify", playlist })}
           >
             <Trash2 aria-hidden className="size-3.5" />
-            {t('library.purgeSpotify')}
+            {t("library.purgeSpotify")}
           </button>
         </li>
       ) : null}
     </ul>
-  )
-}
-
-function LibraryItemActions({
-  spotifyUrl,
-  canPreview,
-  previewOpen,
-  previewId,
-  onTogglePreview,
-  menuOpen,
-  menuId,
-  onToggleMenu,
-  menuRef,
-  menuTriggerRef,
-  menu,
-}: Readonly<{
-  spotifyUrl: string | null
-  canPreview: boolean
-  previewOpen: boolean
-  previewId: string
-  onTogglePreview: () => void
-  menuOpen: boolean
-  menuId: string
-  onToggleMenu: () => void
-  menuRef: RefObject<HTMLDivElement | null>
-  menuTriggerRef: RefObject<HTMLButtonElement | null>
-  menu: ReactNode
-}>) {
-  const t = useT()
-  return (
-    <div ref={menuRef} className="relative flex items-center gap-1.5">
-      {canPreview ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-expanded={previewOpen}
-          aria-controls={previewOpen ? previewId : undefined}
-          onClick={onTogglePreview}
-        >
-          {previewOpen ? t('preview.hide') : t('preview.show')}
-          <ChevronDown
-            aria-hidden
-            className={cn(
-              'size-3.5 transition-transform motion-reduce:transition-none',
-              previewOpen && 'rotate-180',
-            )}
-          />
-        </Button>
-      ) : null}
-      {toSpotifyUrl(spotifyUrl) ? (
-        <a
-          href={toSpotifyUrl(spotifyUrl) ?? undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ size: 'sm', variant: 'secondary' }))}
-        >
-          <ExternalLink aria-hidden className="size-3.5" />
-          {t('library.openSpotify')}
-        </a>
-      ) : null}
-      <Button
-        ref={menuTriggerRef}
-        size="sm"
-        variant="ghost"
-        aria-label={t('library.more')}
-        aria-expanded={menuOpen}
-        aria-controls={menuOpen ? menuId : undefined}
-        onClick={onToggleMenu}
-        className={cn('w-8 px-0', menuOpen && 'bg-hover text-cream-50')}
-      >
-        <MoreHorizontal aria-hidden className="size-4" />
-      </Button>
-      {menuOpen ? menu : null}
-    </div>
-  )
-}
-
-function PreviewSpinner() {
-  return (
-    <div className="flex justify-center py-8">
-      <Spinner />
-    </div>
-  )
-}
-
-function LibraryItemPlayer({
-  playlist,
-}: Readonly<{
-  playlist: ComponentProps<typeof PlaylistDetail>['playlist']
-}>) {
-  return (
-    <Suspense fallback={<PreviewSpinner />}>
-      <PlaylistDetail playlist={playlist} />
-    </Suspense>
-  )
-}
-
-function LibraryItemPreviewError({
-  playlist,
-  error,
-  onRetry,
-}: Readonly<{
-  playlist: PlaylistSummary
-  error: unknown
-  onRetry: () => void
-}>) {
-  const t = useT()
-  const unavailable =
-    error instanceof ApiError && error.code === SPOTIFY_PLAYLIST_UNAVAILABLE
-
-  return (
-    <div className="space-y-4">
-      <ErrorState
-        message={getApiErrorMessage(error, t, 'library.tracksError')}
-        messageRole="alert"
-        retryLabel={t('common.retry')}
-        onRetry={unavailable ? undefined : onRetry}
-      />
-      {unavailable ? null : (
-        <LibraryItemPlayer
-          playlist={{
-            spotifyId: playlist.spotifyId,
-            spotifyUrl: playlist.spotifyUrl,
-            tracks: [],
-          }}
-        />
-      )}
-    </div>
-  )
-}
-
-function LibraryItemPreviewPanel({
-  id,
-  playlist,
-  detailQuery,
-}: Readonly<{
-  id: string
-  playlist: PlaylistSummary
-  detailQuery: UseQueryResult<PlaylistDetailDto>
-}>) {
-  function content() {
-    if (detailQuery.data) {
-      return <LibraryItemPlayer playlist={detailQuery.data} />
-    }
-    if (detailQuery.isError) {
-      return (
-        <LibraryItemPreviewError
-          playlist={playlist}
-          error={detailQuery.error}
-          onRetry={() => void detailQuery.refetch()}
-        />
-      )
-    }
-    return <PreviewSpinner />
-  }
-
-  return (
-    <div id={id} className="mt-4 border-t border-divider pt-4">
-      {content()}
-    </div>
-  )
+  );
 }
 
 export function LibraryItem({
   playlist,
-  coverUrl,
   selecting,
   selected,
   onToggleSelect,
   onAskConfirm,
 }: Readonly<{
-  playlist: PlaylistSummary
-  coverUrl?: string
-  selecting: boolean
-  selected: boolean
-  onToggleSelect: (id: string) => void
-  onAskConfirm: (confirm: PendingLibraryConfirm) => void
+  playlist: PlaylistSummary;
+  selecting: boolean;
+  selected: boolean;
+  onToggleSelect: (id: string) => void;
+  onAskConfirm: (confirm: PendingLibraryConfirm) => void;
 }>) {
-  const t = useT()
-  const genreLabel = useGenreLabel()
-  const queryClient = useQueryClient()
-  const [renaming, setRenaming] = useState(false)
-  const [nameDraft, setNameDraft] = useState(playlist.name)
-  const [copied, setCopied] = useState(false)
-  const [previewOpen, setPreviewOpen] = useState(false)
-  const menu = usePopover<HTMLUListElement>({ align: 'end' })
-  const { open: menuOpen, setOpen: setMenuOpen } = menu
-  const menuId = useId()
-  const previewId = useId()
-  const canPreview = Boolean(playlist.spotifyId)
-
-  useEffect(() => setNameDraft(playlist.name), [playlist.name])
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const [recipeOpen, setRecipeOpen] = useState(false);
+  const menu = usePopover<HTMLUListElement>({ align: "end" });
+  const { open: menuOpen, setOpen: setMenuOpen } = menu;
+  const menuId = useId();
+  const recipeId = useId();
+  const recipeToggleId = useId();
+  const spotifyUrl = canOpenPublication(playlist)
+    ? playlist.publication.spotifyUrl
+    : null;
+  const expanded = recipeOpen && !selecting;
 
   useEffect(() => {
     if (!selecting) {
-      return
+      return;
     }
-    setMenuOpen(false)
-    setPreviewOpen(false)
-    setRenaming(false)
-  }, [selecting, setMenuOpen])
-
-
-  const detailQuery = useQuery({
-    queryKey: ['playlists', 'detail', playlist.id],
-    queryFn: () => api.getPlaylist(playlist.id),
-    enabled: previewOpen && canPreview && !selecting,
-    retry: false,
-  })
-  const renameInFlight = useRef(false)
-  const rename = useMutation({
-    mutationFn: (name: string) => api.renamePlaylist(playlist.id, name),
-    onSuccess: () => {
-      finishRename()
-      void queryClient.invalidateQueries({ queryKey: ['playlists'] })
-    },
-    onSettled: () => {
-      renameInFlight.current = false
-    },
-  })
-
-  function finishRename() {
-    setRenaming(false)
-    menu.triggerRef.current?.focus()
-  }
-
-  function cancelRename() {
-    if (renameInFlight.current) {
-      return
-    }
-    rename.reset()
-    finishRename()
-  }
-
-  function changeNameDraft(value: string) {
-    setNameDraft(value)
-    if (rename.isError) {
-      rename.reset()
-    }
-  }
-
-  function submitRename() {
-    if (renameInFlight.current) {
-      return
-    }
-    const next = nameDraft.trim()
-    if (!next || next === playlist.name) {
-      finishRename()
-      setNameDraft(playlist.name)
-      return
-    }
-    renameInFlight.current = true
-    rename.mutate(next)
-  }
+    setMenuOpen(false);
+    setRecipeOpen(false);
+  }, [selecting, setMenuOpen]);
 
   async function copyLink() {
-    if (!playlist.spotifyUrl) {
-      return
+    if (!spotifyUrl) {
+      return;
     }
-    if (await copyToClipboard(playlist.spotifyUrl)) {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1_600)
+    if (await copyToClipboard(spotifyUrl)) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1_600);
     }
   }
 
-  const title = libraryDisplayTitle(playlist, t, genreLabel)
   const cover = (
     <LibraryItemCover
-      imageUrl={coverUrl}
-      href={selecting ? null : playlist.spotifyUrl}
-      label={t('spotify.openPlaylist', { name: title })}
-    />
-  )
-  const meta = (
-    <LibraryItemMeta
       playlist={playlist}
-      title={title}
-      renaming={renaming}
-      selecting={selecting}
-      nameDraft={nameDraft}
-      onDraftChange={changeNameDraft}
-      onSubmitRename={submitRename}
-      onCancelRename={cancelRename}
-      renamePending={rename.isPending}
-      renameError={rename.isError ? t('library.renameError') : null}
+      href={selecting ? null : spotifyUrl}
+      label={t("spotify.openPlaylist", { name: playlist.name })}
     />
-  )
+  );
+  const identity = (
+    <>
+      {cover}
+      <LibraryItemMeta playlist={playlist} />
+    </>
+  );
 
   return (
     <li
       className={cn(
-        'animate-fade-up rounded-card border bg-card p-4 transition-colors',
-        itemBorderClass(selecting, selected),
+        "px-3 py-3 sm:px-4",
+        selecting && selected && "bg-selected",
+        selecting && !selected && "hover:bg-hover",
       )}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         {selecting ? (
           <button
             type="button"
             onClick={() => onToggleSelect(playlist.id)}
             className={cn(
-              'flex min-w-0 flex-1 items-center gap-3 rounded-control text-left',
+              "flex min-w-0 flex-1 items-center gap-3 rounded-control text-left",
               focusRing,
             )}
             aria-pressed={selected}
-            aria-label={t('library.selectItem', { name: title })}
+            aria-label={t("library.selectItem", { name: playlist.name })}
           >
             <Checkbox
               checked={selected}
@@ -681,58 +318,96 @@ export function LibraryItem({
               aria-hidden
               className="pointer-events-none"
             />
-            {cover}
-            <div className="min-w-0 flex-1 space-y-1.5">{meta}</div>
+            {identity}
           </button>
         ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            {cover}
-            <div className="min-w-0 flex-1 space-y-1.5">{meta}</div>
-          </div>
+          <div className="flex min-w-0 flex-1 items-center gap-3">{identity}</div>
         )}
 
         {!selecting ? (
-          <LibraryItemActions
-            spotifyUrl={playlist.spotifyUrl}
-            canPreview={canPreview}
-            previewOpen={previewOpen}
-            previewId={previewId}
-            onTogglePreview={() => setPreviewOpen((open) => !open)}
-            menuOpen={menuOpen}
-            menuId={menuId}
-            onToggleMenu={menu.toggle}
-            menuRef={menu.rootRef}
-            menuTriggerRef={menu.triggerRef}
-            menu={
-              <LibraryItemMenu
-                id={menuId}
-                panelRef={menu.panelRef}
-                panelStyle={menu.panelStyle}
-                placement={menu.placement}
-                onKeyDown={menu.onPanelKeyDown}
-                playlist={playlist}
-                copied={copied}
-                onCopyLink={() => void copyLink()}
-                onStartRename={() => {
-                  setMenuOpen(false)
-                  setRenaming(true)
-                }}
-                onAskConfirm={(confirm) => {
-                  menu.close()
-                  onAskConfirm(confirm)
-                }}
+          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+            <Button
+              id={recipeToggleId}
+              size="sm"
+              variant="ghost"
+              aria-expanded={expanded}
+              aria-controls={expanded ? recipeId : undefined}
+              aria-label={t(
+                expanded ? "library.hideRecipeNamed" : "library.viewRecipeNamed",
+                { name: playlist.name },
+              )}
+              onClick={() => setRecipeOpen((open) => !open)}
+            >
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  "size-3.5 transition-transform duration-200 ease-standard",
+                  expanded && "rotate-180",
+                )}
               />
-            }
-          />
+              {expanded ? t("library.hideRecipe") : t("library.viewRecipe")}
+            </Button>
+            <Link
+              to={reusePath(playlist.kind, playlist.id)}
+              aria-label={t("library.reuseRecipeNamed", { name: playlist.name })}
+              className={buttonVariants({ size: "sm", variant: "secondary" })}
+            >
+              {t("library.reuseRecipe")}
+            </Link>
+            {spotifyUrl ? (
+              <a
+                href={toSpotifyUrl(spotifyUrl) ?? undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ size: "sm", variant: "outline" })}
+              >
+                <ExternalLink aria-hidden className="size-3.5" />
+                {t("library.openSpotify")}
+              </a>
+            ) : null}
+            <div ref={menu.rootRef} className="relative">
+              <Button
+                ref={menu.triggerRef}
+                size="sm"
+                variant="ghost"
+                aria-label={t("library.moreNamed", { name: playlist.name })}
+                aria-expanded={menuOpen}
+                aria-controls={menuOpen ? menuId : undefined}
+                onClick={menu.toggle}
+                className={cn("w-9 px-0", menuOpen && "bg-hover text-ink")}
+              >
+                <MoreHorizontal aria-hidden className="size-4" />
+              </Button>
+              {menuOpen ? (
+                <LibraryItemMenu
+                  id={menuId}
+                  panelRef={menu.panelRef}
+                  panelStyle={menu.panelStyle}
+                  placement={menu.placement}
+                  onKeyDown={menu.onPanelKeyDown}
+                  playlist={playlist}
+                  copied={copied}
+                  onCopyLink={() => void copyLink()}
+                  onAskConfirm={(confirm) => {
+                    menu.close();
+                    onAskConfirm(confirm);
+                  }}
+                />
+              ) : null}
+            </div>
+          </div>
         ) : null}
       </div>
-      {!selecting && previewOpen && canPreview ? (
-        <LibraryItemPreviewPanel
-          id={previewId}
-          playlist={playlist}
-          detailQuery={detailQuery}
-        />
+      {expanded ? (
+        <div
+          id={recipeId}
+          role="region"
+          aria-labelledby={recipeToggleId}
+          className="mt-3 border-t border-row-line pt-3 sm:ml-[4.25rem]"
+        >
+          <LibraryRecipePanel playlistId={playlist.id} />
+        </div>
       ) : null}
     </li>
-  )
+  );
 }

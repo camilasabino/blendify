@@ -7,6 +7,7 @@ import {
   AiSessionStateSchema,
   GeneratedPlaylistSchema,
   GeneratedPlaylistStreamEventSchema,
+  RecipeArtworkSchema,
   PlaylistTransferSchema,
   SpotifyPreviewSchema,
   SpotifyPreviewStateSchema,
@@ -21,6 +22,8 @@ import {
   type TransferAiPlaylistRequest,
   type ArtistDto,
   type ArtistImages,
+  type RecipeArtwork,
+  type RecipeArtworkRequest,
   type AuthSession,
   type TermsStatus,
   type BulkLibraryAction,
@@ -30,13 +33,12 @@ import {
   type GeneratedPlaylistDto,
   type GenreDto,
   type GenerationProgress,
-  type LibrarySyncResult,
+  type AvailabilityCheckResult,
   type OkResponse,
   type PlaybackDeviceDto,
-  type PlaylistCovers,
   type PlaylistDetail,
+  type PlaylistPublication,
   type PlaylistLibraryPage,
-  type PlaylistSummary,
   type PlaylistTransferDto,
   type SaveToSpotifyRequest,
   type SpotifyPreviewDto,
@@ -45,9 +47,13 @@ import {
   type TrackDto,
   type UserDto,
   type UserUsageStats,
-} from '@blendify/contracts'
+} from "@blendify/contracts";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:3000'
+const API_BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
+
+export function playlistCoverUrl(id: string): string {
+  return `${API_BASE}/api/playlists/${encodeURIComponent(id)}/cover`;
+}
 
 export {
   ApiError,
@@ -57,27 +63,27 @@ export {
   isRequestLimited,
   isSpotifyProviderFailure,
   isSpotifyRateLimited,
-} from '@/lib/api-error'
-export type { EmptyResultFamily } from '@/lib/api-error'
+} from "@/lib/api-error";
+export type { EmptyResultFamily } from "@/lib/api-error";
 import {
   ApiError,
   invalidGenerationResponseError,
   SPOTIFY_ACCESS_RESTRICTED,
   TERMS_ACCEPTANCE_REQUIRED,
-} from '@/lib/api-error'
+} from "@/lib/api-error";
 import {
   readGenerationStream,
   type GenerationContract,
   type GenerationProgressHandler,
-} from '@/lib/generation-stream'
+} from "@/lib/generation-stream";
 
-export type User = UserDto
-export type AiSession = AiSessionDto
-export type AiSessionCreated = AiSessionCreatedDto
-export type AiSessionState = AiSessionStateDto
-export type AiGeneration = AiGenerationDto
-export type Artist = ArtistDto
-export type Genre = GenreDto
+export type User = UserDto;
+export type AiSession = AiSessionDto;
+export type AiSessionCreated = AiSessionCreatedDto;
+export type AiSessionState = AiSessionStateDto;
+export type AiGeneration = AiGenerationDto;
+export type Artist = ArtistDto;
+export type Genre = GenreDto;
 export type {
   BulkLibraryAction,
   BulkLibraryResult,
@@ -92,91 +98,94 @@ export type {
   SpotifyPreviewDto,
   SpotifyPreviewStateDto,
   UserUsageStats,
-}
+};
 export type {
   DiscoverTrackTarget,
   RankedSeedUsage,
   TermsStatus,
-} from '@blendify/contracts'
+} from "@blendify/contracts";
 
 export type SimilarArtistSuggestion = {
-  name: string
-  imageUrl?: string
-  mbid?: string
-  match?: number
-}
+  name: string;
+  imageUrl?: string;
+  mbid?: string;
+  match?: number;
+};
 
-type RequestOptions = Omit<RequestInit, 'body'> & {
-  body?: unknown
-}
+type RequestOptions = Omit<RequestInit, "body"> & {
+  body?: unknown;
+};
 
-let sessionAccessListener: (() => void) | null = null
+let sessionAccessListener: (() => void) | null = null;
 
 export function onSessionAccessChanged(listener: () => void): () => void {
-  sessionAccessListener = listener
+  sessionAccessListener = listener;
   return () => {
     if (sessionAccessListener === listener) {
-      sessionAccessListener = null
+      sessionAccessListener = null;
     }
-  }
+  };
 }
 
 function responseError(status: number, payload: unknown): ApiError {
   const message =
-    typeof payload === 'object' &&
+    typeof payload === "object" &&
     payload !== null &&
-    'message' in payload &&
-    typeof (payload as { message: unknown }).message === 'string'
+    "message" in payload &&
+    typeof (payload as { message: unknown }).message === "string"
       ? (payload as { message: string }).message
-      : `Request failed (${status})`
-  const error = new ApiError(message, status, payload)
+      : `Request failed (${status})`;
+  const error = new ApiError(message, status, payload);
   if (
     error.code === SPOTIFY_ACCESS_RESTRICTED ||
     error.code === TERMS_ACCEPTANCE_REQUIRED
   ) {
-    sessionAccessListener?.()
+    sessionAccessListener?.();
   }
-  return error
+  return error;
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, headers, ...rest } = options
+async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const { body, headers, ...rest } = options;
   const response = await fetch(`${API_BASE}${path}`, {
     ...rest,
-    credentials: 'include',
+    credentials: "include",
     headers: {
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
+  });
 
   if (response.status === 204) {
-    return undefined as T
+    return undefined as T;
   }
 
-  const contentType = response.headers.get('content-type') ?? ''
-  const payload = contentType.includes('application/json')
+  const contentType = response.headers.get("content-type") ?? "";
+  const payload = contentType.includes("application/json")
     ? await response.json()
-    : await response.text()
+    : await response.text();
 
   if (!response.ok) {
-    throw responseError(response.status, payload)
+    throw responseError(response.status, payload);
   }
 
-  return payload as T
+  return payload as T;
 }
 
-export type AiSessionAccess = { sessionId: string; accessKey: string }
+export type AiSessionAccess = { sessionId: string; accessKey: string };
 
-const AI_SESSION_KEY_HEADER = 'X-Ai-Session-Key'
+const AI_SESSION_KEY_HEADER = "X-Ai-Session-Key";
 
-function aiSessionPath({ sessionId }: AiSessionAccess, suffix = '') {
-  return `/api/ai/sessions/${encodeURIComponent(sessionId)}${suffix}`
+function aiSessionPath({ sessionId }: AiSessionAccess, suffix = "") {
+  return `/api/ai/sessions/${encodeURIComponent(sessionId)}${suffix}`;
 }
 
 function aiSessionHeaders({ accessKey }: AiSessionAccess) {
-  return { [AI_SESSION_KEY_HEADER]: accessKey }
+  return { [AI_SESSION_KEY_HEADER]: accessKey };
 }
 
 async function requestAiSession(
@@ -186,32 +195,37 @@ async function requestAiSession(
 ): Promise<AiSession> {
   const parsed = AiSessionSchema.safeParse(
     await request<unknown>(path, {
-      method: 'POST',
+      method: "POST",
       body,
       headers: aiSessionHeaders(access),
     }),
-  )
+  );
   if (!parsed.success) {
-    throw new ApiError('Invalid Create with AI response', 502)
+    throw new ApiError("Invalid Create with AI response", 502);
   }
-  return parsed.data
+  return parsed.data;
 }
 
-async function requestCreatedAiSession(prompt: string): Promise<AiSessionCreated> {
+async function requestCreatedAiSession(
+  prompt: string,
+): Promise<AiSessionCreated> {
   const parsed = AiSessionCreatedSchema.safeParse(
-    await request<unknown>('/api/ai/sessions', { method: 'POST', body: { prompt } }),
-  )
+    await request<unknown>("/api/ai/sessions", {
+      method: "POST",
+      body: { prompt },
+    }),
+  );
   if (!parsed.success) {
-    throw new ApiError('Invalid Create with AI response', 502)
+    throw new ApiError("Invalid Create with AI response", 502);
   }
-  return parsed.data
+  return parsed.data;
 }
 
 async function requestAiSessionState(
   path: string,
   access: AiSessionAccess,
   body?: PublishAiPlaylistRequest | TransferAiPlaylistRequest,
-  method: 'GET' | 'POST' = body ? 'POST' : 'GET',
+  method: "GET" | "POST" = body ? "POST" : "GET",
 ): Promise<AiSessionState> {
   const parsed = AiSessionStateSchema.safeParse(
     await request<unknown>(path, {
@@ -219,11 +233,11 @@ async function requestAiSessionState(
       headers: aiSessionHeaders(access),
       ...(body ? { body } : {}),
     }),
-  )
+  );
   if (!parsed.success) {
-    throw new ApiError('Invalid Create with AI response', 502)
+    throw new ApiError("Invalid Create with AI response", 502);
   }
-  return parsed.data
+  return parsed.data;
 }
 
 async function requestAiRefinement(
@@ -233,40 +247,47 @@ async function requestAiRefinement(
 ): Promise<AiRefinementResultDto> {
   const parsed = AiRefinementResultSchema.safeParse(
     await request<unknown>(path, {
-      method: 'POST',
+      method: "POST",
       body,
       headers: aiSessionHeaders(access),
     }),
-  )
+  );
   if (!parsed.success) {
-    throw new ApiError('Invalid Create with AI response', 502)
+    throw new ApiError("Invalid Create with AI response", 502);
   }
-  return parsed.data
+  return parsed.data;
 }
 
-function refinementPath(access: AiSessionAccess, refinementId: string, action: 'apply' | 'dismiss') {
-  return aiSessionPath(access, `/refinements/${encodeURIComponent(refinementId)}/${action}`)
+function refinementPath(
+  access: AiSessionAccess,
+  refinementId: string,
+  action: "apply" | "dismiss",
+) {
+  return aiSessionPath(
+    access,
+    `/refinements/${encodeURIComponent(refinementId)}/${action}`,
+  );
 }
 
 const AI_GENERATION: GenerationContract<AiGeneration> = {
   events: AiGenerationStreamEventSchema,
   result: AiGenerationSchema,
-}
+};
 
 const SPOTIFY_PREVIEW_GENERATION: GenerationContract<SpotifyPreviewDto> = {
   events: SpotifyPreviewStreamEventSchema,
   result: SpotifyPreviewSchema,
-}
+};
 
 const GUEST_GENERATION: GenerationContract<GeneratedPlaylistDto> = {
   events: GeneratedPlaylistStreamEventSchema,
   result: GeneratedPlaylistSchema,
-}
+};
 
 type GenerationOptions = {
-  onProgress?: GenerationProgressHandler
-  signal?: AbortSignal
-}
+  onProgress?: GenerationProgressHandler;
+  signal?: AbortSignal;
+};
 
 async function requestGeneration<T>(
   path: string,
@@ -277,43 +298,43 @@ async function requestGeneration<T>(
   headers?: Record<string, string>,
 ): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
-    method: 'POST',
-    credentials: 'include',
+    method: "POST",
+    credentials: "include",
     headers: {
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      Accept: 'application/x-ndjson',
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      Accept: "application/x-ndjson",
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
     signal,
-  })
+  });
 
-  const contentType = response.headers.get('content-type') ?? ''
+  const contentType = response.headers.get("content-type") ?? "";
 
-  if (!response.ok && !contentType.includes('application/x-ndjson')) {
-    const payload = contentType.includes('application/json')
+  if (!response.ok && !contentType.includes("application/x-ndjson")) {
+    const payload = contentType.includes("application/json")
       ? await response.json()
-      : await response.text()
-    throw responseError(response.status, payload)
+      : await response.text();
+    throw responseError(response.status, payload);
   }
 
-  if (contentType.includes('application/x-ndjson')) {
-    return readGenerationStream(response, contract.events, onProgress)
+  if (contentType.includes("application/x-ndjson")) {
+    return readGenerationStream(response, contract.events, onProgress);
   }
 
   if (!response.ok) {
-    throw new ApiError(`Request failed (${response.status})`, response.status)
+    throw new ApiError(`Request failed (${response.status})`, response.status);
   }
 
-  const parsed = contract.result.safeParse(await response.json())
+  const parsed = contract.result.safeParse(await response.json());
   if (!parsed.success) {
-    throw invalidGenerationResponseError()
+    throw invalidGenerationResponseError();
   }
-  return parsed.data
+  return parsed.data;
 }
 
-function previewPath(previewId: string, suffix = '') {
-  return `/api/previews/${encodeURIComponent(previewId)}${suffix}`
+function previewPath(previewId: string, suffix = "") {
+  return `/api/previews/${encodeURIComponent(previewId)}${suffix}`;
 }
 
 async function requestSpotifyPreviewState(
@@ -322,26 +343,26 @@ async function requestSpotifyPreviewState(
 ): Promise<SpotifyPreviewStateDto> {
   const parsed = SpotifyPreviewStateSchema.safeParse(
     await request<unknown>(path, options),
-  )
+  );
   if (!parsed.success) {
-    throw invalidGenerationResponseError()
+    throw invalidGenerationResponseError();
   }
-  return parsed.data
+  return parsed.data;
 }
 
 export const api = {
-  getMe: () => request<AuthSession>('/api/auth/me'),
+  getMe: () => request<AuthSession>("/api/auth/me"),
 
   acceptTerms: (version: string) =>
-    request<TermsStatus>('/api/terms/accept', {
-      method: 'POST',
+    request<TermsStatus>("/api/terms/accept", {
+      method: "POST",
       body: { version },
     }),
 
-  logout: () => request<OkResponse>('/api/auth/logout', { method: 'POST' }),
+  logout: () => request<OkResponse>("/api/auth/logout", { method: "POST" }),
 
   deleteAccount: () =>
-    request<OkResponse>('/api/account', { method: 'DELETE' }),
+    request<OkResponse>("/api/account", { method: "DELETE" }),
 
   loginUrl: () => `${API_BASE}/api/auth/spotify`,
 
@@ -358,35 +379,52 @@ export const api = {
   similarArtists: (
     seedName: string,
     options: {
-      excludeNames?: string[]
-      offset?: number
-      limit?: number
+      excludeNames?: string[];
+      offset?: number;
+      limit?: number;
     } = {},
   ) => {
     const params = new URLSearchParams({
       name: seedName,
       offset: String(options.offset ?? 0),
       limit: String(options.limit ?? 8),
-    })
+    });
     if (options.excludeNames?.length) {
-      params.set('exclude', options.excludeNames.join(','))
+      params.set("exclude", options.excludeNames.join(","));
     }
     return request<{
-      artists: SimilarArtistSuggestion[]
-      hasMore: boolean
-      source: 'lastfm'
-    }>(`/api/artists/similar?${params.toString()}`)
+      artists: SimilarArtistSuggestion[];
+      hasMore: boolean;
+      source: "lastfm";
+    }>(`/api/artists/similar?${params.toString()}`);
   },
 
   resolveArtists: (names: string[]) =>
-    request<{ artists: Artist[] }>('/api/artists/resolve', {
-      method: 'POST',
+    request<{ artists: Artist[] }>("/api/artists/resolve", {
+      method: "POST",
       body: { names },
     }),
 
+  lookupRecipeArtwork: async (
+    input: RecipeArtworkRequest,
+    signal?: AbortSignal,
+  ): Promise<RecipeArtwork> => {
+    const parsed = RecipeArtworkSchema.safeParse(
+      await request<unknown>("/api/catalog/artwork", {
+        method: "POST",
+        body: input,
+        signal,
+      }),
+    );
+    if (!parsed.success) {
+      throw new ApiError("Invalid artwork response", 502);
+    }
+    return parsed.data;
+  },
+
   createMixPreview: (input: GenerateMixRequest, options?: GenerationOptions) =>
     requestGeneration(
-      '/api/previews/mix',
+      "/api/previews/mix",
       input,
       SPOTIFY_PREVIEW_GENERATION,
       options?.onProgress,
@@ -398,25 +436,30 @@ export const api = {
     options?: GenerationOptions,
   ) =>
     requestGeneration(
-      '/api/previews/discover',
+      "/api/previews/discover",
       input,
       SPOTIFY_PREVIEW_GENERATION,
       options?.onProgress,
       options?.signal,
     ),
 
-  getSpotifyPreview: (previewId: string, options: { signal?: AbortSignal } = {}) =>
-    requestSpotifyPreviewState(previewPath(previewId), { signal: options.signal }),
+  getSpotifyPreview: (
+    previewId: string,
+    options: { signal?: AbortSignal } = {},
+  ) =>
+    requestSpotifyPreviewState(previewPath(previewId), {
+      signal: options.signal,
+    }),
 
   saveSpotifyPreview: (previewId: string, input: SaveToSpotifyRequest) =>
-    requestSpotifyPreviewState(previewPath(previewId, '/save'), {
-      method: 'POST',
+    requestSpotifyPreviewState(previewPath(previewId, "/save"), {
+      method: "POST",
       body: input,
     }),
 
   generateMix: (input: GenerateMixRequest, options?: GenerationOptions) =>
     requestGeneration(
-      '/api/generate/mix',
+      "/api/generate/mix",
       input,
       GUEST_GENERATION,
       options?.onProgress,
@@ -428,7 +471,7 @@ export const api = {
     options?: GenerationOptions,
   ) =>
     requestGeneration(
-      '/api/generate/discover',
+      "/api/generate/discover",
       input,
       GUEST_GENERATION,
       options?.onProgress,
@@ -439,28 +482,27 @@ export const api = {
     transferToken: string,
   ): Promise<PlaylistTransferDto> => {
     const parsed = PlaylistTransferSchema.safeParse(
-      await request<unknown>('/api/transfers', {
-        method: 'POST',
+      await request<unknown>("/api/transfers", {
+        method: "POST",
         body: { transferToken },
       }),
-    )
+    );
     if (!parsed.success) {
-      throw new ApiError('Invalid transfer response', 502)
+      throw new ApiError("Invalid transfer response", 502);
     }
-    return parsed.data
+    return parsed.data;
   },
 
-  getUsageStats: () => request<UserUsageStats>('/api/stats'),
+  getUsageStats: () => request<UserUsageStats>("/api/stats"),
 
-  getStatsArtistImages: () => request<ArtistImages>('/api/stats/artist-images'),
+  getStatsArtistImages: () => request<ArtistImages>("/api/stats/artist-images"),
 
   resetUsageStats: () =>
-    request<{ ok: true }>('/api/stats', {
-      method: 'DELETE',
+    request<{ ok: true }>("/api/stats", {
+      method: "DELETE",
     }),
 
-  listGenres: () =>
-    request<{ genres: Genre[] }>('/api/genres'),
+  listGenres: () => request<{ genres: Genre[] }>("/api/genres"),
 
   searchGenres: (
     q: string,
@@ -470,10 +512,10 @@ export const api = {
       q,
       offset: String(options.offset ?? 0),
       limit: String(options.limit ?? 8),
-    })
+    });
     return request<{
-      genres: Genre[]
-    }>(`/api/genres/search?${params.toString()}`)
+      genres: Genre[];
+    }>(`/api/genres/search?${params.toString()}`);
   },
 
   exploreGenres: (
@@ -481,115 +523,125 @@ export const api = {
     options: { offset?: number; limit?: number } = {},
   ) => {
     const params = new URLSearchParams({
-      ids: ids.join(','),
+      ids: ids.join(","),
       offset: String(options.offset ?? 0),
       limit: String(options.limit ?? 8),
-    })
+    });
     return request<{ genres: Genre[]; hasMore: boolean }>(
       `/api/genres/explore?${params.toString()}`,
-    )
+    );
   },
 
   listPlaylists: (
     options: {
-      limit?: number
-      offset?: number
-      q?: string
+      limit?: number;
+      offset?: number;
+      q?: string;
     } = {},
   ) => {
-    const params = new URLSearchParams()
+    const params = new URLSearchParams();
     if (options.limit != null) {
-      params.set('limit', String(options.limit))
+      params.set("limit", String(options.limit));
     }
     if (options.offset != null) {
-      params.set('offset', String(options.offset))
+      params.set("offset", String(options.offset));
     }
     if (options.q?.trim()) {
-      params.set('q', options.q.trim())
+      params.set("q", options.q.trim());
     }
-    const query = params.toString()
-    const path = query ? `/api/playlists?${query}` : '/api/playlists'
-    return request<PlaylistLibraryPage>(path)
+    const query = params.toString();
+    const path = query ? `/api/playlists?${query}` : "/api/playlists";
+    return request<PlaylistLibraryPage>(path);
   },
 
-  syncLibrary: () =>
-    request<LibrarySyncResult>('/api/playlists/sync', { method: 'POST' }),
-
-  getPlaylistCovers: (ids: readonly string[]) => {
-    const params = new URLSearchParams({ ids: ids.join(',') })
-    return request<PlaylistCovers>(`/api/playlists/covers?${params.toString()}`)
-  },
+  checkAvailability: () =>
+    request<AvailabilityCheckResult>("/api/playlists/availability", {
+      method: "POST",
+    }),
 
   getPlaylist: (id: string) =>
     request<PlaylistDetail>(`/api/playlists/${encodeURIComponent(id)}`),
 
-  renamePlaylist: (id: string, name: string) =>
-    request<PlaylistSummary>(`/api/playlists/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      body: { name },
+  deletePlaylist: (id: string) =>
+    request<OkResponse>(`/api/playlists/${encodeURIComponent(id)}`, {
+      method: "DELETE",
     }),
 
-  deletePlaylist: (id: string, options: { fromSpotify?: boolean } = {}) =>
-    request<OkResponse>(
-      `/api/playlists/${id}${options.fromSpotify ? '?fromSpotify=true' : ''}`,
-      { method: 'DELETE' },
+  removePublication: (id: string) =>
+    request<PlaylistPublication>(
+      `/api/playlists/${encodeURIComponent(id)}/publication/remove`,
+      { method: "POST" },
     ),
 
-  bulkPlaylists: (
-    action: BulkLibraryAction,
-    options: { q?: string; playlistIds?: string[] } = {},
-  ) =>
-    request<BulkLibraryResult>('/api/playlists/bulk', {
-      method: 'POST',
-      body: {
-        action,
-        q: options.q?.trim() || undefined,
-        playlistIds:
-          options.playlistIds && options.playlistIds.length > 0
-            ? options.playlistIds
-            : undefined,
-      },
+  bulkPlaylists: (action: BulkLibraryAction, playlistIds: string[]) =>
+    request<BulkLibraryResult>("/api/playlists/bulk", {
+      method: "POST",
+      body: { action, playlistIds },
     }),
 
   playOnSpotify: (input: StartPlaybackRequest) =>
-    request<{ ok: boolean }>('/api/player/play', {
-      method: 'POST',
+    request<{ ok: boolean }>("/api/player/play", {
+      method: "POST",
       body: input,
     }),
 
   listPlaybackDevices: () =>
-    request<{ devices: PlaybackDeviceDto[] }>('/api/player/devices'),
+    request<{ devices: PlaybackDeviceDto[] }>("/api/player/devices"),
 
   createAiSession: (prompt: string) => requestCreatedAiSession(prompt),
 
   answerAiClarification: (access: AiSessionAccess, optionId: string) =>
-    requestAiSession(aiSessionPath(access, '/clarification'), { optionId }, access),
+    requestAiSession(
+      aiSessionPath(access, "/clarification"),
+      { optionId },
+      access,
+    ),
 
   getAiSession: (access: AiSessionAccess) =>
     requestAiSessionState(aiSessionPath(access), access),
 
-  publishAiPlaylist: (access: AiSessionAccess, input: PublishAiPlaylistRequest) =>
-    requestAiSessionState(aiSessionPath(access, '/publish'), access, input),
+  publishAiPlaylist: (
+    access: AiSessionAccess,
+    input: PublishAiPlaylistRequest,
+  ) => requestAiSessionState(aiSessionPath(access, "/publish"), access, input),
 
-  transferAiPlaylist: (access: AiSessionAccess, input: TransferAiPlaylistRequest) =>
-    requestAiSessionState(aiSessionPath(access, '/transfer'), access, input),
+  transferAiPlaylist: (
+    access: AiSessionAccess,
+    input: TransferAiPlaylistRequest,
+  ) => requestAiSessionState(aiSessionPath(access, "/transfer"), access, input),
 
-  refineAiPlaylist: (access: AiSessionAccess, input: CreateAiRefinementRequest) =>
-    requestAiRefinement(aiSessionPath(access, '/refinements'), input, access),
+  refineAiPlaylist: (
+    access: AiSessionAccess,
+    input: CreateAiRefinementRequest,
+  ) =>
+    requestAiRefinement(aiSessionPath(access, "/refinements"), input, access),
 
   applyAiRefinement: (access: AiSessionAccess, refinementId: string) =>
-    requestAiSessionState(refinementPath(access, refinementId, 'apply'), access, undefined, 'POST'),
+    requestAiSessionState(
+      refinementPath(access, refinementId, "apply"),
+      access,
+      undefined,
+      "POST",
+    ),
 
   dismissAiRefinement: (access: AiSessionAccess, refinementId: string) =>
-    requestAiSessionState(refinementPath(access, refinementId, 'dismiss'), access, undefined, 'POST'),
+    requestAiSessionState(
+      refinementPath(access, refinementId, "dismiss"),
+      access,
+      undefined,
+      "POST",
+    ),
 
-  generateAiPlaylist: (access: AiSessionAccess, options: GenerationOptions = {}) =>
+  generateAiPlaylist: (
+    access: AiSessionAccess,
+    options: GenerationOptions = {},
+  ) =>
     requestGeneration(
-      aiSessionPath(access, '/generate'),
+      aiSessionPath(access, "/generate"),
       undefined,
       AI_GENERATION,
       options.onProgress,
       options.signal,
       aiSessionHeaders(access),
     ),
-}
+};

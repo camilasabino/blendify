@@ -7,6 +7,7 @@ import {
   isDurationWithinTolerance,
 } from './ai-target-duration';
 import {
+  appliedRecipeConstraints,
   selectAiTracks,
   totalDurationMs,
   type AiTrackSelectionInput,
@@ -185,5 +186,45 @@ describe('AI target duration policy', () => {
     expect(isDurationWithinTolerance(26 * MINUTE_MS, 20)).toBe(false);
     expect(isDurationWithinTolerance(132 * MINUTE_MS, 120)).toBe(true);
     expect(isDurationWithinTolerance(133 * MINUTE_MS, 120)).toBe(false);
+  });
+});
+
+describe('applied recipe constraints', () => {
+  const exclusions = {
+    artists: ['Radiohead', '   '],
+    tracks: [
+      { title: 'Creep', artist: 'Radiohead' },
+      { title: '   ', artist: null },
+    ],
+  };
+
+  it('keeps exclusions the matcher can apply', () => {
+    expect(
+      appliedRecipeConstraints({
+        exclusions,
+        targetTrackCount: null,
+        targetDurationMinutes: null,
+      }).exclusions,
+    ).toEqual({
+      artists: ['Radiohead'],
+      tracks: [{ title: 'Creep', artist: 'Radiohead' }],
+    });
+  });
+
+  it('stores duration only when it, not an explicit count, decides the trim', () => {
+    expect(
+      appliedRecipeConstraints({
+        exclusions,
+        targetTrackCount: null,
+        targetDurationMinutes: 45,
+      }).targetDurationMinutes,
+    ).toBe(45);
+    expect(
+      appliedRecipeConstraints({
+        exclusions,
+        targetTrackCount: 20,
+        targetDurationMinutes: 45,
+      }).targetDurationMinutes,
+    ).toBeNull();
   });
 });

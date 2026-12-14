@@ -1,175 +1,249 @@
-import { describe, expect, it } from 'vitest'
-import type { PlaylistSummary } from '@blendify/contracts'
+import { describe, expect, it } from "vitest";
 import {
-  buildSyncSummary,
-  libraryDisplayTitle,
+  buildAvailabilitySummary,
+  buildBulkPartialMessage,
+  libraryGenerationKindKey,
   libraryKindKey,
   pendingReferencesRemovedPlaylist,
-} from './library-list-helpers'
-import { genreLabel } from '@/components/genres/genre-labels'
-import { activePlaylist } from '@/test/playlist-fixtures'
+  publicationAvailabilityNote,
+  spotifySelectionNote,
+} from "./library-list-helpers";
+import type { AvailabilityCheckResult } from "@blendify/contracts";
+import { en } from "@/i18n/locales/en";
+import type { MessageKey } from "@/i18n/messages";
+import { activePlaylist } from "@/test/playlist-fixtures";
 
-const identityLabel = ({ name }: { name: string }) => name
-
-const t = (key: string, vars?: Record<string, string | number>) =>
-  `${key}:${JSON.stringify(vars ?? {})}`
-
-function playlist(
-  name: string,
-  seedNames: string[],
-  seedCount = seedNames.length,
-): Pick<PlaylistSummary, 'name' | 'seeds' | 'seedCount'> {
-  return {
-    name,
-    seedCount,
-    seeds: seedNames.map((seedName, index) => ({
-      type: 'artist' as const,
-      id: `artist-${index}`,
-      name: seedName,
-    })),
+function translate(
+  key: MessageKey,
+  vars?: Record<string, string | number>,
+): string {
+  let text: string = en[key];
+  for (const [name, value] of Object.entries(vars ?? {})) {
+    text = text.replaceAll(`{${name}}`, String(value));
   }
+  return text;
 }
 
-describe('libraryDisplayTitle', () => {
-  it('uses the seed name for generated single-seed playlists', () => {
-    expect(libraryDisplayTitle(playlist('Blendify · Mix · Guster', ['Guster']), t, identityLabel)).toBe(
-      'Guster',
-    )
-  })
+describe("libraryKindKey", () => {
+  it("groups playlist kinds into Mix and Discover", () => {
+    expect(libraryKindKey("artist_mix")).toBe("library.kindMix");
+    expect(libraryKindKey("genre_mix")).toBe("library.kindMix");
+    expect(libraryKindKey("discover_artist")).toBe("library.kindDiscover");
+    expect(libraryKindKey("discover_track")).toBe("library.kindDiscover");
+  });
+});
 
-  it('joins two seeds', () => {
+describe("publicationAvailabilityNote", () => {
+  it("stays quiet for a publication that is still available", () => {
+    expect(publicationAvailabilityNote("available")).toBeNull();
+  });
+
+  it.each([
+    ["absent", "library.availabilityAbsent", "warning"],
+    ["not_found", "library.availabilityNotFound", "warning"],
+    ["unknown", "library.availabilityUnknown", "neutral"],
+  ] as const)("describes %s without an error tone", (state, key, tone) => {
+    expect(publicationAvailabilityNote(state)).toEqual({ state, key, tone });
+  });
+});
+
+describe("libraryGenerationKindKey", () => {
+  it("names each generation kind", () => {
+    expect(libraryGenerationKindKey("artist_mix")).toBe("library.kindArtistMix");
+    expect(libraryGenerationKindKey("genre_mix")).toBe("library.kindGenreMix");
+    expect(libraryGenerationKindKey("discover_artist")).toBe(
+      "library.kindDiscoverArtist",
+    );
+    expect(libraryGenerationKindKey("discover_track")).toBe(
+      "library.kindDiscoverTrack",
+    );
+  });
+});
+
+describe("buildAvailabilitySummary", () => {
+  const base: AvailabilityCheckResult = {
+    completed: true,
+    checkedCount: 3,
+    availableCount: 1,
+    absentCount: 1,
+    notFoundCount: 1,
+    unchangedCount: 0,
+    error: null,
+  };
+
+  it("reports only the outcomes that actually changed", () => {
+    expect(buildAvailabilitySummary(base, translate)).toBe(
+      "Checked. 1 still in your Spotify library, 1 not in your Spotify library, 1 not reachable on Spotify.",
+    );
+  });
+
+  it("omits zero counts from a clean check", () => {
     expect(
-      libraryDisplayTitle(
-        playlist('Blendify · Mix · Guster + Dispatch', ['Guster', 'Dispatch']),
-        t,
-        identityLabel,
+      buildAvailabilitySummary(
+        {
+          ...base,
+          checkedCount: 2,
+          availableCount: 2,
+          absentCount: 0,
+          notFoundCount: 0,
+        },
+        translate,
       ),
-    ).toBe('Guster + Dispatch')
-  })
+    ).toBe("Checked. 2 still in your Spotify library.");
+  });
 
-  it('summarizes larger seed lists with the full seed count', () => {
+  it("does not present an unfinished listing as a complete check", () => {
     expect(
-      libraryDisplayTitle(playlist('Blendify · Mix · A + 4', ['A', 'B', 'C'], 5), t, identityLabel),
-    ).toBe('library.titleMany:{"first":"A","second":"B","count":3}')
-  })
+      buildAvailabilitySummary(
+        {
+          ...base,
+          completed: false,
+          availableCount: 1,
+          absentCount: 0,
+          notFoundCount: 0,
+          error: { category: "rate_limit", retryAfterSeconds: 30 },
+        },
+        translate,
+      ),
+    ).toBe(
+      "Spotify is temporarily limiting requests from Blendify and asked to wait about 30 seconds before trying again. 1 confirmed in your Spotify library. The rest kept their previous status.",
+    );
+  });
 
-  it('keeps names the user renamed', () => {
-    expect(libraryDisplayTitle(playlist('Road trip', ['Guster']), t, identityLabel)).toBe(
-      'Road trip',
-    )
-  })
-
-  it('shows genre seeds with their localized label', () => {
-    const genrePlaylist = {
-      name: 'Blendify · Mix · Ballad',
-      seedCount: 1,
-      seeds: [{ type: 'genre' as const, id: 'ballad', name: 'Ballad' }],
-    }
+  it("does not describe a finished check as successful when an error remains", () => {
     expect(
-      libraryDisplayTitle(genrePlaylist, t, (genre) => genreLabel(genre, 'es')),
-    ).toBe('Balada')
-  })
+      buildAvailabilitySummary(
+        {
+          ...base,
+          unchangedCount: 2,
+          error: { category: "forbidden" },
+        },
+        translate,
+      ),
+    ).toBe(
+      "Some publications couldn’t be confirmed. 1 still in your Spotify library, 1 not in your Spotify library, 1 not reachable on Spotify. 2 kept their previous status.",
+    );
+    expect(
+      buildAvailabilitySummary(
+        { ...base, error: { category: "authentication" } },
+        translate,
+      ),
+    ).not.toMatch(/^Checked\./);
+  });
 
-  it('falls back to the stored name without seeds', () => {
-    expect(libraryDisplayTitle(playlist('Blendify · Mix', []), t, identityLabel)).toBe(
-      'Blendify · Mix',
-    )
-  })
-})
+  it("says when nothing was published to check", () => {
+    expect(
+      buildAvailabilitySummary(
+        {
+          ...base,
+          checkedCount: 0,
+          availableCount: 0,
+          absentCount: 0,
+          notFoundCount: 0,
+        },
+        translate,
+      ),
+    ).toBe("No publications to check. Saved creations stay in Blendify.");
+  });
+});
 
-describe('libraryKindKey', () => {
-  it('groups playlist kinds into Mix and Discover', () => {
-    expect(libraryKindKey('artist_mix')).toBe('library.kindMix')
-    expect(libraryKindKey('genre_mix')).toBe('library.kindMix')
-    expect(libraryKindKey('discover_artist')).toBe('library.kindDiscover')
-    expect(libraryKindKey('discover_track')).toBe('library.kindDiscover')
-  })
-})
+describe("spotifySelectionNote", () => {
+  it("stays quiet when every selected publication can be removed", () => {
+    expect(spotifySelectionNote(2, 2, translate)).toBeNull();
+  });
 
-describe('buildSyncSummary', () => {
-  const syncT = (key: string, vars?: Record<string, string | number>) => {
-    const table: Record<string, string> = {
-      'library.refreshSuccess': 'Library synced with Spotify.',
-      'library.refreshSuccessOne':
-        'Library synced with Spotify. 1 playlist removed because it no longer exists on Spotify.',
-      'library.refreshSuccessMany':
-        'Library synced with Spotify. {count} playlists removed because they no longer exist on Spotify.',
-    }
-    let text = table[key] ?? key
-    for (const [name, value] of Object.entries(vars ?? {})) {
-      text = text.replaceAll(`{${name}}`, String(value))
-    }
-    return text
-  }
+  it("names how many of a mixed selection can leave Spotify", () => {
+    expect(spotifySelectionNote(4, 2, translate)).toBe(
+      "2 of 4 can be removed from Spotify. The others are not in your Spotify library or were not found there.",
+    );
+  });
 
-  it('returns the plain success message when nothing was removed', () => {
-    expect(buildSyncSummary(0, syncT as never)).toBe(
-      'Library synced with Spotify.',
-    )
-  })
+  it("says when none of the selection can leave Spotify", () => {
+    expect(spotifySelectionNote(3, 0, translate)).toBe(
+      "None of the selected publications can be removed from Spotify.",
+    );
+  });
+});
 
-  it('uses the singular key for exactly one removal', () => {
-    expect(buildSyncSummary(1, syncT as never)).toBe(
-      'Library synced with Spotify. 1 playlist removed because it no longer exists on Spotify.',
-    )
-  })
+describe("buildBulkPartialMessage", () => {
+  it("does not claim removals that did not happen", () => {
+    expect(
+      buildBulkPartialMessage(
+        { action: "remove_from_spotify", affected: 0, failed: 3 },
+        translate,
+      ),
+    ).toBe("Nothing was removed. 3 left unchanged.");
+  });
 
-  it('uses the plural key with the count for multiple removals', () => {
-    expect(buildSyncSummary(3, syncT as never)).toBe(
-      'Library synced with Spotify. 3 playlists removed because they no longer exist on Spotify.',
-    )
-  })
-})
+  it("separates Spotify removals from rows left unchanged", () => {
+    expect(
+      buildBulkPartialMessage(
+        { action: "remove_from_spotify", affected: 2, failed: 1 },
+        translate,
+      ),
+    ).toBe("Removed 2 from your Spotify library. 1 left unchanged.");
+  });
+});
 
-describe('pendingReferencesRemovedPlaylist', () => {
-  it('is false when there is no pending confirm', () => {
-    expect(pendingReferencesRemovedPlaylist(null, new Set(['playlist-1']))).toBe(
-      false,
-    )
-  })
+describe("pendingReferencesRemovedPlaylist", () => {
+  it("is false when there is no pending confirm", () => {
+    expect(
+      pendingReferencesRemovedPlaylist(null, new Set(["playlist-1"])),
+    ).toBe(false);
+  });
 
-  it('is false for an alert, which references no playlist', () => {
+  it("is false for an alert, which references no playlist", () => {
     expect(
       pendingReferencesRemovedPlaylist(
-        { kind: 'alert', title: 't', description: 'd' },
+        { kind: "alert", title: "t", description: "d" },
         new Set(),
       ),
-    ).toBe(false)
-  })
+    ).toBe(false);
+  });
 
-  it('is true when the pending single playlist is no longer visible', () => {
+  it("is true when the pending single playlist is no longer visible", () => {
     expect(
       pendingReferencesRemovedPlaylist(
-        { kind: 'delete', playlist: activePlaylist },
-        new Set(['other-id']),
+        { kind: "delete", playlist: activePlaylist },
+        new Set(["other-id"]),
       ),
-    ).toBe(true)
-  })
+    ).toBe(true);
+  });
 
-  it('is false when the pending single playlist is still visible', () => {
+  it("is false when the pending single playlist is still visible", () => {
     expect(
       pendingReferencesRemovedPlaylist(
-        { kind: 'delete', playlist: activePlaylist },
+        { kind: "delete", playlist: activePlaylist },
         new Set([activePlaylist.id]),
       ),
-    ).toBe(false)
-  })
+    ).toBe(false);
+  });
 
-  it('is true when any id in a pending bulk action was removed', () => {
+  it("is true when any id in a pending bulk action was removed", () => {
     expect(
       pendingReferencesRemovedPlaylist(
-        { kind: 'bulk', action: 'clear_library', playlistIds: ['a', 'b'], count: 2 },
-        new Set(['a']),
+        {
+          kind: "bulk",
+          action: "remove_from_blendify",
+          playlistIds: ["a", "b"],
+          count: 2,
+        },
+        new Set(["a"]),
       ),
-    ).toBe(true)
-  })
+    ).toBe(true);
+  });
 
-  it('is false when every id in a pending bulk action is still visible', () => {
+  it("is false when every id in a pending bulk action is still visible", () => {
     expect(
       pendingReferencesRemovedPlaylist(
-        { kind: 'bulk', action: 'clear_library', playlistIds: ['a', 'b'], count: 2 },
-        new Set(['a', 'b']),
+        {
+          kind: "bulk",
+          action: "remove_from_blendify",
+          playlistIds: ["a", "b"],
+          count: 2,
+        },
+        new Set(["a", "b"]),
       ),
-    ).toBe(false)
-  })
-})
+    ).toBe(false);
+  });
+});

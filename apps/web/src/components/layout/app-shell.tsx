@@ -36,6 +36,7 @@ import { cn, focusRing, pageGutter, shellGutter } from '@/lib/utils'
 
 const USER_SCOPED_QUERY_KEYS = [
   ['playlists'],
+  ['playlist-recipe'],
   ['usage-stats'],
   ['playback-devices'],
   [AI_SESSION_QUERY_KEY],

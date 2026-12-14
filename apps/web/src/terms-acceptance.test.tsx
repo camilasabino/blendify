@@ -53,7 +53,7 @@ describe('legal pages before authentication', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Terms of Use' }),
     ).toBeVisible()
-    expect(screen.getByText(/Version 2026-12-11/)).toBeVisible()
+    expect(screen.getByText(/Version 2026-12-14/)).toBeVisible()
     expect(
       calls.filter((call) => call.url.startsWith('/api/terms')),
     ).toHaveLength(0)

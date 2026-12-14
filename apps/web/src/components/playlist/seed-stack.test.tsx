@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { SeedStack } from './seed-stack'
 
 const seeds = ['Aurora Vale', 'Low Tide', 'Marlo', 'Night Signal', 'Paper Moons', 'Quiet Harbor'].map(
@@ -36,5 +36,19 @@ describe('SeedStack', () => {
 
     expect(screen.getByTestId('genre-icon')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Genres' })).not.toHaveTextContent('J')
+  })
+
+  it('falls back to the initial when artwork fails to load', () => {
+    const { container } = render(
+      <SeedStack
+        seeds={[{ id: 'sade', name: 'Sade', imageUrl: 'https://i.scdn.co/image/sade' }]}
+        label="Artists"
+      />,
+    )
+
+    fireEvent.error(container.querySelector('img')!)
+
+    expect(screen.getByRole('img', { name: 'Artists' })).toHaveTextContent('S')
+    expect(container.querySelector('img')).toBeNull()
   })
 })

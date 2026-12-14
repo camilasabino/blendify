@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export type StackSeed = Readonly<{
@@ -40,17 +40,13 @@ export function SeedStack({
   return (
     <div role="img" aria-label={label} className={cn('inline-flex items-center', className)}>
       {visible.map((seed, index) => (
-        <span key={seed.id} aria-hidden className={cn(disc, 'bg-selected-strong')} style={discStyle(index)}>
-          {seed.imageUrl ? (
-            <img src={seed.imageUrl} alt="" loading="lazy" className="size-full object-cover" />
-          ) : seed.icon ? (
-            seed.icon
-          ) : (
-            <span className="font-display font-semibold text-ink-secondary" style={{ fontSize: size * 0.4 }}>
-              {seed.name.trim().slice(0, 1).toUpperCase()}
-            </span>
-          )}
-        </span>
+        <SeedDisc
+          key={seed.id}
+          seed={seed}
+          className={cn(disc, 'bg-selected-strong')}
+          style={discStyle(index)}
+          initialSize={size * 0.4}
+        />
       ))}
       {overflow > 0 ? (
         <span
@@ -62,5 +58,43 @@ export function SeedStack({
         </span>
       ) : null}
     </div>
+  )
+}
+
+function SeedDisc({
+  seed,
+  className,
+  style,
+  initialSize,
+}: Readonly<{
+  seed: StackSeed
+  className: string
+  style: CSSProperties
+  initialSize: number
+}>) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const imageUrl = seed.imageUrl && seed.imageUrl !== failedUrl ? seed.imageUrl : null
+
+  return (
+    <span aria-hidden className={className} style={style}>
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          onError={() => setFailedUrl(imageUrl)}
+          className="size-full object-cover"
+        />
+      ) : seed.icon ? (
+        seed.icon
+      ) : (
+        <span
+          className="font-display font-semibold text-ink-secondary"
+          style={{ fontSize: initialSize }}
+        >
+          {seed.name.trim().slice(0, 1).toUpperCase()}
+        </span>
+      )}
+    </span>
   )
 }

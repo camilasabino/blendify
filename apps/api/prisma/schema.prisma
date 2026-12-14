@@ -66,32 +66,44 @@ enum SeedKind {
 }
 
 model Playlist {
-  id              String         @id @default(cuid())
-  userId          String
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name            String
-  description     String         @default("")
-  spotifyId       String?
-  spotifyUrl      String?
-  kind            String
-  status          PlaylistStatus @default(PENDING)
-  totalDurationMs Int            @default(0)
-  seedCount       Int            @default(0)
-  trackCount      Int            @default(0)
-  tracksPerSeed   Int?
-  seeds           Json
-  generation      Json
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id                    String               @id @default(cuid())
+  userId                String
+  user                  User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                  String
+  description           String               @default("")
+  spotifyId             String?
+  spotifyUrl            String?
+  kind                  String
+  availability          PlaylistAvailability @default(unknown)
+  availabilityCheckedAt DateTime?
+  totalDurationMs       Int                  @default(0)
+  seedCount             Int                  @default(0)
+  trackCount            Int                  @default(0)
+  seeds                 Json
+  generation            Json
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  cover                 PlaylistCover?
 
   @@index([userId, createdAt])
   @@map("playlists")
 }
 
-enum PlaylistStatus {
-  PENDING
-  COMPLETED
-  FAILED
+enum PlaylistAvailability {
+  available
+  absent
+  not_found
+  unknown
+}
+
+model PlaylistCover {
+  playlistId String   @id
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  image      Bytes
+  byteSize   Int
+  createdAt  DateTime @default(now())
+
+  @@map("playlist_covers")
 }
 
 /// Pseudonymous marker (internal account id only) kept for 7 days so a restored backup cannot resurrect a deleted account. Written by a database trigger, never by the application; deliberately no relation to User.

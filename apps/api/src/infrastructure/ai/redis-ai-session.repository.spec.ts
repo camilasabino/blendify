@@ -123,7 +123,9 @@ describe('RedisAiSessionRepository', () => {
   it('ignores M1 records that carried provider-resolved execution state', async () => {
     const { repository } = createRepository({
       ...SESSION,
-      version: 1,
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
       execution: { resolvedSeeds: { artists: [], genres: [], track: null } },
     });
 

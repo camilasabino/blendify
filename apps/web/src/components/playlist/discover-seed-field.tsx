@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import type { TrackDto } from '@blendify/contracts'
 import type { Artist } from '@/lib/api'
+import type { DiscoverTrackSeed } from '@/lib/recipe-reuse'
 import { ArtistSearch } from '@/components/artists/artist-search'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
@@ -30,13 +30,13 @@ export function DiscoverSeedField({
 }: Readonly<{
   seedMode: DiscoverSeedMode
   artist: Artist | null
-  track: TrackDto | null
+  track: DiscoverTrackSeed | null
   seedSearchId: string
   seedErrorId?: string
   selectedArtistIds: Set<string>
   selectedTrackIds: Set<string>
   onSelectArtist: (artist: Artist) => void
-  onSelectTrack: (track: TrackDto) => void
+  onSelectTrack: (track: DiscoverTrackSeed) => void
   onRemoveArtist: () => void
   onRemoveTrack: () => void
   t: ReturnType<typeof useT>
@@ -120,12 +120,14 @@ export function SeedArtwork({
   className: string
   initialClassName: string
 }>) {
-  if (imageUrl) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  if (imageUrl && imageUrl !== failedUrl) {
     return (
       <SpotifyArtwork
         src={imageUrl}
         shape={rounded ? 'circle' : 'square'}
         className={className}
+        onError={() => setFailedUrl(imageUrl)}
       />
     )
   }

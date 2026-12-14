@@ -59,7 +59,9 @@ function generatedSession(
           ],
         },
         recipe: {
-          version: 1,
+          version: 2,
+          exclusions: { artists: [], tracks: [] },
+          targetDurationMinutes: null,
           kind: 'artist_mix',
           filters: {
             region: null,
@@ -175,7 +177,7 @@ function setup(initial: AiSession) {
             resolve({
               spotifyId: 'p1',
               spotifyUrl: 'https://sp/p1',
-            } as PlaylistDetail),
+            } as unknown as PlaylistDetail),
           fail: reject,
         });
       }),

@@ -70,6 +70,7 @@ type CachedArtist = {
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
 const ARTIST_CACHE_TTL_MS = 30 * 60 * 1000;
 const RESOLVE_CACHE_TTL_MS = 30 * 60 * 1000;
+const TRACK_CACHE_TTL_MS = 30 * 60 * 1000;
 const SEARCH_TRACKS_CACHE_NAMESPACE = 'search-tracks-v2';
 const RESOLVE_TRACK_CACHE_NAMESPACE = 'resolve-track-v2';
 
@@ -267,6 +268,39 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     return ids.map((id) => byId.get(id)).filter((a): a is Artist => Boolean(a));
   }
 
+  async getTracksByIds(ids: string[]): Promise<Track[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const byId = new Map<string, Track>();
+    const missing: string[] = [];
+
+    for (const id of ids) {
+      const cached = await this.getCachedTrack(id);
+      if (cached) {
+        byId.set(id, cached);
+      } else if (!missing.includes(id)) {
+        missing.push(id);
+      }
+    }
+
+    for (const id of missing) {
+      if (byId.has(id)) {
+        continue;
+      }
+      byId.set(
+        id,
+        await this.inFlight.share(this.trackCacheKey(id), () =>
+          this.fetchTrack(id),
+        ),
+      );
+    }
+
+    return ids
+      .map((id) => byId.get(id))
+      .filter((track): track is Track => Boolean(track));
+  }
+
   private async fetchArtist(id: string): Promise<Artist> {
     const data = await this.request<SpotifyArtist>('getArtist', {
       method: 'GET',
@@ -275,6 +309,17 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     const artist = mapArtist(data);
     await this.cacheArtist(artist);
     return artist;
+  }
+
+  private async fetchTrack(id: string): Promise<Track> {
+    const data = await this.request<SpotifyTrack>('getTrack', {
+      method: 'GET',
+      url: `/tracks/${id}`,
+      params: this.marketParam(),
+    });
+    const track = mapTrack(data);
+    await this.cacheTrack(track);
+    return track;
   }
 
   private cacheKey(
@@ -348,6 +393,19 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       .then((artist) => (artist ? hydrateArtist(artist) : null));
   }
 
+  private getCachedTrack(id: string): Promise<Track | null> {
+    if (!this.cache) {
+      return Promise.resolve(null);
+    }
+    return this.cache
+      .getJson<CachedTrack>(this.trackCacheKey(id))
+      .then((track) => (track ? hydrateTrack(track) : null));
+  }
+
+  private trackCacheKey(id: string): string {
+    return `spotify:track:${this.market}:${id}`;
+  }
+
   private async cacheResolution(
     key: string,
     track: Track | null,
@@ -366,6 +424,14 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       `spotify:artist:${artist.id.getValue()}`,
       serializeArtist(artist),
       ARTIST_CACHE_TTL_MS,
+    );
+  }
+
+  private async cacheTrack(track: Track): Promise<void> {
+    await this.cache?.setJson(
+      this.trackCacheKey(track.id.getValue()),
+      serializeTrack(track),
+      TRACK_CACHE_TTL_MS,
     );
   }
 }

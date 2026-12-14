@@ -43,6 +43,7 @@ const INDEPENDENT_ROUTES = [
 const SPOTIFY_BACKED_ROUTES = [
   'GET /api/artists/search',
   'POST /api/artists/resolve',
+  'POST /api/catalog/artwork',
   'GET /api/tracks/search',
   'POST /api/generate/mix',
   'POST /api/generate/discover',
@@ -61,11 +62,11 @@ const SPOTIFY_BACKED_ROUTES = [
   'POST /api/ai/sessions/:sessionId/refinements/:refinementId/apply',
   'POST /api/ai/sessions/:sessionId/refinements/:refinementId/dismiss',
   'GET /api/playlists',
-  'POST /api/playlists/sync',
+  'POST /api/playlists/availability',
   'POST /api/playlists/bulk',
-  'GET /api/playlists/covers',
   'GET /api/playlists/:id',
-  'PATCH /api/playlists/:id',
+  'GET /api/playlists/:id/cover',
+  'POST /api/playlists/:id/publication/remove',
   'DELETE /api/playlists/:id',
   'GET /api/stats',
   'GET /api/stats/artist-images',
@@ -290,6 +291,7 @@ describe('Spotify public access containment', () => {
     env: Env,
     cache = sharedCache(),
     users = userRepository(),
+    playlists: object = {},
   ) {
     process.env = { ...originalEnv };
     for (const key of ACCESS_KEYS) {
@@ -311,7 +313,7 @@ describe('Spotify public access containment', () => {
       .overrideProvider(USER_REPOSITORY)
       .useValue(users)
       .overrideProvider(PLAYLIST_REPOSITORY)
-      .useValue({})
+      .useValue(playlists)
       .overrideProvider(USAGE_STATS_REPOSITORY)
       .useValue(stats)
       .compile();
@@ -494,6 +496,71 @@ describe('Spotify public access containment', () => {
 
     expect(me.body).toMatchObject({ spotifyAccess: true });
     expect(spotifyCalls()).toContain('api.spotify.com/v1/search');
+  });
+
+  it('rejects artwork ids and oversized selections before calling Spotify', async () => {
+    const playlists = { save: jest.fn(), update: jest.fn() };
+    const app = await boot(
+      RESTRICTED,
+      sharedCache(),
+      userRepository(),
+      playlists,
+    );
+    const cookie = await sessionCookie(AUTHORIZED);
+    const tooManyArtists = Array.from(
+      { length: 13 },
+      (_, index) => `artist${index}`,
+    );
+    const rejected = [
+      { artistIds: ['../sade'], trackIds: [] },
+      { artistIds: tooManyArtists, trackIds: [] },
+      { artistIds: [], trackIds: ['track1', 'track2'] },
+      { artistIds: ['sade'], trackIds: [], names: ['Sade'] },
+    ];
+
+    for (const body of rejected) {
+      const response = await send(app, 'POST /api/catalog/artwork', {
+        cookie,
+        body,
+      });
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({ code: 'VALIDATION_ERROR' });
+    }
+
+    const empty = await send(app, 'POST /api/catalog/artwork', {
+      cookie,
+      body: { artistIds: [], trackIds: [] },
+    }).expect(200);
+    expect(empty.body).toEqual({ artists: {}, tracks: {} });
+    expect(spotifyCalls()).toEqual([]);
+    expect(playlists.save).not.toHaveBeenCalled();
+    expect(playlists.update).not.toHaveBeenCalled();
+  });
+
+  it('does not persist artwork metadata for an allowlisted lookup', async () => {
+    const playlists = { save: jest.fn(), update: jest.fn() };
+    const app = await boot(
+      RESTRICTED,
+      sharedCache(),
+      userRepository(),
+      playlists,
+    );
+    const cookie = await sessionCookie(AUTHORIZED);
+
+    const response = await send(app, 'POST /api/catalog/artwork', {
+      cookie,
+      body: { artistIds: ['sade'], trackIds: ['track1'] },
+    }).expect(200);
+
+    expect(response.body).toEqual({ artists: {}, tracks: {} });
+    expect(spotifyCalls()).toEqual(
+      expect.arrayContaining([
+        'api.spotify.com/v1/artists/sade',
+        'api.spotify.com/v1/tracks/track1',
+      ]),
+    );
+    expect(playlists.save).not.toHaveBeenCalled();
+    expect(playlists.update).not.toHaveBeenCalled();
   });
 
   it('rejects a signed-in account outside the allowlist but keeps its exits open', async () => {

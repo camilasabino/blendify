@@ -66,6 +66,7 @@ export function MixArtistSource({
   onResolve,
   resolvePending,
   resolveError,
+  suggestionsEnabled,
   t,
 }: Readonly<{
   artists: Artist[]
@@ -86,6 +87,7 @@ export function MixArtistSource({
   onResolve: () => void
   resolvePending: boolean
   resolveError: string | null
+  suggestionsEnabled: boolean
   t: ReturnType<typeof useT>
 }>) {
   return (
@@ -115,6 +117,7 @@ export function MixArtistSource({
       <ArtistSimilarSuggestions
         selected={artists}
         max={MAX_ARTISTS}
+        enabled={suggestionsEnabled}
         onSelect={onAddArtist}
       />
 

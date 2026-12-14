@@ -10,11 +10,6 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
-import { Playlist } from '@/domain/playlist/playlist.entity';
-import { Track } from '@/domain/track/track.entity';
-import { ArtistId } from '@/domain/value-objects/artist-id.vo';
-import { TrackId } from '@/domain/value-objects/track-id.vo';
-import { PrismaPlaylistRepository } from './prisma-playlist.repository';
 import { PrismaUsageStatsRepository } from './prisma-usage-stats.repository';
 import type { PrismaService } from './prisma.service';
 
@@ -35,7 +30,9 @@ const PREVIOUS = [
 const CDN = 'https://i.scdn.co/image/synthetic';
 
 const settings = {
-  version: 1,
+  version: 2,
+  exclusions: { artists: [], tracks: [] },
+  targetDurationMinutes: null,
   popularity: 'balanced',
   orderMode: 'random',
 };
@@ -362,61 +359,31 @@ describeWithPostgres('Spotify content minimization against Postgres', () => {
     ).resolves.toMatchObject([{ artistMixCount: 3, genreMixCount: 2 }]);
   });
 
-  it('reads migrated recipes and saves new playlists through the repositories', async () => {
-    const service = prisma as unknown as PrismaService;
-    const playlists = new PrismaPlaylistRepository(service);
-
-    const readable = await playlists.listLibrary('user-1', {});
-    expect(readable.map(({ id }) => id).sort()).toEqual([
+  it('keeps minimized playlists readable and still records usage', async () => {
+    const rows = await readRows<{ id: string }>(
+      `SELECT "id" FROM "playlists" ORDER BY "id"`,
+    );
+    expect(rows.map(({ id }) => id)).toEqual([
       'artist-mix',
+      'legacy-odd-elements',
+      'legacy-unreadable',
       'stale-count',
       'synced-genre-mix',
       'track-discovery-without-totals',
     ]);
 
-    await playlists.save(
-      Playlist.create({
-        id: 'saved-after',
-        userId: 'user-1',
-        name: 'New mix',
-        seeds: [{ type: 'artist', ...richArtist }],
-        tracks: [
-          Track.create({
-            id: TrackId.create('t3'),
-            name: 'New Song',
-            artistId: ArtistId.create('artist-1'),
-            artistName: 'Synthetic Artist',
-            durationMs: 5_000,
-            popularity: 10,
-            uri: 'spotify:track:t3',
-            albumImageUrl: CDN,
-          }),
-        ],
-        generation: {
-          kind: 'artist_mix',
-          version: 1,
-          popularity: 'balanced',
-          orderMode: 'random',
-          filters: noFilters,
-          tracksPerSeed: 1,
-          seeds: [richArtist],
-        },
-      }),
-    );
+    const service = prisma as unknown as PrismaService;
     await new PrismaUsageStatsRepository(service).recordMix({
       userId: 'user-1',
       kind: 'artist',
       seeds: [{ kind: 'artist', seedKey: 'artist-3', name: 'Third' }],
     });
 
-    const row = await playlist('saved-after');
-    expect(row).toMatchObject({
-      tracks: [],
-      imageUrl: null,
-      trackCount: 1,
-      totalDurationMs: 5_000,
-    });
-    expect(JSON.stringify(row)).not.toContain(CDN);
+    await expect(
+      readRows(
+        `SELECT "useCount" FROM "seed_usages" WHERE "seedKey" = 'artist-3'`,
+      ),
+    ).resolves.toEqual([{ useCount: 1 }]);
   });
 
   it('removes what the previous release writes while it still serves', async () => {

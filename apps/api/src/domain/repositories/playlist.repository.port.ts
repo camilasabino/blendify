@@ -19,9 +19,13 @@ export type PlaylistLibraryFilter = {
 };
 
 export interface PlaylistRepositoryPort {
-  save(playlist: Playlist): Promise<Playlist>;
+  save(playlist: Playlist, cover?: Buffer): Promise<Playlist>;
+
+  applyPublicationEvidence(playlist: Playlist): Promise<boolean>;
 
   findById(id: string): Promise<Playlist | null>;
+
+  findCover(userId: string, playlistId: string): Promise<Buffer | null>;
 
   listLibrary(
     userId: string,
@@ -32,8 +36,6 @@ export interface PlaylistRepositoryPort {
     userId: string,
     query: PlaylistLibraryQuery,
   ): Promise<PlaylistLibraryResultPage>;
-
-  deleteFailedByUserId(userId: string): Promise<number>;
 
   delete(id: string): Promise<void>;
 

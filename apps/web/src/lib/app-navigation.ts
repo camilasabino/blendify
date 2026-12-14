@@ -72,7 +72,12 @@ export function isCreateHome(pathname: string): boolean {
 
 export function usesShellWidth(pathname: string): boolean {
   const path = normalizePath(pathname)
-  return path === APP_HOME_PATH || path === MIX_PATH || path === DISCOVER_PATH
+  return (
+    path === APP_HOME_PATH ||
+    path === MIX_PATH ||
+    path === DISCOVER_PATH ||
+    path === LIBRARY_PATH
+  )
 }
 
 export function visibleSections(input: {

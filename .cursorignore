@@ -45,14 +45,7 @@ recordings/
 cassettes/
 provider-responses/
 
-# Private audit and planning documents
-docs/specs/
-docs/followups/
-docs/audits/
-docs/compliance/
-docs/private/
-.local-design/
-.claude/handoffs/
+# Local tool directories, not planning documents
 .superpowers/
 .impeccable/
 

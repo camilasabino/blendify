@@ -2,6 +2,7 @@ import type {
   AiGeneratedPlaylist,
   GeneratedPlaylistDto,
   PlaylistDetail,
+  PlaylistPublication,
   PlaylistSummary,
   TrackDto,
 } from '@blendify/contracts';
@@ -52,31 +53,32 @@ export function fromTrackResponse(track: TrackDto): Track {
   });
 }
 
+export function toPlaylistPublication(playlist: Playlist): PlaylistPublication {
+  return {
+    state: playlist.availability,
+    spotifyUrl: playlist.spotifyUrl ?? null,
+    checkedAt: playlist.availabilityCheckedAt?.toISOString() ?? null,
+  };
+}
+
 export function toPlaylistSummary(playlist: Playlist): PlaylistSummary {
   return {
     id: playlist.id,
     name: playlist.name.getValue(),
-    description: playlist.description,
     kind: playlist.kind,
-    seeds: [...playlist.seeds],
     seedCount: playlist.seeds.length,
     trackCount: playlist.trackCount,
     totalDurationMs: playlist.totalDurationMs,
-    spotifyUrl: playlist.spotifyUrl ?? null,
-    spotifyId: playlist.spotifyId,
-    status: playlist.status,
+    hasCover: playlist.hasCover,
     createdAt: playlist.createdAt.toISOString(),
-    updatedAt: playlist.updatedAt.toISOString(),
+    publication: toPlaylistPublication(playlist),
   };
 }
 
-export function toPlaylistDetail(
-  playlist: Playlist,
-  tracks: readonly Track[] = playlist.tracks,
-): PlaylistDetail {
+export function toPlaylistDetail(playlist: Playlist): PlaylistDetail {
   return {
     ...toPlaylistSummary(playlist),
-    tracks: tracks.map(toTrackResponse),
+    description: playlist.description,
     generation: playlist.generation,
   };
 }
