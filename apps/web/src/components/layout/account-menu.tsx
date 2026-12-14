@@ -140,7 +140,10 @@ export function AccountMenu({
           data-placement={popover.placement}
           style={popover.panelStyle}
           onKeyDown={popover.onPanelKeyDown}
-          className={cn(popoverSurfaceClass, 'w-72 rounded-card py-2')}
+          className={cn(
+            popoverSurfaceClass,
+            'w-80 max-w-[calc(100vw-1.5rem)] rounded-card py-2',
+          )}
         >
           {displayName ? (
             <div className="space-y-1 px-4 pb-3 pt-1">
@@ -160,12 +163,14 @@ export function AccountMenu({
               aria-labelledby={preferencesId}
               className="border-t border-divider pt-1"
             >
-              <p
-                id={preferencesId}
-                className="px-4 pb-0.5 pt-2 text-caption font-semibold text-ink-muted"
-              >
-                {t('preferences.title')}
-              </p>
+              <div className="space-y-0.5 px-4 pb-1 pt-2">
+                <p id={preferencesId} className="type-caption font-semibold text-ink">
+                  {t('preferences.title')}
+                </p>
+                <p className="text-pretty text-caption text-ink-secondary">
+                  {t('preferences.subtitle')}
+                </p>
+              </div>
               <button
                 type="button"
                 role="menuitemcheckbox"
@@ -200,16 +205,16 @@ export function AccountMenu({
             </button>
           </div>
 
-          <div className="mt-1 border-t border-divider pt-1">
+          <div className="mt-2 border-t border-divider pt-1">
             <button
               type="button"
               role="menuitem"
               tabIndex={-1}
               data-popover-item
               onClick={deleteAccount}
-              className={cn(menuItemClass, 'text-danger')}
+              className={cn(menuItemClass, 'items-start text-danger')}
             >
-              <Trash2 aria-hidden className="size-4.5 shrink-0" />
+              <Trash2 aria-hidden className="mt-0.5 size-4.5 shrink-0" />
               {t('nav.deleteAccount')}
             </button>
           </div>

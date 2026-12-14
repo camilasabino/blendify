@@ -77,6 +77,7 @@ export function usesShellWidth(pathname: string): boolean {
     path === MIX_PATH ||
     path === DISCOVER_PATH ||
     path === LIBRARY_PATH ||
+    path === STATS_PATH ||
     path === AI_PATH
   )
 }

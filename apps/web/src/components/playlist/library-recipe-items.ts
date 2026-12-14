@@ -17,10 +17,56 @@ type Translate = (
 
 type GenreLabel = (genre: { id?: string; name: string }) => string
 
+export type LibraryRecipeSeed = Readonly<{
+  id: string
+  name: string
+  imageUrl?: string | null
+  genre?: Readonly<{ id: string; name: string }>
+}>
+
+export function libraryRecipeSeeds(
+  generation: PlaylistGeneration,
+  t: Translate,
+  genreLabel: GenreLabel,
+): LibraryRecipeSeed[] {
+  switch (generation.kind) {
+    case 'artist_mix':
+      return generation.seeds.map((seed) => ({
+        id: seed.id,
+        name: seed.name,
+        imageUrl: seed.imageUrl,
+      }))
+    case 'genre_mix':
+      return generation.seeds.map((seed) => ({
+        id: seed.id,
+        name: localizedGenre(seed, genreLabel),
+        genre: { id: seed.id, name: seed.name },
+      }))
+    case 'discover_artist':
+      return [
+        {
+          id: generation.seed.id,
+          name: generation.seed.name,
+          imageUrl: generation.seed.imageUrl,
+        },
+      ]
+    case 'discover_track':
+      return [
+        {
+          id: generation.seed.id,
+          name: t('library.recipeTrackSeed', {
+            title: generation.seed.name,
+            artist: generation.seed.artistName,
+          }),
+          imageUrl: generation.seed.albumImageUrl,
+        },
+      ]
+  }
+}
+
 export function buildLibraryRecipeItems(
   detail: PlaylistDetail,
   t: Translate,
-  genreLabel: GenreLabel,
 ): RecipeSummaryItem[] {
   const generation = detail.generation
   const filters = selectionFilterLabels(generation.filters, t)
@@ -33,20 +79,16 @@ export function buildLibraryRecipeItems(
       value: t(libraryGenerationKindKey(generation.kind)),
     },
     {
-      label: t('library.recipeSeeds'),
-      value: seedValue(generation, t, genreLabel),
-    },
-    {
-      label: t('library.recipeFamiliarity'),
+      label: t('create.reach'),
       value: optionLabel(POPULARITY_OPTIONS, generation.popularity, t),
     },
     requestedSize(generation, t),
     {
-      label: t('library.recipeOrder'),
+      label: t('create.order'),
       value: optionLabel(ORDER_OPTIONS, generation.orderMode, t),
     },
     ...(filters.length > 0
-      ? [{ label: t('library.recipeFilters'), value: filters.join(' · ') }]
+      ? [{ label: t('recipe.filters'), value: filters.join(' · ') }]
       : []),
     ...(exclusions
       ? [{ label: t('library.recipeExclusions'), value: exclusions }]
@@ -78,31 +120,9 @@ function requestedSize(
     }
   }
   return {
-    label: t('library.recipeRequested'),
+    label: t('discover.stepDetails'),
     value: formatSongCount(generation.targetTrackCount, t),
   }
-}
-
-function seedValue(
-  generation: PlaylistGeneration,
-  t: Translate,
-  genreLabel: GenreLabel,
-): string {
-  if (generation.kind === 'artist_mix') {
-    return generation.seeds.map((seed) => seed.name).join(' · ')
-  }
-  if (generation.kind === 'genre_mix') {
-    return generation.seeds
-      .map((seed) => localizedGenre(seed, genreLabel))
-      .join(' · ')
-  }
-  if (generation.kind === 'discover_artist') {
-    return generation.seed.name
-  }
-  return t('library.recipeTrackSeed', {
-    title: generation.seed.name,
-    artist: generation.seed.artistName,
-  })
 }
 
 function localizedGenre(

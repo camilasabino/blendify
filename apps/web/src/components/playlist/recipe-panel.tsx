@@ -13,11 +13,13 @@ export function RecipeSeeds({
   stackLabel,
   names,
   emptyHint,
+  ringClassName = 'ring-panel',
 }: Readonly<{
   seeds: readonly StackSeed[]
   stackLabel: string
   names: string
   emptyHint: string
+  ringClassName?: string
 }>) {
   if (seeds.length === 0) {
     return <p className="text-ink-muted">{emptyHint}</p>
@@ -30,7 +32,7 @@ export function RecipeSeeds({
         label={stackLabel}
         size={40}
         max={4}
-        ringClassName="ring-panel"
+        ringClassName={ringClassName}
       />
       <p className="min-w-0 line-clamp-2 font-semibold text-ink" title={names}>
         {names}
