@@ -45,14 +45,53 @@ function saved(id = 'local-1', spotifyId = 'sp1'): Playlist {
   });
 }
 
+type PublicationSnapshot = {
+  availability: Playlist['availability'];
+  checkedAt: Date | null;
+  spotifyUrl?: string;
+};
+
+function snapshot(playlist: Playlist): PublicationSnapshot {
+  return {
+    availability: playlist.availability,
+    checkedAt: playlist.availabilityCheckedAt,
+    spotifyUrl: playlist.spotifyUrl,
+  };
+}
+
 function repository(playlists: Playlist[]) {
   const stored = new Map(playlists.map((playlist) => [playlist.id, playlist]));
-  const save = jest.fn((playlist: Playlist) => {
+  const evidence = new Map(
+    playlists.map((playlist) => [playlist.id, snapshot(playlist)]),
+  );
+  const applyPublicationEvidence = jest.fn((playlist: Playlist) => {
+    if (!stored.has(playlist.id)) {
+      return false;
+    }
+    const previous = evidence.get(playlist.id);
+    const next = playlist.availabilityCheckedAt;
+    const stale =
+      !previous ||
+      !next ||
+      (previous.checkedAt !== null &&
+        previous.checkedAt.getTime() >= next.getTime());
+    if (stale) {
+      if (previous?.checkedAt) {
+        playlist.recordPublication({
+          state: previous.availability,
+          checkedAt: previous.checkedAt,
+          ...(previous.spotifyUrl ? { spotifyUrl: previous.spotifyUrl } : {}),
+        });
+      }
+      return false;
+    }
+    evidence.set(playlist.id, snapshot(playlist));
     stored.set(playlist.id, playlist);
-    return playlist;
+    return true;
   });
   const deleteRow = jest.fn((id: string) => {
     stored.delete(id);
+    evidence.delete(id);
   });
   const port = {
     findById: jest.fn((id: string) => stored.get(id) ?? null),
@@ -62,10 +101,10 @@ function repository(playlists: Playlist[]) {
           filter.playlistIds ? filter.playlistIds.includes(playlist.id) : true,
         ),
     ),
-    save,
+    applyPublicationEvidence,
     delete: deleteRow,
   } as unknown as PlaylistRepositoryPort;
-  return { port, stored, save, deleteRow };
+  return { port, stored, evidence, applyPublicationEvidence, deleteRow };
 }
 
 describe('RemovePublicationUseCase', () => {
@@ -109,7 +148,7 @@ describe('RemovePublicationUseCase', () => {
 
   it('does not change the creation when Spotify refuses the removal', async () => {
     const playlist = saved();
-    const { port, save } = repository([playlist]);
+    const { port, applyPublicationEvidence } = repository([playlist]);
     const useCase = new RemovePublicationUseCase(port, {
       forUser: () => ({
         removeFromLibrary: jest.fn().mockRejectedValue(
@@ -125,7 +164,7 @@ describe('RemovePublicationUseCase', () => {
     });
     expect(playlist.availability).toBe('available');
     expect(playlist.availabilityCheckedAt).toEqual(PREVIOUS);
-    expect(save).not.toHaveBeenCalled();
+    expect(applyPublicationEvidence).not.toHaveBeenCalled();
   });
 
   it('does not call Spotify again when the publication is already absent', async () => {
@@ -158,6 +197,51 @@ describe('RemovePublicationUseCase', () => {
       code: 'PLAYLIST_NOT_FOUND',
     });
     expect(removeFromLibrary).not.toHaveBeenCalled();
+  });
+
+  it('does not recreate a creation deleted while Spotify removal is in flight', async () => {
+    const playlist = saved();
+    const { port, stored, evidence } = repository([playlist]);
+    const useCase = new RemovePublicationUseCase(port, {
+      forUser: () => ({
+        removeFromLibrary: jest.fn(() => {
+          stored.delete(playlist.id);
+          evidence.delete(playlist.id);
+          return Promise.resolve('removed');
+        }),
+      }),
+    } as unknown as MusicProviderFactoryPort);
+
+    await expect(useCase.execute('user-1', 'local-1')).rejects.toMatchObject({
+      code: 'PLAYLIST_NOT_FOUND',
+    });
+    expect(stored.has('local-1')).toBe(false);
+  });
+
+  it('keeps newer availability evidence when an older removal confirmation arrives later', async () => {
+    const playlist = saved();
+    const { port, stored, evidence } = repository([playlist]);
+    const newer = new Date('2026-12-14T12:00:00.000Z');
+    const useCase = new RemovePublicationUseCase(port, {
+      forUser: () => ({
+        removeFromLibrary: jest.fn(() => {
+          playlist.recordPublication({ state: 'available', checkedAt: newer });
+          evidence.set(playlist.id, snapshot(playlist));
+          return Promise.resolve('removed');
+        }),
+      }),
+    } as unknown as MusicProviderFactoryPort);
+
+    jest.useFakeTimers({ now: new Date('2026-12-14T11:00:00.000Z') });
+    try {
+      const publication = await useCase.execute('user-1', 'local-1');
+      expect(publication.state).toBe('available');
+      expect(stored.get('local-1')?.availability).toBe('available');
+      expect(stored.get('local-1')?.availabilityCheckedAt).toEqual(newer);
+      expect(stored.get('local-1')?.name.getValue()).toBe('Evening mix');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

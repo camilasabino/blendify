@@ -10,6 +10,7 @@ import {
 import type { Playlist as PlaylistModel } from '@prisma/client';
 import { toPlaylistDetail } from '@/application/dto/playlist-response.dto';
 import { Playlist } from '@/domain/playlist/playlist.entity';
+import { PlaylistName } from '@/domain/value-objects/playlist-name.vo';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
@@ -57,6 +58,7 @@ function createRepository() {
     findMany: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn(),
     deleteMany: jest.fn(),
   };
   const playlistCover = {
@@ -414,6 +416,85 @@ describe('PrismaPlaylistRepository Genre Mix region', () => {
 
     expect(prisma.playlistCover.create).toHaveBeenCalledTimes(1);
     expect(again.hasCover).toBe(true);
+  });
+
+  it('writes publication evidence only when it is newer than the stored check', async () => {
+    const { prisma, repository } = createRepository();
+    const checkedAt = new Date('2026-06-01T00:00:00.000Z');
+    const playlist = Playlist.rehydrate({
+      id: 'playlist-1',
+      userId: 'user-1',
+      name: PlaylistName.create('Evening mix'),
+      description: 'original',
+      spotifyId: 'spotify-1',
+      spotifyUrl: 'https://open.spotify.com/playlist/spotify-1',
+      seeds: [{ type: 'artist', id: 'kid-id', name: 'The Kid LAROI' }],
+      generation,
+      availability: 'absent',
+      availabilityCheckedAt: checkedAt,
+      hasCover: true,
+      trackCount: 1,
+      totalDurationMs: 141_000,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    prisma.playlist.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(repository.applyPublicationEvidence(playlist)).resolves.toBe(
+      true,
+    );
+
+    expect(prisma.playlist.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'playlist-1',
+        userId: 'user-1',
+        OR: [
+          { availabilityCheckedAt: null },
+          { availabilityCheckedAt: { lt: checkedAt } },
+        ],
+      },
+      data: {
+        spotifyUrl: 'https://open.spotify.com/playlist/spotify-1',
+        availability: 'absent',
+        availabilityCheckedAt: checkedAt,
+      },
+    });
+    expect(prisma.playlist.updateMany.mock.calls[0][0].data).not.toHaveProperty(
+      'name',
+    );
+    expect(prisma.playlist.updateMany.mock.calls[0][0].data).not.toHaveProperty(
+      'generation',
+    );
+    expect(prisma.playlist.updateMany.mock.calls[0][0].data).not.toHaveProperty(
+      'seeds',
+    );
+    expect(prisma.playlist.create).not.toHaveBeenCalled();
+    expect(prisma.playlist.update).not.toHaveBeenCalled();
+  });
+
+  it('does not insert a playlist when newer evidence or a missing row rejects the write', async () => {
+    const { prisma, repository } = createRepository();
+    const playlist = Playlist.rehydrate({
+      id: 'playlist-1',
+      userId: 'user-1',
+      name: PlaylistName.create('Evening mix'),
+      description: '',
+      seeds: [{ type: 'artist', id: 'kid-id', name: 'The Kid LAROI' }],
+      generation,
+      availability: 'available',
+      availabilityCheckedAt: new Date('2026-06-01T00:00:00.000Z'),
+      hasCover: false,
+      trackCount: 1,
+      totalDurationMs: 141_000,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    prisma.playlist.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(repository.applyPublicationEvidence(playlist)).resolves.toBe(
+      false,
+    );
+    expect(prisma.playlist.create).not.toHaveBeenCalled();
   });
 });
 

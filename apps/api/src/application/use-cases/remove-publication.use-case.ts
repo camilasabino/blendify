@@ -43,8 +43,16 @@ export class RemovePublicationUseCase {
       state: removal === 'missing' ? 'not_found' : 'absent',
       checkedAt: new Date(),
     });
-    const saved = await this.playlists.save(playlist);
-    return toPlaylistPublication(saved);
+    const applied = await this.playlists.applyPublicationEvidence(playlist);
+    if (applied) {
+      return toPlaylistPublication(playlist);
+    }
+
+    const current = await this.playlists.findById(playlist.id);
+    if (current?.userId !== userId) {
+      throw BusinessRuleError.playlistNotFound(playlistId);
+    }
+    return toPlaylistPublication(current);
   }
 
   private async requireOwned(

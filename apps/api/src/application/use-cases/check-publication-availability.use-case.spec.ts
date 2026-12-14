@@ -74,15 +74,56 @@ function page(
   };
 }
 
+type PublicationSnapshot = {
+  availability: PlaylistAvailability;
+  checkedAt: Date | null;
+  spotifyUrl?: string;
+};
+
+function snapshot(playlist: Playlist): PublicationSnapshot {
+  return {
+    availability: playlist.availability,
+    checkedAt: playlist.availabilityCheckedAt,
+    spotifyUrl: playlist.spotifyUrl,
+  };
+}
+
 function harness(library: Playlist[], provider: Partial<MusicProviderPort>) {
   const stored = new Map(library.map((playlist) => [playlist.id, playlist]));
+  const evidence = new Map(
+    library.map((playlist) => [playlist.id, snapshot(playlist)]),
+  );
   const repository = {
     listLibrary: jest.fn(() => [...stored.values()]),
-    save: jest.fn((playlist: Playlist) => {
+    applyPublicationEvidence: jest.fn((playlist: Playlist) => {
+      if (!stored.has(playlist.id)) {
+        return false;
+      }
+      const previous = evidence.get(playlist.id);
+      const next = playlist.availabilityCheckedAt;
+      const stale =
+        !previous ||
+        !next ||
+        (previous.checkedAt !== null &&
+          previous.checkedAt.getTime() >= next.getTime());
+      if (stale) {
+        if (previous?.checkedAt) {
+          playlist.recordPublication({
+            state: previous.availability,
+            checkedAt: previous.checkedAt,
+            ...(previous.spotifyUrl ? { spotifyUrl: previous.spotifyUrl } : {}),
+          });
+        }
+        return false;
+      }
+      evidence.set(playlist.id, snapshot(playlist));
       stored.set(playlist.id, playlist);
-      return playlist;
+      return true;
     }),
-    delete: jest.fn(),
+    delete: jest.fn((id: string) => {
+      stored.delete(id);
+      evidence.delete(id);
+    }),
   } as unknown as PlaylistRepositoryPort;
   const music = {
     readLibraryPlaylistPage: jest.fn(),
@@ -93,7 +134,7 @@ function harness(library: Playlist[], provider: Partial<MusicProviderPort>) {
   const useCase = new CheckPublicationAvailabilityUseCase(repository, {
     forUser: () => music,
   } as unknown as MusicProviderFactoryPort);
-  return { useCase, repository, music, stored };
+  return { useCase, repository, music, stored, evidence };
 }
 
 function forbidden(): SpotifyProviderError {
@@ -488,5 +529,86 @@ describe('CheckPublicationAvailabilityUseCase', () => {
       error: null,
     });
     expect(music.readLibraryPlaylistPage).not.toHaveBeenCalled();
+  });
+
+  it('does not restore available when a removal commits newer evidence during the check', async () => {
+    const playlist = saved({
+      id: 'local-1',
+      spotifyId: 'sp1',
+      availability: 'available',
+    });
+    const { useCase, music, stored, evidence } = harness([playlist], {});
+    const removedAt = new Date(Date.now() + 60_000);
+    jest.mocked(music.readLibraryPlaylistPage).mockImplementation(() => {
+      playlist.recordPublication({ state: 'absent', checkedAt: removedAt });
+      evidence.set(playlist.id, snapshot(playlist));
+      return Promise.resolve(
+        page([
+          { id: 'sp1', url: 'https://open.spotify.com/playlist/still-listed' },
+        ]),
+      );
+    });
+
+    const result = await useCase.execute('user-1');
+
+    expect(result).toMatchObject({
+      completed: true,
+      availableCount: 0,
+      unchangedCount: 1,
+    });
+    expect(stored.get('local-1')?.availability).toBe('absent');
+    expect(stored.get('local-1')?.availabilityCheckedAt).toEqual(removedAt);
+    expect(stored.get('local-1')?.name.getValue()).toBe('Evening mix');
+    expect(music.readPlaylistPresence).not.toHaveBeenCalled();
+  });
+
+  it('does not recreate a creation deleted while availability was being checked', async () => {
+    const playlist = saved({
+      id: 'local-1',
+      spotifyId: 'sp1',
+      availability: 'available',
+    });
+    const { useCase, music, stored, evidence } = harness([playlist], {});
+    jest.mocked(music.readLibraryPlaylistPage).mockImplementation(() => {
+      stored.delete(playlist.id);
+      evidence.delete(playlist.id);
+      return Promise.resolve(
+        page([
+          { id: 'sp1', url: 'https://open.spotify.com/playlist/still-listed' },
+        ]),
+      );
+    });
+
+    const result = await useCase.execute('user-1');
+
+    expect(result.availableCount).toBe(0);
+    expect(stored.has('local-1')).toBe(false);
+  });
+
+  it('keeps a newer removal when the follow-up probe would record an older absence', async () => {
+    const playlist = saved({
+      id: 'local-1',
+      spotifyId: 'sp1',
+      availability: 'available',
+    });
+    const { useCase, music, stored, evidence } = harness([playlist], {});
+    const removedAt = new Date(Date.now() + 60_000);
+    jest.mocked(music.readLibraryPlaylistPage).mockResolvedValue(page([]));
+    jest.mocked(music.readPlaylistPresence).mockImplementation(() => {
+      playlist.recordPublication({ state: 'absent', checkedAt: removedAt });
+      evidence.set(playlist.id, snapshot(playlist));
+      return Promise.resolve('missing');
+    });
+
+    const result = await useCase.execute('user-1');
+
+    expect(result).toMatchObject({
+      completed: true,
+      absentCount: 0,
+      notFoundCount: 0,
+      unchangedCount: 1,
+    });
+    expect(stored.get('local-1')?.availability).toBe('absent');
+    expect(stored.get('local-1')?.availabilityCheckedAt).toEqual(removedAt);
   });
 });

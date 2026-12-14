@@ -21,6 +21,8 @@ export type PlaylistLibraryFilter = {
 export interface PlaylistRepositoryPort {
   save(playlist: Playlist, cover?: Buffer): Promise<Playlist>;
 
+  applyPublicationEvidence(playlist: Playlist): Promise<boolean>;
+
   findById(id: string): Promise<Playlist | null>;
 
   findCover(userId: string, playlistId: string): Promise<Buffer | null>;

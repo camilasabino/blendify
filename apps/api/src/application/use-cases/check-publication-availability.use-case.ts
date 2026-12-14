@@ -3,7 +3,10 @@ import type {
   AvailabilityCheckResult,
   AvailabilityError,
 } from '@blendify/contracts';
-import { Playlist } from '@/domain/playlist/playlist.entity';
+import {
+  Playlist,
+  type PlaylistAvailability,
+} from '@/domain/playlist/playlist.entity';
 import {
   MUSIC_PROVIDER_FACTORY,
   type MusicProviderFactoryPort,
@@ -46,8 +49,10 @@ export class CheckPublicationAvailabilityUseCase {
     }
 
     const provider = this.providers.forUser(userId);
+    const observedAt = new Date();
     const listing = await this.listLibrary(provider);
     const present = new Set<string>();
+    const seenInListing = new Set<string>();
     for (const playlist of publications) {
       const spotifyId = playlist.spotifyId;
       if (!spotifyId) {
@@ -57,13 +62,16 @@ export class CheckPublicationAvailabilityUseCase {
       if (url === undefined) {
         continue;
       }
-      playlist.recordPublication({
-        state: 'available',
-        checkedAt: new Date(),
-        ...(url ? { spotifyUrl: url } : {}),
-      });
-      await this.playlists.save(playlist);
-      present.add(playlist.id);
+      seenInListing.add(playlist.id);
+      if (
+        await this.commit(playlist, {
+          state: 'available',
+          checkedAt: observedAt,
+          ...(url ? { spotifyUrl: url } : {}),
+        })
+      ) {
+        present.add(playlist.id);
+      }
     }
 
     const absent = new Set<string>();
@@ -72,7 +80,8 @@ export class CheckPublicationAvailabilityUseCase {
     if (listing.completed) {
       const probed = await this.probeMissing(
         provider,
-        publications.filter((playlist) => !present.has(playlist.id)),
+        publications.filter((playlist) => !seenInListing.has(playlist.id)),
+        observedAt,
       );
       error = probed.error;
       for (const id of probed.absent) {
@@ -135,9 +144,22 @@ export class CheckPublicationAvailabilityUseCase {
     return { completed: false, urls, error: { category: 'incomplete' } };
   }
 
+  private async commit(
+    playlist: Playlist,
+    evidence: {
+      state: PlaylistAvailability;
+      checkedAt: Date;
+      spotifyUrl?: string;
+    },
+  ): Promise<boolean> {
+    playlist.recordPublication(evidence);
+    return this.playlists.applyPublicationEvidence(playlist);
+  }
+
   private async probeMissing(
     provider: MusicProviderPort,
     missing: Playlist[],
+    observedAt: Date,
   ): Promise<{
     absent: Set<string>;
     notFound: Set<string>;
@@ -156,9 +178,13 @@ export class CheckPublicationAvailabilityUseCase {
       try {
         const presence = await provider.readPlaylistPresence(spotifyId);
         const state = presence === 'missing' ? 'not_found' : 'absent';
-        playlist.recordPublication({ state, checkedAt: new Date() });
-        await this.playlists.save(playlist);
-        (state === 'not_found' ? notFound : absent).add(playlist.id);
+        const recorded = await this.commit(playlist, {
+          state,
+          checkedAt: observedAt,
+        });
+        if (recorded) {
+          (state === 'not_found' ? notFound : absent).add(playlist.id);
+        }
       } catch (caught) {
         const classified = classifyAvailabilityFailure(caught);
         error =

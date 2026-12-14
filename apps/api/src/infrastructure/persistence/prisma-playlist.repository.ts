@@ -55,6 +55,26 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
     });
   }
 
+  async applyPublicationEvidence(playlist: Playlist): Promise<boolean> {
+    const checkedAt = playlist.availabilityCheckedAt;
+    if (!checkedAt) {
+      return false;
+    }
+
+    const result = await this.prisma.playlist.updateMany({
+      where: {
+        id: playlist.id,
+        userId: playlist.userId,
+        OR: [
+          { availabilityCheckedAt: null },
+          { availabilityCheckedAt: { lt: checkedAt } },
+        ],
+      },
+      data: publicationData(playlist),
+    });
+    return result.count === 1;
+  }
+
   async findById(id: string): Promise<Playlist | null> {
     const row = await this.prisma.playlist.findUnique({ where: { id } });
     if (!row || !this.isReadable(row)) {
