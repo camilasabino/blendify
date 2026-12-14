@@ -71,6 +71,27 @@ describeWithPostgres('original creation persistence', () => {
       { name: 'Synthetic Artist' },
     ]);
     expect(db.rows(`SELECT id FROM users`)).toEqual([{ id: 'user-a' }]);
+    expect(db.rows(`SELECT "accessToken", "refreshToken" FROM users`)).toEqual([
+      { accessToken: 'v1.k.access', refreshToken: 'v1.k.refresh' },
+    ]);
+    expect(
+      db.rows(
+        `SELECT migration_name FROM _prisma_migrations
+         WHERE migration_name < '${RESET}'`,
+      ).length,
+    ).toBeGreaterThan(0);
+
+    db.sql(
+      `INSERT INTO playlists ("id", "userId", "name", "kind", "seeds", "generation", "updatedAt")
+       VALUES ('playlist-b', 'user-a', 'New title', 'artist_mix', '[]'::jsonb, '{}'::jsonb, now());
+       INSERT INTO playlist_covers ("playlistId", "image", "byteSize")
+       VALUES ('playlist-b', '\\x010203'::bytea, 3)`,
+    );
+    expect(db.rows(`SELECT name FROM playlists`)).toEqual([
+      { name: 'New title' },
+    ]);
+    db.sql(`DELETE FROM playlists WHERE id = 'playlist-b'`);
+    expect(db.rows(`SELECT 1 FROM playlist_covers`)).toEqual([]);
     expect(
       db.rows(`SELECT 1 FROM pg_type WHERE typname = 'PlaylistStatus'`),
     ).toEqual([]);
