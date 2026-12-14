@@ -13,7 +13,6 @@ import { AiRateLimitNotice, AiRateLimitRetryButton } from '@/components/ai/ai-ra
 import { AiReviewActions } from '@/components/ai/ai-review-actions'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/feedback'
-import { FormSection } from '@/components/ui/form-section'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { LoadingState } from '@/components/ui/spinner'
@@ -178,10 +177,13 @@ export function AiPlaylistPage() {
     setIsEditing(false)
   }
 
+  const isPlaylist = flow.phase === 'generated'
+  const showSummaryBesideResult = isPlaylist
+
   return (
-    <PageContainer width="form">
+    <PageContainer>
+      <div className="max-w-3xl space-y-8">
       <PageHeader
-        eyebrow={t('ai.eyebrow')}
         title={t('ai.title')}
         description={isCompact || flow.phase === 'restoring' ? undefined : t('ai.subtitle')}
       />
@@ -197,7 +199,7 @@ export function AiPlaylistPage() {
       ) : null}
 
       {!isCompact && flow.phase !== 'restoring' ? (
-        <FormSection accent="amber" title={t('ai.requestTitle')}>
+        <div className="rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6">
           <AiPromptForm
             prompt={prompt}
             onPromptChange={changePrompt}
@@ -208,7 +210,7 @@ export function AiPlaylistPage() {
             textareaRef={targets.textarea}
             onCancel={isEditing ? cancelEdit : undefined}
           />
-        </FormSection>
+        </div>
       ) : null}
 
       <p role="status" className="sr-only">
@@ -263,6 +265,19 @@ export function AiPlaylistPage() {
         />
       ) : null}
 
+      {isCompact && flow.phase === 'generation_failed' ? (
+        <AiGenerationFailure
+          failure={flow.failure}
+          liveError={flow.liveError}
+          kind={flow.intent.kind}
+          headingRef={targets.failure}
+          onEdit={editRequest}
+          onRetry={generate}
+          onStartOver={startOver}
+        />
+      ) : null}
+      </div>
+
       {isCompact && flow.phase === 'generated' ? (
         <AiGeneratedView
           flow={flow}
@@ -278,40 +293,39 @@ export function AiPlaylistPage() {
           onDismiss={dismissRefinement}
           settlement={refinementSettlement}
           onClearRefinementError={clearRefinementError}
-        />
-      ) : null}
-
-      {isCompact && flow.phase === 'generation_failed' ? (
-        <AiGenerationFailure
-          failure={flow.failure}
-          liveError={flow.liveError}
-          kind={flow.intent.kind}
-          headingRef={targets.failure}
-          onEdit={editRequest}
-          onRetry={generate}
-          onStartOver={startOver}
-        />
-      ) : null}
-
-      {reviewed && isCompact ? (
-        <AiIntentSummary
-          intent={reviewed.intent}
-          variant={flow.phase === 'generated' ? 'context' : 'review'}
-          headingRef={targets.summary}
-          footer={
-            flow.phase === 'reviewed' ? (
-              <AiReviewActions
-                requestError={
-                  flow.requestError
-                    ? generationRequestErrorMessage(flow.requestError, t, flow.intent.kind)
-                    : null
-                }
-                onCreate={generate}
-                onStartOver={startOver}
+          interpretation={
+            reviewed ? (
+              <AiIntentSummary
+                intent={reviewed.intent}
+                variant="context"
+                headingRef={targets.summary}
               />
             ) : null
           }
         />
+      ) : null}
+
+      {reviewed && isCompact && !showSummaryBesideResult ? (
+        <div className={flow.phase === 'reviewed' ? undefined : 'max-w-3xl'}>
+          <AiIntentSummary
+            intent={reviewed.intent}
+            variant="review"
+            headingRef={targets.summary}
+            footer={
+              flow.phase === 'reviewed' ? (
+                <AiReviewActions
+                  requestError={
+                    flow.requestError
+                      ? generationRequestErrorMessage(flow.requestError, t, flow.intent.kind)
+                      : null
+                  }
+                  onCreate={generate}
+                  onStartOver={startOver}
+                />
+              ) : null
+            }
+          />
+        </div>
       ) : null}
     </PageContainer>
   )

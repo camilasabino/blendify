@@ -60,7 +60,7 @@ export function InPagePlaylistPlayer({
                       !selected && 'hover:bg-hover',
                     )}
                   >
-                    <span className="w-6 shrink-0 text-right text-xs tabular-nums text-cream-400">
+                    <span className="w-6 shrink-0 text-right text-xs tabular-nums text-ink-muted">
                       {trackIndex + 1}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -69,18 +69,18 @@ export function InPagePlaylistPlayer({
                         explicit={track.explicit}
                         className={cn(
                           'text-sm',
-                          selected ? 'text-accent-fg' : 'text-cream-50',
+                          selected ? 'text-accent-fg' : 'text-ink',
                         )}
                       />
                       <span
-                        className="block truncate text-xs text-cream-400"
+                        className="block truncate text-xs text-ink-muted"
                         title={formatCreditedArtists(track)}
                       >
                         {formatCreditedArtists(track)}
                         {track.albumName ? ` · ${track.albumName}` : ''}
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-cream-400">
+                    <span className="shrink-0 text-xs tabular-nums text-ink-muted">
                       {formatDuration(track.durationMs)}
                     </span>
                   </button>

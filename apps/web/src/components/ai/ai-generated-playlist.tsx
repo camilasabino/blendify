@@ -1,12 +1,14 @@
 import { useId, type ReactNode, type RefObject } from 'react'
-import { CircleCheck } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import type { AiIntentSummary, AiSessionDestinationDto, TrackDto } from '@blendify/contracts'
 import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
 import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { guestArtwork } from '@/components/playlist/generation-result-helpers'
 import { GuestCover } from '@/components/playlist/generation-result-panel'
+import { PreviewStage } from '@/components/playlist/preview-stage'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/feedback'
 import type { AiGeneratedExecution } from '@/hooks/use-ai-session'
 import { useT } from '@/i18n/use-t'
 import { formatSongCount } from '@/lib/song-count'
@@ -27,6 +29,8 @@ type AiGeneratedPlaylistProps = Readonly<{
   onStartOver: () => void
   showTracks?: boolean
   trackAccessory?: (track: TrackDto, position: number) => ReactNode
+  interpretation?: ReactNode
+  musicExtra?: ReactNode
   children: ReactNode
 }>
 
@@ -42,6 +46,8 @@ export function AiGeneratedPlaylist({
   onStartOver,
   showTracks = true,
   trackAccessory,
+  interpretation,
+  musicExtra,
   children,
 }: AiGeneratedPlaylistProps) {
   const t = useT()
@@ -63,60 +69,67 @@ export function AiGeneratedPlaylist({
       : null
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="animate-fade-up space-y-5 rounded-panel border border-accent-line/50 bg-panel bg-linear-to-br from-amber-500/[0.12] to-transparent to-60% p-5 shadow-[0_24px_60px_-36px_rgb(0_0_0_/_0.95)] sm:p-6"
-    >
-      <div className="flex items-start gap-4">
-        <GuestCover artwork={artwork} />
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className="flex items-center gap-1.5 text-eyebrow text-accent-fg">
-            <CircleCheck aria-hidden className="size-3.5" />
-            {t('ai.result.eyebrow')}
-          </p>
-          <PlaylistTitleField
-            titleId={titleId}
-            title={title}
-            suggestedTitle={suggestedTitle}
-            onTitleChange={onTitleChange}
-            isLocked={isTitleLocked}
-            headingRef={headingRef}
-          >
-            <p className="text-sm text-cream-300">
-              {meta}
-              {requestedDuration ? (
-                <span className="text-cream-400"> · {requestedDuration}</span>
-              ) : null}
-            </p>
-          </PlaylistTitleField>
-        </div>
-      </div>
-
-      {showTracks ? <AiUnmetConstraints constraints={result.unmetConstraints} /> : null}
-
-      <div className="space-y-2">
-        {isSpotifyDestination(destination) ? null : (
-          <p className="text-sm text-cream-300">{t('ai.result.previewNote')}</p>
-        )}
-        <SpotifyAttribution
-          label={
-            artwork ? t('guestResult.attributionWithArtwork') : t('guestResult.attribution')
-          }
-        />
-      </div>
-
-      {children}
-
-      {showTracks ? (
-        <GeneratedTrackList tracks={playlist.tracks} accessory={trackAccessory} />
-      ) : null}
-
-      <div className="flex flex-wrap gap-2 border-t border-divider pt-4">
-        <Button type="button" variant="ghost" size="sm" onClick={onStartOver}>
-          {t('ai.startOver')}
-        </Button>
-      </div>
-      <LastFmAttribution />
+    <section aria-labelledby={titleId} className="animate-fade-up">
+      <PreviewStage
+        identity={
+          <div className="space-y-5">
+            <div className="flex items-start gap-4">
+              <GuestCover artwork={artwork} fallbackId={playlist.name} />
+              <div className="min-w-0 flex-1 space-y-2">
+                <StatusBadge tone="accent" icon={Clock}>
+                  {t('ai.result.eyebrow')}
+                </StatusBadge>
+                <PlaylistTitleField
+                  titleId={titleId}
+                  title={title}
+                  suggestedTitle={suggestedTitle}
+                  onTitleChange={onTitleChange}
+                  isLocked={isTitleLocked}
+                  headingRef={headingRef}
+                >
+                  <p className="text-sm text-ink-secondary">
+                    {meta}
+                    {requestedDuration ? (
+                      <span className="text-ink-muted"> · {requestedDuration}</span>
+                    ) : null}
+                  </p>
+                </PlaylistTitleField>
+              </div>
+            </div>
+            {interpretation}
+            {showTracks ? <AiUnmetConstraints constraints={result.unmetConstraints} /> : null}
+            <div className="space-y-2">
+              {isSpotifyDestination(destination) ? null : (
+                <p className="text-sm text-ink-secondary">{t('ai.result.previewNote')}</p>
+              )}
+              <SpotifyAttribution
+                label={
+                  artwork
+                    ? t('guestResult.attributionWithArtwork')
+                    : t('guestResult.attribution')
+                }
+              />
+            </div>
+          </div>
+        }
+        actions={
+          <>
+            {children}
+            <Button type="button" variant="ghost" size="sm" onClick={onStartOver}>
+              {t('ai.startOver')}
+            </Button>
+          </>
+        }
+        music={
+          <>
+            {musicExtra}
+            {showTracks ? (
+              <GeneratedTrackList tracks={playlist.tracks} accessory={trackAccessory} />
+            ) : null}
+            <LastFmAttribution />
+          </>
+        }
+      />
     </section>
   )
 }

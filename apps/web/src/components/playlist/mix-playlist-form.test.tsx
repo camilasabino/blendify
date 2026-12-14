@@ -474,9 +474,7 @@ describe('MixPlaylistForm generation modes', () => {
 
     expect(screen.getByText('Playlist generated')).toBeVisible()
     expect(screen.queryByText('Playlist ready')).toBeNull()
-    expect(
-      screen.queryByRole('heading', { name: 'Your recipe', hidden: true }),
-    ).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     const songs = screen.getByRole('list', { name: 'Songs in this playlist' })
     expect(within(songs).getByText('So What')).toBeVisible()
     expect(
@@ -510,9 +508,7 @@ describe('MixPlaylistForm generation modes', () => {
     expect(screen.getByText(/This preview is temporary and isn’t saved yet/)).toBeVisible()
     expect(screen.getByText('Add a cover image')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Save to Spotify' })).toBeEnabled()
-    expect(
-      screen.queryByRole('heading', { name: 'Your recipe', hidden: true }),
-    ).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Open in Spotify' })).toBeNull()
     expect(renderPlaylistCoverBase64).not.toHaveBeenCalled()
     const songs = screen.getByRole('list', { name: 'Songs in this playlist' })

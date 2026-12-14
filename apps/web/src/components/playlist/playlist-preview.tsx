@@ -184,7 +184,7 @@ function PlaybackTrackList({
             <li
               key={`${track.id}-${trackIndex}`}
               className={cn(
-                'flex items-center border-b border-divider last:border-b-0',
+                'flex items-center border-b border-row-line last:border-b-0',
                 isPlaying && 'bg-accent-soft',
               )}
             >
@@ -197,10 +197,10 @@ function PlaybackTrackList({
                   focusRing,
                 )}
               >
-                <span className="w-6 shrink-0 text-right text-xs tabular-nums text-cream-400">
+                <span className="w-6 shrink-0 text-right text-xs tabular-nums text-ink-muted">
                   {trackIndex + 1}
                 </span>
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-control bg-charcoal-700 text-accent-fg">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-control bg-raised text-accent-fg">
                   {isActive ? (
                     <Spinner size="sm" className="text-current" />
                   ) : (
@@ -211,17 +211,17 @@ function PlaybackTrackList({
                   <TrackTitle
                     name={track.name}
                     explicit={track.explicit}
-                    className="text-sm text-cream-50"
+                    className="text-sm text-ink"
                   />
                   <p
-                    className="truncate text-xs text-cream-400"
+                    className="truncate text-xs text-ink-muted"
                     title={formatCreditedArtists(track)}
                   >
                     {formatCreditedArtists(track)}
                     {track.albumName ? ` · ${track.albumName}` : ''}
                   </p>
                 </div>
-                <span className="shrink-0 text-xs tabular-nums text-cream-400">
+                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
                   {formatDuration(track.durationMs)}
                 </span>
               </button>
@@ -426,7 +426,7 @@ export function PlaylistPreview({
             )}
           </div>
           {listenMode === 'device' ? (
-            <p className="max-w-lg text-xs text-cream-400">
+            <p className="max-w-lg text-xs text-ink-muted">
               {t('preview.connectHint')}
             </p>
           ) : null}
@@ -447,10 +447,10 @@ export function PlaylistPreview({
           <section className="space-y-3">
             {!showSwitcher && (
               <div className="space-y-1">
-                <p className="text-eyebrow text-cream-400">
+                <p className="type-label text-ink">
                   {t('preview.connectList')}
                 </p>
-                <p className="max-w-lg text-xs text-cream-400">
+                <p className="max-w-lg text-xs text-ink-muted">
                   {t('preview.connectHint')}
                 </p>
               </div>
@@ -472,7 +472,7 @@ export function PlaylistPreview({
         )}
 
         {mode === 'full' && listenMode === 'device' && status && !playError && (
-          <output className="block text-sm text-cream-300">{status}</output>
+          <output className="block text-sm text-ink-secondary">{status}</output>
         )}
         {mode === 'full' && listenMode === 'device' && playError && (
           <output className="block space-y-2">

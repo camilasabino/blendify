@@ -16,8 +16,8 @@ export function AiRateLimitNotice({ error, children }: AiRateLimitNoticeProps) {
   return (
     <div className="space-y-3 rounded-card border border-divider bg-card p-4">
       <div role="alert" className="space-y-1">
-        <p className="text-sm font-semibold text-cream-50">{t('ai.error.paused.title')}</p>
-        <p className="text-sm leading-relaxed text-cream-300">{aiRateLimitMessage(error, t)}</p>
+        <p className="text-sm font-semibold text-ink">{t('ai.error.paused.title')}</p>
+        <p className="text-sm leading-relaxed text-ink-secondary">{aiRateLimitMessage(error, t)}</p>
       </div>
       {children}
     </div>

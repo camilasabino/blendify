@@ -123,17 +123,17 @@ export function SoundiizTransfer({
     >
       <h3
         id={titleId}
-        className="font-display text-sm font-semibold text-cream-50"
+        className="font-display text-sm font-semibold text-ink"
       >
         {t('transfer.title')}
       </h3>
-      <p id={explainerId} className="text-sm leading-relaxed text-cream-300">
+      <p id={explainerId} className="text-sm leading-relaxed text-ink-secondary">
         {t('transfer.explainer')}
       </p>
 
       {transfer && continueUrl ? (
         <div className="space-y-3">
-          <output className="block text-xs text-cream-400">
+          <output className="block text-xs text-ink-muted">
             {transfer.trackCount === 1
               ? t('transfer.readyOne', {
                   expires: formatDateTime(transfer.expiresAt, locale),

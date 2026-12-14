@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, Clock, Copy } from 'lucide-react'
+import { PreviewRecipe } from '@/components/playlist/preview-recipe'
+import { PreviewStage } from '@/components/playlist/preview-stage'
+import { StatusBadge } from '@/components/ui/feedback'
 import type { SpotifyPreviewPlaylistDto } from '@blendify/contracts'
 import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
 import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
@@ -115,10 +118,10 @@ function ConfirmingStatus({
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className={destinationCardClassName}>
-      <h3 id={headingId} className="font-display text-sm font-semibold text-cream-50">
+      <h3 id={headingId} className="type-heading text-ink">
         {t('ai.destination.spotifyTitle')}
       </h3>
-      <p className="text-sm leading-relaxed text-cream-300">
+      <p className="text-sm leading-relaxed text-ink-secondary">
         {exhausted ? t('spotifyPreview.confirmingPaused') : t('spotifyPreview.confirming')}
       </p>
       {exhausted ? (
@@ -212,13 +215,13 @@ export function SpotifyPreviewResult({
           id={titleId}
           ref={headingRef}
           tabIndex={-1}
-          className="font-display text-lg font-semibold text-cream-50 outline-none"
+          className="type-heading text-ink outline-none"
         >
           {save.mayHaveSaved || save.lostEarly
             ? t('spotifyPreview.unavailableTitle')
             : t('spotifyPreview.expiredTitle')}
         </h2>
-        <p role="status" className="text-sm leading-relaxed text-cream-300">
+        <p role="status" className="text-sm leading-relaxed text-ink-secondary">
           {expiredMessage(save, t)}
         </p>
         <Button type="button" onClick={onGenerateAgain}>
@@ -229,106 +232,112 @@ export function SpotifyPreviewResult({
     )
   }
 
+  const tracks =
+    save.phase === 'settled' ? (
+      <SettledTracks playlist={playlist} destination={save.destination} />
+    ) : playlist ? (
+      <GeneratedTrackList tracks={playlist.tracks} />
+    ) : null
+
   return (
-    <div className="space-y-6">
+    <>
       <output className="sr-only">{announcement}</output>
-      <div className="space-y-4">
-        {isUnsaved ? (
-          <p className="flex items-center gap-1.5 text-eyebrow text-accent-fg">
-            <Clock aria-hidden className="size-3.5" />
-            {t('spotifyPreview.eyebrow')}
-          </p>
-        ) : null}
-        <PlaylistTitleField
-          titleId={titleId}
-          title={session.title}
-          suggestedTitle={playlist?.name ?? ''}
-          onTitleChange={(next) => actions.setTitle(next ?? playlist?.name ?? '')}
-          isLocked={!isUnsaved}
-          headingRef={headingRef}
-        >
-          <div>
-            <p className="text-sm text-cream-300">{meta}</p>
+      <PreviewStage
+        identity={
+          <div className="space-y-5">
             {isUnsaved ? (
-              <FillStatusMessages
-                trackCount={trackCount}
-                requestedTrackCount={requestedTrackCount}
-                isNearCompleteFill={isNearCompleteFill}
-                isShortFill={isShortFill}
-              />
+              <StatusBadge tone="accent" icon={Clock}>
+                {t('spotifyPreview.eyebrow')}
+              </StatusBadge>
             ) : null}
+            <PlaylistTitleField
+              titleId={titleId}
+              title={session.title}
+              suggestedTitle={playlist?.name ?? ''}
+              onTitleChange={(next) => actions.setTitle(next ?? playlist?.name ?? '')}
+              isLocked={!isUnsaved}
+              headingRef={headingRef}
+            >
+              <div>
+                <p className="text-sm text-ink-secondary">{meta}</p>
+                {isUnsaved ? (
+                  <FillStatusMessages
+                    trackCount={trackCount}
+                    requestedTrackCount={requestedTrackCount}
+                    isNearCompleteFill={isNearCompleteFill}
+                    isShortFill={isShortFill}
+                  />
+                ) : null}
+              </div>
+            </PlaylistTitleField>
+            {session.generationError ? (
+              <p role="alert" className="text-sm leading-relaxed text-danger">
+                {t('spotifyPreview.regenerationFailed')}
+              </p>
+            ) : null}
+            {playlist ? <PreviewRecipe generation={playlist.generation} /> : null}
           </div>
-        </PlaylistTitleField>
-
-        {session.generationError ? (
-          <p role="alert" className="text-sm leading-relaxed text-danger">
-            {t('spotifyPreview.regenerationFailed')}
-          </p>
-        ) : null}
-
-        {isUnsaved ? (
-          <p className="text-sm leading-relaxed text-cream-300">
-            {t('spotifyPreview.temporary')}
-          </p>
-        ) : null}
-
-        {isUnsaved || save.phase === 'saving' ? (
-          <SpotifySavePanel
-            isBusy={save.phase === 'saving'}
-            failure={save.phase === 'failed' ? { error: save.error } : null}
-            persistToLibrary={readPersistToLibraryPreference()}
-            retryAt={save.phase === 'failed' ? save.retryAt : null}
-            disabledReason={
-              isValidTitle(session.title) ? null : t('spotifyPreview.titleRequired')
-            }
-            onSave={requestSave}
-          >
-            {playlist ? (
-              <CoverToggle
-                id={coverToggleId}
-                checked={session.coverOption}
-                onCheckedChange={actions.setCoverOption}
-                hint={t(COVER_HINT_KEYS[playlist.generation.kind])}
-                disabled={save.phase === 'saving'}
-              />
+        }
+        actions={
+          <>
+            {isUnsaved ? (
+              <p className="text-sm leading-relaxed text-ink-secondary">
+                {t('spotifyPreview.temporary')}
+              </p>
             ) : null}
-          </SpotifySavePanel>
-        ) : null}
-
-        {save.phase === 'reconciling' ? (
-          <ConfirmingStatus exhausted={save.exhausted} onCheckStatus={requestStatusCheck} />
-        ) : null}
-
-        {save.phase === 'settled' ? (
-          <SpotifyDestinationOutcome
-            destination={save.destination}
-            focusOnSettle={saveRequested}
-          >
-            {settledUrl ? (
-              <CopyLinkButton url={settledUrl} copied={copied} onCopy={onCopy} />
+            {isUnsaved || save.phase === 'saving' ? (
+              <SpotifySavePanel
+                isBusy={save.phase === 'saving'}
+                failure={save.phase === 'failed' ? { error: save.error } : null}
+                persistToLibrary={readPersistToLibraryPreference()}
+                retryAt={save.phase === 'failed' ? save.retryAt : null}
+                disabledReason={
+                  isValidTitle(session.title) ? null : t('spotifyPreview.titleRequired')
+                }
+                onSave={requestSave}
+              >
+                {playlist ? (
+                  <CoverToggle
+                    id={coverToggleId}
+                    checked={session.coverOption}
+                    onCheckedChange={actions.setCoverOption}
+                    hint={t(COVER_HINT_KEYS[playlist.generation.kind])}
+                    disabled={save.phase === 'saving'}
+                  />
+                ) : null}
+              </SpotifySavePanel>
             ) : null}
-          </SpotifyDestinationOutcome>
-        ) : null}
-
-        {save.phase === 'settled' && session.coverRenderFailed ? (
-          <p role="status" className="text-sm text-danger">
-            {t('create.coverFailed')}
-          </p>
-        ) : null}
-
-        {inFlight ? null : (
-          <NextStepActions onAdjust={onAdjust} onCreateAnother={onCreateAnother} />
-        )}
-        <SpotifyAttribution label={t('guestResult.attribution')} />
-        <LastFmAttribution />
-      </div>
-
-      {save.phase === 'settled' ? (
-        <SettledTracks playlist={playlist} destination={save.destination} />
-      ) : null}
-      {save.phase !== 'settled' && playlist ? (
-        <GeneratedTrackList tracks={playlist.tracks} />
-      ) : null}
-    </div>
+            {save.phase === 'reconciling' ? (
+              <ConfirmingStatus exhausted={save.exhausted} onCheckStatus={requestStatusCheck} />
+            ) : null}
+            {save.phase === 'settled' ? (
+              <SpotifyDestinationOutcome
+                destination={save.destination}
+                focusOnSettle={saveRequested}
+              >
+                {settledUrl ? (
+                  <CopyLinkButton url={settledUrl} copied={copied} onCopy={onCopy} />
+                ) : null}
+              </SpotifyDestinationOutcome>
+            ) : null}
+            {save.phase === 'settled' && session.coverRenderFailed ? (
+              <p role="status" className="text-sm text-danger">
+                {t('create.coverFailed')}
+              </p>
+            ) : null}
+            {inFlight ? null : (
+              <NextStepActions onAdjust={onAdjust} onCreateAnother={onCreateAnother} />
+            )}
+          </>
+        }
+        music={
+          <>
+            {tracks}
+            <SpotifyAttribution label={t('guestResult.attribution')} />
+            <LastFmAttribution />
+          </>
+        }
+      />
+    </>
   )
 }

@@ -11,8 +11,8 @@ type AiRefinementBadgeProps = Readonly<{
 const TONE_CLASS_NAMES: Record<AiRefinementBadgeProps['tone'], string> = {
   added: 'border-accent-line text-accent-fg',
   removed: 'border-danger-line text-danger',
-  moved: 'border-control text-cream-200',
-  kept: 'border-divider text-cream-300',
+  moved: 'border-control text-ink-secondary',
+  kept: 'border-divider text-ink-secondary',
 }
 
 export function AiRefinementBadge({ tone, icon, children, label }: AiRefinementBadgeProps) {

@@ -42,10 +42,10 @@ export function SpotifyDestinationOutcome({
   if (destination.status === 'publishing') {
     return (
       <section aria-labelledby={headingId} className={destinationCardClassName}>
-        <h3 id={headingId} className="font-display text-sm font-semibold text-cream-50">
+        <h3 id={headingId} className="font-display text-sm font-semibold text-ink">
           {t('ai.destination.spotifyTitle')}
         </h3>
-        <output className="block text-sm text-cream-300">{t('ai.destination.saving')}</output>
+        <output className="block text-sm text-ink-secondary">{t('ai.destination.saving')}</output>
       </section>
     )
   }
@@ -66,14 +66,14 @@ export function SpotifyDestinationOutcome({
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        className="flex items-center gap-1.5 font-display text-sm font-semibold text-cream-50 outline-none"
+        className="flex items-center gap-1.5 font-display text-sm font-semibold text-ink outline-none"
       >
         {isPublished ? <CircleCheck aria-hidden className="size-4 text-accent-fg" /> : null}
         {isPublished ? t('ai.destination.saved') : t('ai.destination.incompleteTitle')}
       </h3>
       <p
         role={isPublished ? undefined : 'alert'}
-        className={cn('text-sm leading-relaxed', isPublished ? 'text-cream-300' : 'text-danger')}
+        className={cn('text-sm leading-relaxed', isPublished ? 'text-ink-secondary' : 'text-danger')}
       >
         {message}
       </p>

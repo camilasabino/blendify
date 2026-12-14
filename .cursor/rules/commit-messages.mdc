@@ -1,0 +1,17 @@
+---
+description: Commitlint limits for commit messages
+alwaysApply: true
+---
+
+Follow `commitlint.config.js` and `@commitlint/config-conventional`.
+
+- Header: at most 120 characters.
+- Body and footer: wrap every line at 100 characters. A blank line separates the header from the body.
+- Before pushing, run `npx commitlint --from <base> --to HEAD --verbose` on the commits that will be checked.
+
+```
+feat: share one playlist preview across creation flows
+
+The result should read as the same musical surface in every creation
+flow, with the executed recipe beside the tracks.
+```

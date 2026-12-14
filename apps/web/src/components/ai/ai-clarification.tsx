@@ -28,25 +28,25 @@ export function AiClarification({
   return (
     <section
       aria-labelledby="ai-clarification-title"
-      className="space-y-4 rounded-panel border border-accent-line/40 bg-panel p-5 sm:p-6"
+      className="space-y-4 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
     >
       <h2
         id="ai-clarification-title"
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-lg font-semibold tracking-tight text-cream-50 outline-none"
+        className="type-heading text-ink outline-none"
       >
         {t('ai.clarify.title')}
       </h2>
-      <p className="text-sm leading-relaxed text-cream-200">
+      <p className="text-sm leading-relaxed text-ink-secondary">
         {clarificationMessage(clarification, t)}
       </p>
 
       {clarification.unsupportedConstraints.length > 0 ? (
-        <ul className="space-y-1 text-sm text-cream-300">
+        <ul className="space-y-1 text-sm text-ink-secondary">
           {clarification.unsupportedConstraints.map((constraint) => (
             <li key={`${constraint.category}:${constraint.userText}`}>
-              <span className="text-cream-400">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
+              <span className="text-ink-muted">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
               “{constraint.userText}”
             </li>
           ))}
@@ -55,7 +55,7 @@ export function AiClarification({
 
       {hasOptions ? (
         <fieldset disabled={isPending} className="space-y-2">
-          <legend className="text-sm font-medium text-cream-200">
+          <legend className="type-label text-ink">
             {t('ai.clarify.optionsLabel')}
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -73,7 +73,7 @@ export function AiClarification({
       ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-        <p className="text-sm text-cream-400">
+        <p className="text-sm text-ink-muted">
           {hasOptions ? t('ai.clarify.orEdit') : t('ai.clarify.edit')}
         </p>
         <Button
