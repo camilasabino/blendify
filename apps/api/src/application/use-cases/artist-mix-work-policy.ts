@@ -138,6 +138,7 @@ export function bindCatalogWorkBudget(
 ): CatalogProviderPort {
   return {
     getArtistsByIds: (ids) => catalog.getArtistsByIds(ids),
+    getTracksByIds: (ids) => catalog.getTracksByIds(ids),
     searchArtists: (query, limit) => catalog.searchArtists(query, limit),
     resolveTrack: async (artistName, trackName, options) => {
       if (!budget.consumeResolve(trancheOf())) {

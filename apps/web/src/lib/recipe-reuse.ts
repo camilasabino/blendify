@@ -226,6 +226,48 @@ export function emptyExclusions(): RecipeExclusionsDraft {
   return { artists: [], tracks: [] }
 }
 
+export function artistWithArtwork<T extends { id: string; imageUrl?: string | null }>(
+  artist: T,
+  images: Readonly<Record<string, string>>,
+): T {
+  if (artist.imageUrl) {
+    return artist
+  }
+  const imageUrl = httpsArtwork(images[artist.id])
+  if (!imageUrl) {
+    return artist
+  }
+  return { ...artist, imageUrl }
+}
+
+export function artistsWithArtwork<T extends { id: string; imageUrl?: string | null }>(
+  artists: readonly T[],
+  images: Readonly<Record<string, string>>,
+): T[] {
+  return artists.map((artist) => artistWithArtwork(artist, images))
+}
+
+export function trackWithArtwork<T extends { id: string; albumImageUrl?: string | null }>(
+  track: T | null,
+  images: Readonly<Record<string, string>>,
+): T | null {
+  if (!track || track.albumImageUrl) {
+    return track
+  }
+  const albumImageUrl = httpsArtwork(images[track.id])
+  if (!albumImageUrl) {
+    return track
+  }
+  return { ...track, albumImageUrl }
+}
+
+function httpsArtwork(url: string | undefined): string | null {
+  if (!url?.startsWith('https://')) {
+    return null
+  }
+  return url
+}
+
 function sharedDraft(generation: PlaylistGeneration): {
   filters: SelectionFilters
   popularity: PopularityMode

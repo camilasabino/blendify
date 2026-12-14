@@ -109,6 +109,7 @@ function createWorld(input: {
       );
     }),
     getArtistsByIds: jest.fn(),
+    getTracksByIds: jest.fn(() => Promise.resolve([])),
   } satisfies CatalogProviderPort;
   const service = new GenreTrackCatalogService(discovery, {
     assertAvailable: jest.fn(),

@@ -254,6 +254,7 @@ function createWorld(initial: AiSession | null = session()) {
       ),
     ),
     getArtistsByIds: jest.fn(() => Promise.resolve<Artist[]>([])),
+    getTracksByIds: jest.fn(() => Promise.resolve([])),
   } satisfies CatalogProviderPort;
   const catalogs = { forMarket: jest.fn(() => catalog) };
   const generator = {

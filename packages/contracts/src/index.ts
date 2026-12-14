@@ -597,6 +597,27 @@ export const ArtistImagesSchema = z.object({
   urls: z.record(z.string(), z.string()).optional(),
 });
 
+const CatalogSeedIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9]+$/);
+
+export const RecipeArtworkRequestSchema = z
+  .object({
+    artistIds: z.array(CatalogSeedIdSchema).max(MAX_ARTISTS),
+    trackIds: z.array(CatalogSeedIdSchema).max(1),
+  })
+  .strict();
+
+export const RecipeArtworkSchema = z
+  .object({
+    artists: z.record(z.string(), z.string().min(1).max(500)),
+    tracks: z.record(z.string(), z.string().min(1).max(500)),
+  })
+  .strict();
+
 export const ApiErrorResponseSchema = z.object({
   statusCode: z.number().int(),
   code: z.string(),
@@ -1244,6 +1265,8 @@ export type CreateTransferRequest = z.infer<typeof CreateTransferRequestSchema>;
 export type PlaylistTransferDto = z.infer<typeof PlaylistTransferSchema>;
 export type PlaylistLibraryPage = z.infer<typeof PlaylistLibraryPageSchema>;
 export type ArtistImages = z.infer<typeof ArtistImagesSchema>;
+export type RecipeArtworkRequest = z.infer<typeof RecipeArtworkRequestSchema>;
+export type RecipeArtwork = z.infer<typeof RecipeArtworkSchema>;
 export type BulkLibraryResult = z.infer<typeof BulkLibraryResultSchema>;
 export type AvailabilityError = z.infer<typeof AvailabilityErrorSchema>;
 export type AvailabilityCheckResult = z.infer<

@@ -90,7 +90,7 @@ describe('recipe reuse forms', () => {
       expect(screen.getByRole('radio', { name: 'Lesser-known' })).toBeChecked()
       expect(screen.getByText(/Target length is 45 minutes/)).toBeVisible()
       expect(screen.getByRole('button', { name: 'Remove Radiohead' })).toBeVisible()
-      expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
+      expect(calls.some((call) => call.url.includes('/api/previews'))).toBe(false)
       expect(calls.some((call) => call.url.includes('/api/artists'))).toBe(false)
       expect(calls.some((call) => call.url.includes('/api/ai'))).toBe(false)
 
@@ -234,7 +234,7 @@ describe('recipe reuse forms', () => {
     await user.click(screen.getByRole('button', { name: 'Remove Daft Punk' }))
     await user.click(screen.getByRole('button', { name: 'Generate preview' }))
 
-    const post = calls.find((call) => call.method === 'POST')
+    const post = calls.find((call) => call.url === '/api/previews/mix')
     expect(post?.body).toMatchObject({
       kind: 'genre_mix',
       genreIds: ['jazz'],
@@ -246,6 +246,9 @@ describe('recipe reuse forms', () => {
     const body = post?.body as { genreIds: string[]; name: string }
     expect(body.name).not.toBe('Evening mix')
     expect(body.genreIds).not.toContain('jazz-old')
+    expect(calls.some((call) => call.url.includes('/api/catalog/artwork'))).toBe(false)
+    expect(calls.some((call) => call.url.includes('/api/artists'))).toBe(false)
+    expect(calls.some((call) => call.url.includes('/api/tracks'))).toBe(false)
   })
 
   it('drops the target duration when the song count is edited, and reports an unresolved seed', async () => {
@@ -280,7 +283,7 @@ describe('recipe reuse forms', () => {
     await user.click(screen.getByRole('button', { name: 'Generate preview' }))
 
     await screen.findByText(/Couldn’t use Missing Artist/)
-    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+    expect(calls.find((call) => call.url === '/api/previews/mix')?.body).toMatchObject({
       tracksPerSeed: 6,
       targetDurationMinutes: null,
       artistIds: ['sade', 'missing'],
@@ -358,6 +361,9 @@ describe('recipe reuse forms', () => {
     expect(screen.getByRole('button', { name: 'Generate preview' })).toBeDisabled()
     expect(screen.getByText('Add at least one genre to continue.')).toBeVisible()
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
+    expect(calls.some((call) => call.url.includes('/api/catalog/artwork'))).toBe(false)
+    expect(calls.some((call) => call.url.includes('/api/artists'))).toBe(false)
+    expect(calls.some((call) => call.url.includes('/api/tracks'))).toBe(false)
   })
 
   it('sends empty constraints for a new manual mix', async () => {

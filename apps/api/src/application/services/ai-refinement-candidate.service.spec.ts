@@ -144,6 +144,7 @@ function createBuilder(
     searchTracks: jest.fn(() => Promise.resolve([])),
     resolveTrack: jest.fn(() => Promise.resolve(null)),
     getArtistsByIds: jest.fn(() => Promise.resolve([])),
+    getTracksByIds: jest.fn(() => Promise.resolve([])),
   };
   const getTopTagsForArtist = jest.fn((artist: { name: string }) =>
     artistTags(artist.name),

@@ -74,6 +74,11 @@ describe("Library covers", () => {
       0,
     );
     expect(calls.some((call) => call.url.includes("spotify.com"))).toBe(false);
+    expect(calls.some((call) => call.url.includes("/api/catalog/artwork"))).toBe(
+      false,
+    );
+    expect(calls.some((call) => call.url.includes("/api/artists"))).toBe(false);
+    expect(calls.some((call) => call.url.includes("/api/tracks"))).toBe(false);
   });
 
   it("lists a creation with the fallback when it has no cover", async () => {

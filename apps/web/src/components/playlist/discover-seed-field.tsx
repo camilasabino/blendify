@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { Artist } from '@/lib/api'
 import type { DiscoverTrackSeed } from '@/lib/recipe-reuse'
@@ -120,12 +120,14 @@ export function SeedArtwork({
   className: string
   initialClassName: string
 }>) {
-  if (imageUrl) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  if (imageUrl && imageUrl !== failedUrl) {
     return (
       <SpotifyArtwork
         src={imageUrl}
         shape={rounded ? 'circle' : 'square'}
         className={className}
+        onError={() => setFailedUrl(imageUrl)}
       />
     )
   }

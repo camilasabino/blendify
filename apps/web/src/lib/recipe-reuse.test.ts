@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { PlaylistGeneration } from '@blendify/contracts'
 import {
+  artistWithArtwork,
+  artistsWithArtwork,
   discoverDraftFromRecipe,
   discoverTrackRequestSeed,
   mixDraftFromRecipe,
@@ -8,6 +10,7 @@ import {
   recipeConstraintPayload,
   reusePath,
   reuseSurface,
+  trackWithArtwork,
 } from '@/lib/recipe-reuse'
 
 const filters = {
@@ -159,5 +162,45 @@ describe('recipe reuse drafts', () => {
       [{ id: 'track-1', name: 'Smooth Operator' }],
       ['other'],
     )).toEqual(['Smooth Operator'])
+  })
+})
+
+describe('recipe artwork overlay', () => {
+  const sade = { id: 'sade', name: 'Sade', imageUrl: null as string | null }
+  const portrait = 'https://i.scdn.co/image/sade'
+
+  it('adds an https image without changing the saved seed', () => {
+    const shown = artistWithArtwork(sade, { sade: portrait, other: 'https://i.scdn.co/image/other' })
+
+    expect(shown).toEqual({ id: 'sade', name: 'Sade', imageUrl: portrait })
+    expect(sade).toEqual({ id: 'sade', name: 'Sade', imageUrl: null })
+    expect(artistWithArtwork(sade, { sade: 'http://images.example/sade' })).toBe(sade)
+  })
+
+  it('does not restore a seed that is no longer selected', () => {
+    const shown = artistsWithArtwork(
+      [{ id: 'prince', name: 'Prince', imageUrl: null }],
+      { sade: portrait, prince: 'https://i.scdn.co/image/prince' },
+    )
+
+    expect(shown).toEqual([
+      { id: 'prince', name: 'Prince', imageUrl: 'https://i.scdn.co/image/prince' },
+    ])
+  })
+
+  it('keeps a track name and artist when the album image arrives', () => {
+    const track = {
+      id: 'track-1',
+      name: 'Smooth Operator',
+      artistId: 'sade',
+      artistName: 'Sade',
+      albumImageUrl: null as string | null,
+    }
+
+    expect(trackWithArtwork(track, { 'track-1': 'https://i.scdn.co/image/diamond' })).toEqual({
+      ...track,
+      albumImageUrl: 'https://i.scdn.co/image/diamond',
+    })
+    expect(track.albumImageUrl).toBeNull()
   })
 })

@@ -356,5 +356,10 @@ describe("LibraryItem recipe actions", () => {
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       "GET /api/playlists/playlist-1",
     ]);
+    expect(calls.some((call) => call.url.includes("/api/catalog/artwork"))).toBe(
+      false,
+    );
+    expect(calls.some((call) => call.url.includes("/api/artists"))).toBe(false);
+    expect(calls.some((call) => call.url.includes("/api/tracks"))).toBe(false);
   });
 });

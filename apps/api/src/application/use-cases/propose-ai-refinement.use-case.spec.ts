@@ -301,6 +301,7 @@ function createWorld(
     searchTracks: jest.fn(() => Promise.resolve([])),
     resolveTrack: jest.fn(() => Promise.resolve(null)),
     getArtistsByIds: jest.fn(() => Promise.resolve([])),
+    getTracksByIds: jest.fn(() => Promise.resolve([])),
   };
   const catalogs = { forMarket: jest.fn(() => catalog) };
   const discovery = {

@@ -7,6 +7,7 @@ import {
   AiSessionStateSchema,
   GeneratedPlaylistSchema,
   GeneratedPlaylistStreamEventSchema,
+  RecipeArtworkSchema,
   PlaylistTransferSchema,
   SpotifyPreviewSchema,
   SpotifyPreviewStateSchema,
@@ -21,6 +22,8 @@ import {
   type TransferAiPlaylistRequest,
   type ArtistDto,
   type ArtistImages,
+  type RecipeArtwork,
+  type RecipeArtworkRequest,
   type AuthSession,
   type TermsStatus,
   type BulkLibraryAction,
@@ -401,6 +404,23 @@ export const api = {
       method: "POST",
       body: { names },
     }),
+
+  lookupRecipeArtwork: async (
+    input: RecipeArtworkRequest,
+    signal?: AbortSignal,
+  ): Promise<RecipeArtwork> => {
+    const parsed = RecipeArtworkSchema.safeParse(
+      await request<unknown>("/api/catalog/artwork", {
+        method: "POST",
+        body: input,
+        signal,
+      }),
+    );
+    if (!parsed.success) {
+      throw new ApiError("Invalid artwork response", 502);
+    }
+    return parsed.data;
+  },
 
   createMixPreview: (input: GenerateMixRequest, options?: GenerationOptions) =>
     requestGeneration(

@@ -61,15 +61,18 @@ import {
 } from '@/lib/playlist-generation'
 import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-collapse'
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
+import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
 import { formatSongCount } from '@/lib/song-count'
 import {
   DISCOVER_TRACK_COUNT,
+  artistWithArtwork,
   discoverDraftFromRecipe,
   discoverTrackRequestSeed,
   emptyExclusions,
   omittedSeedNames,
   recipeConstraintPayload,
+  trackWithArtwork,
   type DiscoverTrackSeed,
   type RecipeExclusionsDraft,
 } from '@/lib/recipe-reuse'
@@ -205,6 +208,17 @@ export function DiscoverPlaylistForm() {
       usePlaylistRunStore.getState().discard()
     }
   }, [form, hydratedKey, reuse.generation, reuse.phase, reuse.reuseId, reuse.userId])
+
+  const artwork = useRecipeArtwork({
+    active:
+      hydratedKey !== null &&
+      ((seedMode === 'artist' && artist !== null) || (seedMode === 'track' && track !== null)),
+    scopeKey: hydratedKey,
+    artistIds: seedMode === 'artist' && artist && !artist.imageUrl ? [artist.id] : [],
+    trackIds: seedMode === 'track' && track && !track.albumImageUrl ? [track.id] : [],
+  })
+  const shownArtist = artist ? artistWithArtwork(artist, artwork.artists) : null
+  const shownTrack = trackWithArtwork(track, artwork.tracks)
 
   const selectedArtistIds = useMemo(
     () => new Set(artist ? [artist.id] : []),
@@ -365,15 +379,15 @@ export function DiscoverPlaylistForm() {
         t,
       )
   let recipeSeed: DiscoverRecipeSeed | null = null
-  if (seedMode === 'artist' && artist) {
-    recipeSeed = { kind: 'artist', name: artist.name, imageUrl: artist.imageUrl }
-  } else if (seedMode === 'track' && track) {
+  if (seedMode === 'artist' && shownArtist) {
+    recipeSeed = { kind: 'artist', name: shownArtist.name, imageUrl: shownArtist.imageUrl }
+  } else if (seedMode === 'track' && shownTrack) {
     recipeSeed = {
       kind: 'track',
-      name: track.name,
-      imageUrl: track.albumImageUrl,
-      credit: formatCreditedArtists(track),
-      explicit: track.explicit,
+      name: shownTrack.name,
+      imageUrl: shownTrack.albumImageUrl,
+      credit: formatCreditedArtists(shownTrack),
+      explicit: shownTrack.explicit,
     }
   }
 
@@ -511,8 +525,8 @@ export function DiscoverPlaylistForm() {
 
               <DiscoverSeedField
                 seedMode={seedMode}
-                artist={artist}
-                track={track}
+                artist={shownArtist}
+                track={shownTrack}
                 seedSearchId={seedSearchId}
                 seedErrorId={rootError ? rootErrorId : undefined}
                 selectedArtistIds={selectedArtistIds}

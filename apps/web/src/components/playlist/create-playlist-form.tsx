@@ -73,9 +73,11 @@ import {
 } from '@/lib/playlist-generation'
 import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-collapse'
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
+import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
 import { formatSongCount } from '@/lib/song-count'
 import {
+  artistsWithArtwork,
   emptyExclusions,
   mixDraftFromRecipe,
   MIX_ARTIST_TRACKS_PER_SEED,
@@ -369,6 +371,17 @@ export function MixPlaylistForm() {
     reuse.userId,
   ])
 
+  const artwork = useRecipeArtwork({
+    active: hydratedKey !== null && mode === 'artists' && artists.length > 0,
+    scopeKey: hydratedKey,
+    artistIds:
+      mode === 'artists'
+        ? artists.filter((artist) => !artist.imageUrl).map((artist) => artist.id)
+        : [],
+    trackIds: [],
+  })
+  const shownArtists = artistsWithArtwork(artists, artwork.artists)
+
   const sourceCount = mode === 'artists' ? artists.length : genres.length
   const tracksPerSource = mode === 'artists' ? tracksPerArtist : tracksPerGenre
   const estimate = useMemo(
@@ -628,7 +641,7 @@ export function MixPlaylistForm() {
   const recipe = (
     <MixRecipePanel
       source={
-        mode === 'artists' ? { mode, artists } : { mode, genres }
+        mode === 'artists' ? { mode, artists: shownArtists } : { mode, genres }
       }
       filters={filters}
       popularity={popularity}
@@ -743,7 +756,7 @@ export function MixPlaylistForm() {
 
               {mode === 'artists' ? (
                 <MixArtistSource
-                  artists={artists}
+                  artists={shownArtists}
                   artistSearchId={artistSearchId}
                   seedErrorId={rootError ? rootErrorId : undefined}
                   selectedIds={selectedIds}

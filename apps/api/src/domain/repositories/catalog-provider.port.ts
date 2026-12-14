@@ -31,6 +31,8 @@ export interface CatalogProviderPort {
   ): Promise<Track | null>;
 
   getArtistsByIds(ids: string[]): Promise<Artist[]>;
+
+  getTracksByIds(ids: string[]): Promise<Track[]>;
 }
 
 export interface CatalogProviderFactoryPort {

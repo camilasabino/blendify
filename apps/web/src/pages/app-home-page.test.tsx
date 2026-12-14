@@ -183,6 +183,9 @@ describe("Create home", () => {
         "/api/playlists?limit=3&offset=0",
       ]);
       expect(calls.some((call) => call.url.includes("spotify"))).toBe(false);
+      expect(calls.some((call) => call.url.includes("/api/catalog/artwork"))).toBe(
+        false,
+      );
     });
 
     it("draws the shared fallback when the creation has no cover", async () => {

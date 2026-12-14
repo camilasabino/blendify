@@ -35,6 +35,8 @@ import {
   TRANSFER_TOKEN_MAX_LENGTH,
   TrackSchema,
   ArtistImagesSchema,
+  RecipeArtworkRequestSchema,
+  RecipeArtworkSchema,
   TrackSeedSchema,
 } from "./index";
 
@@ -1240,5 +1242,50 @@ describe("explicit classification contract", () => {
         urls: { a: "https://open.spotify.com/artist/a" },
       }).urls,
     ).toEqual({ a: "https://open.spotify.com/artist/a" });
+  });
+
+  it("accepts artwork lookups by id and rejects names, genres, and extra seeds", () => {
+    expect(
+      RecipeArtworkRequestSchema.parse({
+        artistIds: ["sade", "portishead"],
+        trackIds: [],
+      }),
+    ).toEqual({ artistIds: ["sade", "portishead"], trackIds: [] });
+    expect(
+      RecipeArtworkSchema.parse({
+        artists: { sade: "https://i.scdn.co/image/sade" },
+        tracks: {},
+      }),
+    ).toEqual({
+      artists: { sade: "https://i.scdn.co/image/sade" },
+      tracks: {},
+    });
+
+    expect(
+      RecipeArtworkRequestSchema.safeParse({
+        artistIds: ["sade"],
+        trackIds: ["track-1", "track-2"],
+      }).success,
+    ).toBe(false);
+    expect(
+      RecipeArtworkRequestSchema.safeParse({
+        artistIds: ["../sade"],
+        trackIds: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      RecipeArtworkRequestSchema.safeParse({
+        artistIds: ["sade"],
+        trackIds: [],
+        names: ["Sade"],
+      }).success,
+    ).toBe(false);
+    expect(
+      RecipeArtworkSchema.safeParse({
+        artists: {},
+        tracks: {},
+        names: { sade: "Sade" },
+      }).success,
+    ).toBe(false);
   });
 });
