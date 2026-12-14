@@ -45,26 +45,7 @@ export function StatsPage() {
 
   return (
     <PageContainer>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <PageHeader
-          eyebrow={t('stats.eyebrow')}
-          title={t('stats.title')}
-          description={t('stats.subtitle')}
-        />
-        {canReset ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="shrink-0 self-start"
-            disabled={resetMutation.isPending}
-            onClick={() => setConfirmOpen(true)}
-          >
-            <RotateCcw aria-hidden className="size-3.5" />
-            {t('stats.reset')}
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader title={t('stats.title')} description={t('stats.subtitle')} />
 
       {isLoading && <LoadingState label={t('stats.loading')} />}
 
@@ -76,10 +57,6 @@ export function StatsPage() {
         />
       )}
 
-      {resetMutation.isError ? (
-        <ErrorState message={t('stats.resetError')} />
-      ) : null}
-
       {!isLoading && !isError && data && (
         <UsageStatsView
           stats={data}
@@ -87,6 +64,27 @@ export function StatsPage() {
           artistUrls={artistImagesQuery.data?.urls}
         />
       )}
+
+      {canReset ? (
+        <div className="space-y-3 border-t border-divider pt-6">
+          <p className="max-w-[62ch] text-pretty text-ink-secondary">
+            {t('stats.resetBody')}
+          </p>
+          {resetMutation.isError ? (
+            <ErrorState message={t('stats.resetError')} />
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant="danger"
+            disabled={resetMutation.isPending}
+            onClick={() => setConfirmOpen(true)}
+          >
+            <RotateCcw aria-hidden className="size-3.5" />
+            {t('stats.reset')}
+          </Button>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={confirmOpen}

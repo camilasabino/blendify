@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { PlaylistDetail, PlaylistGeneration } from '@blendify/contracts'
-import { buildLibraryRecipeItems } from '@/components/playlist/library-recipe-items'
+import {
+  buildLibraryRecipeItems,
+  libraryRecipeSeeds,
+} from '@/components/playlist/library-recipe-items'
 import { en } from '@/i18n/locales/en'
 import type { MessageKey } from '@/i18n/messages'
 import { jazzGeneration, spotifyJazzPlaylist } from '@/test/playlist-fixtures'
@@ -36,17 +39,14 @@ function valueOf(items: { label: string; value: unknown }[], name: string) {
 
 describe('buildLibraryRecipeItems', () => {
   it('uses a catalog label and falls back to the saved genre name', () => {
-    const known = buildLibraryRecipeItems(spotifyJazzPlaylist, translate, label)
-    expect(valueOf(known, 'Seeds')).toBe('Jazz catalog')
+    const known = libraryRecipeSeeds(spotifyJazzPlaylist.generation, translate, label)
+    expect(known.map((seed) => seed.name)).toEqual(['Jazz catalog'])
 
-    const unknown: PlaylistDetail = {
-      ...spotifyJazzPlaylist,
-      generation: genreGeneration({
-        seeds: [{ id: 'missing-id', name: 'Jazz' }],
-      }),
-    }
-    const fallback = buildLibraryRecipeItems(unknown, translate, label)
-    expect(valueOf(fallback, 'Seeds')).toBe('Jazz from the saved name')
+    const unknown = genreGeneration({
+      seeds: [{ id: 'missing-id', name: 'Jazz' }],
+    })
+    const fallback = libraryRecipeSeeds(unknown, translate, label)
+    expect(fallback.map((seed) => seed.name)).toEqual(['Jazz from the saved name'])
   })
 
   it('keeps the requested size apart from the original result', () => {
@@ -58,7 +58,6 @@ describe('buildLibraryRecipeItems', () => {
         generation: genreGeneration({ tracksPerSeed: 25 }),
       },
       translate,
-      label,
     )
 
     expect(valueOf(items, 'Per genre')).toBe('25 songs')
@@ -98,9 +97,11 @@ describe('buildLibraryRecipeItems', () => {
       },
     }
 
-    const items = buildLibraryRecipeItems(detail, translate, label)
-    expect(valueOf(items, 'Seeds')).toBe('So What — Miles Davis')
-    expect(valueOf(items, 'Requested')).toBe('20 songs')
+    const items = buildLibraryRecipeItems(detail, translate)
+    expect(libraryRecipeSeeds(detail.generation, translate, label)[0]?.name).toBe(
+      'So What — Miles Davis',
+    )
+    expect(valueOf(items, 'Playlist size')).toBe('20 songs')
     expect(valueOf(items, 'Exclusions')).toBe('Untitled')
     expect(valueOf(items, 'Target length')).toBe('60 min')
     expect(String(valueOf(items, 'Filters'))).toContain('No live versions')

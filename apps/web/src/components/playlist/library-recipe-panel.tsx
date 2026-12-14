@@ -1,7 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { buildLibraryRecipeItems } from '@/components/playlist/library-recipe-items'
-import { RecipeSummary } from '@/components/playlist/recipe-summary'
+import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
+import {
+  buildLibraryRecipeItems,
+  libraryRecipeSeeds,
+} from '@/components/playlist/library-recipe-items'
+import { RecipeSeeds } from '@/components/playlist/recipe-panel'
+import { RecipeSummary } from '@/components/playlist/recipe-summary'
+import type { StackSeed } from '@/components/playlist/seed-stack'
 import { ErrorState } from '@/components/ui/feedback'
 import { LoadingState } from '@/components/ui/spinner'
 import { recipeReuseQueryKey } from '@/hooks/use-recipe-reuse'
@@ -40,10 +46,43 @@ export function LibraryRecipePanel({
     return <LoadingState label={t('library.recipeLoading')} />
   }
 
+  const generation = query.data.generation
+  const seeds = libraryRecipeSeeds(generation, t, genreLabel)
+  const names = seeds.map((seed) => seed.name).join(', ')
+  const stack: StackSeed[] = seeds.map((seed) => ({
+    id: seed.id,
+    name: seed.name,
+    imageUrl: seed.imageUrl,
+    icon: seed.genre ? (
+      <GenreIcon
+        name={seed.genre.name}
+        id={seed.genre.id}
+        className="size-full bg-transparent"
+        iconClassName="size-5"
+      />
+    ) : undefined,
+  }))
+  const stackLabel =
+    generation.kind === 'genre_mix'
+      ? t('recipe.stackGenres', { names })
+      : generation.kind === 'artist_mix'
+        ? t('recipe.stackArtists', { names })
+        : names
+
   return (
-    <RecipeSummary
-      items={buildLibraryRecipeItems(query.data, t, genreLabel)}
-      className="[&_dd]:[overflow-wrap:anywhere]"
-    />
+    <div className="space-y-4">
+      <RecipeSeeds
+        seeds={stack}
+        names={names}
+        stackLabel={stackLabel}
+        emptyHint={t('recipe.emptySeed')}
+        ringClassName="ring-card"
+      />
+      <RecipeSummary
+        items={buildLibraryRecipeItems(query.data, t)}
+        layout="compact"
+        className="sm:grid-cols-2 sm:gap-x-10 sm:[&>div]:border-t-0 sm:[&>div]:pt-0 [&_dd]:[overflow-wrap:anywhere]"
+      />
+    </div>
   )
 }

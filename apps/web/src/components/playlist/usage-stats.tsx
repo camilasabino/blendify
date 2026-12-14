@@ -11,7 +11,7 @@ import { resolveSpotifyUrl } from '@/lib/spotify-links'
 import { barWidthPercent, isUsageStatsEmpty } from '@/lib/usage-stats'
 import { cn, focusRing } from '@/lib/utils'
 
-function StatCard({
+function StatFact({
   label,
   value,
 }: Readonly<{
@@ -19,11 +19,9 @@ function StatCard({
   value: number | string
 }>) {
   return (
-    <div className="rounded-card border border-divider bg-card px-4 py-3">
-      <dt className="text-xs font-medium text-cream-400">{label}</dt>
-      <dd className="mt-1 font-display text-2xl font-bold tabular-nums tracking-tight text-cream-50">
-        {value}
-      </dd>
+    <div className="flex min-w-0 items-baseline gap-2">
+      <dd className="text-control font-semibold tabular-nums text-ink">{value}</dd>
+      <dt className="type-caption text-ink-secondary">{label}</dt>
     </div>
   )
 }
@@ -31,10 +29,10 @@ function StatCard({
 function ArtistAvatarFallback() {
   return (
     <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-charcoal-700 text-accent-fg ring-1 ring-divider"
+      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-selected-strong text-ink-secondary ring-1 ring-divider"
       aria-hidden
     >
-      <Music2 className="size-3.5" strokeWidth={1.75} />
+      <Music2 className="size-4" strokeWidth={1.75} />
     </span>
   )
 }
@@ -51,7 +49,7 @@ function ArtistAvatar({ imageUrl }: Readonly<{ imageUrl: string | undefined }>) 
       src={imageUrl}
       shape="circle"
       loading="lazy"
-      className="size-8"
+      className="size-10"
       onError={() => setFailedUrl(imageUrl)}
     />
   )
@@ -100,7 +98,7 @@ function ArtistName({
       aria-label={label}
       title={label}
       className={cn(
-        'rounded-control underline-offset-4 transition-colors hover:text-accent-fg hover:underline',
+        'rounded-control underline-offset-4 transition-colors hover:text-link hover:underline',
         focusRing,
       )}
     >
@@ -114,7 +112,7 @@ function genreRankLeading(item: RankedSeedUsage) {
     <GenreIcon
       name={item.name}
       id={item.seedKey}
-      className="size-8 bg-charcoal-700 ring-1 ring-divider"
+      className="size-10 bg-selected-strong text-ink ring-1 ring-divider"
       iconClassName="size-4"
     />
   )
@@ -140,23 +138,23 @@ function RankBarRow({
       : t('stats.useCountMany', { count: item.useCount })
 
   return (
-    <li className="flex items-center gap-3 py-2">
-      <span className="w-5 shrink-0 text-right text-sm tabular-nums text-cream-400">
+    <li className="flex items-center gap-3 py-3">
+      <span className="w-6 shrink-0 text-right type-caption tabular-nums text-ink-muted">
         {index + 1}
       </span>
       {leading(item)}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="truncate text-sm font-medium text-cream-100">
+          <span className="truncate text-control font-semibold text-ink">
             {displayName(item)}
           </span>
-          <span className="shrink-0 text-xs tabular-nums text-cream-300">
+          <span className="type-caption shrink-0 tabular-nums text-ink-secondary">
             {countLabel}
           </span>
         </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-charcoal-700">
+        <div className="h-1.5 overflow-hidden rounded-full bg-track">
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out motion-reduce:transition-none"
+            className="h-full rounded-full bg-ink-secondary transition-[width] duration-200 ease-standard motion-reduce:transition-none"
             style={{ width: `${barWidthPercent(item.useCount, max)}%` }}
           />
         </div>
@@ -183,12 +181,12 @@ function RankBars({
   const max = items.reduce((highest, item) => Math.max(highest, item.useCount), 0)
 
   return (
-    <section className="space-y-3 rounded-panel border border-divider bg-panel p-5 sm:p-6">
-      <h2 className="font-sans text-eyebrow text-accent-fg">{title}</h2>
+    <section className="min-w-0 space-y-3">
+      <h2 className="type-heading text-ink">{title}</h2>
       {items.length === 0 ? (
-        <p className="text-sm text-cream-400">{empty}</p>
+        <p className="type-caption text-ink-muted">{empty}</p>
       ) : (
-        <ol>
+        <ol className="divide-y divide-row-line">
           {items.map((item, index) => (
             <RankBarRow
               key={item.seedKey || item.name}
@@ -231,29 +229,17 @@ export function UsageStatsView({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <section aria-label={t('stats.overview')}>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard
-            label={t('stats.uniqueArtists')}
-            value={stats.uniqueArtists}
-          />
-          <StatCard
-            label={t('stats.uniqueGenres')}
-            value={stats.uniqueGenres}
-          />
-          <StatCard
-            label={t('stats.artistMixes')}
-            value={stats.artistMixCount}
-          />
-          <StatCard
-            label={t('stats.genreMixes')}
-            value={stats.genreMixCount}
-          />
+        <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          <StatFact label={t('stats.uniqueArtists')} value={stats.uniqueArtists} />
+          <StatFact label={t('stats.uniqueGenres')} value={stats.uniqueGenres} />
+          <StatFact label={t('stats.artistMixes')} value={stats.artistMixCount} />
+          <StatFact label={t('stats.genreMixes')} value={stats.genreMixCount} />
         </dl>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
         <RankBars
           title={t('stats.topArtists')}
           items={stats.topArtists}
@@ -272,7 +258,12 @@ export function UsageStatsView({
               label={t('spotify.openArtist', { name: item.name })}
             />
           )}
-          footer={<SpotifyAttribution label={t('attribution.artistImages')} />}
+          footer={
+            <SpotifyAttribution
+              label={t('attribution.artistImages')}
+              className="text-ink-muted"
+            />
+          }
         />
         <RankBars
           title={t('stats.topGenres')}

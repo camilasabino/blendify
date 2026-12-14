@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ListChecks, RefreshCw, Trash2, X } from "lucide-react";
+import { ListChecks, Minus, RefreshCw, Trash2, X } from "lucide-react";
 import type { PlaylistSummary } from "@blendify/contracts";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LibraryItem } from "@/components/playlist/library-item";
@@ -46,7 +46,7 @@ function LibraryToolbar({
           onChange={onSearchChange}
           placeholder={t("library.searchPlaceholder")}
           clearLabel={t("library.clearSearch")}
-          className="min-w-0 flex-1 sm:max-w-sm"
+          className="min-w-0 flex-1 sm:max-w-md lg:max-w-lg"
         />
         <div className="flex flex-wrap gap-2">
           {showSelectionToggle ? (
@@ -147,7 +147,7 @@ function LibrarySelectionBar({
               )
             }
           >
-            <Trash2 aria-hidden className="size-3.5" />
+            <Minus aria-hidden className="size-3.5" />
             {t("library.bulkRemoveSelected", {
               count: selectedPlaylists.length,
             })}
