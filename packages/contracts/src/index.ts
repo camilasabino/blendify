@@ -110,7 +110,7 @@ export const UserSchema = z.object({
   displayName: z.string(),
   imageUrl: z.string().nullable(),
 });
-export const TERMS_VERSION = "2026-12-11";
+export const TERMS_VERSION = "2026-12-14";
 export const TermsStatusSchema = z.object({
   version: z.string().min(1),
   accepted: z.boolean(),
