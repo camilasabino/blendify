@@ -206,13 +206,13 @@ export const pt: Record<MessageKey, string> = {
   'preview.modeDevice': 'Reproduzir em um dispositivo',
   'preview.playOnDevice': 'Reproduzir tudo',
   'preview.connectList': 'Reproduzir no Spotify',
-  'preview.show': 'Prévia',
-  'preview.hide': 'Ocultar prévia',
   'preview.connectHint':
     'Reproduz em um dispositivo do Spotify Connect. Requer Spotify Premium. Escolha um dispositivo e toque em Reproduzir — isso não abre o Spotify em uma nova aba.',
+  'preview.show': 'Prévia',
+  'preview.hide': 'Ocultar prévia',
+  'preview.playSending': 'Enviando a reprodução ao Spotify…',
   'preview.playOpened':
     'Comando de reprodução enviado. Se nada tocar, confira o dispositivo escolhido ou toque em Reproduzir no Spotify.',
-  'preview.playSending': 'Enviando a reprodução ao Spotify…',
   'preview.playError': 'Não foi possível iniciar a reprodução. Tente novamente.',
   'preview.premiumRequired':
     'A reprodução em um dispositivo requer Spotify Premium.',
@@ -239,6 +239,7 @@ export const pt: Record<MessageKey, string> = {
     'Se a reprodução não começar, toque em Play no player.',
   'preview.embedUnavailable':
     'Não foi possível iniciar o player na página. Toque em Reproduzir no player ou use Reproduzir em um dispositivo.',
+  'preview.openInSpotify': 'Abrir no Spotify',
   'search.placeholder': 'Buscar artistas…',
   'search.trackPlaceholder': 'Buscar músicas…',
   'search.clear': 'Limpar busca',

@@ -159,6 +159,8 @@ describe('InPagePlaylistPlayer iFrame API', () => {
       'href',
       'https://open.spotify.com/track/track1id0000000000001',
     )
+    expect(openLinks[0]).toHaveAttribute('title', 'Open in Spotify')
+    expect(openLinks[0]).not.toHaveTextContent('Open in Spotify')
   })
 
   it('falls back to a static iframe when the API fails', async () => {

@@ -203,13 +203,13 @@ export const en = {
   'preview.modeDevice': 'Play on a device',
   'preview.playOnDevice': 'Play all',
   'preview.connectList': 'Play in Spotify',
-  'preview.show': 'Preview',
-  'preview.hide': 'Hide preview',
   'preview.connectHint':
     'Plays on a Spotify Connect device. Spotify Premium required. Choose a device, then press Play — this does not open Spotify in a new tab.',
+  'preview.show': 'Preview',
+  'preview.hide': 'Hide preview',
+  'preview.playSending': 'Sending playback to Spotify…',
   'preview.playOpened':
     'Playback command sent. If nothing plays, check the selected device or press Play in Spotify.',
-  'preview.playSending': 'Sending playback to Spotify…',
   'preview.playError': 'Couldn’t start playback. Please try again.',
   'preview.premiumRequired': 'Playing on a device requires Spotify Premium.',
   'preview.sessionExpired':
@@ -234,6 +234,7 @@ export const en = {
     'If playback doesn’t start, press Play in the player.',
   'preview.embedUnavailable':
     'The in-page player couldn’t start. Press Play in the player, or use Play on a device.',
+  'preview.openInSpotify': 'Open in Spotify',
   'search.placeholder': 'Search artists…',
   'search.trackPlaceholder': 'Search songs…',
   'search.clear': 'Clear search',

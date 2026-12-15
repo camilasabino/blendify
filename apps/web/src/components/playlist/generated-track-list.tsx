@@ -1,27 +1,54 @@
-import { useId, type ReactNode } from 'react'
+import {
+  useId,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import type { TrackDto } from '@blendify/contracts'
+import { ExternalLink } from 'lucide-react'
 import { TrackTitle } from '@/components/brand/explicit-badge'
-import { SpotifyLink } from '@/components/brand/spotify-link'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
 import { trackSpotifyUrl } from '@/lib/spotify-links'
-import { cn, formatCreditedArtists, formatDuration } from '@/lib/utils'
+import {
+  cn,
+  focusRing,
+  formatCreditedArtists,
+  formatDuration,
+  toSpotifyUrl,
+} from '@/lib/utils'
 
 export function TrackSpotifyLink({ track }: Readonly<{ track: TrackDto }>) {
   const t = useT()
-  const href = trackSpotifyUrl(track)
+  const href = toSpotifyUrl(trackSpotifyUrl(track))
   if (!href) {
-    return <span aria-hidden className="size-[43px] shrink-0" />
+    return <span aria-hidden className="size-9 shrink-0" />
   }
+
+  const accessibleName = t('guestResult.openTrackInSpotify', {
+    track: track.name,
+    artists: formatCreditedArtists(track),
+  })
+
   return (
-    <SpotifyLink
+    <a
       href={href}
-      label={t('guestResult.openTrackInSpotify', {
-        track: track.name,
-        artists: formatCreditedArtists(track),
-      })}
-    />
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={accessibleName}
+      title={t('preview.openInSpotify')}
+      onClick={(event: MouseEvent) => event.stopPropagation()}
+      onMouseDown={(event: MouseEvent) => event.stopPropagation()}
+      onKeyDown={(event: KeyboardEvent) => event.stopPropagation()}
+      className={cn(
+        'me-2 inline-flex size-9 shrink-0 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
+        focusRing,
+      )}
+    >
+      <ExternalLink aria-hidden className="size-3.5" />
+      <span className="sr-only">{t('common.opensNewTab')}</span>
+    </a>
   )
 }
 
