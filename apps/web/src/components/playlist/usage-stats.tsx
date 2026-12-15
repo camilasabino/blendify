@@ -20,7 +20,9 @@ function StatFact({
 }>) {
   return (
     <div className="flex min-w-0 items-baseline gap-2">
-      <dd className="type-control font-semibold tabular-nums text-ink">{value}</dd>
+      <dd className="type-control font-semibold tabular-nums text-ink">
+        {value}
+      </dd>
       <dt className="type-caption text-ink-secondary">{label}</dt>
     </div>
   )
@@ -37,7 +39,9 @@ function ArtistAvatarFallback() {
   )
 }
 
-function ArtistAvatar({ imageUrl }: Readonly<{ imageUrl: string | undefined }>) {
+function ArtistAvatar({
+  imageUrl,
+}: Readonly<{ imageUrl: string | undefined }>) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
   if (!imageUrl || imageUrl === failedUrl) {
@@ -157,7 +161,7 @@ function RankBarRow({
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-track">
           <div
-            className="h-full rounded-full bg-ink-secondary transition-[width] duration-200 ease-standard motion-reduce:transition-none"
+            className="h-full rounded-full bg-accent transition-[width] duration-200 ease-standard motion-reduce:transition-none"
             style={{ width: `${barWidthPercent(item.useCount, max)}%` }}
           />
         </div>
@@ -181,7 +185,10 @@ function RankBars({
   displayName: (item: RankedSeedUsage) => ReactNode
   footer?: ReactNode
 }>) {
-  const max = items.reduce((highest, item) => Math.max(highest, item.useCount), 0)
+  const max = items.reduce(
+    (highest, item) => Math.max(highest, item.useCount),
+    0,
+  )
 
   return (
     <section className="min-w-0 space-y-3">
@@ -235,9 +242,18 @@ export function UsageStatsView({
     <div className="space-y-10">
       <section aria-label={t('stats.overview')}>
         <dl className="flex flex-wrap gap-x-8 gap-y-3">
-          <StatFact label={t('stats.uniqueArtists')} value={stats.uniqueArtists} />
-          <StatFact label={t('stats.uniqueGenres')} value={stats.uniqueGenres} />
-          <StatFact label={t('stats.artistMixes')} value={stats.artistMixCount} />
+          <StatFact
+            label={t('stats.uniqueArtists')}
+            value={stats.uniqueArtists}
+          />
+          <StatFact
+            label={t('stats.uniqueGenres')}
+            value={stats.uniqueGenres}
+          />
+          <StatFact
+            label={t('stats.artistMixes')}
+            value={stats.artistMixCount}
+          />
           <StatFact label={t('stats.genreMixes')} value={stats.genreMixCount} />
         </dl>
       </section>
@@ -273,7 +289,9 @@ export function UsageStatsView({
           items={stats.topGenres}
           empty={t('stats.topEmpty')}
           leading={genreRankLeading}
-          displayName={(item) => genreLabel({ id: item.seedKey, name: item.name })}
+          displayName={(item) =>
+            genreLabel({ id: item.seedKey, name: item.name })
+          }
         />
       </div>
     </div>

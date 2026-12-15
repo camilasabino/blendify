@@ -69,7 +69,7 @@ describe('UsageStatsView', () => {
     render(
       <UsageStatsView
         stats={statsWithArtist({ seedKey: 'artist1', name: 'Sade' })}
-        artistImages={{ 'artist1': IMAGE_URL }}
+        artistImages={{ artist1: IMAGE_URL }}
       />,
     )
 
@@ -81,8 +81,8 @@ describe('UsageStatsView', () => {
     render(
       <UsageStatsView
         stats={statsWithArtist({ seedKey: 'artist1', name: 'Sade' })}
-        artistImages={{ 'artist1': IMAGE_URL }}
-        artistUrls={{ 'artist1': 'https://open.spotify.com/artist/provider-url' }}
+        artistImages={{ artist1: IMAGE_URL }}
+        artistUrls={{ artist1: 'https://open.spotify.com/artist/provider-url' }}
       />,
     )
 
@@ -102,13 +102,19 @@ describe('UsageStatsView', () => {
   it('builds the canonical profile link from the stable id when the API sent none', () => {
     render(
       <UsageStatsView
-        stats={statsWithArtist({ seedKey: '4Z8W4fKeB5YxbusRsdQVPb', name: 'Sade' })}
+        stats={statsWithArtist({
+          seedKey: '4Z8W4fKeB5YxbusRsdQVPb',
+          name: 'Sade',
+        })}
       />,
     )
 
     expect(
       screen.getByRole('link', { name: 'Open Sade in Spotify' }),
-    ).toHaveAttribute('href', 'https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb')
+    ).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb',
+    )
   })
 
   it.each([
@@ -119,7 +125,7 @@ describe('UsageStatsView', () => {
     render(
       <UsageStatsView
         stats={statsWithArtist({ seedKey: 'artist1', name: 'Sade' })}
-        artistUrls={{ 'artist1': unsafe }}
+        artistUrls={{ artist1: unsafe }}
       />,
     )
 
@@ -158,5 +164,23 @@ describe('UsageStatsView', () => {
     expect(screen.getByText('Balada')).toBeVisible()
     expect(screen.queryByText('Ballad')).not.toBeInTheDocument()
     useLocaleStore.getState().setLocale('en')
+  })
+
+  it('fills ranking bars with the accent amber token over a neutral track', () => {
+    const { container } = render(
+      <UsageStatsView
+        stats={statsWithArtist({
+          seedKey: 'artist-1',
+          name: 'Sade',
+          useCount: 4,
+        })}
+      />,
+    )
+
+    const track = container.querySelector('.bg-track')
+    const fill = track?.querySelector('.bg-accent')
+    expect(track).not.toBeNull()
+    expect(fill).not.toBeNull()
+    expect(fill).toHaveStyle({ width: '100%' })
   })
 })
