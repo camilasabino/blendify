@@ -1951,6 +1951,27 @@ it creates at most one Spotify playlist per preview. Spotify has no
 idempotency key for playlist creation, so after an ambiguous create Blendify
 reports `publish_incomplete` (`outcome_unknown`) and never retries.
 
+Create with AI uses the same preview → explicit publish pattern through
+`/api/ai/sessions` (generate, then publish), not `/api/previews/*`.
+
+### 20.1a Preview playback (Embed and Connect)
+
+Spotify Mode can play a generation preview in the browser without saving first.
+Library never embeds or Connect-plays a saved creation.
+
+| Mode | Mechanism | API |
+|---|---|---|
+| Listen here | Spotify Embed (iFrame API) in the web app | No Blendify playback API; the embed talks to Spotify |
+| Play on a device | Spotify Connect | `GET /api/player/devices`, `POST /api/player/play` |
+
+Connect needs the signed-in user's token and the existing scopes
+`user-read-playback-state` and `user-modify-playback-state`. Unsaved previews
+start playback with track `uris`; a published playlist may use a playlist
+`contextUri`. Spotify Premium is required for Connect (and for reliable
+in-page listening). Known residual limits include Spotify’s own `is_restricted`
+devices, HTTP 429 mapping on playback calls, embed autoplay policies, and
+native Spotify chrome that Blendify does not control.
+
 ### 20.2 Configuration
 
 Previews need no environment variable of their own and no PostgreSQL

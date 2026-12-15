@@ -5,25 +5,45 @@ DevTools, Railway) used to develop Blendify. This is separate from the runtime
 Create with AI boundary in [`ai-data-handling.md`](ai-data-handling.md), which
 is unchanged.
 
-Strategy: **keep restricted data out of AI tools.** Provider retention
-policies are a backstop, never the control.
+Strategy: **keep secrets and third-party private data out of AI tools.** Prefer
+synthetic fixtures for automated tests. Owner-authorized work on the owner’s
+own demo session is allowed when it unblocks legitimate development, debugging,
+QA, or documentation — without treating that as a license to handle credentials
+or other people’s data.
 
 ## Rules
 
-1. Work with tracked source code and synthetic fixtures.
-2. Never read or transmit real Spotify content into an AI session.
+1. Prefer tracked source and synthetic fixtures for automated tests; provider
+   fakes and disposable local infrastructure. Automated test suites never call
+   real providers.
+2. Never read or transmit production credentials, API keys, OAuth/access tokens,
+   session cookies as secrets, private keys, `.env` secrets, database dumps,
+   backups, or production logs into an AI session.
 3. Never give restricted Spotify Developer Materials to an AI tool unless every
    applicable contractual condition has been verified by the owner.
-4. Never read production credentials, user records, logs or database dumps.
-5. Never use production or authenticated Spotify browser sessions for automated
-   development or visual QA.
-6. Never paste real provider responses or screenshots into an AI conversation.
-7. Never inspect a protected artifact as a workaround for an exclusion
-   (terminal, scripts, MCP, copying it elsewhere).
-8. On accidental exposure, follow [Accidental exposure](#accidental-exposure).
-9. Use provider fakes and disposable local infrastructure; automated tests never
-   call real providers.
-10. Never commit secrets, private audit documents or session artifacts.
+4. Never read or exfiltrate private data of third parties (other users’ PII,
+   non-demo accounts, or data the owner does not control).
+5. **Owner demo session (allowed when explicitly authorized for the task):**
+   the owner may authorize agent-driven QA, debugging, or documentation against
+   production or the hosted app using the owner’s own allowlisted demo Spotify
+   session (browser automation after the owner completes login). Within that
+   scope, generating real Mix / Discover / Create with AI results and capturing
+   Product Tour screenshots is allowed. Do not read or paste raw token values,
+   cookie contents, or secret headers into chat.
+6. Do not dump raw provider API payloads into chat. UI snapshots and committed
+   `docs/media` Product Tour images under an owner-authorized capture task are
+   fine; prefer not to paste large binaries into the conversation when a file
+   path suffices.
+7. Never inspect a protected artifact as a workaround for an exclusion when the
+   goal is to obtain secrets or third-party private data (terminal, scripts,
+   MCP, copying elsewhere).
+8. On accidental exposure of secrets or third-party private data, follow
+   [Accidental exposure](#accidental-exposure).
+9. Destructive operations (account deletion, mass playlist deletion, production
+   infra destroy, credential rotation that breaks hosts) require separate
+   explicit owner authorization per action.
+10. Never commit secrets, private audit documents, or session artifacts
+    (storage state, HAR with tokens, `.env`).
 
 ## Controls and their strength
 
@@ -31,7 +51,7 @@ policies are a backstop, never the control.
 | --- | --- | --- | --- |
 | `.claude/settings.json` `permissions.deny` for `Read(...)` | Enforced by Claude Code | Blocks Read, Edit, Write, Grep/Glob (best-effort for search scope) and recognized Bash file commands (`cat`, `head`, `sed`, ...) on matching paths | Does not stop indirect reads: a Python/Node subprocess, `grep -r` from a parent directory, a script, or any MCP server that opens files itself |
 | `.claude/settings.json` `deny` for `railway variables/logs/run/connect/ssh`, `pg_dump`, `printenv` | Enforced, pattern-based | Blocks the obvious production-data commands | Command-prefix matching; trivially bypassed by wrappers or other tools |
-| `deny` for `mcp__claude-in-chrome__*` and Railway log/variable/credential/trace tools | Enforced | Removes tools that act in the user's real Chrome profile or return production data | Other MCP servers are not covered |
+| `deny` for Railway log/variable/credential/trace tools | Enforced | Removes tools that return production secrets/logs | Other MCP servers are not covered |
 | `ask` for Playwright/DevTools script evaluation | Enforced prompt | Forces a human decision before arbitrary page JS | Relies on the human reading the prompt |
 | `permissions.disableBypassPermissionsMode` | Enforced | Prevents bypass-permissions mode in this project | A managed policy or user-level settings can still differ |
 | `.cursorignore` | Best-effort | Excludes paths from Cursor indexing and agent context | Terminal and MCP tool calls can bypass it; verify in Cursor (see below) |
@@ -61,9 +81,12 @@ Excluded from Git (`.gitignore`), Claude Code (`deny`) and Cursor
 private keys and credentials, database dumps and backups, logs and
 `.blendify/`, `.playwright-mcp/`, Playwright reports, traces and
 `test-results/`, HAR files, browser storage state, provider response
-recordings, `.cursor/mcp.json` when it holds tokens, and documentation
-screenshots that are not yet verified as synthetic (`docs/media/*.webp`,
-`docs/brand/social-preview.png`).
+recordings that contain tokens, and `.cursor/mcp.json` when it holds tokens.
+
+Tracked Product Tour media under `docs/media/` may be real, owner-authorized
+captures. Prefer not to load large binaries into model context unless the task
+requires visual review; shell/`cwebp` replacement does not require reading
+pixels into chat.
 
 Workspace source and planning documents stay readable, including untracked
 paths such as `docs/private/`, `docs/specs/`, `docs/followups/`,
@@ -84,47 +107,52 @@ them for everyone.
 - Use the shared Docker Compose PostgreSQL/Redis (`npm run infra:start`), a disposable
   database per developer, and `.env.example` values or fake placeholders. Reset
   with `npm run reset`.
-- Never point a local `.env` at a production database, Redis or provider. If a
-  real Spotify/Last.fm credential is needed for a human-only manual check, the
-  human runs it outside any AI session.
+- Never point a local `.env` at a production database, Redis or provider for
+  routine coding. Owner-authorized demo QA may use the hosted app in a browser
+  the owner has logged into; do not copy production secrets into the workspace.
 - Tests need no provider credentials: API (`npm run test:api`), web
   (`npm run test:web`), contracts, AI service (`npm run test:ai`) and Playwright
   (`npm run test:e2e`) run against mocks and the synthetic fixtures. Fixtures use
   placeholder identifiers (`track-1`, `playlist-1`).
-- Paid or real-model runs stay manual and approved per run (see `CLAUDE.md`).
+- Paid or real-model runs stay owner-approved per task (see product docs /
+  handoff); a single explicit authorization covers the generations needed for
+  that task.
 
 ## Browser and MCP tools
 
-Allowed: local app instances with synthetic fixtures, mocked API responses
-(Playwright `page.route`), fresh isolated browser contexts with no stored
-authentication, synthetic screenshots and traces.
+Allowed by default: local app instances with synthetic fixtures, mocked API
+responses (Playwright `page.route`), fresh isolated browser contexts with no
+stored authentication, synthetic screenshots and traces.
 
-Not allowed: inspecting production Blendify sessions, reading real cookies or
-OAuth tokens, inspecting production network responses, accessing production
-databases, logs or secret values, or driving an existing authenticated Spotify
-browser session.
+Allowed with **explicit owner authorization for the task**: driving the hosted
+or production Blendify UI in a browser where the owner has completed Spotify
+login for their allowlisted demo account; generating real previews; saving
+demo playlists the owner approved; capturing Product Tour screenshots.
 
-Project-level enforcement is limited to the `deny`/`ask` rules above. The
-Playwright and Chrome DevTools MCP servers stay available for local work;
-nothing in the repository prevents them from being pointed at a production URL
-or at a browser profile with real sessions, so the owner should ensure they use
-isolated profiles (owner-side). MCP servers and their configuration are
-user-level and were not modified. Review `.mcp.json`/`.cursor/mcp.json` if one
-is ever added; `.cursor/mcp.json` is git-ignored because it may hold tokens.
+Still not allowed: reading or pasting OAuth tokens / session cookie values;
+accessing production databases, Redis, Railway variables, or secret stores;
+operating on non-demo / third-party accounts; destructive account or infra
+actions without a separate authorization.
+
+Project-level enforcement is limited to the `deny`/`ask` rules above. MCP
+servers and their configuration are user-level. Review `.mcp.json` /
+`.cursor/mcp.json` if one is ever added; `.cursor/mcp.json` is git-ignored
+because it may hold tokens.
 
 ## Screenshot regeneration
 
-The existing mocked Playwright workflow is sufficient to produce fully
-synthetic screenshots: `apps/web/e2e/fixtures/` provides deterministic API
-mocks and Create with AI sessions with placeholder tracks and no artwork from
-Spotify. Procedure (details in [`docs/media/README.md`](../media/README.md)):
+Two paths:
 
-1. Start the local web app (`npm run dev:web`) with no real credentials.
-2. In a scratch directory outside the repo, write a Playwright script that
-   mocks every endpoint the screen needs using the shared fixtures, and aborts
-   any request whose origin is not `http://127.0.0.1:5173`.
-3. Capture at the documented viewport, convert with `cwebp`, review by eye
-   (human), then replace the file.
+1. **Synthetic (tests / local tooling):** `npm run docs:screenshots` and
+   `apps/web/e2e/fixtures/` — mocked API, fictional artists, no real Spotify or
+   AI. Use this for regression of the capture script, not as the Product Tour
+   source of truth once real media is committed. Details:
+   [`docs/media/README.md`](../media/README.md).
+2. **Product Tour (owner-authorized):** after the owner logs into their demo
+   session, agent or owner automation may drive the real product, generate the
+   agreed examples, export viewports, convert with `cwebp`, and replace
+   `docs/media/*.webp`. Do not invent catalog data. Keep UI language English
+   unless the task says otherwise.
 
 Replacing files in the current tree does **not** remove earlier versions from
 Git history; the previous images remain retrievable from past commits. History
@@ -149,7 +177,7 @@ separate; none implies another.
   and session resumption read from there. Decide whether to purge after any
   incident, only with owner approval.
 - [ ] **Feedback and transcript sharing:** avoid `/feedback`, `/bug`, `/share`
-  in sessions that may have touched restricted data; consider the telemetry and
+  in sessions that may have touched secrets; consider the telemetry and
   feedback opt-out environment variables in the Claude Code docs.
 - [ ] **Cursor Privacy Mode:** confirm it is on for every account used on this
   repository, and confirm its retention guarantees in Cursor's current
@@ -159,20 +187,21 @@ separate; none implies another.
 - [ ] **Third-party model routing:** note which model providers receive
   prompts for each tool and whether they have their own retention terms.
 - [ ] **Browser/MCP artifacts:** periodically review `.playwright-mcp/`,
-  `test-results/` and MCP-server caches on the machine; keep them out of AI
-  access and out of backups synced to shared drives.
+  `test-results/` and MCP-server caches on the machine; keep secrets out of
+  backups synced to shared drives.
 - [ ] **Spotify contractual conditions:** the owner decides whether any
-  restricted Spotify Developer Materials may ever be given to AI tools.
+  restricted Spotify Developer Materials may ever be given to AI tools, and
+  when demo-session QA is appropriate.
 - [ ] **Manual validation in the tools:** open Cursor and Claude Code in this
-  repository and confirm a harmless canary file in each protected category is
-  not offered or readable.
+  repository and confirm a harmless canary file in each protected secret
+  category is not offered or readable.
 
 ## Accidental exposure
 
-If an AI session accessed restricted content or a secret:
+If an AI session accessed a secret or third-party private data:
 
 1. Stop the tool or session.
-2. Do not reproduce the exposed content in reports, commits or chat.
+2. Do not reproduce the exposed secret in reports, commits or chat.
 3. Identify the data category and destination (which tool, which provider)
    without having AI inspect it further.
 4. Notify the owner.

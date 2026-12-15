@@ -8,23 +8,34 @@ free of personal Spotify data. The social preview card lives in
 docs/media/
 ├── landing.webp                # branded hero (framed mockup), 1600×1000
 ├── mobile-landing.webp         # landing, mobile viewport, 390×844
+├── create-home.webp            # Create home (Spotify Mode)
 ├── create-with-ai-review.webp  # Create with AI: interpreted request to confirm
 ├── create-with-ai-result.webp  # Create with AI: generated preview (Spotify Mode)
 ├── mix-artists.webp            # Mix preview — artists
 ├── mix-genres.webp             # Mix preview — genres
 ├── discover-artist.webp        # Discover preview — artist seed
 ├── discover-track.webp         # Discover preview — song seed
+├── playlist-preview.webp       # Preview playback (Connect device mode)
 ├── library.webp                # Library
 └── stats.webp                  # Stats
 ```
 
-Product Tour screenshots show Spotify Mode (Generate → Preview → Save to
-Spotify), the flow that is currently available. Public Guest access and
-Soundiiz transfer are disabled, so there is no Guest or transfer screenshot;
-`guest-transfer.webp` was removed. Add one back only when that capability is
-enabled again, or label it clearly as temporarily restricted.
+Product Tour images in this folder are the README assets. They should show
+Spotify Mode (Generate → Preview → Save to Spotify) as available on the hosted
+app (allowlisted Spotify accounts), with real catalog examples captured by the
+owner outside AI tools. Public Guest access and Soundiiz transfer are
+implemented but disabled in production, so there is no Guest or transfer
+screenshot; `guest-transfer.webp` was removed. Add one back only when that
+capability is enabled again, or label it clearly as temporarily restricted.
+
+`npm run docs:screenshots` remains a **synthetic** Playwright pipeline for
+local/testing regeneration only (mocked API, fictional artists, no real
+Spotify/AI). Do not use it to refresh Product Tour media once real captures
+are in place.
 
 ## Conventions
+
+Shared sizing (real Product Tour and synthetic script):
 
 - Capture at 1280×800 (desktop) or 390×844 (mobile), in English, with browser
   chrome/devtools hidden. Mix and Discover previews and the Create with AI
@@ -33,13 +44,19 @@ enabled again, or label it clearly as temporarily restricted.
 - Flat Product Tour screenshots (everything except `landing.webp`) are plain,
   uncropped viewport or top-of-page captures — no decorative frame. Only the
   hero gets the branded gradient treatment (see below).
-- Never capture a real, personal Spotify session, and never make a real
-  Spotify, Last.fm, Soundiiz, or AI-provider call to produce a screenshot. Mock
-  Blendify's API at the browser boundary with Playwright's `page.route`, the
-  same technique as `apps/web/e2e/fixtures`, and use generic, non-personal
-  data: a user with no display name or avatar, representative playlist and
-  stats data, and synthetic tracks. Block every request that is not to the
-  local dev server.
+- Keep every screenshot under ~100 KB when practical; the whole set should stay
+  well under 1 MB. Real catalog artwork may need a lower `cwebp` quality.
+
+### Synthetic script only (`npm run docs:screenshots`)
+
+These rules apply to the mocked pipeline, not to owner Product Tour captures:
+
+- Never make a real Spotify, Last.fm, Soundiiz, or AI-provider call from the
+  script. Mock Blendify's API at the browser boundary with Playwright's
+  `page.route`, the same technique as `apps/web/e2e/fixtures`, and use
+  generic, non-personal data: a user with no display name or avatar,
+  representative playlist and stats data, and synthetic tracks. Block every
+  request that is not to the local dev server.
 - Create with AI screens reuse the deterministic session fixtures in
   `apps/web/e2e/fixtures/ai-sessions.ts`, the same ones behind
   `npm run visual:ai -w @blendify/web`, with the artists and prompt overridden
@@ -49,23 +66,28 @@ enabled again, or label it clearly as temporarily restricted.
   avatar (for example `Demo User`). Exception: the landing hero and the Create
   with AI example chips are rendered by the app itself and mention real artist
   names from its source; they are not provider data.
-- Keep every screenshot under ~100 KB; the whole set should stay well under
-  1 MB.
 
 ## Regenerating screenshots
 
 ```bash
 npm run docs:screenshots                          # all screenshots into docs/media
-npm run docs:screenshots -- --only mix-artists,library
+npm run docs:screenshots -- --only mix-artists,library,playlist-preview
 npm run docs:screenshots -- --out /tmp/check      # render elsewhere, e.g. to verify
+
+# Worktree-safe: reuse an already-running Vite (mocks still isolate /api)
+BLENDIFY_DOCS_SHOTS_ORIGIN=http://127.0.0.1:5177 \
+BLENDIFY_DOCS_SHOTS_USE_EXISTING=1 \
+npm run docs:screenshots
 ```
 
 The script lives in [`scripts/docs-screenshots/`](../../scripts/docs-screenshots/).
 It needs the repository dependencies (`npm ci`), Chromium for Playwright and
-`cwebp` (`brew install webp`). It starts its own Vite instance on
+`cwebp` (`brew install webp`). By default it starts its own Vite instance on
 `http://127.0.0.1:5173` with `VITE_API_URL` pointing at that same origin, and
 refuses to run if the port is already taken, so it can never reach a local API
-or a real one. No credentials, `.env` files or accounts are involved.
+or a real one. Set `BLENDIFY_DOCS_SHOTS_ORIGIN` (and optionally
+`BLENDIFY_DOCS_SHOTS_USE_EXISTING=1`) when another worktree already holds 5173.
+No credentials, `.env` files or accounts are involved.
 
 - **Synthetic data only:** fictional artists, songs and albums plus SVG artwork
   generated in `scripts/docs-screenshots/`, and the Create with AI fixtures from
