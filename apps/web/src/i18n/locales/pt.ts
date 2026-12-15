@@ -207,11 +207,12 @@ export const pt: Record<MessageKey, string> = {
   'preview.playOnDevice': 'Reproduzir tudo',
   'preview.connectList': 'Reproduzir no Spotify',
   'preview.connectHint':
-    'Reproduz no app do Spotify no seu celular, computador ou caixa de som. Requer Spotify Premium. Abre o Spotify se necessário.',
+    'Reproduz em um dispositivo do Spotify Connect. Requer Spotify Premium. Escolha um dispositivo e toque em Reproduzir — isso não abre o Spotify em uma nova aba.',
   'preview.show': 'Prévia',
   'preview.hide': 'Ocultar prévia',
+  'preview.playSending': 'Enviando a reprodução ao Spotify…',
   'preview.playOpened':
-    'A reprodução foi enviada ao Spotify. Se não começar, toque em Reproduzir no app.',
+    'Comando de reprodução enviado. Se nada tocar, confira o dispositivo escolhido ou toque em Reproduzir no Spotify.',
   'preview.playError': 'Não foi possível iniciar a reprodução. Tente novamente.',
   'preview.premiumRequired':
     'A reprodução em um dispositivo requer Spotify Premium.',
@@ -219,10 +220,26 @@ export const pt: Record<MessageKey, string> = {
     'Sua sessão do Spotify expirou. Entre novamente e tente outra vez.',
   'preview.invalidPlayback':
     'Não foi possível reproduzir esta seleção no Spotify.',
-  'preview.wakingDevice': 'Abrindo o Spotify…',
-  'preview.deviceMissing': 'Nenhum dispositivo do Spotify foi encontrado. Abra o Spotify e tente novamente.',
-  'preview.deviceStillMissing': 'O Spotify está aberto, mas ainda não há um dispositivo ativo. Reproduza qualquer música no Spotify e tente novamente.',
+  'preview.deviceLabel': 'Dispositivo',
+  'preview.deviceLoading': 'Procurando dispositivos do Spotify…',
+  'preview.deviceLoadError':
+    'Não foi possível carregar os dispositivos do Spotify. Atualize e tente novamente.',
+  'preview.deviceEmpty':
+    'Nenhum dispositivo compatível do Spotify foi encontrado. Abra o Spotify no celular, computador ou caixa de som e atualize.',
+  'preview.deviceSelectPlaceholder': 'Escolha um dispositivo',
+  'preview.deviceSelectNeeded': 'Escolha um dispositivo antes de reproduzir.',
+  'preview.deviceReady': 'Reproduzindo em {device}.',
+  'preview.deviceActive': 'Ativo',
+  'preview.deviceRefresh': 'Atualizar dispositivos',
+  'preview.deviceMissing':
+    'Nenhum dispositivo do Spotify está disponível agora. Abra o Spotify, atualize os dispositivos e tente novamente.',
   'preview.retryPlay': 'Tentar de novo',
+  'preview.embedLoading': 'Carregando o player do Spotify…',
+  'preview.embedPlayHint':
+    'Se a reprodução não começar, toque em Play no player.',
+  'preview.embedUnavailable':
+    'Não foi possível iniciar o player na página. Toque em Reproduzir no player ou use Reproduzir em um dispositivo.',
+  'preview.openInSpotify': 'Abrir no Spotify',
   'search.placeholder': 'Buscar artistas…',
   'search.trackPlaceholder': 'Buscar músicas…',
   'search.clear': 'Limpar busca',

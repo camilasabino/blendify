@@ -148,8 +148,10 @@ describe('InPagePlaylistPlayer track list', () => {
     expect(list.getByRole('img', { name: 'Explicit content' })).toBeVisible()
 
     await user.click(list.getAllByRole('link')[1])
-    expect(container.querySelector('iframe')?.getAttribute('src')).toContain(
-      `/embed/track/${TRACK_ID}`,
+    expect(container.querySelector('[data-spotify-embed-host]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: /Mercy/i })).toHaveAttribute(
+      'aria-current',
+      'true',
     )
   })
 })
@@ -175,14 +177,8 @@ describe('PlaylistPreview device track list', () => {
     expect(play).not.toHaveBeenCalled()
   })
 
-  it('ignores an unsafe playlist URL when opening Spotify', async () => {
-    vi.spyOn(api, 'playOnSpotify').mockRejectedValue(new Error('offline'))
-    const clicked: string[] = []
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        clicked.push(this.href)
-      })
+  it('ignores an unsafe playlist URL when opening Spotify explicitly', async () => {
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({ devices: [] })
     const user = userEvent.setup()
     render(
       withQueries(
@@ -195,11 +191,13 @@ describe('PlaylistPreview device track list', () => {
     )
 
     await user.click(screen.getByRole('tab', { name: 'Play on a device' }))
-    await user.click(screen.getByRole('button', { name: 'Play all' }))
-
-    expect(click).toHaveBeenCalled()
-    expect(clicked.some((href) => href.startsWith('javascript:'))).toBe(false)
-    expect(clicked).toContain('https://open.spotify.com/playlist/pl1')
+    const openLink = await screen.findByRole('link', {
+      name: /Open in Spotify/i,
+    })
+    expect(openLink).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/playlist/pl1',
+    )
   })
 })
 

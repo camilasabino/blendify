@@ -136,20 +136,11 @@ export function AiGeneratedPlaylist({
             {showTracks ? (
               <AiUnmetConstraints constraints={result.unmetConstraints} />
             ) : null}
-            <div className="space-y-2">
-              {isSpotifyDestination(destination) ? null : (
-                <p className="text-sm text-ink-secondary">
-                  {t('ai.result.previewNote')}
-                </p>
-              )}
-              <SpotifyAttribution
-                label={
-                  artwork
-                    ? t('guestResult.attributionWithArtwork')
-                    : t('guestResult.attribution')
-                }
-              />
-            </div>
+            {isSpotifyDestination(destination) ? null : (
+              <p className="text-sm text-ink-secondary">
+                {t('ai.result.previewNote')}
+              </p>
+            )}
           </div>
         }
         actions={
@@ -164,6 +155,13 @@ export function AiGeneratedPlaylist({
           <>
             {musicExtra}
             {trackList}
+            <SpotifyAttribution
+              label={
+                artwork
+                  ? t('guestResult.attributionWithArtwork')
+                  : t('guestResult.attribution')
+              }
+            />
             <LastFmAttribution />
           </>
         }

@@ -79,12 +79,7 @@ describe('SpotifyPreviewResult', () => {
       'true',
     )
     expect(screen.getByRole('tab', { name: 'Play on a device' })).toBeVisible()
-    const embed = container.querySelector('iframe[title="So What"]')
-    expect(embed).not.toBeNull()
-    expect(embed).toHaveAttribute(
-      'src',
-      expect.stringContaining('/embed/track/track-1'),
-    )
+    expect(container.querySelector('[data-spotify-embed-host]')).not.toBeNull()
     expect(screen.queryByRole('link', { name: /Open in Spotify/ })).toBeNull()
   })
 

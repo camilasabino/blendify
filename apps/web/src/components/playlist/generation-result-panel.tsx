@@ -280,13 +280,6 @@ function GuestReadyResult({
             </div>
           </div>
           <PreviewRecipe generation={playlist.generation} />
-          <SpotifyAttribution
-            label={
-              artwork
-                ? t('guestResult.attributionWithArtwork')
-                : t('guestResult.attribution')
-            }
-          />
         </div>
       }
       actions={
@@ -312,6 +305,13 @@ function GuestReadyResult({
       music={
         <>
           <GeneratedTrackList tracks={playlist.tracks} />
+          <SpotifyAttribution
+            label={
+              artwork
+                ? t('guestResult.attributionWithArtwork')
+                : t('guestResult.attribution')
+            }
+          />
           <LastFmAttribution />
         </>
       }

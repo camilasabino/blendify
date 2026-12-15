@@ -10,7 +10,12 @@ export default defineConfig(({ command, mode }) => {
     assertProductionApiUrl(loadEnv(mode, __dirname, 'VITE_').VITE_API_URL)
   }
 
+  const isVitest = Boolean(process.env.VITEST)
+
   return {
+    envDir: isVitest
+      ? path.resolve(__dirname, 'src/test/empty-env')
+      : __dirname,
     plugins: [react(), tailwindcss()],
     build: {
       assetsInlineLimit: (filePath: string) =>

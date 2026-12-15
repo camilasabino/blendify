@@ -24,7 +24,7 @@ function renderPreview(items: TrackDto[] = tracks) {
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <PlaylistPreview tracks={items} spotifyId="playlist-1" />
+      <PlaylistPreview tracks={items} spotifyId="playlist1" />
     </QueryClientProvider>,
   )
 }
@@ -47,12 +47,7 @@ describe('PlaylistPreview without a published playlist', () => {
       'aria-selected',
       'true',
     )
-    const embed = container.querySelector('iframe[title="First song"]')
-    expect(embed).not.toBeNull()
-    expect(embed).toHaveAttribute(
-      'src',
-      expect.stringContaining('/embed/track/track-1'),
-    )
+    expect(container.querySelector('[data-spotify-embed-host]')).not.toBeNull()
     expect(screen.getByRole('tab', { name: 'Play on a device' })).toBeVisible()
   })
 })
