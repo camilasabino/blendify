@@ -35,6 +35,8 @@ are in place.
 
 ## Conventions
 
+Shared sizing (real Product Tour and synthetic script):
+
 - Capture at 1280×800 (desktop) or 390×844 (mobile), in English, with browser
   chrome/devtools hidden. Mix and Discover previews and the Create with AI
   result use 1280×1100, scrolled to the preview title, so the track list and
@@ -42,13 +44,19 @@ are in place.
 - Flat Product Tour screenshots (everything except `landing.webp`) are plain,
   uncropped viewport or top-of-page captures — no decorative frame. Only the
   hero gets the branded gradient treatment (see below).
-- Never capture a real, personal Spotify session, and never make a real
-  Spotify, Last.fm, Soundiiz, or AI-provider call to produce a screenshot. Mock
-  Blendify's API at the browser boundary with Playwright's `page.route`, the
-  same technique as `apps/web/e2e/fixtures`, and use generic, non-personal
-  data: a user with no display name or avatar, representative playlist and
-  stats data, and synthetic tracks. Block every request that is not to the
-  local dev server.
+- Keep every screenshot under ~100 KB when practical; the whole set should stay
+  well under 1 MB. Real catalog artwork may need a lower `cwebp` quality.
+
+### Synthetic script only (`npm run docs:screenshots`)
+
+These rules apply to the mocked pipeline, not to owner Product Tour captures:
+
+- Never make a real Spotify, Last.fm, Soundiiz, or AI-provider call from the
+  script. Mock Blendify's API at the browser boundary with Playwright's
+  `page.route`, the same technique as `apps/web/e2e/fixtures`, and use
+  generic, non-personal data: a user with no display name or avatar,
+  representative playlist and stats data, and synthetic tracks. Block every
+  request that is not to the local dev server.
 - Create with AI screens reuse the deterministic session fixtures in
   `apps/web/e2e/fixtures/ai-sessions.ts`, the same ones behind
   `npm run visual:ai -w @blendify/web`, with the artists and prompt overridden
@@ -58,8 +66,6 @@ are in place.
   avatar (for example `Demo User`). Exception: the landing hero and the Create
   with AI example chips are rendered by the app itself and mention real artist
   names from its source; they are not provider data.
-- Keep every screenshot under ~100 KB; the whole set should stay well under
-  1 MB.
 
 ## Regenerating screenshots
 
