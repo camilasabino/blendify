@@ -49,8 +49,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
     event.preventDefault()
     if (open) {
       focusItem(event.key === 'ArrowUp' ? 'last' : 'first')
-    }
-    else {
+    } else {
       popover.setOpen(true)
     }
   }
@@ -61,14 +60,17 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
   }
 
   return (
-    <div ref={popover.rootRef} className={cn('relative inline-flex', className)}>
+    <div
+      ref={popover.rootRef}
+      className={cn('relative inline-flex', className)}
+    >
       <button
         ref={popover.triggerRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={`${t('lang.label')}: ${t(LOCALE_NAME_KEY[locale])}`}
+        aria-label={`${t('lang.label')}: ${t(LOCALE_CODE_KEY[locale])} (${t(LOCALE_NAME_KEY[locale])})`}
         title={t('lang.label')}
         onClick={popover.toggle}
         onKeyDown={onTriggerKeyDown}
@@ -99,7 +101,10 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
           data-placement={popover.placement}
           style={popover.panelStyle}
           onKeyDown={popover.onPanelKeyDown}
-          className={cn(popoverSurfaceClass, 'w-max min-w-44 rounded-card py-1')}
+          className={cn(
+            popoverSurfaceClass,
+            'w-max min-w-44 rounded-card py-1',
+          )}
         >
           {LOCALES.map((code) => {
             const selected = code === locale

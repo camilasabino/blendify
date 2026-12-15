@@ -35,7 +35,11 @@ test.describe('M9 remediation', () => {
     await mockAuthenticatedSession(page)
     await mockEmptyLibrary(page)
     await page.goto('/app')
-    await page.getByRole('button', { name: /Language:/ }).click()
+    const language = page.getByRole('button', {
+      name: 'Language: EN (English)',
+    })
+    await expect(language).toHaveAccessibleName('Language: EN (English)')
+    await language.click()
     const selected = page.getByRole('menuitemradio', { name: 'English' })
     await expect(selected).toBeVisible()
 
@@ -45,7 +49,11 @@ test.describe('M9 remediation', () => {
       let background = 'rgb(20, 17, 14)'
       while (node) {
         const bg = getComputedStyle(node).backgroundColor
-        if (bg.startsWith('rgb') && !bg.includes('0, 0, 0, 0') && bg !== 'rgba(0, 0, 0, 0)') {
+        if (
+          bg.startsWith('rgb') &&
+          !bg.includes('0, 0, 0, 0') &&
+          bg !== 'rgba(0, 0, 0, 0)'
+        ) {
           background = bg
           break
         }
@@ -54,7 +62,9 @@ test.describe('M9 remediation', () => {
       return { color: style.color, background, fontSize: style.fontSize }
     })
 
-    expect(contrastRatio(sample.color, sample.background)).toBeGreaterThanOrEqual(4.5)
+    expect(
+      contrastRatio(sample.color, sample.background),
+    ).toBeGreaterThanOrEqual(4.5)
     expect(Number.parseFloat(sample.fontSize)).toBeGreaterThanOrEqual(14.5)
   })
 
@@ -76,7 +86,9 @@ test.describe('M9 remediation', () => {
       .click()
     await page.getByRole('button', { name: 'Jazz' }).click()
     await page.getByRole('button', { name: 'Generate playlist' }).click()
-    await expect(page.getByRole('heading', { name: 'Blendify · Mix · Jazz' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+    ).toBeVisible()
 
     const layout = await page.evaluate(() => {
       const workspace = [...document.querySelectorAll('div')].find((element) =>
@@ -85,13 +97,19 @@ test.describe('M9 remediation', () => {
       const stageGrid = [...document.querySelectorAll('div')].find((element) =>
         element.className.includes('@min-[52rem]:grid-cols'),
       )
-      const songs = document.querySelector('[aria-label="Songs in this playlist"]')
+      const songs = document.querySelector(
+        '[aria-label="Songs in this playlist"]',
+      )
       return {
-        workspaceCols: workspace ? getComputedStyle(workspace).gridTemplateColumns : null,
+        workspaceCols: workspace
+          ? getComputedStyle(workspace).gridTemplateColumns
+          : null,
         workspaceWidth: workspace
           ? Math.round(workspace.getBoundingClientRect().width)
           : null,
-        stageCols: stageGrid ? getComputedStyle(stageGrid).gridTemplateColumns : null,
+        stageCols: stageGrid
+          ? getComputedStyle(stageGrid).gridTemplateColumns
+          : null,
         stageWidth: stageGrid
           ? Math.round(stageGrid.getBoundingClientRect().width)
           : null,
@@ -104,7 +122,9 @@ test.describe('M9 remediation', () => {
     expect(layout.stageCols?.split(' ').length ?? 0).toBe(2)
   })
 
-  test('closed confirm dialogs are absent from the accessibility tree', async ({ page }) => {
+  test('closed confirm dialogs are absent from the accessibility tree', async ({
+    page,
+  }) => {
     await mockAuthenticatedSession(page)
     await mockEmptyLibrary(page)
     await page.goto('/app')

@@ -11,8 +11,41 @@ function renderSwitcher() {
       <button type="button">Outside</button>
     </MemoryRouter>,
   )
-  return screen.getByRole('button', { name: /Language: English/ })
+  return screen.getByRole('button', { name: /Language: EN \(English\)/ })
 }
+
+describe('LanguageSwitcher accessible name', () => {
+  beforeEach(() => {
+    useLocaleStore.getState().setLocale('en')
+  })
+
+  it('includes the visible language code in the accessible name', () => {
+    render(
+      <MemoryRouter>
+        <LanguageSwitcher />
+      </MemoryRouter>,
+    )
+
+    const trigger = screen.getByRole('button', {
+      name: /Language: EN \(English\)/,
+    })
+    expect(trigger).toHaveAccessibleName('Language: EN (English)')
+    expect(trigger).toHaveTextContent('EN')
+  })
+
+  it('keeps the visible code inside localized accessible names', () => {
+    useLocaleStore.getState().setLocale('es')
+    render(
+      <MemoryRouter>
+        <LanguageSwitcher />
+      </MemoryRouter>,
+    )
+
+    expect(
+      screen.getByRole('button', { name: /Idioma: ES \(Español\)/ }),
+    ).toHaveAccessibleName('Idioma: ES (Español)')
+  })
+})
 
 describe('LanguageSwitcher', () => {
   beforeEach(() => {
@@ -40,12 +73,16 @@ describe('LanguageSwitcher', () => {
     await user.keyboard('{ArrowDown}')
     expect(screen.getByRole('menuitemradio', { name: 'Español' })).toHaveFocus()
     await user.keyboard('{End}')
-    expect(screen.getByRole('menuitemradio', { name: 'Português' })).toHaveFocus()
+    expect(
+      screen.getByRole('menuitemradio', { name: 'Português' }),
+    ).toHaveFocus()
     await user.keyboard('{Home}{ArrowDown}{Enter}')
 
     expect(useLocaleStore.getState().locale).toBe('es')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Idioma: Español/ })).toHaveFocus()
+    expect(
+      screen.getByRole('button', { name: /Idioma: ES \(Español\)/ }),
+    ).toHaveFocus()
   })
 
   it('closes with Escape and returns focus to the trigger', async () => {

@@ -19,7 +19,9 @@ describe('type-control role', () => {
       </MemoryRouter>,
     )
 
-    await user.click(screen.getByRole('button', { name: /Language: English/ }))
+    await user.click(
+      screen.getByRole('button', { name: /Language: EN \(English\)/ }),
+    )
     const selected = screen.getByRole('menuitemradio', { name: 'English' })
     const spanish = screen.getByRole('menuitemradio', { name: 'Español' })
 
@@ -45,13 +47,19 @@ describe('type-control role', () => {
       </MemoryRouter>,
     )
 
-    await user.click(screen.getByRole('button', { name: 'Account menu: Camila' }))
-    const preference = screen.getByRole('menuitemcheckbox', { name: /Save to Library/ })
+    await user.click(
+      screen.getByRole('button', { name: 'Account menu: Camila' }),
+    )
+    const preference = screen.getByRole('menuitemcheckbox', {
+      name: /Save to Library/,
+    })
     expect(preference.className.split(/\s+/)).toContain('type-control')
     expect(preference.className.split(/\s+/)).not.toContain('text-control')
-    expect(preference.querySelector('.text-ink')?.textContent).toMatch(/Save to Library/)
-    expect(preference.querySelector('.text-ink-secondary')?.textContent).toMatch(
-      /Saves playlists/,
+    expect(preference.querySelector('.text-ink')?.textContent).toMatch(
+      /Save to Library/,
     )
+    expect(
+      preference.querySelector('.text-ink-secondary')?.textContent,
+    ).toMatch(/Saves playlists/)
   })
 })
