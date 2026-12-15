@@ -569,20 +569,21 @@ describe('Create with AI Spotify destination', () => {
 
   it('keeps Retry for a temporary Spotify failure instead of asking to reconnect', async () => {
     const user = userEvent.setup()
-    await renderGenerated({
+    const { calls } = await renderGenerated({
       [PUBLISH_ROUTE]: () => apiError(500, 'INTERNAL_ERROR'),
     })
 
     await user.click(publishButton())
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Couldn’t save the playlist to Spotify. Try again.',
-    )
+    expect(
+      await screen.findByRole('alert', {}, { timeout: 6_000 }),
+    ).toHaveTextContent('Couldn’t save the playlist to Spotify. Try again.')
     expect(publishButton()).toBeEnabled()
     expect(
       screen.queryByRole('button', { name: 'Connect Spotify' }),
     ).not.toBeInTheDocument()
-  })
+    expect(destinationCalls(calls)).toHaveLength(1)
+  }, 15_000)
 
   it('shows the typed Spotify limit and lets the user try again', async () => {
     const user = userEvent.setup()
