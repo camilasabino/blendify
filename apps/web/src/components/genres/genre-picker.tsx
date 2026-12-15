@@ -79,9 +79,9 @@ function GenreCatalogResults({
   const label = useGenreLabel()
   return (
     <div className="space-y-2">
-      <h3 className="type-label text-ink">
+      <p className="type-label text-ink">
         {searching ? t('genre.results') : t('genre.mains')}
-      </h3>
+      </p>
       <div className="flex flex-wrap gap-2">
         {visible.map((genre) => {
           const isSelected = selectedIds.has(genre.id)
@@ -138,11 +138,11 @@ function GenreExploreSection({
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <h3 className="type-label text-ink">
+        <p className="type-label text-ink">
           {selected.length > 1
             ? t('create.suggestions')
             : t('create.suggestionsFor', { name: label(seed) })}
-        </h3>
+        </p>
         <p className="type-caption text-ink-muted">
           {t('create.suggestionsHint')}
         </p>

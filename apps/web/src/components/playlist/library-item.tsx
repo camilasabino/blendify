@@ -113,12 +113,12 @@ function LibraryItemMeta({
 
   return (
     <div className="min-w-0 flex-1 space-y-1">
-      <h3
+      <h2
         className="truncate type-control font-semibold text-ink"
         title={playlist.name}
       >
         {playlist.name}
-      </h3>
+      </h2>
       <p className="type-caption text-ink-secondary">
         <span className="tabular-nums">{details}</span>
       </p>

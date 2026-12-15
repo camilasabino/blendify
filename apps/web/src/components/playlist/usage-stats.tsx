@@ -145,7 +145,10 @@ function RankBarRow({
       {leading(item)}
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="truncate type-control font-semibold text-ink">
+          <span
+            className="min-w-0 line-clamp-2 type-control font-semibold text-ink [overflow-wrap:anywhere] sm:line-clamp-none sm:truncate"
+            title={item.name}
+          >
             {displayName(item)}
           </span>
           <span className="type-caption shrink-0 tabular-nums text-ink-secondary">

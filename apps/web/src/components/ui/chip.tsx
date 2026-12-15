@@ -77,7 +77,9 @@ export function RemovableChip({
           {label.slice(0, 1)}
         </span>
       ) : null}
-      <span className="max-w-40 truncate">{label}</span>
+      <span className="min-w-0 max-w-[min(18rem,calc(100vw-7rem))] truncate" title={label}>
+        {label}
+      </span>
       {action}
       <button
         type="button"

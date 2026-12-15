@@ -13,7 +13,7 @@ export function SpotifyAttribution({
   return (
     <p
       className={cn(
-        'flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-cream-400',
+        'flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted',
         className,
       )}
     >

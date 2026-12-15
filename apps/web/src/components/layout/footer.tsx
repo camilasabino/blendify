@@ -9,7 +9,7 @@ export function Footer() {
       <div
         className={cn(
           shellGutter,
-          'flex flex-col items-center gap-2 py-5 text-center text-sm text-cream-400 sm:flex-row sm:justify-between sm:py-6 sm:text-left',
+          'flex flex-col items-center gap-2 py-5 text-center text-sm text-ink-secondary sm:flex-row sm:justify-between sm:py-6 sm:text-left',
         )}
       >
         <p>
@@ -74,7 +74,7 @@ export function Footer() {
       <p
         className={cn(
           shellGutter,
-          'pb-5 text-center text-xs text-cream-500 sm:pb-6 sm:text-left',
+          'pb-5 text-center text-xs text-ink-muted sm:pb-6 sm:text-left',
         )}
       >
         {t('footer.nonAffiliation')}

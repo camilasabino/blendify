@@ -103,4 +103,26 @@ test.describe('M9 remediation', () => {
     expect(layout.stageWidth ?? 0).toBeGreaterThanOrEqual(832)
     expect(layout.stageCols?.split(' ').length ?? 0).toBe(2)
   })
+
+  test('closed confirm dialogs are absent from the accessibility tree', async ({ page }) => {
+    await mockAuthenticatedSession(page)
+    await mockEmptyLibrary(page)
+    await page.goto('/app')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole('heading', {
+        name: 'Disconnect Spotify and delete your Blendify account?',
+      }),
+    ).toHaveCount(0)
+
+    await page.getByRole('button', { name: /Account menu/ }).click()
+    await page.getByRole('menuitem', { name: /Disconnect Spotify/ }).click()
+    await expect(
+      page.getByRole('dialog', {
+        name: 'Disconnect Spotify and delete your Blendify account?',
+      }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
 })
