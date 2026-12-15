@@ -57,7 +57,7 @@ export function GeneratedTrackList({
               <TrackTitle
                 name={track.name}
                 explicit={track.explicit}
-                className="text-control font-semibold text-ink"
+                className="type-control font-semibold text-ink"
               />
               <p
                 className="truncate text-sm text-ink-secondary"

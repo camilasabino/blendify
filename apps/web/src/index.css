@@ -126,8 +126,6 @@
   --text-lede--line-height: 1.55;
   --text-body: 1rem;
   --text-body--line-height: 1.55;
-  --text-control: 0.9375rem;
-  --text-control--line-height: 1.2;
   --text-label: 0.875rem;
   --text-label--line-height: 1.35;
   --text-caption: 0.8125rem;
@@ -158,6 +156,8 @@
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-slow: 400ms;
+  --type-control-size: 0.9375rem;
+  --type-control-line-height: 1.2;
 }
 
 @keyframes fade-up {
@@ -487,6 +487,11 @@
 @utility type-body {
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
+}
+
+@utility type-control {
+  font-size: var(--type-control-size);
+  line-height: var(--type-control-line-height);
 }
 
 @utility type-label {

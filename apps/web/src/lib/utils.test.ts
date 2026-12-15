@@ -17,7 +17,7 @@ describe('cn', () => {
   })
 
   it('keeps design-token type sizes apart from text colors', () => {
-    expect(cn('text-control', 'text-ink')).toBe('text-control text-ink')
+    expect(cn('type-control', 'text-ink')).toBe('type-control text-ink')
     expect(cn('text-sm', 'text-caption')).toBe('text-caption')
   })
 

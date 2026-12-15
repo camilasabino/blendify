@@ -58,7 +58,7 @@ export function RemovableChip({
   return (
     <li
       className={cn(
-        'animate-chip-in inline-flex items-center gap-2.5 rounded-full border bg-accent-soft p-1 text-control font-semibold text-ink',
+        'animate-chip-in inline-flex items-center gap-2.5 rounded-full border bg-accent-soft p-1 type-control font-semibold text-ink',
         highlighted ? 'border-accent-line' : 'border-seed-line',
         className,
       )}

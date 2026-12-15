@@ -31,7 +31,7 @@ function RunResumeCard({ run }: Readonly<{ run: PlaylistRun }>) {
         <div className="min-w-0 space-y-1">
           <h2 className="type-heading text-ink">{t(title)}</h2>
           {detail ? (
-            <p className="break-words text-control font-normal text-ink-secondary">
+            <p className="break-words type-control font-normal text-ink-secondary">
               {detail}
             </p>
           ) : null}
@@ -73,7 +73,7 @@ function AiResumeCard({ prompt }: Readonly<{ prompt: string }>) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="type-heading text-ink">{t('home.resumeAi')}</h2>
-          <p className="line-clamp-2 break-words text-control font-normal text-ink-secondary">
+          <p className="line-clamp-2 break-words type-control font-normal text-ink-secondary">
             {prompt}
           </p>
         </div>

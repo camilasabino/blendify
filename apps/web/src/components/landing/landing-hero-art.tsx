@@ -35,7 +35,7 @@ export function LandingHeroArt() {
                   style={{ backgroundColor: seed.tint }}
                 />
                 <span className="min-w-0 leading-tight">
-                  <span className="block text-control font-semibold text-ink">
+                  <span className="block type-control font-semibold text-ink">
                     {track.title}
                   </span>
                   <span className="block text-caption text-ink-secondary">
