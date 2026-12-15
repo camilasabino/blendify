@@ -20,12 +20,18 @@ docs/media/
 └── stats.webp                  # Stats
 ```
 
-Product Tour screenshots show Spotify Mode (Generate → Preview → Save to
-Spotify), the flow that is currently available on the hosted app (allowlisted
-Spotify accounts). Public Guest access and Soundiiz transfer are implemented
-but disabled in production, so there is no Guest or transfer screenshot;
-`guest-transfer.webp` was removed. Add one back only when that capability is
-enabled again, or label it clearly as temporarily restricted.
+Product Tour images in this folder are the README assets. They should show
+Spotify Mode (Generate → Preview → Save to Spotify) as available on the hosted
+app (allowlisted Spotify accounts), with real catalog examples captured by the
+owner outside AI tools. Public Guest access and Soundiiz transfer are
+implemented but disabled in production, so there is no Guest or transfer
+screenshot; `guest-transfer.webp` was removed. Add one back only when that
+capability is enabled again, or label it clearly as temporarily restricted.
+
+`npm run docs:screenshots` remains a **synthetic** Playwright pipeline for
+local/testing regeneration only (mocked API, fictional artists, no real
+Spotify/AI). Do not use it to refresh Product Tour media once real captures
+are in place.
 
 ## Conventions
 
