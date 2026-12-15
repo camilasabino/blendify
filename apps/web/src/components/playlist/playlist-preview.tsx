@@ -261,7 +261,7 @@ export function PlaylistPreview({
   const deviceListId = `${tabsId}-tracks`
   const tabId = (listenMode: ListenMode) => `${tabsId}-tab-${listenMode}`
   const list = useMemo(
-    () => tracks.filter((track) => track.id && track.name),
+    () => tracks.filter((track) => track.id && track.name && track.uri),
     [tracks],
   )
   const embedId = spotifyId?.trim() || null
@@ -326,11 +326,12 @@ export function PlaylistPreview({
   }
 
   function playPlaylist() {
-    if (!contextUri) {
+    setActiveUri(null)
+    if (contextUri) {
+      startPlay({ contextUri })
       return
     }
-    setActiveUri(null)
-    startPlay({ contextUri })
+    startPlay({ uris: list.map((track) => track.uri) })
   }
 
   function playTrack(track: TrackDto) {
@@ -339,7 +340,11 @@ export function PlaylistPreview({
       startPlay({ contextUri, offsetUri: track.uri })
       return
     }
-    startPlay({ uris: [track.uri] })
+    const startIndex = list.findIndex((item) => item.uri === track.uri)
+    const sequence = (startIndex >= 0 ? list.slice(startIndex) : list).map(
+      (item) => item.uri,
+    )
+    startPlay({ uris: sequence })
   }
 
   function retryPlay() {
@@ -368,7 +373,7 @@ export function PlaylistPreview({
               tabId={tabId}
               panelId={panelId}
             />
-            {listenMode === 'device' && contextUri && (
+            {listenMode === 'device' && (
               <Button
                 type="button"
                 size="sm"

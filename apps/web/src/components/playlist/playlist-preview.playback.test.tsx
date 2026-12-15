@@ -158,4 +158,43 @@ describe('PlaylistPreview Connect playback', () => {
     expect(anchorClick.mock.calls.length).toBe(clicksBeforeRetry)
   })
 
+  it('plays the full unpublished sequence with uris', async () => {
+    const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
+      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
+    })
+    const user = userEvent.setup()
+    renderPreview()
+
+    await openDeviceMode(user)
+    await user.click(screen.getByRole('button', { name: 'Play all' }))
+
+    await waitFor(() => {
+      expect(play).toHaveBeenCalledWith({
+        uris: ['spotify:track:track-1', 'spotify:track:track-2'],
+        deviceId: 'mac',
+      })
+    })
+  })
+
+  it('plays from a selected unpublished track with the remaining sequence', async () => {
+    const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
+      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
+    })
+    const user = userEvent.setup()
+    renderPreview()
+
+    await openDeviceMode(user)
+    const list = screen.getByRole('list')
+    await user.click(within(list).getByRole('button', { name: /Second song/i }))
+
+    await waitFor(() => {
+      expect(play).toHaveBeenCalledWith({
+        uris: ['spotify:track:track-2'],
+        deviceId: 'mac',
+      })
+    })
+  })
+
 })
