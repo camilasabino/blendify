@@ -215,6 +215,17 @@ export const en = {
   'preview.sessionExpired':
     'Your Spotify session expired. Log in again and retry.',
   'preview.invalidPlayback': 'Couldn’t play this selection on Spotify.',
+  'preview.deviceLabel': 'Device',
+  'preview.deviceLoading': 'Looking for Spotify devices…',
+  'preview.deviceLoadError':
+    'Couldn’t load Spotify devices. Refresh and try again.',
+  'preview.deviceEmpty':
+    'No compatible Spotify devices found. Open Spotify on a phone, computer, or speaker, then refresh.',
+  'preview.deviceSelectPlaceholder': 'Choose a device',
+  'preview.deviceSelectNeeded': 'Choose a device before playing.',
+  'preview.deviceReady': 'Playing to {device}.',
+  'preview.deviceActive': 'Active',
+  'preview.deviceRefresh': 'Refresh devices',
   'preview.deviceMissing':
     'No Spotify device is available right now. Open Spotify, refresh devices, then try again.',
   'preview.retryPlay': 'Try again',

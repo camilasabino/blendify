@@ -107,57 +107,6 @@ describe('PlaylistPreview Connect playback', () => {
     expect(openLink).toHaveAttribute('target', '_blank')
   })
 
-  it('plays a published playlist track with context and offset', async () => {
-    const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
-    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
-      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
-    })
-    const user = userEvent.setup()
-    renderPreview({ spotifyId: 'playlist1' })
-
-    await openDeviceMode(user)
-    const list = screen.getByRole('list')
-    await user.click(within(list).getByRole('button', { name: /Second song/i }))
-
-    await waitFor(() => {
-      expect(play).toHaveBeenCalledWith({
-        contextUri: 'spotify:playlist:playlist1',
-        offsetUri: 'spotify:track:track-2',
-        deviceId: 'mac',
-      })
-    })
-  })
-
-  it('retries play without opening Spotify', async () => {
-    const play = vi
-      .spyOn(api, 'playOnSpotify')
-      .mockRejectedValueOnce(
-        new ApiError('No device', 422, {
-          statusCode: 422,
-          code: 'NO_ACTIVE_DEVICE',
-          message: 'No device',
-        }),
-      )
-      .mockResolvedValueOnce({ ok: true })
-    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
-      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
-    })
-    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-    const user = userEvent.setup()
-    renderPreview({ spotifyId: 'playlist1' })
-
-    await openDeviceMode(user)
-    await user.click(screen.getByRole('button', { name: 'Play all' }))
-    await screen.findByRole('button', { name: 'Try again' })
-    const clicksBeforeRetry = anchorClick.mock.calls.length
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-
-    await waitFor(() => {
-      expect(play).toHaveBeenCalledTimes(2)
-    })
-    expect(anchorClick.mock.calls.length).toBe(clicksBeforeRetry)
-  })
-
   it('plays the full unpublished sequence with uris', async () => {
     const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
     vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
@@ -197,4 +146,153 @@ describe('PlaylistPreview Connect playback', () => {
     })
   })
 
+  it('plays a published playlist track with context and offset', async () => {
+    const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
+      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
+    })
+    const user = userEvent.setup()
+    renderPreview({ spotifyId: 'playlist1' })
+
+    await openDeviceMode(user)
+    const list = screen.getByRole('list')
+    await user.click(within(list).getByRole('button', { name: /Second song/i }))
+
+    await waitFor(() => {
+      expect(play).toHaveBeenCalledWith({
+        contextUri: 'spotify:playlist:playlist1',
+        offsetUri: 'spotify:track:track-2',
+        deviceId: 'mac',
+      })
+    })
+  })
+
+  it('requires an explicit device when several are available without an active one', async () => {
+    const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
+      devices: [
+        { id: 'mac', name: 'Mac', type: 'Computer', isActive: false },
+        { id: 'phone', name: 'Phone', type: 'Smartphone', isActive: false },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPreview()
+
+    await openDeviceMode(user)
+    expect(screen.getByText('Choose a device before playing.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Play all' })).toBeDisabled()
+
+    await user.selectOptions(screen.getByLabelText('Device'), 'phone')
+    await user.click(screen.getByRole('button', { name: 'Play all' }))
+
+    await waitFor(() => {
+      expect(play).toHaveBeenCalledWith({
+        uris: ['spotify:track:track-1', 'spotify:track:track-2'],
+        deviceId: 'phone',
+      })
+    })
+  })
+
+  it('auto-selects a single active device', async () => {
+    const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
+      devices: [
+        { id: 'mac', name: 'Mac', type: 'Computer', isActive: true },
+        { id: 'phone', name: 'Phone', type: 'Smartphone', isActive: false },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPreview()
+
+    await openDeviceMode(user)
+    expect(screen.getByText('Playing to Mac.')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Play all' }))
+
+    await waitFor(() => {
+      expect(play).toHaveBeenCalledWith(
+        expect.objectContaining({ deviceId: 'mac' }),
+      )
+    })
+  })
+
+  it('distinguishes a device query error from an empty list', async () => {
+    vi.spyOn(api, 'listPlaybackDevices').mockRejectedValue(
+      new ApiError('boom', 500, {
+        statusCode: 500,
+        code: 'PLAYBACK_FAILED',
+        message: 'boom',
+      }),
+    )
+    const user = userEvent.setup()
+    renderPreview()
+
+    await openDeviceMode(user)
+    expect(
+      await screen.findByText(/Couldn’t load Spotify devices/i),
+    ).toBeVisible()
+    expect(screen.queryByText(/No compatible Spotify devices/i)).toBeNull()
+  })
+
+  it('shows empty-device recovery without starting playback', async () => {
+    const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({ devices: [] })
+    const user = userEvent.setup()
+    renderPreview({ spotifyId: 'playlist1' })
+
+    await openDeviceMode(user)
+    expect(
+      await screen.findByText(/No compatible Spotify devices found/i),
+    ).toBeVisible()
+    const openLink = screen.getByRole('link', { name: /Open in Spotify/i })
+    expect(openLink).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/playlist/playlist1',
+    )
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('retries play without opening Spotify', async () => {
+    const play = vi
+      .spyOn(api, 'playOnSpotify')
+      .mockRejectedValueOnce(
+        new ApiError('No device', 422, {
+          statusCode: 422,
+          code: 'NO_ACTIVE_DEVICE',
+          message: 'No device',
+        }),
+      )
+      .mockResolvedValueOnce({ ok: true })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
+      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
+    })
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click')
+    const user = userEvent.setup()
+    renderPreview({ spotifyId: 'playlist1' })
+
+    await openDeviceMode(user)
+    await user.click(screen.getByRole('button', { name: 'Play all' }))
+    await screen.findByRole('button', { name: 'Try again' })
+    const clicksBeforeRetry = anchorClick.mock.calls.length
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => {
+      expect(play).toHaveBeenCalledTimes(2)
+    })
+    expect(anchorClick.mock.calls.length).toBe(clicksBeforeRetry)
+  })
+
+  it('does not start playback when switching listen modes', async () => {
+    const play = vi.spyOn(api, 'playOnSpotify').mockResolvedValue({ ok: true })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
+      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
+    })
+    const user = userEvent.setup()
+    renderPreview()
+
+    await openDeviceMode(user)
+    await user.click(screen.getByRole('tab', { name: 'Listen here' }))
+    await openDeviceMode(user)
+
+    expect(play).not.toHaveBeenCalled()
+  })
 })

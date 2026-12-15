@@ -221,6 +221,17 @@ export const es: Record<MessageKey, string> = {
     'Tu sesión de Spotify expiró. Inicia sesión de nuevo y vuelve a intentarlo.',
   'preview.invalidPlayback':
     'No se pudo reproducir esta selección en Spotify.',
+  'preview.deviceLabel': 'Dispositivo',
+  'preview.deviceLoading': 'Buscando dispositivos de Spotify…',
+  'preview.deviceLoadError':
+    'No se pudieron cargar los dispositivos de Spotify. Actualiza e inténtalo de nuevo.',
+  'preview.deviceEmpty':
+    'No hay dispositivos de Spotify compatibles. Abre Spotify en un celular, computadora o altavoz y actualiza.',
+  'preview.deviceSelectPlaceholder': 'Elige un dispositivo',
+  'preview.deviceSelectNeeded': 'Elige un dispositivo antes de reproducir.',
+  'preview.deviceReady': 'Reproduciendo en {device}.',
+  'preview.deviceActive': 'Activo',
+  'preview.deviceRefresh': 'Actualizar dispositivos',
   'preview.deviceMissing':
     'No hay un dispositivo de Spotify disponible ahora. Abre Spotify, actualiza los dispositivos e inténtalo de nuevo.',
   'preview.retryPlay': 'Reintentar',
