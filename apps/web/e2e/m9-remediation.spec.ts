@@ -2,7 +2,11 @@ import { expect, test } from './fixtures/test'
 import {
   mockAuthenticatedSession,
   mockEmptyLibrary,
+  mockGenerationStream,
+  mockGenres,
+  mockGuestSession,
 } from './fixtures/api-mocks'
+import { generationProgress, guestJazzPlaylist } from './fixtures/playlists'
 
 function contrastRatio(fg: string, bg: string): number {
   function parse(color: string) {
@@ -52,5 +56,51 @@ test.describe('M9 remediation', () => {
 
     expect(contrastRatio(sample.color, sample.background)).toBeGreaterThanOrEqual(4.5)
     expect(Number.parseFloat(sample.fontSize)).toBeGreaterThanOrEqual(14.5)
+  })
+
+  test('guest Mix preview uses two columns when settings are collapsed on wide desktops', async ({
+    page,
+  }) => {
+    await mockGuestSession(page)
+    await mockGenres(page)
+    mockGenerationStream(page, '**/api/generate/mix', [
+      generationProgress,
+      { type: 'result', playlist: guestJazzPlaylist },
+    ]).release()
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/app/mix')
+    await page
+      .getByRole('group', { name: 'Artists or genres' })
+      .getByText('Genres', { exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Jazz' }).click()
+    await page.getByRole('button', { name: 'Generate playlist' }).click()
+    await expect(page.getByRole('heading', { name: 'Blendify · Mix · Jazz' })).toBeVisible()
+
+    const layout = await page.evaluate(() => {
+      const workspace = [...document.querySelectorAll('div')].find((element) =>
+        element.className.includes('lg:items-start'),
+      )
+      const stageGrid = [...document.querySelectorAll('div')].find((element) =>
+        element.className.includes('@min-[52rem]:grid-cols'),
+      )
+      const songs = document.querySelector('[aria-label="Songs in this playlist"]')
+      return {
+        workspaceCols: workspace ? getComputedStyle(workspace).gridTemplateColumns : null,
+        workspaceWidth: workspace
+          ? Math.round(workspace.getBoundingClientRect().width)
+          : null,
+        stageCols: stageGrid ? getComputedStyle(stageGrid).gridTemplateColumns : null,
+        stageWidth: stageGrid
+          ? Math.round(stageGrid.getBoundingClientRect().width)
+          : null,
+        songTop: songs ? Math.round(songs.getBoundingClientRect().top) : null,
+      }
+    })
+
+    expect(layout.workspaceCols?.split(' ').length ?? 0).toBe(1)
+    expect(layout.stageWidth ?? 0).toBeGreaterThanOrEqual(832)
+    expect(layout.stageCols?.split(' ').length ?? 0).toBe(2)
   })
 })
