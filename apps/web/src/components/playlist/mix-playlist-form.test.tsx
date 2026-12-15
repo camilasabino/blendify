@@ -94,19 +94,31 @@ describe('MixPlaylistForm genre region', () => {
     act(() => useLocaleStore.getState().setLocale('es'))
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('radio', { name: es['create.modeGenres'] }))
+    await user.click(
+      screen.getByRole('radio', { name: es['create.modeGenres'] }),
+    )
     expect(
       screen.getByRole('button', { name: es['create.advanced'] }),
     ).toHaveAccessibleDescription(
       `${es['create.noFilters']} · ${es['create.orderSummary'].replace('{order}', es['create.order.random'])}`,
     )
-    await user.click(screen.getByRole('button', { name: es['create.advanced'] }))
-    const region = screen.getByRole('button', { name: new RegExp(es['create.region']) })
+    await user.click(
+      screen.getByRole('button', { name: es['create.advanced'] }),
+    )
+    const region = screen.getByRole('button', {
+      name: new RegExp(es['create.region']),
+    })
     expect(region).toHaveTextContent(es['create.regionAny'])
-    await user.click(await screen.findByRole('button', { name: 'Balada coreana' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Balada coreana' }),
+    )
     await user.click(region)
-    await user.click(await screen.findByRole('option', { name: es['region.brazilian'] }))
-    await user.click(screen.getByRole('button', { name: es['create.generateGuest'] }))
+    await user.click(
+      await screen.findByRole('option', { name: es['region.brazilian'] }),
+    )
+    await user.click(
+      screen.getByRole('button', { name: es['create.generateGuest'] }),
+    )
     await vi.waitFor(() => {
       expect(generationCalls(calls)).toHaveLength(1)
     })
@@ -128,15 +140,21 @@ describe('MixPlaylistForm genre region', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(toggle).toHaveAccessibleDescription('No filters · Order: Random')
     expect(screen.queryByRole('button', { name: /Decade/ })).toBeNull()
-    expect(screen.queryByRole('switch', { name: 'Exclude live versions' })).toBeNull()
+    expect(
+      screen.queryByRole('switch', { name: 'Exclude live versions' }),
+    ).toBeNull()
 
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await user.click(screen.getByRole('switch', { name: 'Exclude live versions' }))
+    await user.click(
+      screen.getByRole('switch', { name: 'Exclude live versions' }),
+    )
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
 
     await user.click(toggle)
-    expect(toggle).toHaveAccessibleDescription('No live versions · Order: Random')
+    expect(toggle).toHaveAccessibleDescription(
+      'No live versions · Order: Random',
+    )
     await user.click(toggle)
     expect(
       screen.getByRole('switch', { name: 'Exclude live versions' }),
@@ -178,14 +196,22 @@ describe('MixPlaylistForm genre region', () => {
     const section = refineFields()
     const controls = within(section)
       .getAllByRole('button')
-      .map((control) => control.getAttribute('aria-haspopup') === 'listbox' ? control.textContent : null)
+      .map((control) =>
+        control.getAttribute('aria-haspopup') === 'listbox'
+          ? control.textContent
+          : null,
+      )
       .filter(Boolean)
     expect(controls).toEqual(['Any region', 'Any', 'Any'])
     expect(
       within(section).getByRole('button', { name: /Region/ }),
     ).toHaveAttribute('aria-haspopup', 'listbox')
-    expect(within(section).getByRole('button', { name: /Vocals/ })).toBeVisible()
-    expect(within(section).getByRole('button', { name: /Decade/ })).toBeVisible()
+    expect(
+      within(section).getByRole('button', { name: /Vocals/ }),
+    ).toBeVisible()
+    expect(
+      within(section).getByRole('button', { name: /Decade/ }),
+    ).toBeVisible()
     expect(
       within(section).getByRole('switch', { name: 'Exclude live versions' }),
     ).toBeVisible()
@@ -208,10 +234,14 @@ describe('MixPlaylistForm genre region', () => {
     await user.click(screen.getByRole('button', { name: /Region/ }))
     await user.click(await screen.findByRole('option', { name: 'Argentina' }))
     await user.click(screen.getByRole('button', { name: /Vocals/ }))
-    await user.click(await screen.findByRole('option', { name: 'Female vocals' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'Female vocals' }),
+    )
     await user.click(screen.getByRole('button', { name: /Decade/ }))
     await user.click(await screen.findByRole('option', { name: '1990–1999' }))
-    await user.click(screen.getByRole('switch', { name: 'Exclude live versions' }))
+    await user.click(
+      screen.getByRole('switch', { name: 'Exclude live versions' }),
+    )
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
 
     await vi.waitFor(() => {
@@ -237,7 +267,10 @@ describe('MixPlaylistForm genre region', () => {
     })
 
     it('submits the current decade ending at the current year', async () => {
-      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-01T12:00:00Z') })
+      vi.useFakeTimers({
+        toFake: ['Date'],
+        now: new Date('2026-10-01T12:00:00Z'),
+      })
       setAuthState(null)
       const { calls } = stubGeneration()
       renderWithProviders(<MixPlaylistForm />)
@@ -248,7 +281,9 @@ describe('MixPlaylistForm genre region', () => {
       await user.click(screen.getByRole('button', { name: 'Advanced' }))
       await user.click(screen.getByRole('button', { name: /Decade/ }))
       await user.click(await screen.findByRole('option', { name: '2020–2026' }))
-      await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+      await user.click(
+        screen.getByRole('button', { name: 'Generate playlist' }),
+      )
 
       await vi.waitFor(() => {
         expect(generationCalls(calls)).toHaveLength(1)
@@ -268,12 +303,16 @@ describe('MixPlaylistForm genre region', () => {
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: /Jazz/ }))
     await user.click(screen.getByRole('button', { name: 'Advanced' }))
-    await user.click(screen.getByRole('switch', { name: 'Exclude live versions' }))
+    await user.click(
+      screen.getByRole('switch', { name: 'Exclude live versions' }),
+    )
     await user.click(screen.getByRole('button', { name: 'Advanced' }))
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
     await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
 
-    await user.click(screen.getByRole('button', { name: 'Try different settings' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Try different settings' }),
+    )
     const toggle = screen.getByRole('button', { name: 'Advanced' })
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(
@@ -309,7 +348,9 @@ describe('MixPlaylistForm genre region', () => {
     await user.click(screen.getByRole('button', { name: /Region/ }))
     await user.click(await screen.findByRole('option', { name: 'Argentina' }))
     await user.click(screen.getByRole('button', { name: /Vocals/ }))
-    await user.click(await screen.findByRole('option', { name: 'Female vocals' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'Female vocals' }),
+    )
     await user.click(screen.getByRole('button', { name: /Decade/ }))
     await user.click(await screen.findByRole('option', { name: '1980–1989' }))
     await user.click(screen.getByRole('radio', { name: 'Artists' }))
@@ -317,9 +358,15 @@ describe('MixPlaylistForm genre region', () => {
     expect(screen.queryByRole('button', { name: /Vocals/ })).toBeNull()
     await user.type(screen.getByRole('combobox'), 'Radiohead')
     await user.click(
-      await screen.findByRole('option', { name: /Radiohead/ }, { timeout: 3_000 }),
+      await screen.findByRole(
+        'option',
+        { name: /Radiohead/ },
+        { timeout: 3_000 },
+      ),
     )
-    await user.click(screen.getByRole('switch', { name: 'Exclude live versions' }))
+    await user.click(
+      screen.getByRole('switch', { name: 'Exclude live versions' }),
+    )
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
 
     await vi.waitFor(() => {
@@ -337,7 +384,9 @@ describe('MixPlaylistForm genre region', () => {
     })
     expect(request.body).not.toHaveProperty('region')
 
-    await user.click(screen.getByRole('radio', { name: 'Genres', hidden: true }))
+    await user.click(
+      screen.getByRole('radio', { name: 'Genres', hidden: true }),
+    )
     expect(
       screen.getByRole('button', { name: /Region/, hidden: true }),
     ).toHaveTextContent('Argentina')
@@ -367,12 +416,22 @@ describe('MixPlaylistForm artist search', () => {
     const search = screen.getByRole('combobox', { name: 'Artists' })
     await user.type(search, 'Radiohead')
     await user.click(
-      await screen.findByRole('option', { name: /Radiohead/ }, { timeout: 3_000 }),
+      await screen.findByRole(
+        'option',
+        { name: /Radiohead/ },
+        { timeout: 3_000 },
+      ),
     )
-    expect(screen.getByRole('button', { name: 'Generate playlist' })).toBeEnabled()
+    expect(
+      screen.getByRole('button', { name: 'Generate playlist' }),
+    ).toBeEnabled()
 
     await user.type(search, 'Portishead{Enter}')
-    await screen.findByRole('option', { name: /Portishead/ }, { timeout: 3_000 })
+    await screen.findByRole(
+      'option',
+      { name: /Portishead/ },
+      { timeout: 3_000 },
+    )
     await user.keyboard('{Enter}')
 
     expect(generationCalls(calls)).toHaveLength(0)
@@ -404,7 +463,11 @@ describe('MixPlaylistForm validation errors', () => {
 
     await user.type(search, 'Radiohead')
     await user.click(
-      await screen.findByRole('option', { name: /Radiohead/ }, { timeout: 3_000 }),
+      await screen.findByRole(
+        'option',
+        { name: /Radiohead/ },
+        { timeout: 3_000 },
+      ),
     )
 
     expect(screen.queryByRole('alert')).toBeNull()
@@ -436,8 +499,12 @@ describe('MixPlaylistForm validation errors', () => {
     renderWithProviders(<MixPlaylistForm />)
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: 'Paste a list of artists' }))
-    const paste = screen.getByRole('textbox', { name: 'Paste a list of artists' })
+    await user.click(
+      screen.getByRole('button', { name: 'Paste a list of artists' }),
+    )
+    const paste = screen.getByRole('textbox', {
+      name: 'Paste a list of artists',
+    })
     expect(paste).toHaveAccessibleDescription('One artist per line.')
     await user.click(paste)
     await user.paste(
@@ -470,7 +537,10 @@ describe('MixPlaylistForm generation modes', () => {
     expect(request.url).toBe('/api/generate/mix')
     expect(request.body).not.toHaveProperty('persistToLibrary')
     expect(request.body).not.toHaveProperty('coverImageBase64')
-    expect(request.body).toMatchObject({ kind: 'genre_mix', genreIds: ['jazz'] })
+    expect(request.body).toMatchObject({
+      kind: 'genre_mix',
+      genreIds: ['jazz'],
+    })
 
     expect(screen.getByText('Playlist generated')).toBeVisible()
     expect(screen.queryByText('Playlist ready')).toBeNull()
@@ -486,7 +556,9 @@ describe('MixPlaylistForm generation modes', () => {
       ),
     ).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Open in Spotify' })).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Transfer with Soundiiz' })).toBeNull()
+    expect(
+      screen.queryByRole('region', { name: 'Transfer with Soundiiz' }),
+    ).toBeNull()
   })
 
   it('generates a Spotify preview from the same form without saving anything', async () => {
@@ -500,19 +572,26 @@ describe('MixPlaylistForm generation modes', () => {
 
     const [request] = generationCalls(calls)
     expect(request.url).toBe('/api/previews/mix')
-    expect(request.body).toMatchObject({ kind: 'genre_mix', genreIds: ['jazz'] })
+    expect(request.body).toMatchObject({
+      kind: 'genre_mix',
+      genreIds: ['jazz'],
+    })
     expect(request.body).not.toHaveProperty('persistToLibrary')
     expect(request.body).not.toHaveProperty('coverImageBase64')
     expect(generationCalls(calls)).toHaveLength(1)
     expect(screen.getByText('Preview · not saved yet')).toBeVisible()
-    expect(screen.getByText(/This preview is temporary and isn’t saved yet/)).toBeVisible()
+    expect(
+      screen.getByText(/This preview is temporary and isn’t saved yet/),
+    ).toBeVisible()
     expect(screen.getByText('Add a cover image')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Save to Spotify' })).toBeEnabled()
+    expect(
+      screen.getByRole('button', { name: 'Save to Spotify' }),
+    ).toBeEnabled()
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Open in Spotify' })).toBeNull()
     expect(renderPlaylistCoverBase64).not.toHaveBeenCalled()
-    const songs = screen.getByRole('list', { name: 'Songs in this playlist' })
-    expect(within(songs).getByText('So What')).toBeVisible()
+    expect(screen.getByRole('tab', { name: 'Listen here' })).toBeVisible()
+    expect(screen.getByText('So What')).toBeVisible()
   })
 
   it('saves exactly once with the edited title, however many times Save is activated', async () => {
@@ -544,10 +623,9 @@ describe('MixPlaylistForm generation modes', () => {
       title: 'Late night jazz',
       kind: 'mix',
     })
-    expect(screen.getByRole('link', { name: /Open in Spotify/ })).toHaveAttribute(
-      'href',
-      publishedDestination.spotifyUrl,
-    )
+    expect(
+      screen.getByRole('link', { name: /Open in Spotify/ }),
+    ).toHaveAttribute('href', publishedDestination.spotifyUrl)
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
     expect(screen.queryByText(/This preview is temporary/)).toBeNull()
@@ -563,7 +641,9 @@ describe('MixPlaylistForm generation modes', () => {
     await user.click(screen.getByRole('button', { name: 'Edit title' }))
     await user.clear(screen.getByRole('textbox', { name: 'Playlist title' }))
 
-    expect(screen.getByRole('button', { name: 'Save to Spotify' })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Save to Spotify' }),
+    ).toBeDisabled()
     expect(screen.getByText('Add a title to save this playlist.')).toBeVisible()
   })
 })
@@ -574,41 +654,54 @@ describe('MixPlaylistForm after an interrupted Spotify generation', () => {
   })
 
   it.each([
+    ['the stream ends without a result', () => ndjsonResponse(progress)],
     [
-      'the stream ends without a result',
-      () => ndjsonResponse(progress),
+      'the connection drops',
+      () => Promise.reject(new TypeError('network error')),
     ],
-    ['the connection drops', () => Promise.reject(new TypeError('network error'))],
-  ])('offers a plain retry when %s because generation writes nothing', async (_label, firstReply) => {
-    setAuthState(testUser)
-    let attempts = 0
-    const api = stubApi({
-      'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
-      'POST /api/previews/mix': () => {
-        attempts += 1
-        return attempts === 1
-          ? firstReply()
-          : ndjsonResponse(progress, { type: 'result', playlist: jazzPreview() })
-      },
-      'GET /api/player/devices': () => jsonResponse({ devices: [] }),
-    })
-    const user = userEvent.setup()
-    renderWithProviders(<MixPlaylistForm />)
-    await user.click(screen.getByRole('radio', { name: 'Genres' }))
-    await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-    await user.click(screen.getByRole('button', { name: 'Generate preview' }))
-    await screen.findByRole('heading', { name: 'Couldn’t create the playlist' })
+  ])(
+    'offers a plain retry when %s because generation writes nothing',
+    async (_label, firstReply) => {
+      setAuthState(testUser)
+      let attempts = 0
+      const api = stubApi({
+        'GET /api/genres': () =>
+          jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
+        'POST /api/previews/mix': () => {
+          attempts += 1
+          return attempts === 1
+            ? firstReply()
+            : ndjsonResponse(progress, {
+                type: 'result',
+                playlist: jazzPreview(),
+              })
+        },
+        'GET /api/player/devices': () => jsonResponse({ devices: [] }),
+      })
+      const user = userEvent.setup()
+      renderWithProviders(<MixPlaylistForm />)
+      await user.click(screen.getByRole('radio', { name: 'Genres' }))
+      await user.click(await screen.findByRole('button', { name: /Jazz/ }))
+      await user.click(screen.getByRole('button', { name: 'Generate preview' }))
+      await screen.findByRole('heading', {
+        name: 'Couldn’t create the playlist',
+      })
 
-    expect(screen.getByRole('button', { name: 'Generate preview' })).toBeEnabled()
-    expect(screen.queryByRole('button', { name: 'Create a new playlist anyway' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-    await screen.findByText('Preview · not saved yet')
+      expect(
+        screen.getByRole('button', { name: 'Generate preview' }),
+      ).toBeEnabled()
+      expect(
+        screen.queryByRole('button', { name: 'Create a new playlist anyway' }),
+      ).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'Try again' }))
+      await screen.findByText('Preview · not saved yet')
 
-    const creations = generationCalls(api.calls)
-    expect(creations).toHaveLength(2)
-    expect(creations[1].body).toEqual(creations[0].body)
-    expect(api.calls.some((call) => call.url.endsWith('/save'))).toBe(false)
-  })
+      const creations = generationCalls(api.calls)
+      expect(creations).toHaveLength(2)
+      expect(creations[1].body).toEqual(creations[0].body)
+      expect(api.calls.some((call) => call.url.endsWith('/save'))).toBe(false)
+    },
+  )
 })
 
 describe('MixPlaylistForm recipe and defaults', () => {
@@ -628,7 +721,11 @@ describe('MixPlaylistForm recipe and defaults', () => {
   async function pickRadiohead(user: ReturnType<typeof userEvent.setup>) {
     await user.type(screen.getByRole('combobox'), 'Radiohead')
     await user.click(
-      await screen.findByRole('option', { name: /Radiohead/ }, { timeout: 3_000 }),
+      await screen.findByRole(
+        'option',
+        { name: /Radiohead/ },
+        { timeout: 3_000 },
+      ),
     )
   }
 
@@ -699,9 +796,9 @@ describe('MixPlaylistForm recipe and defaults', () => {
     await user.click(screen.getByRole('button', { name: 'Advanced' }))
     await user.click(screen.getByRole('radio', { name: 'Song title A–Z' }))
     await user.click(screen.getByRole('button', { name: 'Advanced' }))
-    expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAccessibleDescription(
-      'No filters · Order: Song title A–Z',
-    )
+    expect(
+      screen.getByRole('button', { name: 'Advanced' }),
+    ).toHaveAccessibleDescription('No filters · Order: Song title A–Z')
     expect(within(recipe()).getByText('Lesser-known')).toBeVisible()
     expect(within(recipe()).getByText('Song title A–Z')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
@@ -752,9 +849,9 @@ describe('MixPlaylistForm recipe and defaults', () => {
 
     const submit = screen.getByRole('button', { name: 'Generate playlist' })
     expect(recipe()).toContainElement(submit)
-    expect((submit as HTMLButtonElement).form).toBe(document.querySelector('form'))
-    expect(submit).toHaveAccessibleDescription(
-      expect.stringContaining('≈ 0'),
+    expect((submit as HTMLButtonElement).form).toBe(
+      document.querySelector('form'),
     )
+    expect(submit).toHaveAccessibleDescription(expect.stringContaining('≈ 0'))
   })
 })

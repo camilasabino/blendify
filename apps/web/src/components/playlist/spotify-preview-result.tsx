@@ -6,10 +6,10 @@ import { StatusBadge } from '@/components/ui/feedback'
 import type { SpotifyPreviewPlaylistDto } from '@blendify/contracts'
 import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
 import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
-import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import {
   FillStatusMessages,
   NextStepActions,
+  ResultFlowActions,
 } from '@/components/playlist/generation-result-parts'
 import { resultMeta } from '@/components/playlist/generation-result-helpers'
 import { CoverToggle } from '@/components/playlist/generation-form-shared'
@@ -31,7 +31,6 @@ import {
   isSaveInFlight,
   isUnsavedSave,
   isValidTitle,
-  type SettledSpotifyDestination,
   type SpotifySession,
 } from '@/stores/playlist-run-store'
 import { toSpotifyUrl } from '@/lib/utils'
@@ -104,7 +103,11 @@ function CopyLinkButton({
   const t = useT()
   return (
     <Button type="button" variant="secondary" onClick={() => onCopy(url)}>
-      {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
+      {copied ? (
+        <Check aria-hidden className="size-4" />
+      ) : (
+        <Copy aria-hidden className="size-4" />
+      )}
       {copied ? t('create.copied') : t('create.copyLink')}
     </Button>
   )
@@ -122,7 +125,9 @@ function ConfirmingStatus({
         {t('ai.destination.spotifyTitle')}
       </h3>
       <p className="text-sm leading-relaxed text-ink-secondary">
-        {exhausted ? t('spotifyPreview.confirmingPaused') : t('spotifyPreview.confirming')}
+        {exhausted
+          ? t('spotifyPreview.confirmingPaused')
+          : t('spotifyPreview.confirming')}
       </p>
       {exhausted ? (
         <Button type="button" variant="secondary" onClick={onCheckStatus}>
@@ -137,27 +142,27 @@ function ConfirmingStatus({
   )
 }
 
-function SettledTracks({
+function PreviewTracks({
   playlist,
-  destination,
+  spotifyId = null,
+  spotifyUrl = null,
 }: Readonly<{
   playlist: SpotifyPreviewPlaylistDto | null
-  destination: SettledSpotifyDestination
+  spotifyId?: string | null
+  spotifyUrl?: string | null
 }>) {
   if (!playlist) {
     return null
   }
-  if (destination.status === 'published') {
-    return (
-      <PlaylistPreview
-        mode="full"
-        tracks={playlist.tracks}
-        spotifyId={destination.spotifyId}
-        spotifyUrl={destination.spotifyUrl}
-      />
-    )
-  }
-  return <GeneratedTrackList tracks={playlist.tracks} />
+
+  return (
+    <PlaylistPreview
+      mode="full"
+      tracks={playlist.tracks}
+      spotifyId={spotifyId}
+      spotifyUrl={spotifyUrl}
+    />
+  )
 }
 
 export function SpotifyPreviewResult({
@@ -181,7 +186,10 @@ export function SpotifyPreviewResult({
   const { playlist } = outcome.preview
   const { save } = session
   const trackCount = playlist?.tracks.length ?? 0
-  const { isNearCompleteFill, isShortFill } = useGenerationFill(trackCount, requestedTrackCount)
+  const { isNearCompleteFill, isShortFill } = useGenerationFill(
+    trackCount,
+    requestedTrackCount,
+  )
   const inFlight = isSaveInFlight(save)
   const isUnsaved = isUnsavedSave(save)
   const meta = resultMeta(outcome, t)
@@ -227,17 +235,25 @@ export function SpotifyPreviewResult({
         <Button type="button" onClick={onGenerateAgain}>
           {t('spotifyPreview.generateAgain')}
         </Button>
-        <NextStepActions onAdjust={onAdjust} onCreateAnother={onCreateAnother} />
+        <NextStepActions
+          onAdjust={onAdjust}
+          onCreateAnother={onCreateAnother}
+        />
       </div>
     )
   }
 
-  const tracks =
-    save.phase === 'settled' ? (
-      <SettledTracks playlist={playlist} destination={save.destination} />
-    ) : playlist ? (
-      <GeneratedTrackList tracks={playlist.tracks} />
-    ) : null
+  const published =
+    save.phase === 'settled' && save.destination.status === 'published'
+      ? save.destination
+      : null
+  const tracks = (
+    <PreviewTracks
+      playlist={playlist}
+      spotifyId={published?.spotifyId}
+      spotifyUrl={published?.spotifyUrl}
+    />
+  )
 
   return (
     <>
@@ -254,7 +270,9 @@ export function SpotifyPreviewResult({
               titleId={titleId}
               title={session.title}
               suggestedTitle={playlist?.name ?? ''}
-              onTitleChange={(next) => actions.setTitle(next ?? playlist?.name ?? '')}
+              onTitleChange={(next) =>
+                actions.setTitle(next ?? playlist?.name ?? '')
+              }
               isLocked={!isUnsaved}
               headingRef={headingRef}
             >
@@ -275,7 +293,9 @@ export function SpotifyPreviewResult({
                 {t('spotifyPreview.regenerationFailed')}
               </p>
             ) : null}
-            {playlist ? <PreviewRecipe generation={playlist.generation} /> : null}
+            {playlist ? (
+              <PreviewRecipe generation={playlist.generation} />
+            ) : null}
           </div>
         }
         actions={
@@ -292,7 +312,9 @@ export function SpotifyPreviewResult({
                 persistToLibrary={readPersistToLibraryPreference()}
                 retryAt={save.phase === 'failed' ? save.retryAt : null}
                 disabledReason={
-                  isValidTitle(session.title) ? null : t('spotifyPreview.titleRequired')
+                  isValidTitle(session.title)
+                    ? null
+                    : t('spotifyPreview.titleRequired')
                 }
                 onSave={requestSave}
               >
@@ -308,7 +330,10 @@ export function SpotifyPreviewResult({
               </SpotifySavePanel>
             ) : null}
             {save.phase === 'reconciling' ? (
-              <ConfirmingStatus exhausted={save.exhausted} onCheckStatus={requestStatusCheck} />
+              <ConfirmingStatus
+                exhausted={save.exhausted}
+                onCheckStatus={requestStatusCheck}
+              />
             ) : null}
             {save.phase === 'settled' ? (
               <SpotifyDestinationOutcome
@@ -316,7 +341,11 @@ export function SpotifyPreviewResult({
                 focusOnSettle={saveRequested}
               >
                 {settledUrl ? (
-                  <CopyLinkButton url={settledUrl} copied={copied} onCopy={onCopy} />
+                  <CopyLinkButton
+                    url={settledUrl}
+                    copied={copied}
+                    onCopy={onCopy}
+                  />
                 ) : null}
               </SpotifyDestinationOutcome>
             ) : null}
@@ -326,7 +355,10 @@ export function SpotifyPreviewResult({
               </p>
             ) : null}
             {inFlight ? null : (
-              <NextStepActions onAdjust={onAdjust} onCreateAnother={onCreateAnother} />
+              <ResultFlowActions
+                onCreateAnother={onCreateAnother}
+                onAdjust={onAdjust}
+              />
             )}
           </>
         }

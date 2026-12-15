@@ -1,6 +1,10 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { AiGenerationFailureDto, AiIntentSummary, MusicRegion } from '@blendify/contracts'
+import type {
+  AiGenerationFailureDto,
+  AiIntentSummary,
+  MusicRegion,
+} from '@blendify/contracts'
 import { useLocaleStore } from '@/i18n/use-locale'
 import {
   jsonResponse,
@@ -59,17 +63,23 @@ function createButton() {
 }
 
 function interpretCalls(calls: FetchCall[]) {
-  return calls.filter((call) => call.method === 'POST' && call.url === '/api/ai/sessions')
+  return calls.filter(
+    (call) => call.method === 'POST' && call.url === '/api/ai/sessions',
+  )
 }
 
 function generateCalls(calls: FetchCall[]) {
-  return calls.filter((call) => call.url === `/api/ai/sessions/${AI_SESSION_ID}/generate`)
+  return calls.filter(
+    (call) => call.url === `/api/ai/sessions/${AI_SESSION_ID}/generate`,
+  )
 }
 
 async function reviewRequest(user: ReturnType<typeof userEvent.setup>) {
   await user.type(promptField(), AI_PROMPT)
   await user.click(screen.getByRole('button', { name: 'Review request' }))
-  await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+  await screen.findByRole('heading', {
+    name: 'Here’s what Blendify understood',
+  })
 }
 
 function expectNoRawIdentifiers() {
@@ -79,8 +89,19 @@ function expectNoRawIdentifiers() {
   }
 }
 
-function failureError(code: string, message: string, statusCode: number, details?: object) {
-  return { type: 'error', statusCode, code, message, ...(details ? { details } : {}) }
+function failureError(
+  code: string,
+  message: string,
+  statusCode: number,
+  details?: object,
+) {
+  return {
+    type: 'error',
+    statusCode,
+    code,
+    message,
+    ...(details ? { details } : {}),
+  }
 }
 
 async function failGeneration(
@@ -98,7 +119,9 @@ async function failGeneration(
   renderPage()
   await reviewRequest(user)
   await user.click(createButton())
-  const heading = await screen.findByRole('heading', { name: 'Couldn’t create your playlist' })
+  const heading = await screen.findByRole('heading', {
+    name: 'Couldn’t create your playlist',
+  })
   return { user, calls, heading }
 }
 
@@ -126,8 +149,12 @@ describe('Create with AI generation', () => {
     const summary = screen
       .getByRole('heading', { name: 'Here’s what Blendify understood' })
       .closest('section') as HTMLElement
-    expect(within(summary).getByRole('button', { name: 'Create preview' })).toBeEnabled()
-    expect(within(summary).getByRole('button', { name: 'Start over' })).toBeEnabled()
+    expect(
+      within(summary).getByRole('button', { name: 'Create preview' }),
+    ).toBeEnabled()
+    expect(
+      within(summary).getByRole('button', { name: 'Start over' }),
+    ).toBeEnabled()
     expect(within(summary).getByText('Not used')).toBeVisible()
     expect(within(summary).getByText(/for a long run/)).toBeVisible()
   })
@@ -147,23 +174,35 @@ describe('Create with AI generation', () => {
 
     await user.click(createButton())
 
-    const progressHeading = await screen.findByRole('heading', { name: 'Creating your playlist…' })
+    const progressHeading = await screen.findByRole('heading', {
+      name: 'Creating your playlist…',
+    })
     await waitFor(() => expect(progressHeading).toHaveFocus())
 
-    expect(screen.queryByRole('button', { name: /Create preview|Creating playlist/ })).toBeNull()
+    expect(
+      screen.queryByRole('button', {
+        name: /Create preview|Creating playlist/,
+      }),
+    ).toBeNull()
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
     expect(
-      screen.getAllByRole('status').filter((status) => status.textContent?.trim()),
+      screen
+        .getAllByRole('status')
+        .filter((status) => status.textContent?.trim()),
     ).toHaveLength(1)
     expect(screen.getByText('Creating your playlist…')).toBeVisible()
     expect(screen.getAllByText(/Creating/)).toHaveLength(1)
     expect(
-      within(screen.getByRole('region', { name: 'Here’s what Blendify understood' })).getByText(
-        'Radiohead · Interpol',
-      ),
+      within(
+        screen.getByRole('region', { name: 'Here’s what Blendify understood' }),
+      ).getByText('Radiohead · Interpol'),
     ).toBeVisible()
     expect(generateCalls(calls)).toEqual([
-      { url: `/api/ai/sessions/${AI_SESSION_ID}/generate`, method: 'POST', body: undefined },
+      {
+        url: `/api/ai/sessions/${AI_SESSION_ID}/generate`,
+        method: 'POST',
+        body: undefined,
+      },
     ])
     const init = fetchMock.mock.calls.at(-1)?.[1] as RequestInit
     expect(init.headers).toMatchObject({ Accept: 'application/x-ndjson' })
@@ -173,16 +212,30 @@ describe('Create with AI generation', () => {
     )
 
     await act(async () => {
-      stream?.push({ type: 'progress', phase: 'matching_tracks', current: 9, total: 30, percent: 30 })
+      stream?.push({
+        type: 'progress',
+        phase: 'matching_tracks',
+        current: 9,
+        total: 30,
+        percent: 30,
+      })
     })
-    expect(within(progressPanel).getByRole('status')).toHaveTextContent('Finding songs')
+    expect(within(progressPanel).getByRole('status')).toHaveTextContent(
+      'Finding songs',
+    )
     expect(within(progressPanel).getByText('30%')).toBeVisible()
     expect(progressPanel.textContent).not.toContain('of 30')
 
     const editButton = screen.getByRole('button', { name: 'Edit request' })
     editButton.focus()
     await act(async () => {
-      stream?.push({ type: 'progress', phase: 'matching_tracks', current: 18, total: 30, percent: 60 })
+      stream?.push({
+        type: 'progress',
+        phase: 'matching_tracks',
+        current: 18,
+        total: 30,
+        percent: 60,
+      })
     })
     expect(editButton).toHaveFocus()
 
@@ -203,7 +256,8 @@ describe('Create with AI generation', () => {
     const user = userEvent.setup()
     stubApi({
       [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201),
-      [GENERATE_ROUTE]: () => ndjsonResponse({ type: 'result', playlist: aiGeneration() }),
+      [GENERATE_ROUTE]: () =>
+        ndjsonResponse({ type: 'result', playlist: aiGeneration() }),
     })
     renderPage()
     await reviewRequest(user)
@@ -215,27 +269,49 @@ describe('Create with AI generation', () => {
     const result = title.closest('section') as HTMLElement
     expect(within(result).getByText('Playlist preview')).toBeVisible()
     expect(within(result).getByText('20 songs · 1 h')).toBeVisible()
-    expect(within(result).getByText('This is a preview. It isn’t saved to Spotify.')).toBeVisible()
-    const trackList = within(result).getByRole('list', { name: 'Songs in this playlist' })
+    expect(
+      within(result).getByText('This is a preview. It isn’t saved to Spotify.'),
+    ).toBeVisible()
+    const trackList = within(result).getByRole('list', {
+      name: 'Songs in this playlist',
+    })
     expect(within(trackList).getByText('Song 1')).toBeVisible()
-    expect(within(trackList).getAllByText(/Radiohead/).length).toBeGreaterThan(0)
+    expect(within(trackList).getAllByText(/Radiohead/).length).toBeGreaterThan(
+      0,
+    )
     expect(result.textContent).not.toContain('30')
-    expect(screen.queryByText('Some preferences couldn’t be fully applied')).toBeNull()
+    expect(
+      screen.queryByText('Some preferences couldn’t be fully applied'),
+    ).toBeNull()
     expect(screen.queryByRole('button', { name: 'Create preview' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /save|publish|add to spotify/i })).toBeNull()
-    expect(within(result).getByRole('button', { name: 'Prepare transfer' })).toBeEnabled()
+    expect(
+      screen.queryByRole('button', { name: /save|publish|add to spotify/i }),
+    ).toBeNull()
+    expect(
+      within(result).getByRole('button', { name: 'Prepare transfer' }),
+    ).toBeEnabled()
     expect(screen.queryByRole('link', { name: /soundiiz/i })).toBeNull()
     expect(screen.getByText('Not used')).toBeVisible()
 
-    const summary = screen.getByRole('region', { name: 'Here’s what Blendify understood' })
-    expect(within(summary).getByText('The request used to create this preview.')).toBeVisible()
+    const summary = screen.getByRole('region', {
+      name: 'Here’s what Blendify understood',
+    })
+    expect(
+      within(summary).getByText('The request used to create this preview.'),
+    ).toBeVisible()
     expect(within(summary).getByText('Radiohead · Interpol')).toBeVisible()
     expect(within(summary).getByText('Coldplay')).toBeVisible()
     expect(
-      screen.queryByText('Check these settings. Edit your request if something is off.'),
+      screen.queryByText(
+        'Check these settings. Edit your request if something is off.',
+      ),
     ).toBeNull()
-    expect(screen.queryByText('Blendify will create a preview of your playlist.')).toBeNull()
-    expect(within(result).getByRole('button', { name: 'Start over' })).toBeVisible()
+    expect(
+      screen.queryByText('Blendify will create a preview of your playlist.'),
+    ).toBeNull()
+    expect(
+      within(result).getByRole('button', { name: 'Create another' }),
+    ).toBeVisible()
   })
 
   it('reports unmet constraints separately from unsupported details, without raw enums', async () => {
@@ -257,7 +333,11 @@ describe('Create with AI generation', () => {
             tracks: aiTracks(16),
             unmetConstraints: [
               { type: 'track_count', requested: 30, actual: 16 },
-              { type: 'duration', requestedMinutes: 60, actualDurationMs: 2_880_000 },
+              {
+                type: 'duration',
+                requestedMinutes: 60,
+                actualDurationMs: 2_880_000,
+              },
             ],
           }),
         }),
@@ -267,18 +347,27 @@ describe('Create with AI generation', () => {
     await user.click(createButton())
 
     const unmet = (
-      await screen.findByRole('heading', { name: 'Some preferences couldn’t be fully applied' })
+      await screen.findByRole('heading', {
+        name: 'Some preferences couldn’t be fully applied',
+      })
     ).closest('section') as HTMLElement
     const items = within(unmet).getAllByRole('listitem')
     expect(items).toHaveLength(2)
-    expect(items[0]).toHaveTextContent('Songs: You asked for 30 songs; this playlist has 16.')
-    expect(items[1]).toHaveTextContent('Length: You asked for about 60 min; this playlist runs 48 min.')
+    expect(items[0]).toHaveTextContent(
+      'Songs: You asked for 30 songs; this playlist has 16.',
+    )
+    expect(items[1]).toHaveTextContent(
+      'Length: You asked for about 60 min; this playlist runs 48 min.',
+    )
     expect(unmet.textContent).not.toContain('Happy')
     expect(unmet.textContent).not.toContain('for a long run')
     expect(
-      screen.getByRole('heading', { name: 'Not applied' }).closest('div')?.textContent,
+      screen.getByRole('heading', { name: 'Not applied' }).closest('div')
+        ?.textContent,
     ).toContain('Mood: Happy')
-    expect(screen.getByText('Not used').closest('div')?.textContent).toContain('for a long run')
+    expect(screen.getByText('Not used').closest('div')?.textContent).toContain(
+      'for a long run',
+    )
     expect(screen.queryByText(/min requested/)).toBeNull()
     expectNoRawIdentifiers()
   })
@@ -310,14 +399,18 @@ describe('Create with AI generation', () => {
     expect(await screen.findByText('20 songs · 1 h')).toBeVisible()
     expect(screen.getByText(/about 60 min requested/)).toBeVisible()
     expect(
-      screen.queryByRole('heading', { name: 'Some preferences couldn’t be fully applied' }),
+      screen.queryByRole('heading', {
+        name: 'Some preferences couldn’t be fully applied',
+      }),
     ).toBeNull()
     expect(
       screen.getByText(
         'You specified a genre. Mood is currently used only to choose genres when no genre is specified.',
       ),
     ).toBeVisible()
-    expect(document.body.textContent).not.toMatch(/not happy|outside|couldn’t guarantee/i)
+    expect(document.body.textContent).not.toMatch(
+      /not happy|outside|couldn’t guarantee/i,
+    )
     expectNoRawIdentifiers()
   })
 
@@ -326,21 +419,30 @@ describe('Create with AI generation', () => {
     const user = userEvent.setup()
     const { calls, fetchMock } = stubApi({
       [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201),
-      [GENERATE_ROUTE]: () => ndjsonResponse({ type: 'result', playlist: aiGeneration() }),
+      [GENERATE_ROUTE]: () =>
+        ndjsonResponse({ type: 'result', playlist: aiGeneration() }),
     })
     renderPage()
     await reviewRequest(user)
     await user.click(createButton())
 
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Radiohead + Interpol' })
+    await screen.findByRole('heading', {
+      name: 'Blendify · Mix · Radiohead + Interpol',
+    })
     expect(screen.getByText('20 songs · 1 h')).toBeVisible()
-    expect(screen.getByText('This is a preview. It isn’t saved to Spotify.')).toBeVisible()
+    expect(
+      screen.getByText('This is a preview. It isn’t saved to Spotify.'),
+    ).toBeVisible()
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       'POST /api/ai/sessions',
       `POST /api/ai/sessions/${AI_SESSION_ID}/generate`,
     ])
-    const generate = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/generate'))
-    expect(generate?.[1]?.headers).toMatchObject({ 'X-Ai-Session-Key': AI_ACCESS_KEY })
+    const generate = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/generate'),
+    )
+    expect(generate?.[1]?.headers).toMatchObject({
+      'X-Ai-Session-Key': AI_ACCESS_KEY,
+    })
     expect(String(generate?.[0])).not.toContain(AI_ACCESS_KEY)
   })
 })
@@ -365,10 +467,14 @@ describe('Create with AI generation failures', () => {
     expect(within(panel).getByRole('alert')).toHaveTextContent(
       'Blendify couldn’t find “Radiohed” on Spotify.',
     )
-    expect(within(panel).queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(
+      within(panel).queryByRole('button', { name: 'Try again' }),
+    ).toBeNull()
     expectNoRawIdentifiers()
 
-    await user.click(within(panel).getByRole('button', { name: 'Edit request' }))
+    await user.click(
+      within(panel).getByRole('button', { name: 'Edit request' }),
+    )
 
     expect(promptField()).toHaveValue(AI_PROMPT)
     expect(promptField()).toHaveFocus()
@@ -380,37 +486,52 @@ describe('Create with AI generation failures', () => {
     ['genre_mix', 'We couldn’t find songs for this mix'],
     ['discover_artist', 'Try a different starting point'],
     ['discover_track', 'Try a different starting point'],
-  ] as const)('explains an empty %s result without blaming familiarity', async (kind, copy) => {
-    const intent: AiIntentSummary = {
-      ...aiIntent,
-      kind,
-      artists: kind === 'genre_mix' ? [] : ['Radiohead'],
-      genres: kind === 'genre_mix' ? ['Jazz'] : [],
-      seedTrack:
-        kind === 'discover_track' ? { title: 'Karma Police', artist: 'Radiohead' } : null,
-    }
-    const { heading } = await failGeneration(
-      failureError('NO_TRACKS_FOUND', 'No tracks', 422),
-      {
-        code: 'NO_TRACKS_FOUND',
-        category: 'insufficient_results',
-        retryAfterSeconds: null,
-        seedNotFound: null,
-      },
-      intent,
-    )
+  ] as const)(
+    'explains an empty %s result without blaming familiarity',
+    async (kind, copy) => {
+      const intent: AiIntentSummary = {
+        ...aiIntent,
+        kind,
+        artists: kind === 'genre_mix' ? [] : ['Radiohead'],
+        genres: kind === 'genre_mix' ? ['Jazz'] : [],
+        seedTrack:
+          kind === 'discover_track'
+            ? { title: 'Karma Police', artist: 'Radiohead' }
+            : null,
+      }
+      const { heading } = await failGeneration(
+        failureError('NO_TRACKS_FOUND', 'No tracks', 422),
+        {
+          code: 'NO_TRACKS_FOUND',
+          category: 'insufficient_results',
+          retryAfterSeconds: null,
+          seedNotFound: null,
+        },
+        intent,
+      )
 
-    const alert = within(heading.closest('section') as HTMLElement).getByRole('alert')
-    expect(alert).toHaveTextContent(copy)
-    expect(alert).toHaveTextContent('Refine results')
-    expect(alert.textContent).not.toMatch(/familiarity/i)
-    expect(alert.textContent).not.toMatch(/try again later|isn’t responding/i)
-  })
+      const alert = within(heading.closest('section') as HTMLElement).getByRole(
+        'alert',
+      )
+      expect(alert).toHaveTextContent(copy)
+      expect(alert).toHaveTextContent('Refine results')
+      expect(alert.textContent).not.toMatch(/familiarity/i)
+      expect(alert.textContent).not.toMatch(/try again later|isn’t responding/i)
+    },
+  )
 
   it('shows the Spotify limit with the normalized wait and offers a retry', async () => {
     const { user, calls, heading } = await failGeneration(
-      failureError('SPOTIFY_QUOTA_EXCEEDED', 'Quota exceeded', 429, { retryAfterSeconds: 14_400 }),
-      { code: 'SPOTIFY_QUOTA_EXCEEDED', category: 'provider_rate_limited', retryAfterSeconds: 14_400, retryAfterSource: 'spotify', seedNotFound: null },
+      failureError('SPOTIFY_QUOTA_EXCEEDED', 'Quota exceeded', 429, {
+        retryAfterSeconds: 14_400,
+      }),
+      {
+        code: 'SPOTIFY_QUOTA_EXCEEDED',
+        category: 'provider_rate_limited',
+        retryAfterSeconds: 14_400,
+        retryAfterSource: 'spotify',
+        seedNotFound: null,
+      },
     )
 
     const panel = heading.closest('section') as HTMLElement
@@ -426,21 +547,39 @@ describe('Create with AI generation failures', () => {
   it('uses try-later wording when the limit has no wait time', async () => {
     const { heading } = await failGeneration(
       failureError('SPOTIFY_RATE_LIMITED', 'Rate limited', 429),
-      { code: 'SPOTIFY_RATE_LIMITED', category: 'provider_rate_limited', retryAfterSeconds: null, seedNotFound: null },
+      {
+        code: 'SPOTIFY_RATE_LIMITED',
+        category: 'provider_rate_limited',
+        retryAfterSeconds: null,
+        seedNotFound: null,
+      },
     )
 
-    expect(within(heading.closest('section') as HTMLElement).getByRole('alert')).toHaveTextContent(
+    expect(
+      within(heading.closest('section') as HTMLElement).getByRole('alert'),
+    ).toHaveTextContent(
       'Spotify is temporarily limiting requests from Blendify. Try again later.',
     )
   })
 
   it('labels a Blendify cooldown as an estimate', async () => {
     const { heading } = await failGeneration(
-      failureError('SPOTIFY_RATE_LIMITED', 'Rate limited', 429, { retryAfterSeconds: 20, retryAfterSource: 'blendify' }),
-      { code: 'SPOTIFY_RATE_LIMITED', category: 'provider_rate_limited', retryAfterSeconds: 20, retryAfterSource: 'blendify', seedNotFound: null },
+      failureError('SPOTIFY_RATE_LIMITED', 'Rate limited', 429, {
+        retryAfterSeconds: 20,
+        retryAfterSource: 'blendify',
+      }),
+      {
+        code: 'SPOTIFY_RATE_LIMITED',
+        category: 'provider_rate_limited',
+        retryAfterSeconds: 20,
+        retryAfterSource: 'blendify',
+        seedNotFound: null,
+      },
     )
 
-    expect(within(heading.closest('section') as HTMLElement).getByRole('alert')).toHaveTextContent(
+    expect(
+      within(heading.closest('section') as HTMLElement).getByRole('alert'),
+    ).toHaveTextContent(
       'Spotify is temporarily limiting requests from Blendify. Blendify estimates about 20 seconds, but it could take longer.',
     )
   })
@@ -448,33 +587,48 @@ describe('Create with AI generation failures', () => {
   it('explains the Spotify limit in a collapsed disclosure that does not move focus', async () => {
     const { user, heading } = await failGeneration(
       failureError('SPOTIFY_RATE_LIMITED', 'Rate limited', 429),
-      { code: 'SPOTIFY_RATE_LIMITED', category: 'provider_rate_limited', retryAfterSeconds: null, seedNotFound: null },
+      {
+        code: 'SPOTIFY_RATE_LIMITED',
+        category: 'provider_rate_limited',
+        retryAfterSeconds: null,
+        seedNotFound: null,
+      },
     )
     const panel = heading.closest('section') as HTMLElement
 
-    const toggle = within(panel).getByRole('button', { name: 'Why am I seeing this?' })
+    const toggle = within(panel).getByRole('button', {
+      name: 'Why am I seeing this?',
+    })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(within(panel).getByRole('button', { name: 'Try again' })).toBeVisible()
+    expect(
+      within(panel).getByRole('button', { name: 'Try again' }),
+    ).toBeVisible()
 
     await user.click(toggle)
     const hide = within(panel).getByRole('button', { name: 'Hide details' })
     expect(hide).toHaveAttribute('aria-expanded', 'true')
     expect(hide).toHaveFocus()
-    expect(document.getElementById(hide.getAttribute('aria-controls') ?? '')).toHaveTextContent(
+    expect(
+      document.getElementById(hide.getAttribute('aria-controls') ?? ''),
+    ).toHaveTextContent(
       'This affects Blendify’s Spotify integration, not your account.',
     )
 
     await user.click(hide)
-    expect(within(panel).getByRole('button', { name: 'Why am I seeing this?' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    )
+    expect(
+      within(panel).getByRole('button', { name: 'Why am I seeing this?' }),
+    ).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('does not explain a Spotify limit for an unavailable provider', async () => {
     const { heading } = await failGeneration(
       failureError('CATALOG_UNAVAILABLE', 'Catalog unavailable', 503),
-      { code: 'CATALOG_UNAVAILABLE', category: 'provider_unavailable', retryAfterSeconds: null, seedNotFound: null },
+      {
+        code: 'CATALOG_UNAVAILABLE',
+        category: 'provider_unavailable',
+        retryAfterSeconds: null,
+        seedNotFound: null,
+      },
     )
     expect(
       within(heading.closest('section') as HTMLElement).queryByRole('button', {
@@ -486,11 +640,20 @@ describe('Create with AI generation failures', () => {
   it('distinguishes an unavailable provider from a rate limit', async () => {
     const { heading } = await failGeneration(
       failureError('CATALOG_UNAVAILABLE', 'Catalog unavailable', 503),
-      { code: 'CATALOG_UNAVAILABLE', category: 'provider_unavailable', retryAfterSeconds: null, seedNotFound: null },
+      {
+        code: 'CATALOG_UNAVAILABLE',
+        category: 'provider_unavailable',
+        retryAfterSeconds: null,
+        seedNotFound: null,
+      },
     )
 
-    const alert = within(heading.closest('section') as HTMLElement).getByRole('alert')
-    expect(alert).toHaveTextContent("Spotify isn’t responding right now. Try again in a few minutes.")
+    const alert = within(heading.closest('section') as HTMLElement).getByRole(
+      'alert',
+    )
+    expect(alert).toHaveTextContent(
+      'Spotify isn’t responding right now. Try again in a few minutes.',
+    )
     expect(alert.textContent).not.toMatch(/limit/i)
     expectNoRawIdentifiers()
   })
@@ -498,15 +661,24 @@ describe('Create with AI generation failures', () => {
   it('offers an explicit retry after an interrupted generation', async () => {
     const { heading } = await failGeneration(
       failureError('INTERNAL_ERROR', 'Internal error', 500),
-      { code: 'AI_GENERATION_INTERRUPTED', category: 'failed', retryAfterSeconds: null, seedNotFound: null },
+      {
+        code: 'AI_GENERATION_INTERRUPTED',
+        category: 'failed',
+        retryAfterSeconds: null,
+        seedNotFound: null,
+      },
     )
 
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
       'Creating your playlist was interrupted. Try again.',
     )
-    expect(within(panel).getByRole('button', { name: 'Try again' })).toBeEnabled()
-    expect(within(panel).queryByRole('button', { name: 'Edit request' })).toBeNull()
+    expect(
+      within(panel).getByRole('button', { name: 'Try again' }),
+    ).toBeEnabled()
+    expect(
+      within(panel).queryByRole('button', { name: 'Edit request' }),
+    ).toBeNull()
   })
 
   it('keeps the reviewed request when Blendify limits the generate call itself', async () => {
@@ -515,7 +687,12 @@ describe('Create with AI generation failures', () => {
       [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201),
       [GENERATE_ROUTE]: () =>
         jsonResponse(
-          { statusCode: 429, code: 'RATE_LIMITED', message: 'Too many', details: { retryAfterSeconds: 30 } },
+          {
+            statusCode: 429,
+            code: 'RATE_LIMITED',
+            message: 'Too many',
+            details: { retryAfterSeconds: 30 },
+          },
           429,
         ),
       [SESSION_ROUTE]: () => jsonResponse(reviewedAiSessionState()),
@@ -524,9 +701,13 @@ describe('Create with AI generation failures', () => {
     await reviewRequest(user)
     await user.click(createButton())
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests. Try again in about 30 seconds.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many requests. Try again in about 30 seconds.',
+    )
     expect(createButton()).toBeEnabled()
-    expect(screen.queryByRole('heading', { name: 'Couldn’t create your playlist' })).toBeNull()
+    expect(
+      screen.queryByRole('heading', { name: 'Couldn’t create your playlist' }),
+    ).toBeNull()
   })
 
   it('shows the authoritative result when the stream reports another attempt', async () => {
@@ -534,14 +715,18 @@ describe('Create with AI generation failures', () => {
     stubApi({
       [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201),
       [GENERATE_ROUTE]: () =>
-        ndjsonResponse(failureError('AI_GENERATION_SUPERSEDED', 'Superseded', 409)),
+        ndjsonResponse(
+          failureError('AI_GENERATION_SUPERSEDED', 'Superseded', 409),
+        ),
       [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()),
     })
     renderPage()
     await reviewRequest(user)
     await user.click(createButton())
 
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Radiohead + Interpol' })
+    await screen.findByRole('heading', {
+      name: 'Blendify · Mix · Radiohead + Interpol',
+    })
     expect(screen.queryByRole('alert')).toBeNull()
     expect(document.body.textContent).not.toMatch(/superseded/i)
   })
@@ -550,24 +735,36 @@ describe('Create with AI generation failures', () => {
 describe('Create with AI session restore', () => {
   it('restores a reviewed request with only a session read', async () => {
     storeAiSession()
-    const { calls } = stubApi({ [SESSION_ROUTE]: () => jsonResponse(reviewedAiSessionState()) })
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(reviewedAiSessionState()),
+    })
     renderPage()
 
-    const heading = await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    const heading = await screen.findByRole('heading', {
+      name: 'Here’s what Blendify understood',
+    })
     expect(heading).not.toHaveFocus()
     expect(screen.getByText(`“${AI_PROMPT}”`)).toBeVisible()
     expect(createButton()).toBeEnabled()
     expect(calls).toEqual([
-      { url: `/api/ai/sessions/${AI_SESSION_ID}`, method: 'GET', body: undefined },
+      {
+        url: `/api/ai/sessions/${AI_SESSION_ID}`,
+        method: 'GET',
+        body: undefined,
+      },
     ])
   })
 
   it('restores a generated playlist', async () => {
     storeAiSession()
-    const { calls } = stubApi({ [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()) })
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()),
+    })
     renderPage()
 
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Radiohead + Interpol' })
+    await screen.findByRole('heading', {
+      name: 'Blendify · Mix · Radiohead + Interpol',
+    })
     expect(screen.getByText('20 songs · 1 h')).toBeVisible()
     expect(calls.map((call) => call.method)).toEqual(['GET'])
   })
@@ -588,15 +785,21 @@ describe('Create with AI session restore', () => {
     })
     renderPage()
 
-    const heading = await screen.findByRole('heading', { name: 'Couldn’t create your playlist' })
+    const heading = await screen.findByRole('heading', {
+      name: 'Couldn’t create your playlist',
+    })
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
       'Blendify couldn’t find “Radiohed” on Spotify.',
     )
-    expect(within(panel).queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(
+      within(panel).queryByRole('button', { name: 'Try again' }),
+    ).toBeNull()
     expect(calls.map((call) => call.method)).toEqual(['GET'])
 
-    await user.click(within(panel).getByRole('button', { name: 'Edit request' }))
+    await user.click(
+      within(panel).getByRole('button', { name: 'Edit request' }),
+    )
     expect(promptField()).toHaveValue(AI_PROMPT)
   })
 
@@ -605,7 +808,11 @@ describe('Create with AI session restore', () => {
     stubApi({
       [SESSION_ROUTE]: () =>
         jsonResponse(
-          { statusCode: 404, code: 'AI_SESSION_NOT_FOUND', message: 'Not found' },
+          {
+            statusCode: 404,
+            code: 'AI_SESSION_NOT_FOUND',
+            message: 'Not found',
+          },
           404,
         ),
     })
@@ -623,10 +830,15 @@ describe('Create with AI session restore', () => {
     const user = userEvent.setup()
     storeAiSession()
     const responses = [
-      jsonResponse({ statusCode: 503, code: 'SERVICE_UNAVAILABLE', message: 'raw' }, 503),
+      jsonResponse(
+        { statusCode: 503, code: 'SERVICE_UNAVAILABLE', message: 'raw' },
+        503,
+      ),
       jsonResponse(generatedAiSessionState()),
     ]
-    const { calls } = stubApi({ [SESSION_ROUTE]: () => responses.shift() ?? jsonResponse({}, 500) })
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () => responses.shift() ?? jsonResponse({}, 500),
+    })
     renderPage()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -648,17 +860,23 @@ describe('Create with AI session restore', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     storeAiSession()
     const states = [generatingAiSessionState(), generatedAiSessionState()]
-    const { calls } = stubApi({ [SESSION_ROUTE]: () => jsonResponse(states.shift() ?? states[0]) })
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(states.shift() ?? states[0]),
+    })
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: 'Creating your playlist…' })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Creating your playlist…' }),
+    ).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Create preview' })).toBeNull()
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3_000)
     })
 
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Radiohead + Interpol' })
+    await screen.findByRole('heading', {
+      name: 'Blendify · Mix · Radiohead + Interpol',
+    })
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       `GET /api/ai/sessions/${AI_SESSION_ID}`,
       `GET /api/ai/sessions/${AI_SESSION_ID}`,
@@ -668,11 +886,15 @@ describe('Create with AI session restore', () => {
   it('starts over without any request and forgets the stored session', async () => {
     const user = userEvent.setup()
     storeAiSession()
-    const { calls } = stubApi({ [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()) })
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()),
+    })
     renderPage()
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Radiohead + Interpol' })
+    await screen.findByRole('heading', {
+      name: 'Blendify · Mix · Radiohead + Interpol',
+    })
 
-    await user.click(screen.getByRole('button', { name: 'Start over' }))
+    await user.click(screen.getByRole('button', { name: 'Create another' }))
 
     expect(promptField()).toHaveValue('')
     expect(promptField()).toHaveFocus()
@@ -685,14 +907,24 @@ describe('Create with AI session restore', () => {
     storeAiSession()
     stubApi({ [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()) })
     renderPage()
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Radiohead + Interpol' })
+    await screen.findByRole('heading', {
+      name: 'Blendify · Mix · Radiohead + Interpol',
+    })
 
     await user.click(screen.getByRole('button', { name: 'Edit request' }))
     expect(promptField()).toHaveValue(AI_PROMPT)
     await user.click(screen.getByRole('button', { name: 'Cancel editing' }))
 
-    expect(screen.getByRole('heading', { name: 'Blendify · Mix · Radiohead + Interpol' })).toBeVisible()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit request' })).toHaveFocus())
+    expect(
+      screen.getByRole('heading', {
+        name: 'Blendify · Mix · Radiohead + Interpol',
+      }),
+    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Edit request' }),
+      ).toHaveFocus(),
+    )
   })
 })
 
@@ -701,7 +933,13 @@ describe('Create with AI playlist title', () => {
 
   function genreMixSession(region: MusicRegion | null) {
     const generation = aiGeneration({
-      intent: { ...aiIntent, kind: 'genre_mix', artists: [], genres: ['Rock'], filters: { ...aiIntent.filters, region } },
+      intent: {
+        ...aiIntent,
+        kind: 'genre_mix',
+        artists: [],
+        genres: ['Rock'],
+        filters: { ...aiIntent.filters, region },
+      },
     })
     return generatedAiSessionState({
       ...generation,
@@ -718,10 +956,26 @@ describe('Create with AI playlist title', () => {
   })
 
   it.each([
-    { locale: 'en', region: 'british', title: 'Blendify · Mix · Rock · United Kingdom' },
-    { locale: 'es', region: 'british', title: 'Blendify · Mezcla · Rock · Reino Unido' },
-    { locale: 'pt', region: 'british', title: 'Blendify · Mistura · Rock · Reino Unido' },
-    { locale: 'en', region: 'argentina', title: 'Blendify · Mix · Rock · Argentina' },
+    {
+      locale: 'en',
+      region: 'british',
+      title: 'Blendify · Mix · Rock · United Kingdom',
+    },
+    {
+      locale: 'es',
+      region: 'british',
+      title: 'Blendify · Mezcla · Rock · Reino Unido',
+    },
+    {
+      locale: 'pt',
+      region: 'british',
+      title: 'Blendify · Mistura · Rock · Reino Unido',
+    },
+    {
+      locale: 'en',
+      region: 'argentina',
+      title: 'Blendify · Mix · Rock · Argentina',
+    },
     { locale: 'en', region: null, title: 'Blendify · Mix · Rock' },
   ] as const)(
     'suggests the $locale Genre Mix title for region $region',
@@ -739,10 +993,14 @@ describe('Create with AI playlist title', () => {
 
   it('keeps a custom title for a regional Genre Mix', async () => {
     storeAiSession(AI_PROMPT, 'Ruta 40')
-    stubApi({ [SESSION_ROUTE]: () => jsonResponse(genreMixSession('argentina')) })
+    stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(genreMixSession('argentina')),
+    })
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: 'Ruta 40' })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Ruta 40' }),
+    ).toBeVisible()
   })
 
   function titleField() {
@@ -752,7 +1010,9 @@ describe('Create with AI playlist title', () => {
   it('shows the deterministic title once and renames it inline without any request', async () => {
     const user = userEvent.setup()
     storeAiSession()
-    const { calls } = stubApi({ [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()) })
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()),
+    })
     renderPage()
     await screen.findByRole('heading', { name: SUGGESTED })
 
@@ -776,7 +1036,9 @@ describe('Create with AI playlist title', () => {
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       `GET /api/ai/sessions/${AI_SESSION_ID}`,
     ])
-    expect(JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}')).toMatchObject({
+    expect(
+      JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+    ).toMatchObject({
       sessionId: AI_SESSION_ID,
       playlistTitle: 'Night drive',
     })
@@ -793,7 +1055,9 @@ describe('Create with AI playlist title', () => {
     await user.type(titleField(), ' II')
     await user.click(screen.getByRole('button', { name: 'Done' }))
 
-    expect(screen.getByRole('heading', { name: `${SUGGESTED} II` })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: `${SUGGESTED} II` }),
+    ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Edit title' })).toHaveFocus()
   })
 
@@ -813,7 +1077,9 @@ describe('Create with AI playlist title', () => {
     await user.keyboard('{Escape}')
 
     expect(screen.getByRole('heading', { name: SUGGESTED })).toBeVisible()
-    expect(JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}')).toMatchObject({
+    expect(
+      JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+    ).toMatchObject({
       playlistTitle: null,
     })
   })
@@ -824,7 +1090,9 @@ describe('Create with AI playlist title', () => {
     stubApi({ [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()) })
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: 'Night drive' })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Night drive' }),
+    ).toBeVisible()
     expect(screen.queryByText(SUGGESTED)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Edit title' }))
     expect(titleField()).toHaveValue('Night drive')
@@ -835,8 +1103,13 @@ describe('Create with AI playlist title', () => {
     storeAiSession(AI_PROMPT, 'Night drive')
     stubApi({
       [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()),
-      [CREATE_ROUTE]: () => jsonResponse(
-          { ...createdAiSession(), sessionId: 'next-session', accessKey: 'next-key' },
+      [CREATE_ROUTE]: () =>
+        jsonResponse(
+          {
+            ...createdAiSession(),
+            sessionId: 'next-session',
+            accessKey: 'next-key',
+          },
           201,
         ),
     })
@@ -845,17 +1118,32 @@ describe('Create with AI playlist title', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit request' }))
     await user.click(screen.getByRole('button', { name: 'Review request' }))
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', {
+      name: 'Here’s what Blendify understood',
+    })
 
-    expect(JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}')).toEqual({
+    expect(
+      JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+    ).toEqual({
       sessionId: 'next-session',
       accessKey: 'next-key',
       prompt: AI_PROMPT,
       playlistTitle: null,
     })
+    expect(
+      JSON.parse(sessionStorage.getItem('blendify.aiHomeNotice') ?? '{}'),
+    ).toEqual({
+      sessionId: 'next-session',
+      notice: {
+        kind: 'continue',
+        noticeId: 'pending:reviewed',
+        seen: false,
+      },
+    })
 
     await user.click(screen.getByRole('button', { name: 'Start over' }))
     expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
+    expect(sessionStorage.getItem('blendify.aiHomeNotice')).toBeNull()
   })
 })
 
@@ -893,7 +1181,9 @@ describe('Create with AI generation copy', () => {
           type: 'result',
           playlist: aiGeneration({
             tracks: aiTracks(16),
-            unmetConstraints: [{ type: 'track_count', requested: 20, actual: 16 }],
+            unmetConstraints: [
+              { type: 'track_count', requested: 20, actual: 16 },
+            ],
           }),
         }),
     })

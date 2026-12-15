@@ -97,11 +97,14 @@ export function AiGeneratedView({
   const isComposing = draft.isOpen && canRefine
   const blocksDestination = flow.refinement !== null || isRefining
   const showsPendingNotice = blocksDestination && flow.destination === null
-  const showsDestination = flow.destination !== null || (!blocksDestination && !isComposing)
+  const showsDestination =
+    flow.destination !== null || (!blocksDestination && !isComposing)
   const statusKey = statusMessageKey(flow.refinementActivity, settlement)
   const refinementError = flow.refinementError
-  const showsDetachedError = Boolean(refinementError) && !canRefine && flow.refinement === null
-  const rateLimitError = isComposing && isAiRateLimited(refinementError) ? refinementError : null
+  const showsDetachedError =
+    Boolean(refinementError) && !canRefine && flow.refinement === null
+  const rateLimitError =
+    isComposing && isAiRateLimited(refinementError) ? refinementError : null
   const rateLimitWaitSeconds = useAiRateLimitWait(rateLimitError)
   const hasRefinementSurface = isComposing || pendingId !== null
   const hadRefinementSurface = useRef(hasRefinementSurface)
@@ -183,7 +186,9 @@ export function AiGeneratedView({
       return
     }
     const preservePositions = draft.positionChanges()
-    onRefine(preservePositions ? { refinement, preservePositions } : { refinement })
+    onRefine(
+      preservePositions ? { refinement, preservePositions } : { refinement },
+    )
   }
 
   function tryAgain() {
@@ -225,6 +230,7 @@ export function AiGeneratedView({
       onTitleChange={onTitleChange}
       isTitleLocked={flow.destination !== null || flow.isPublishing}
       destination={flow.destination}
+      mode={mode}
       headingRef={headingRef}
       onStartOver={onStartOver}
       showTracks={flow.refinement?.status !== 'candidate_ready'}
@@ -238,7 +244,11 @@ export function AiGeneratedView({
             activity={flow.refinementActivity}
             error={
               refinementError
-                ? refinementErrorMessage(refinementError, t, 'ai.refine.error.settle')
+                ? refinementErrorMessage(
+                    refinementError,
+                    t,
+                    'ai.refine.error.settle',
+                  )
                 : null
             }
             headingRef={reviewHeadingRef}
@@ -258,14 +268,23 @@ export function AiGeneratedView({
           <div className="min-w-0 space-y-1">
             {settlement === 'applied' ? (
               <p className="flex items-center gap-1.5 text-sm text-ink">
-                <CircleCheck aria-hidden className="size-4 shrink-0 text-accent-fg" />
+                <CircleCheck
+                  aria-hidden
+                  className="size-4 shrink-0 text-accent-fg"
+                />
                 {t('ai.refine.applied')}
               </p>
             ) : null}
-            <p className="text-sm leading-relaxed text-ink-secondary">{t('ai.refine.openHint')}</p>
+            <p className="text-sm leading-relaxed text-ink-secondary">
+              {t('ai.refine.openHint')}
+            </p>
             {refinementError ? (
               <p role="alert" className="text-sm leading-relaxed text-danger">
-                {refinementErrorMessage(refinementError, t, 'ai.refine.error.settle')}
+                {refinementErrorMessage(
+                  refinementError,
+                  t,
+                  'ai.refine.error.settle',
+                )}
               </p>
             ) : null}
           </div>
@@ -292,7 +311,11 @@ export function AiGeneratedView({
           validationError={draft.validationError}
           requestError={
             refinementError && !rateLimitError
-              ? refinementErrorMessage(refinementError, t, 'ai.refine.error.generic')
+              ? refinementErrorMessage(
+                  refinementError,
+                  t,
+                  'ai.refine.error.generic',
+                )
               : null
           }
           rateLimitError={rateLimitError}
@@ -305,7 +328,11 @@ export function AiGeneratedView({
 
       {showsDetachedError ? (
         <p role="alert" className="text-sm leading-relaxed text-danger">
-          {refinementErrorMessage(refinementError, t, 'ai.refine.error.generic')}
+          {refinementErrorMessage(
+            refinementError,
+            t,
+            'ai.refine.error.generic',
+          )}
         </p>
       ) : null}
 

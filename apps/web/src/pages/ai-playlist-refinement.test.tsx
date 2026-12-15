@@ -37,7 +37,10 @@ function refinementResult(refinement: AiRefinementDto) {
 }
 
 function apiError(status: number, code: string) {
-  return jsonResponse({ statusCode: status, code, message: 'server detail' }, status)
+  return jsonResponse(
+    { statusCode: status, code, message: 'server detail' },
+    status,
+  )
 }
 
 function refinementCalls(calls: FetchCall[]) {
@@ -54,21 +57,29 @@ function deferred<T>() {
 
 async function renderPage(
   routes: Parameters<typeof stubApi>[0],
-  options: { title?: string | null; state?: ReturnType<typeof generatedAiSessionState> } = {},
+  options: {
+    title?: string | null
+    state?: ReturnType<typeof generatedAiSessionState>
+  } = {},
 ) {
   storeAiSession(undefined, options.title ?? null)
   const stub = stubApi({
-    [SESSION_ROUTE]: () => jsonResponse(options.state ?? generatedAiSessionState()),
+    [SESSION_ROUTE]: () =>
+      jsonResponse(options.state ?? generatedAiSessionState()),
     ...routes,
   })
   renderWithProviders(<AiPlaylistPage />, { route: '/app/ai' })
-  await screen.findByRole('heading', { name: options.title ?? SUGGESTED_TITLE })
+  await screen.findByRole('heading', {
+    name: options.title ?? SUGGESTED_TITLE,
+  })
   return stub
 }
 
 async function openComposer(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Refine playlist' }))
-  return screen.getByRole('textbox', { name: 'What would you like to change?' })
+  return screen.getByRole('textbox', {
+    name: 'What would you like to change?',
+  })
 }
 
 beforeEach(() => {
@@ -87,21 +98,39 @@ describe('Create with AI refinement', () => {
     const user = userEvent.setup()
     await renderPage({})
 
-    expect(screen.getByRole('button', { name: 'Prepare transfer' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Prepare transfer' }),
+    ).toBeInTheDocument()
     const textarea = await openComposer(user)
 
     expect(textarea).toHaveFocus()
-    expect(screen.getByRole('button', { name: 'Propose changes' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Make it less mainstream' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Prepare transfer' })).toBeNull()
     expect(
-      screen.queryByText('Finish or dismiss the current refinement before saving this playlist.'),
+      screen.getByRole('button', { name: 'Propose changes' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Make it less mainstream' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Prepare transfer' }),
+    ).toBeNull()
+    expect(
+      screen.queryByText(
+        'Finish or dismiss the current refinement before saving this playlist.',
+      ),
     ).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('textbox', { name: 'What would you like to change?' })).toBeNull()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Refine playlist' })).toHaveFocus())
-    expect(screen.getByRole('button', { name: 'Prepare transfer' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('textbox', { name: 'What would you like to change?' }),
+    ).toBeNull()
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Refine playlist' }),
+      ).toHaveFocus(),
+    )
+    expect(
+      screen.getByRole('button', { name: 'Prepare transfer' }),
+    ).toBeInTheDocument()
   })
 
   it('explains a refinement blocked by a destination from another tab and keeps focus on the playlist', async () => {
@@ -116,7 +145,8 @@ describe('Create with AI refinement', () => {
     })
     const states = [generatedAiSessionState(), transferred]
     await renderPage({
-      [SESSION_ROUTE]: () => jsonResponse(states.length > 1 ? states.shift() : states[0]),
+      [SESSION_ROUTE]: () =>
+        jsonResponse(states.length > 1 ? states.shift() : states[0]),
       [REFINE_ROUTE]: () => apiError(409, 'AI_REFINEMENT_UNAVAILABLE'),
     })
     const textarea = await openComposer(user)
@@ -124,13 +154,19 @@ describe('Create with AI refinement', () => {
     await user.type(textarea, 'Make it more popular')
     await user.click(screen.getByRole('button', { name: 'Propose changes' }))
 
-    expect(await screen.findByRole('link', { name: /Continue on Soundiiz/ })).toBeVisible()
-    expect(screen.queryByRole('textbox', { name: 'What would you like to change?' })).toBeNull()
+    expect(
+      await screen.findByRole('link', { name: /Continue on Soundiiz/ }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('textbox', { name: 'What would you like to change?' }),
+    ).toBeNull()
     expect(screen.getByRole('alert')).toHaveTextContent(
       'This playlist was already saved or transferred, so it can’t be refined. Start over to create another version.',
     )
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: SUGGESTED_TITLE })).toHaveFocus(),
+      expect(
+        screen.getByRole('heading', { name: SUGGESTED_TITLE }),
+      ).toHaveFocus(),
     )
     expect(document.body.textContent).not.toContain('server detail')
   })
@@ -152,10 +188,14 @@ describe('Create with AI refinement', () => {
           ),
         () => refinementResult({ id: AI_REFINEMENT_ID, status: 'unchanged' }),
       ]
-      const { calls } = await renderPage({ [REFINE_ROUTE]: () => responses.shift()!() })
+      const { calls } = await renderPage({
+        [REFINE_ROUTE]: () => responses.shift()!(),
+      })
       const textarea = await openComposer(user)
 
-      await user.click(screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' }))
+      await user.click(
+        screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' }),
+      )
       await user.type(textarea, 'make it less mainstream')
       await user.click(screen.getByRole('button', { name: 'Propose changes' }))
 
@@ -164,11 +204,19 @@ describe('Create with AI refinement', () => {
       expect(alert).toHaveTextContent(
         'You’ve reached the temporary Create with AI limit. You can try again in about 45 seconds.',
       )
-      expect(document.body).not.toHaveTextContent(/Too many requests|server detail/)
-      expect(screen.getByRole('button', { name: 'Try again in about 45 seconds' })).toBeDisabled()
+      expect(document.body).not.toHaveTextContent(
+        /Too many requests|server detail/,
+      )
+      expect(
+        screen.getByRole('button', { name: 'Try again in about 45 seconds' }),
+      ).toBeDisabled()
       expect(textarea).toHaveValue('make it less mainstream')
-      expect(screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' })).toBeChecked()
-      expect(screen.getByRole('heading', { name: SUGGESTED_TITLE })).toBeInTheDocument()
+      expect(
+        screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' }),
+      ).toBeChecked()
+      expect(
+        screen.getByRole('heading', { name: SUGGESTED_TITLE }),
+      ).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
 
       for (const step of [30_000, 15_000]) {
@@ -184,8 +232,14 @@ describe('Create with AI refinement', () => {
 
       await screen.findByRole('heading', { name: 'No changes needed' })
       expect(refinementCalls(calls).map((call) => call.body)).toEqual([
-        { refinement: 'make it less mainstream', preservePositions: { add: [2], remove: [] } },
-        { refinement: 'make it less mainstream', preservePositions: { add: [2], remove: [] } },
+        {
+          refinement: 'make it less mainstream',
+          preservePositions: { add: [2], remove: [] },
+        },
+        {
+          refinement: 'make it less mainstream',
+          preservePositions: { add: [2], remove: [] },
+        },
       ])
     } finally {
       vi.useRealTimers()
@@ -213,11 +267,15 @@ describe('Create with AI refinement', () => {
   it('sends only the refinement text once, keeps the current playlist visible and blocks destinations while refining', async () => {
     const user = userEvent.setup()
     const response = deferred<Response>()
-    const { calls } = await renderPage({ [REFINE_ROUTE]: () => response.promise })
+    const { calls } = await renderPage({
+      [REFINE_ROUTE]: () => response.promise,
+    })
     const textarea = await openComposer(user)
 
     await user.click(screen.getByRole('button', { name: 'Propose changes' }))
-    expect(screen.getByText('Describe what you’d like to change first.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Describe what you’d like to change first.'),
+    ).toBeInTheDocument()
     expect(refinementCalls(calls)).toHaveLength(0)
 
     await user.type(textarea, 'Make it more popular')
@@ -225,21 +283,36 @@ describe('Create with AI refinement', () => {
     await user.click(submit)
     await user.click(submit)
 
-    expect(screen.getByRole('button', { name: 'Refining playlist…' })).toBeDisabled()
-    expect(screen.getAllByText('Refining playlist…').length).toBeGreaterThan(0)
-    expect(screen.getByRole('list', { name: 'Songs in this playlist' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: SUGGESTED_TITLE })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Prepare transfer' })).toBeNull()
     expect(
-      screen.getByText('Finish or dismiss the current refinement before saving this playlist.'),
+      screen.getByRole('button', { name: 'Refining playlist…' }),
+    ).toBeDisabled()
+    expect(screen.getAllByText('Refining playlist…').length).toBeGreaterThan(0)
+    expect(
+      screen.getByRole('list', { name: 'Songs in this playlist' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: SUGGESTED_TITLE }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Prepare transfer' }),
+    ).toBeNull()
+    expect(
+      screen.getByText(
+        'Finish or dismiss the current refinement before saving this playlist.',
+      ),
     ).toBeInTheDocument()
     expect(refinementCalls(calls)).toEqual([
-      expect.objectContaining({ method: 'POST', body: { refinement: 'Make it more popular' } }),
+      expect.objectContaining({
+        method: 'POST',
+        body: { refinement: 'Make it more popular' },
+      }),
     ])
 
     response.resolve(refinementResult(candidateReadyRefinement()))
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Proposed changes' })).toHaveFocus(),
+      expect(
+        screen.getByRole('heading', { name: 'Proposed changes' }),
+      ).toHaveFocus(),
     )
   })
 
@@ -256,9 +329,9 @@ describe('Create with AI refinement', () => {
     await user.type(textarea, 'Make it more popular')
     await user.click(screen.getByRole('button', { name: 'Propose changes' }))
 
-    const review = (await screen.findByRole('heading', { name: 'Proposed changes' })).closest(
-      'section',
-    ) as HTMLElement
+    const review = (
+      await screen.findByRole('heading', { name: 'Proposed changes' })
+    ).closest('section') as HTMLElement
     expect(
       within(review).getByText(
         'Nothing has changed yet. Apply these changes to update your playlist, or cancel to keep your existing playlist.',
@@ -274,42 +347,64 @@ describe('Create with AI refinement', () => {
       name: 'Songs in the proposed playlist',
     })
     expect(within(proposedList).getAllByText('Kept')).toHaveLength(2)
-    await user.click(within(review).getByRole('button', { name: 'Show all 20 songs' }))
+    await user.click(
+      within(review).getByRole('button', { name: 'Show all 20 songs' }),
+    )
     expect(within(proposedList).getAllByText('Added')).toHaveLength(2)
-    expect(screen.queryByRole('list', { name: 'Songs in this playlist' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Prepare transfer' })).toBeNull()
+    expect(
+      screen.queryByRole('list', { name: 'Songs in this playlist' }),
+    ).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Prepare transfer' }),
+    ).toBeNull()
     expect(screen.queryByRole('button', { name: 'Refine playlist' })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Apply changes' }))
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Night run' })).toHaveFocus())
-    expect(screen.queryByRole('heading', { name: 'Proposed changes' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Prepare transfer' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Refine playlist' })).toBeInTheDocument()
-    expect(screen.getAllByText('Changes applied. This is now your current playlist.').length).toBeGreaterThan(0)
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Night run' })).toHaveFocus(),
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Proposed changes' }),
+    ).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Prepare transfer' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Refine playlist' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getAllByText('Changes applied. This is now your current playlist.')
+        .length,
+    ).toBeGreaterThan(0)
     await user.click(screen.getByRole('button', { name: 'Show all 20 songs' }))
     expect(screen.getByText('Proposed 1')).toBeInTheDocument()
     const apply = calls.find((call) => call.url.endsWith('/apply'))
     expect(apply).toMatchObject({ method: 'POST', body: undefined })
-    expect(JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}')).toMatchObject({
+    expect(
+      JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+    ).toMatchObject({
       playlistTitle: 'Night run',
     })
-    expect(Object.keys(JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}')).sort()).toEqual([
-      'accessKey',
-      'playlistTitle',
-      'prompt',
-      'sessionId',
-    ])
+    expect(
+      Object.keys(
+        JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+      ).sort(),
+    ).toEqual(['accessKey', 'playlistTitle', 'prompt', 'sessionId'])
+    expect(sessionStorage.getItem('blendify.aiHomeNotice')).not.toBeNull()
     const sessionRequests = fetchMock.mock.calls.filter(([url]) =>
       String(url).includes('/api/ai/sessions/'),
     )
     expect(sessionRequests.length).toBeGreaterThanOrEqual(3)
     for (const [url, init] of sessionRequests) {
       expect(String(url)).not.toContain(AI_ACCESS_KEY)
-      expect(init?.headers).toMatchObject({ 'X-Ai-Session-Key': AI_ACCESS_KEY })
+      expect(init?.headers).toMatchObject({
+        'X-Ai-Session-Key': AI_ACCESS_KEY,
+      })
     }
-    const storedValues = Array.from({ length: sessionStorage.length }, (_, index) =>
-      sessionStorage.getItem(sessionStorage.key(index) ?? ''),
+    const storedValues = Array.from(
+      { length: sessionStorage.length },
+      (_, index) => sessionStorage.getItem(sessionStorage.key(index) ?? ''),
     )
     expect(storedValues.join('\n')).not.toContain('Make it more popular')
   })
@@ -323,12 +418,20 @@ describe('Create with AI refinement', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Refine playlist' })).toHaveFocus())
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Refine playlist' }),
+      ).toHaveFocus(),
+    )
     await user.click(screen.getByRole('button', { name: 'Show all 20 songs' }))
     expect(screen.getByText('Song 20')).toBeInTheDocument()
     expect(screen.queryByText('Proposed 1')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Prepare transfer' })).toBeInTheDocument()
-    expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(1)
+    expect(
+      screen.getByRole('button', { name: 'Prepare transfer' }),
+    ).toBeInTheDocument()
+    expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(
+      1,
+    )
   })
 
   it('restores a pending candidate without submitting, applying or dismissing anything', async () => {
@@ -337,9 +440,13 @@ describe('Create with AI refinement', () => {
       { state: pendingAiSessionState(candidateReadyRefinement()) },
     )
 
-    expect(screen.getByRole('heading', { name: 'Proposed changes' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Proposed changes' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply changes' })).toBeEnabled()
-    expect(screen.queryByRole('button', { name: 'Prepare transfer' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Prepare transfer' }),
+    ).toBeNull()
     expect(refinementCalls(calls)).toHaveLength(0)
   })
 
@@ -354,7 +461,9 @@ describe('Create with AI refinement', () => {
     const apply = screen.getByRole('button', { name: 'Apply changes' })
     await user.dblClick(apply)
 
-    expect(screen.getByRole('button', { name: 'Applying changes…' })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Applying changes…' }),
+    ).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     expect(calls.filter((call) => call.url.endsWith('/apply'))).toHaveLength(1)
     response.resolve(jsonResponse(appliedCandidateState()))
@@ -365,17 +474,17 @@ describe('Create with AI refinement', () => {
     const user = userEvent.setup()
     let reads = 0
     const newer = candidateReadyRefinement('refinement-2')
-    const { calls } = await renderPage(
-      {
-        [SESSION_ROUTE]: () => {
-          reads += 1
-          return jsonResponse(
-            pendingAiSessionState(reads === 1 ? candidateReadyRefinement() : newer),
-          )
-        },
-        [APPLY_ROUTE]: () => apiError(409, 'AI_REFINEMENT_STALE'),
+    const { calls } = await renderPage({
+      [SESSION_ROUTE]: () => {
+        reads += 1
+        return jsonResponse(
+          pendingAiSessionState(
+            reads === 1 ? candidateReadyRefinement() : newer,
+          ),
+        )
       },
-    )
+      [APPLY_ROUTE]: () => apiError(409, 'AI_REFINEMENT_STALE'),
+    })
 
     await user.click(screen.getByRole('button', { name: 'Apply changes' }))
 
@@ -385,7 +494,9 @@ describe('Create with AI refinement', () => {
       ),
     ).toBeInTheDocument()
     await waitFor(() => expect(reads).toBe(2))
-    expect(calls.filter((call) => call.url.includes('refinement-2'))).toHaveLength(0)
+    expect(
+      calls.filter((call) => call.url.includes('refinement-2')),
+    ).toHaveLength(0)
   })
 
   it('loads the pending refinement another tab created instead of replacing it', async () => {
@@ -395,7 +506,9 @@ describe('Create with AI refinement', () => {
       [SESSION_ROUTE]: () => {
         reads += 1
         return jsonResponse(
-          reads === 1 ? generatedAiSessionState() : pendingAiSessionState(candidateReadyRefinement()),
+          reads === 1
+            ? generatedAiSessionState()
+            : pendingAiSessionState(candidateReadyRefinement()),
         )
       },
       [REFINE_ROUTE]: () => apiError(409, 'AI_REFINEMENT_PENDING'),
@@ -405,14 +518,18 @@ describe('Create with AI refinement', () => {
     await user.type(textarea, 'Make it less mainstream')
     await user.click(screen.getByRole('button', { name: 'Propose changes' }))
 
-    expect(await screen.findByRole('heading', { name: 'Proposed changes' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Proposed changes' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByText(
         'Another change to this playlist is waiting for your review. Apply or dismiss it before refining again.',
       ),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply changes' })).toBeEnabled()
-    expect(screen.queryByRole('textbox', { name: 'What would you like to change?' })).toBeNull()
+    expect(
+      screen.queryByRole('textbox', { name: 'What would you like to change?' }),
+    ).toBeNull()
     expect(reads).toBe(2)
     expect(refinementCalls(calls)).toHaveLength(1)
   })
@@ -448,49 +565,75 @@ describe('Create with AI refinement', () => {
       } satisfies AiRefinementDto,
       'These changes contradict each other or the songs you’re keeping: Coldplay.',
     ],
-  ])('explains %s and lets the user try a different refinement', async (_label, refinement, message) => {
-    const user = userEvent.setup()
-    const { calls } = await renderPage({
-      [REFINE_ROUTE]: () => refinementResult(refinement),
-      [DISMISS_ROUTE]: () => jsonResponse(generatedAiSessionState()),
-    })
-    const textarea = await openComposer(user)
-    await user.type(textarea, 'Keep the Björk songs')
-    await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+  ])(
+    'explains %s and lets the user try a different refinement',
+    async (_label, refinement, message) => {
+      const user = userEvent.setup()
+      const { calls } = await renderPage({
+        [REFINE_ROUTE]: () => refinementResult(refinement),
+        [DISMISS_ROUTE]: () => jsonResponse(generatedAiSessionState()),
+      })
+      const textarea = await openComposer(user)
+      await user.type(textarea, 'Keep the Björk songs')
+      await user.click(screen.getByRole('button', { name: 'Propose changes' }))
 
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'This change needs another try' })).toHaveFocus(),
-    )
-    expect(screen.getByText(message)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
-    expect(screen.getByRole('list', { name: 'Songs in this playlist' })).toBeInTheDocument()
+      await waitFor(() =>
+        expect(
+          screen.getByRole('heading', {
+            name: 'This change needs another try',
+          }),
+        ).toHaveFocus(),
+      )
+      expect(screen.getByText(message)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
+      expect(
+        screen.getByRole('list', { name: 'Songs in this playlist' }),
+      ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Try a different refinement' }))
+      await user.click(
+        screen.getByRole('button', { name: 'Try a different refinement' }),
+      )
 
-    const reopened = await screen.findByRole('textbox', { name: 'What would you like to change?' })
-    await waitFor(() => expect(reopened).toHaveFocus())
-    expect(reopened).toHaveValue('Keep the Björk songs')
-    expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(1)
-  })
+      const reopened = await screen.findByRole('textbox', {
+        name: 'What would you like to change?',
+      })
+      await waitFor(() => expect(reopened).toHaveFocus())
+      expect(reopened).toHaveValue('Keep the Björk songs')
+      expect(
+        calls.filter((call) => call.url.endsWith('/dismiss')),
+      ).toHaveLength(1)
+    },
+  )
 
   it('reports an unchanged refinement and continues with the current playlist', async () => {
     const user = userEvent.setup()
     const { calls } = await renderPage(
       { [DISMISS_ROUTE]: () => jsonResponse(generatedAiSessionState()) },
-      { state: pendingAiSessionState({ id: AI_REFINEMENT_ID, status: 'unchanged' }) },
+      {
+        state: pendingAiSessionState({
+          id: AI_REFINEMENT_ID,
+          status: 'unchanged',
+        }),
+      },
     )
 
-    expect(screen.getByRole('heading', { name: 'No changes needed' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'No changes needed' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByText(
         'Your playlist and settings already match that request, so Blendify didn’t change anything.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Continue with current playlist' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Continue with current playlist' }),
+    )
 
     await screen.findByRole('button', { name: 'Prepare transfer' })
-    expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(1)
+    expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(
+      1,
+    )
   })
 
   it('offers Apply for a settings-only proposal and says that no song changes', async () => {
@@ -502,9 +645,9 @@ describe('Create with AI refinement', () => {
       { state: pendingAiSessionState(settingsOnlyRefinement()) },
     )
 
-    const review = screen.getByRole('heading', { name: 'Proposed changes' }).closest(
-      'section',
-    ) as HTMLElement
+    const review = screen
+      .getByRole('heading', { name: 'Proposed changes' })
+      .closest('section') as HTMLElement
     expect(
       within(review).getByText(
         'No songs would change. Apply to save these settings, and Blendify will follow them in your next changes.',
@@ -512,13 +655,23 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(within(review).getByText('Avoiding artists')).toBeInTheDocument()
     expect(within(review).getByText(/Muse/)).toBeInTheDocument()
-    expect(within(review).getByText('Your current songs stay the same.')).toBeInTheDocument()
-    expect(within(review).queryByRole('list', { name: 'Songs in the proposed playlist' })).toBeNull()
+    expect(
+      within(review).getByText('Your current songs stay the same.'),
+    ).toBeInTheDocument()
+    expect(
+      within(review).queryByRole('list', {
+        name: 'Songs in the proposed playlist',
+      }),
+    ).toBeNull()
     expect(within(review).queryByText('Replacements')).toBeNull()
     expect(within(review).queryByText('Retained')).toBeNull()
-    expect(within(review).getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(
+      within(review).getByRole('button', { name: 'Cancel' }),
+    ).toBeInTheDocument()
 
-    await user.click(within(review).getByRole('button', { name: 'Apply changes' }))
+    await user.click(
+      within(review).getByRole('button', { name: 'Apply changes' }),
+    )
 
     await screen.findByRole('button', { name: 'Prepare transfer' })
     expect(calls.filter((call) => call.url.endsWith('/apply'))).toHaveLength(1)
@@ -544,20 +697,24 @@ describe('Create with AI refinement', () => {
       },
       diff: {
         ...settingsOnly.diff,
-        intent: [{ field: 'mood' as const, from: null, to: 'energetic' as const }],
+        intent: [
+          { field: 'mood' as const, from: null, to: 'energetic' as const },
+        ],
       },
     }
     await renderPage({}, { state: pendingAiSessionState(moodRefinement) })
 
-    const review = screen.getByRole('heading', { name: 'Proposed changes' }).closest(
-      'section',
-    ) as HTMLElement
+    const review = screen
+      .getByRole('heading', { name: 'Proposed changes' })
+      .closest('section') as HTMLElement
     expect(
       within(review).getByText(
         'No songs would change, because this mood isn’t used to choose songs. Apply to keep it in your request.',
       ),
     ).toBeInTheDocument()
-    expect(within(review).getByText('Energetic · Not applied')).toBeInTheDocument()
+    expect(
+      within(review).getByText('Energetic · Not applied'),
+    ).toBeInTheDocument()
     const notApplied = within(review)
       .getByRole('heading', { name: 'Not applied' })
       .closest('div') as HTMLElement
@@ -567,7 +724,10 @@ describe('Create with AI refinement', () => {
   })
 
   it('does not present a proposal that changes songs as settings-only', async () => {
-    await renderPage({}, { state: pendingAiSessionState(candidateReadyRefinement()) })
+    await renderPage(
+      {},
+      { state: pendingAiSessionState(candidateReadyRefinement()) },
+    )
 
     expect(screen.queryByText('Your current songs stay the same.')).toBeNull()
     expect(
@@ -587,7 +747,9 @@ describe('Create with AI refinement', () => {
             seedType: null,
             limit: null,
             names: [],
-            unsupportedConstraints: [{ category: 'genre_exclusion', userText: 'sin rock' }],
+            unsupportedConstraints: [
+              { category: 'genre_exclusion', userText: 'sin rock' },
+            ],
           },
         }),
       },
@@ -621,8 +783,12 @@ describe('Create with AI refinement', () => {
       },
     )
 
-    expect(screen.getByRole('heading', { name: 'Couldn’t prepare these changes' })).toBeInTheDocument()
-    expect(screen.getByText(/Spotify is temporarily limiting requests/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Couldn’t prepare these changes' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/Spotify is temporarily limiting requests/),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
     await screen.findByRole('button', { name: 'Refine playlist' })
@@ -640,16 +806,27 @@ describe('Create with AI refinement', () => {
       },
     }
     const { calls } = await renderPage(
-      { [REFINE_ROUTE]: () => refinementResult({ id: AI_REFINEMENT_ID, status: 'unchanged' }) },
+      {
+        [REFINE_ROUTE]: () =>
+          refinementResult({ id: AI_REFINEMENT_ID, status: 'unchanged' }),
+      },
       { state },
     )
     const textarea = await openComposer(user)
 
     expect(screen.getByText('1 song already kept in place')).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Keep “Song 1” in place' })).toBeNull()
-    expect(screen.getByRole('checkbox', { name: 'Keep “Song 3” in place' })).toBeChecked()
-    await user.click(screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Keep “Song 3” in place' }))
+    expect(
+      screen.queryByRole('checkbox', { name: 'Keep “Song 1” in place' }),
+    ).toBeNull()
+    expect(
+      screen.getByRole('checkbox', { name: 'Keep “Song 3” in place' }),
+    ).toBeChecked()
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' }),
+    )
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Keep “Song 3” in place' }),
+    )
     await user.type(textarea, 'More popular')
     await user.click(screen.getByRole('button', { name: 'Propose changes' }))
 
@@ -679,9 +856,13 @@ describe('Create with AI refinement', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save to Spotify' }))
 
-    expect(await screen.findByRole('heading', { name: 'Proposed changes' })).toBeInTheDocument()
     expect(
-      screen.getByText('Finish or dismiss the current refinement before saving this playlist.'),
+      await screen.findByRole('heading', { name: 'Proposed changes' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Finish or dismiss the current refinement before saving this playlist.',
+      ),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
   })
@@ -695,24 +876,36 @@ describe('Create with AI refinement', () => {
 
     await user.click(screen.getByRole('button', { name: 'Apply changes' }))
 
-    expect(await screen.findByText('This session expired. Submit your request again to start a new one.')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Proposed changes' })).toBeNull()
+    expect(
+      await screen.findByText(
+        'This session expired. Submit your request again to start a new one.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Proposed changes' }),
+    ).toBeNull()
     expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
     expect(calls.filter((call) => call.url.endsWith('/apply'))).toHaveLength(1)
-    expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(0)
+    expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(
+      0,
+    )
   })
 
-  it('abandons the whole session on Start over without settling the pending refinement', async () => {
+  it('abandons the whole session on Create another without settling the pending refinement', async () => {
     const user = userEvent.setup()
     const { calls } = await renderPage(
       {},
       { state: pendingAiSessionState(candidateReadyRefinement()) },
     )
 
-    await user.click(screen.getByRole('button', { name: 'Start over' }))
+    await user.click(screen.getByRole('button', { name: 'Create another' }))
 
-    expect(await screen.findByRole('textbox', { name: 'Playlist request' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Proposed changes' })).toBeNull()
+    expect(
+      await screen.findByRole('textbox', { name: 'Playlist request' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Proposed changes' }),
+    ).toBeNull()
     expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
     expect(refinementCalls(calls)).toHaveLength(0)
   })
