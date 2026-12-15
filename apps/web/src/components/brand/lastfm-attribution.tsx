@@ -13,7 +13,7 @@ export function LastFmAttribution({
 }: LastFmAttributionProps) {
   const t = useT()
   return (
-    <p className={cn('text-xs text-cream-400', className)}>
+    <p className={cn('text-xs text-ink-muted', className)}>
       {t('attribution.lastfm')}{' '}
       <a
         href={href}

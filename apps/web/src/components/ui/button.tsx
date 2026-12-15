@@ -20,7 +20,7 @@ export const buttonVariants = cva(
           'border-danger-line text-danger hover:border-danger hover:bg-danger-soft disabled:opacity-50',
       },
       size: {
-        default: 'h-11 px-5 text-control',
+        default: 'h-11 px-5 type-control',
         sm: 'h-9 px-3.5 text-sm',
         lg: 'h-13 px-6.5 text-base',
         icon: 'size-10',

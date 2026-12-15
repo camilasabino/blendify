@@ -113,12 +113,12 @@ function LibraryItemMeta({
 
   return (
     <div className="min-w-0 flex-1 space-y-1">
-      <h3
-        className="truncate text-control font-semibold text-ink"
+      <h2
+        className="truncate type-control font-semibold text-ink"
         title={playlist.name}
       >
         {playlist.name}
-      </h3>
+      </h2>
       <p className="type-caption text-ink-secondary">
         <span className="tabular-nums">{details}</span>
       </p>
@@ -143,7 +143,7 @@ function LibraryItemMeta({
 }
 
 const menuItemClass =
-  "flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+  "flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left type-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
 function LibraryItemMenu({
   id,

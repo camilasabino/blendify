@@ -24,7 +24,7 @@ export function RecipeSummary({ items, layout = 'inline', className }: RecipeSum
             'grid min-w-0',
             compact
               ? 'gap-px border-t border-row-line pt-2.5 first:border-t-0 first:pt-0'
-              : 'grid-cols-[6.5rem_minmax(0,1fr)] gap-3 text-control',
+              : 'grid-cols-[6.5rem_minmax(0,1fr)] gap-3 type-control',
           )}
         >
           <dt className={cn('text-ink-secondary', compact && 'type-caption')}>{item.label}</dt>

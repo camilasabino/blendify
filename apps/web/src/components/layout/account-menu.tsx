@@ -19,7 +19,7 @@ type AccountMenuProps = Readonly<{
 }>
 
 const menuItemClass =
-  'flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left text-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
+  'flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left type-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
 
 function initialsOf(displayName: string | undefined): string | null {
   const words = displayName?.trim().split(/\s+/).filter(Boolean) ?? []
@@ -147,7 +147,7 @@ export function AccountMenu({
         >
           {displayName ? (
             <div className="space-y-1 px-4 pb-3 pt-1">
-              <p className="truncate text-control font-semibold text-ink">
+              <p className="truncate type-control font-semibold text-ink">
                 {displayName}
               </p>
               <p className="flex items-center gap-2.5 text-caption text-ink-secondary">

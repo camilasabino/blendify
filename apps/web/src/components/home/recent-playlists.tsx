@@ -24,7 +24,7 @@ function RecentPlaylistRow({
       <SavedPlaylistCover id={playlist.id} hasCover={playlist.hasCover} />
       <div className="min-w-0">
         <p
-          className="truncate text-control font-semibold text-ink"
+          className="truncate type-control font-semibold text-ink"
           title={title}
         >
           {title}
@@ -61,7 +61,7 @@ export function RecentPlaylists() {
         <Link
           to={LIBRARY_PATH}
           className={cn(
-            "inline-flex min-h-9 items-center gap-1.5 rounded-full text-control text-link hover:underline",
+            "inline-flex min-h-9 items-center gap-1.5 rounded-full type-control text-link hover:underline",
             focusRing,
           )}
         >

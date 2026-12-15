@@ -35,7 +35,7 @@ export function PrimaryNav({ sections }: PrimaryNavProps) {
                   active ? (isSectionHome(section, pathname) ? 'page' : 'true') : undefined
                 }
                 className={cn(
-                  'inline-flex h-10 items-center whitespace-nowrap rounded-full px-3.5 text-control transition-colors duration-150 sm:px-4',
+                  'inline-flex h-10 items-center whitespace-nowrap rounded-full px-3.5 type-control transition-colors duration-150 sm:px-4',
                   focusRing,
                   active
                     ? 'bg-selected text-ink'

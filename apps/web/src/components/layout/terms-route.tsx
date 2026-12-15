@@ -27,7 +27,6 @@ function TermsGate() {
   return (
     <PageContainer width="form">
       <PageHeader
-        eyebrow={t('terms.gateEyebrow')}
         title={t('terms.gateTitle')}
         description={t('terms.gateIntro', { version })}
       />
@@ -35,7 +34,7 @@ function TermsGate() {
         acceptLabel={t('terms.accept')}
         onAccepted={() => undefined}
       />
-      <p className="text-sm leading-relaxed text-cream-400">
+      <p className="text-sm leading-relaxed text-ink-muted">
         {t('terms.declineNote')}
       </p>
     </PageContainer>

@@ -1,5 +1,5 @@
 import { StrictMode, useState } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfirmDialog } from './dialog'
 
@@ -40,6 +40,30 @@ function Example({ danger }: Readonly<{ danger: boolean }>) {
     </>
   )
 }
+
+describe('ConfirmDialog accessibility tree', () => {
+  it('keeps the title associated while open and leaves no dialog role when closed', async () => {
+    const user = userEvent.setup()
+    render(<Example danger />)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Remove playlist?' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Remove playlist?' })
+    expect(
+      within(dialog).getByRole('heading', { name: 'Remove playlist?' }),
+    ).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Remove playlist?' }),
+    ).not.toBeInTheDocument()
+  })
+})
 
 describe('ConfirmDialog', () => {
   it('focuses Cancel first for destructive actions and restores focus', async () => {

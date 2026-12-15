@@ -31,6 +31,7 @@ export function InPagePlaylistPlayer({
     <div className="overflow-hidden rounded-panel border border-divider bg-charcoal-900 shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]">
       {current ? (
         <>
+          {/* Spotify embed chrome: official dark player sits on #121212. */}
           <div className="relative bg-[#121212]">
             <iframe
               key={`${current.id}-${autoplay ? 'play' : 'idle'}`}

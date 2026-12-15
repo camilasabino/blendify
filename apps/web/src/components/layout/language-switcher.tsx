@@ -73,7 +73,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
         onClick={popover.toggle}
         onKeyDown={onTriggerKeyDown}
         className={cn(
-          'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
+          'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 type-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
           open && 'bg-hover text-ink',
           focusRing,
         )}
@@ -114,7 +114,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
                   data-popover-item
                   onClick={() => select(code)}
                   className={cn(
-                    'flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+                    'flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left type-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
                     selected ? 'text-accent-fg' : 'text-ink',
                   )}
                 >

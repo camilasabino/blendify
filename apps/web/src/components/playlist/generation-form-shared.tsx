@@ -204,7 +204,12 @@ export function GenerationWorkspace({
   children: ReactNode
 }>) {
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:items-start lg:gap-8">
+    <div
+      className={cn(
+        'grid gap-6 lg:items-start lg:gap-8',
+        aside ? 'lg:grid-cols-[minmax(0,1fr)_21.5rem]' : null,
+      )}
+    >
       <div className="min-w-0 space-y-6">{children}</div>
       {aside ? (
         <aside className="min-w-0 lg:sticky lg:top-24">{aside}</aside>

@@ -30,7 +30,7 @@ export function SectionNav({ section }: SectionNavProps) {
                 to={to}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  '-mb-px inline-flex h-11 items-center whitespace-nowrap border-b-2 text-control transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+                  '-mb-px inline-flex h-11 items-center whitespace-nowrap border-b-2 type-control transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
                   active
                     ? 'border-accent text-ink'
                     : 'border-transparent text-ink-secondary hover:text-ink',

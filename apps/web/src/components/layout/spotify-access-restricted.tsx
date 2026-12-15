@@ -27,7 +27,6 @@ export function SpotifyAccessRestricted() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow={t('spotifyAccess.title')}
         title={t('restricted.title')}
         description={t(
           mode === 'guest' ? 'restricted.guestBody' : 'restricted.accountBody',
