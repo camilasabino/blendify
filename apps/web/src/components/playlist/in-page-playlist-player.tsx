@@ -5,20 +5,29 @@ import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
-import { cn, focusRing, formatCreditedArtists, formatDuration } from '@/lib/utils'
+import {
+  cn,
+  focusRing,
+  formatCreditedArtists,
+  formatDuration,
+} from '@/lib/utils'
+
+const playerShellClass =
+  'overflow-hidden rounded-panel border border-divider bg-charcoal-900 shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]'
 
 export function InPagePlaylistPlayer({
   tracks,
-  spotifyId,
+  spotifyId = null,
 }: Readonly<{
   tracks: TrackDto[]
-  spotifyId: string
+  spotifyId?: string | null
 }>) {
   const t = useT()
   const list = tracks.filter((track) => track.id && track.name)
   const [index, setIndex] = useState(0)
   const [autoplay, setAutoplay] = useState(false)
   const current = list[index] ?? null
+  const playlistEmbedId = spotifyId?.trim() || null
   const listId = useId()
   const disclosure = useTrackListDisclosure(list)
 
@@ -27,89 +36,95 @@ export function InPagePlaylistPlayer({
     setAutoplay(true)
   }
 
-  return (
-    <div className="overflow-hidden rounded-panel border border-divider bg-charcoal-900 shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]">
-      {current ? (
-        <>
-          {/* Spotify embed chrome: official dark player sits on #121212. */}
-          <div className="relative bg-[#121212]">
-            <iframe
-              key={`${current.id}-${autoplay ? 'play' : 'idle'}`}
-              title={current.name}
-              src={`https://open.spotify.com/embed/track/${encodeURIComponent(current.id)}?utm_source=generator&theme=0${autoplay ? '&autoplay=1' : ''}`}
-              width="100%"
-              height={152}
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              className="block border-0"
-            />
-          </div>
-          <ol id={listId} className="border-t border-divider">
-            {disclosure.visible.map((track, trackIndex) => {
-              const selected = trackIndex === index
-              return (
-                <li
-                  key={`${track.id}-${trackIndex}`}
-                  className={cn('flex items-center', selected && 'bg-accent-soft')}
-                >
-                  <button
-                    type="button"
-                    onClick={() => selectTrack(trackIndex)}
-                    aria-current={selected ? 'true' : undefined}
-                    className={cn(
-                      'flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors',
-                      focusRing,
-                      !selected && 'hover:bg-hover',
-                    )}
-                  >
-                    <span className="w-6 shrink-0 text-right text-xs tabular-nums text-ink-muted">
-                      {trackIndex + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <TrackTitle
-                        name={track.name}
-                        explicit={track.explicit}
-                        className={cn(
-                          'text-sm',
-                          selected ? 'text-accent-fg' : 'text-ink',
-                        )}
-                      />
-                      <span
-                        className="block truncate text-xs text-ink-muted"
-                        title={formatCreditedArtists(track)}
-                      >
-                        {formatCreditedArtists(track)}
-                        {track.albumName ? ` · ${track.albumName}` : ''}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-xs tabular-nums text-ink-muted">
-                      {formatDuration(track.durationMs)}
-                    </span>
-                  </button>
-                  <TrackSpotifyLink track={track} />
-                </li>
-              )
-            })}
-          </ol>
-          {disclosure.collapsible ? (
-            <TrackListToggle
-              expanded={disclosure.expanded}
-              total={list.length}
-              controls={listId}
-              onToggle={disclosure.toggle}
-            />
-          ) : null}
-        </>
-      ) : (
+  if (!current) {
+    if (!playlistEmbedId) {
+      return null
+    }
+
+    return (
+      <div className={playerShellClass}>
         <iframe
           title={t('preview.player')}
-          src={`https://open.spotify.com/embed/playlist/${encodeURIComponent(spotifyId)}?utm_source=generator&theme=0`}
+          src={`https://open.spotify.com/embed/playlist/${encodeURIComponent(playlistEmbedId)}?utm_source=generator&theme=0`}
           width="100%"
           height={352}
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
           loading="lazy"
           className="block border-0"
         />
-      )}
+      </div>
+    )
+  }
+
+  return (
+    <div className={playerShellClass}>
+      {/* Spotify embed chrome: official dark player sits on #121212. */}
+      <div className="relative bg-[#121212]">
+        <iframe
+          key={`${current.id}-${autoplay ? 'play' : 'idle'}`}
+          title={current.name}
+          src={`https://open.spotify.com/embed/track/${encodeURIComponent(current.id)}?utm_source=generator&theme=0${autoplay ? '&autoplay=1' : ''}`}
+          width="100%"
+          height={152}
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          className="block border-0"
+        />
+      </div>
+      <ol id={listId} className="border-t border-divider">
+        {disclosure.visible.map((track, trackIndex) => {
+          const selected = trackIndex === index
+          return (
+            <li
+              key={`${track.id}-${trackIndex}`}
+              className={cn('flex items-center', selected && 'bg-accent-soft')}
+            >
+              <button
+                type="button"
+                onClick={() => selectTrack(trackIndex)}
+                aria-current={selected ? 'true' : undefined}
+                className={cn(
+                  'flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors',
+                  focusRing,
+                  !selected && 'hover:bg-hover',
+                )}
+              >
+                <span className="w-6 shrink-0 text-right text-xs tabular-nums text-ink-muted">
+                  {trackIndex + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <TrackTitle
+                    name={track.name}
+                    explicit={track.explicit}
+                    className={cn(
+                      'text-sm',
+                      selected ? 'text-accent-fg' : 'text-ink',
+                    )}
+                  />
+                  <span
+                    className="block truncate text-xs text-ink-muted"
+                    title={formatCreditedArtists(track)}
+                  >
+                    {formatCreditedArtists(track)}
+                    {track.albumName ? ` · ${track.albumName}` : ''}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
+                  {formatDuration(track.durationMs)}
+                </span>
+              </button>
+              <TrackSpotifyLink track={track} />
+            </li>
+          )
+        })}
+      </ol>
+      {disclosure.collapsible ? (
+        <TrackListToggle
+          expanded={disclosure.expanded}
+          total={list.length}
+          controls={listId}
+          onToggle={disclosure.toggle}
+        />
+      ) : null}
     </div>
   )
 }

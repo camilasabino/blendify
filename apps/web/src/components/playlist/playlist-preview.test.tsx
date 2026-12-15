@@ -29,6 +29,34 @@ function renderPreview(items: TrackDto[] = tracks) {
   )
 }
 
+describe('PlaylistPreview without a published playlist', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('offers Listen here with track embeds before anything is saved', () => {
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({ devices: [] })
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <PlaylistPreview tracks={tracks} />
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByRole('tab', { name: 'Listen here' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    const embed = container.querySelector('iframe[title="First song"]')
+    expect(embed).not.toBeNull()
+    expect(embed).toHaveAttribute(
+      'src',
+      expect.stringContaining('/embed/track/track-1'),
+    )
+    expect(screen.getByRole('tab', { name: 'Play on a device' })).toBeVisible()
+  })
+})
+
 describe('PlaylistPreview listen mode tabs', () => {
   afterEach(() => vi.restoreAllMocks())
 
@@ -95,9 +123,10 @@ describe('PlaylistPreview track list', () => {
     await user.click(toggle)
 
     expect(screen.getByText('Song 12')).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Show fewer' }),
-    ).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Show fewer' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
   })
 
   it('does not present unknown track popularity as a zero score', () => {
