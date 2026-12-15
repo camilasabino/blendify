@@ -7,7 +7,7 @@ import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-pla
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { useLocaleStore } from '@/i18n/use-locale'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 
 const TRACK_ID = '4uLU6hMCjMI75M1A2tKUQC'
 
@@ -175,14 +175,17 @@ describe('PlaylistPreview device track list', () => {
     expect(play).not.toHaveBeenCalled()
   })
 
-  it('ignores an unsafe playlist URL when opening Spotify', async () => {
-    vi.spyOn(api, 'playOnSpotify').mockRejectedValue(new Error('offline'))
-    const clicked: string[] = []
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        clicked.push(this.href)
-      })
+  it('ignores an unsafe playlist URL when opening Spotify explicitly', async () => {
+    vi.spyOn(api, 'playOnSpotify').mockRejectedValue(
+      new ApiError('No device', 422, {
+        statusCode: 422,
+        code: 'NO_ACTIVE_DEVICE',
+        message: 'No device',
+      }),
+    )
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
+      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
+    })
     const user = userEvent.setup()
     render(
       withQueries(
@@ -196,10 +199,16 @@ describe('PlaylistPreview device track list', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Play on a device' }))
     await user.click(screen.getByRole('button', { name: 'Play all' }))
-
-    expect(click).toHaveBeenCalled()
-    expect(clicked.some((href) => href.startsWith('javascript:'))).toBe(false)
-    expect(clicked).toContain('https://open.spotify.com/playlist/pl1')
+    const openLink = await screen.findByRole('link', {
+      name: /Open in Spotify/i,
+    })
+    expect(openLink).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/playlist/pl1',
+    )
+    expect(openLink.getAttribute('href')?.startsWith('javascript:')).toBe(
+      false,
+    )
   })
 })
 

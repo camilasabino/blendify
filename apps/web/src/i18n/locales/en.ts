@@ -203,20 +203,20 @@ export const en = {
   'preview.modeDevice': 'Play on a device',
   'preview.playOnDevice': 'Play all',
   'preview.connectList': 'Play in Spotify',
-  'preview.connectHint':
-    'Plays in the Spotify app on your phone, computer, or speaker. Spotify Premium required. Opens Spotify if needed.',
   'preview.show': 'Preview',
   'preview.hide': 'Hide preview',
+  'preview.connectHint':
+    'Plays on a Spotify Connect device. Spotify Premium required. Choose a device, then press Play — this does not open Spotify in a new tab.',
   'preview.playOpened':
-    'Sent to Spotify. If nothing plays, press Play in the Spotify app.',
+    'Playback command sent. If nothing plays, check the selected device or press Play in Spotify.',
+  'preview.playSending': 'Sending playback to Spotify…',
   'preview.playError': 'Couldn’t start playback. Please try again.',
   'preview.premiumRequired': 'Playing on a device requires Spotify Premium.',
   'preview.sessionExpired':
     'Your Spotify session expired. Log in again and retry.',
   'preview.invalidPlayback': 'Couldn’t play this selection on Spotify.',
-  'preview.wakingDevice': 'Opening Spotify…',
-  'preview.deviceMissing': 'No Spotify device found. Open Spotify and try again.',
-  'preview.deviceStillMissing': 'Spotify is open, but no active device was found. Start playing something in Spotify, then try again.',
+  'preview.deviceMissing':
+    'No Spotify device is available right now. Open Spotify, refresh devices, then try again.',
   'preview.retryPlay': 'Try again',
   'search.placeholder': 'Search artists…',
   'search.trackPlaceholder': 'Search songs…',

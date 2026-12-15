@@ -207,12 +207,13 @@ export const es: Record<MessageKey, string> = {
   'preview.modeDevice': 'Reproducir en un dispositivo',
   'preview.playOnDevice': 'Reproducir todo',
   'preview.connectList': 'Reproducir en Spotify',
-  'preview.connectHint':
-    'Reproduce en la app de Spotify de tu celular, computadora o altavoz. Requiere Spotify Premium. Abre Spotify si es necesario.',
   'preview.show': 'Vista previa',
   'preview.hide': 'Ocultar vista previa',
+  'preview.connectHint':
+    'Reproduce en un dispositivo de Spotify Connect. Requiere Spotify Premium. Elige un dispositivo y pulsa Reproducir; esto no abre Spotify en una pestaña nueva.',
   'preview.playOpened':
-    'La reproducción se envió a Spotify. Si no empieza, presiona Reproducir en la app.',
+    'Comando de reproducción enviado. Si no suena nada, revisa el dispositivo elegido o pulsa Reproducir en Spotify.',
+  'preview.playSending': 'Enviando la reproducción a Spotify…',
   'preview.playError': 'No se pudo iniciar la reproducción. Inténtalo nuevamente.',
   'preview.premiumRequired':
     'Reproducir en un dispositivo requiere Spotify Premium.',
@@ -220,9 +221,8 @@ export const es: Record<MessageKey, string> = {
     'Tu sesión de Spotify expiró. Inicia sesión de nuevo y vuelve a intentarlo.',
   'preview.invalidPlayback':
     'No se pudo reproducir esta selección en Spotify.',
-  'preview.wakingDevice': 'Abriendo Spotify…',
-  'preview.deviceMissing': 'No se encontró ningún dispositivo de Spotify. Abre Spotify e inténtalo nuevamente.',
-  'preview.deviceStillMissing': 'Spotify está abierto, pero todavía no hay un dispositivo activo. Reproduce cualquier canción en Spotify y vuelve a intentarlo.',
+  'preview.deviceMissing':
+    'No hay un dispositivo de Spotify disponible ahora. Abre Spotify, actualiza los dispositivos e inténtalo de nuevo.',
   'preview.retryPlay': 'Reintentar',
   'search.placeholder': 'Buscar artistas…',
   'search.trackPlaceholder': 'Buscar canciones…',

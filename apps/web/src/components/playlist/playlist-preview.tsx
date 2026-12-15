@@ -9,7 +9,7 @@ import {
   segmentGroupClass,
   segmentOptionClass,
 } from '@/components/ui/segment-styles'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useT } from '@/i18n/use-t'
 import { getApiErrorMessage } from '@/lib/api-error'
@@ -28,8 +28,6 @@ type ListenMode = 'here' | 'device'
 
 const LISTEN_MODES: readonly ListenMode[] = ['here', 'device']
 
-const DEVICE_WAKE_MS = 3200
-const DEVICE_RETRY_MS = 2200
 
 type PlaylistPreviewProps = Readonly<{
   tracks?: TrackDto[]
@@ -43,39 +41,39 @@ function isDeviceMissingError(error: unknown): boolean {
   if (!(error instanceof ApiError)) {
     return false
   }
-  if (
+  return (
     error.code === 'NO_ACTIVE_DEVICE' ||
-    error.code === 'PLAYBACK_NOT_FOUND'
-  ) {
-    return true
-  }
-  return /no active device|device not found/i.test(error.message)
+    error.code === 'PLAYBACK_NOT_FOUND' ||
+    /no active device|device not found/i.test(error.message)
+  )
 }
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+type Translate = ReturnType<typeof useT>
+
+function resolvePlayErrorMessage(error: unknown, t: Translate): string {
+  if (error instanceof ApiError && isDeviceMissingError(error)) {
+    return t('preview.deviceMissing')
+  }
+  if (error instanceof ApiError) {
+    return getApiErrorMessage(error, t, 'preview.playError')
+  }
+  return t('preview.playError')
 }
 
-function openSpotifyPlaylist(playlistId: string, spotifyUrl?: string | null) {
-  const webUrl = resolveSpotifyUrl('playlist', spotifyUrl, playlistId)
-  if (!webUrl) {
-    return
-  }
-
-  const deepLink = document.createElement('a')
-  deepLink.href = `spotify:playlist:${playlistId}`
-  deepLink.rel = 'noreferrer'
-  document.body.appendChild(deepLink)
-  deepLink.click()
-  deepLink.remove()
-
-  const webLink = document.createElement('a')
-  webLink.href = webUrl
-  webLink.target = '_blank'
-  webLink.rel = 'noopener noreferrer'
-  document.body.appendChild(webLink)
-  webLink.click()
-  webLink.remove()
+function OpenSpotifyLink({ href }: Readonly<{ href: string }>) {
+  const t = useT()
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={buttonVariants({ size: 'sm', variant: 'secondary' })}
+    >
+      <ExternalLink className="size-3.5" />
+      {t('create.openSpotify')}
+      <span className="sr-only">{t('common.opensNewTab')}</span>
+    </a>
+  )
 }
 
 function ListenModeTabs({
@@ -268,6 +266,8 @@ export function PlaylistPreview({
   )
   const embedId = spotifyId?.trim() || null
   const contextUri = embedId ? `spotify:playlist:${embedId}` : undefined
+  const playlistOpenUrl = resolveSpotifyUrl('playlist', spotifyUrl, embedId)
+  const openSpotifyHref = playlistOpenUrl ?? 'https://open.spotify.com/'
   const hasTracks = list.length > 0
   const canConnect = mode === 'full' && hasTracks
   const [listenMode, setListenMode] = useState<ListenMode>(
@@ -286,49 +286,23 @@ export function PlaylistPreview({
     refetchOnWindowFocus: false,
   })
 
-  const hasKnownDevice = (devicesQuery.data?.devices.length ?? 0) > 0
   const disclosure = useTrackListDisclosure(list)
 
   const playMutation = useMutation({
-    mutationFn: async (input: {
-      play: StartPlaybackRequest
-      openedSpotify: boolean
-    }) => {
-      setLastPlay(input.play)
-      if (input.openedSpotify) {
-        await sleep(DEVICE_WAKE_MS)
-      }
-      try {
-        return await api.playOnSpotify(input.play)
-      } catch (error) {
-        if (input.openedSpotify && isDeviceMissingError(error)) {
-          await sleep(DEVICE_RETRY_MS)
-          return await api.playOnSpotify(input.play)
-        }
-        throw error
-      }
+    mutationFn: async (play: StartPlaybackRequest) => {
+      setLastPlay(play)
+      return api.playOnSpotify(play)
     },
     onMutate: () => {
       setPlayError(null)
-      setStatus(null)
+      setStatus(t('preview.playSending'))
     },
     onSuccess: () => {
       setStatus(t('preview.playOpened'))
     },
-    onError: (error, variables) => {
-      if (error instanceof ApiError && isDeviceMissingError(error)) {
-        setPlayError(
-          variables.openedSpotify
-            ? t('preview.deviceStillMissing')
-            : t('preview.deviceMissing'),
-        )
-        return
-      }
-      if (error instanceof ApiError) {
-        setPlayError(getApiErrorMessage(error, t, 'preview.playError'))
-        return
-      }
-      setPlayError(t('preview.playError'))
+    onError: (error) => {
+      setStatus(null)
+      setPlayError(resolvePlayErrorMessage(error, t))
     },
   })
 
@@ -341,23 +315,13 @@ export function PlaylistPreview({
   const showConnect = canConnect && listenMode === 'device'
 
   function startPlay(play: StartPlaybackRequest) {
-    if (embedId) {
-      openSpotifyPlaylist(embedId, spotifyUrl)
-    }
     const preferredDeviceId = devicesQuery.data?.devices.find(
       (device) => device.isActive,
     )?.id
     const knownDeviceId = preferredDeviceId ?? devicesQuery.data?.devices[0]?.id
-    const needsWait = Boolean(embedId) && !hasKnownDevice
-    if (needsWait) {
-      setStatus(t('preview.wakingDevice'))
-    }
     playMutation.mutate({
-      play: {
-        ...play,
-        ...(knownDeviceId ? { deviceId: knownDeviceId } : {}),
-      },
-      openedSpotify: needsWait,
+      ...play,
+      ...(knownDeviceId ? { deviceId: knownDeviceId } : {}),
     })
   }
 
@@ -379,19 +343,10 @@ export function PlaylistPreview({
   }
 
   function retryPlay() {
-    if (!lastPlay || !embedId) {
+    if (!lastPlay) {
       return
     }
-    openSpotifyPlaylist(embedId, spotifyUrl)
-    setStatus(t('preview.wakingDevice'))
-    playMutation.mutate({ play: lastPlay, openedSpotify: true })
-  }
-
-  function openSpotify() {
-    if (!embedId) {
-      return
-    }
-    openSpotifyPlaylist(embedId, spotifyUrl)
+    playMutation.mutate(lastPlay)
   }
 
   function switchMode(next: ListenMode) {
@@ -482,17 +437,7 @@ export function PlaylistPreview({
           <output className="block space-y-2">
             <p className="text-sm text-warning">{playError}</p>
             <div className="flex flex-wrap gap-2">
-              {embedId && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={openSpotify}
-                >
-                  <ExternalLink className="size-3.5" />
-                  {t('create.openSpotify')}
-                </Button>
-              )}
+              <OpenSpotifyLink href={openSpotifyHref} />
               {lastPlay && (
                 <Button
                   type="button"
