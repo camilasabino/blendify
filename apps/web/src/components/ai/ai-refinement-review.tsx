@@ -23,6 +23,7 @@ type AiRefinementReviewProps = Readonly<{
   currentTracks: readonly TrackDto[]
   activity: AiRefinementActivity | null
   error: string | null
+  blockedBy: string | null
   headingRef: RefObject<HTMLHeadingElement | null>
   onApply: () => void
   onDismiss: () => void
@@ -116,6 +117,7 @@ function CandidateReview({
   currentTracks,
   activity,
   error,
+  blockedBy,
   headingRef,
   onApply,
   onDismiss,
@@ -128,7 +130,7 @@ function CandidateReview({
   const added = new Set(diff.tracks.added.map((item) => item.position))
   const moved = new Set(diff.tracks.moved.map((item) => item.to))
   const kept = new Set(diff.preservedPositions)
-  const isBusy = activity !== null
+  const isBusy = activity !== null || blockedBy !== null
   const songsChange = changesSongs(diff.tracks)
   const meta = [
     formatSongCount(candidate.trackCount, t),
@@ -223,6 +225,7 @@ function CandidateReview({
           className="w-full sm:w-auto"
           loading={activity === 'applying'}
           disabled={isBusy}
+          aria-describedby={blockedBy ?? undefined}
           onClick={onApply}
         >
           {activity === 'applying' ? null : <Check aria-hidden className="size-4" />}
@@ -234,6 +237,7 @@ function CandidateReview({
           className="w-full sm:w-auto"
           loading={activity === 'dismissing'}
           disabled={isBusy}
+          aria-describedby={blockedBy ?? undefined}
           onClick={onDismiss}
         >
           {activity === 'dismissing' ? t('ai.refine.review.dismissing') : t('ai.refine.review.cancel')}
@@ -247,6 +251,7 @@ function CandidateFailure({
   refinement,
   activity,
   error,
+  blockedBy,
   headingRef,
   onDismiss,
 }: AiRefinementReviewProps & {
@@ -269,7 +274,8 @@ function CandidateFailure({
           variant="secondary"
           className="w-full sm:w-auto"
           loading={activity === 'dismissing'}
-          disabled={activity !== null}
+          disabled={activity !== null || blockedBy !== null}
+          aria-describedby={blockedBy ?? undefined}
           onClick={onDismiss}
         >
           {t('ai.refine.dismiss')}
@@ -283,6 +289,7 @@ function RefinementClarification({
   refinement,
   activity,
   error,
+  blockedBy,
   headingRef,
   onDismiss,
   onTryAgain,
@@ -301,7 +308,8 @@ function RefinementClarification({
         <Button
           type="button"
           className="w-full sm:w-auto"
-          disabled={activity !== null}
+          disabled={activity !== null || blockedBy !== null}
+          aria-describedby={blockedBy ?? undefined}
           onClick={onTryAgain}
         >
           <RotateCcw aria-hidden className="size-4" />
@@ -311,7 +319,8 @@ function RefinementClarification({
           type="button"
           variant="ghost"
           className="w-full sm:w-auto"
-          disabled={activity !== null}
+          disabled={activity !== null || blockedBy !== null}
+          aria-describedby={blockedBy ?? undefined}
           onClick={onDismiss}
         >
           {t('ai.refine.continue')}
@@ -324,6 +333,7 @@ function RefinementClarification({
 function RefinementUnchanged({
   activity,
   error,
+  blockedBy,
   headingRef,
   onDismiss,
   onTryAgain,
@@ -338,7 +348,8 @@ function RefinementUnchanged({
         <Button
           type="button"
           className="w-full sm:w-auto"
-          disabled={activity !== null}
+          disabled={activity !== null || blockedBy !== null}
+          aria-describedby={blockedBy ?? undefined}
           onClick={onDismiss}
         >
           {t('ai.refine.continue')}
@@ -347,7 +358,8 @@ function RefinementUnchanged({
           type="button"
           variant="ghost"
           className="w-full sm:w-auto"
-          disabled={activity !== null}
+          disabled={activity !== null || blockedBy !== null}
+          aria-describedby={blockedBy ?? undefined}
           onClick={onTryAgain}
         >
           {t('ai.refine.tryAgain')}

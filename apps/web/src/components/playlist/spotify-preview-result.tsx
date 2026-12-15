@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, Clock, Copy } from 'lucide-react'
+import { PreviewExpiry } from '@/components/playlist/preview-expiry'
 import { PreviewRecipe } from '@/components/playlist/preview-recipe'
 import { PreviewStage } from '@/components/playlist/preview-stage'
 import { StatusBadge } from '@/components/ui/feedback'
@@ -301,9 +302,12 @@ export function SpotifyPreviewResult({
         actions={
           <>
             {isUnsaved ? (
-              <p className="text-sm leading-relaxed text-ink-secondary">
-                {t('spotifyPreview.temporary')}
-              </p>
+              <div className="space-y-2">
+                <p className="text-sm leading-relaxed text-ink-secondary">
+                  {t('spotifyPreview.temporary')}
+                </p>
+                <PreviewExpiry expiresAt={outcome.preview.expiresAt} />
+              </div>
             ) : null}
             {isUnsaved || save.phase === 'saving' ? (
               <SpotifySavePanel

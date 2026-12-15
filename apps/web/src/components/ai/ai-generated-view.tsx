@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { CircleCheck, Pin, SlidersHorizontal } from 'lucide-react'
 import type {
   CreateAiRefinementRequest,
@@ -6,10 +6,12 @@ import type {
   PublishAiPlaylistRequest,
   TrackDto,
 } from '@blendify/contracts'
+import { PreviewExpiry } from '@/components/playlist/preview-expiry'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { useAiRateLimitWait } from '@/hooks/use-ai-rate-limit-wait'
 import { useAiRefinementDraft } from '@/hooks/use-ai-refinement-draft'
+import { useMinutesUntil } from '@/hooks/use-minutes-until'
 import type {
   AiFlowState,
   AiRefinementActivity,
@@ -44,6 +46,15 @@ type AiGeneratedViewProps = Readonly<{
   onClearRefinementError: () => void
   interpretation?: ReactNode
 }>
+
+function expiredHintKey(mode: AppMode, transferAvailable: boolean) {
+  if (mode === 'spotify') {
+    return 'previewExpiry.aiSpotifyHint'
+  }
+  return transferAvailable
+    ? 'previewExpiry.aiGuestHint'
+    : 'previewExpiry.aiGuestNoTransferHint'
+}
 
 function statusMessageKey(
   activity: AiRefinementActivity | null,
@@ -82,6 +93,11 @@ export function AiGeneratedView({
   interpretation,
 }: AiGeneratedViewProps) {
   const t = useT()
+  const expiryId = useId()
+  const minutesLeft = useMinutesUntil(flow.expiresAt)
+  const showsExpiry = flow.destination === null && !flow.isPublishing
+  const isExpired = showsExpiry && minutesLeft === 0
+  const blockedBy = isExpired ? expiryId : null
   const suggestedTitle = useAiSuggestedTitle(flow.intent, flow.result.playlist)
   const draft = useAiRefinementDraft(flow.preservation)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -175,7 +191,7 @@ export function AiGeneratedView({
   }
 
   function submit() {
-    if (rateLimitWaitSeconds !== null) {
+    if (rateLimitWaitSeconds !== null || isExpired) {
       return
     }
 
@@ -212,7 +228,7 @@ export function AiGeneratedView({
       <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-2 py-1 text-caption font-semibold text-ink-secondary hover:bg-hover">
         <Checkbox
           checked={draft.selected.has(position)}
-          disabled={isRefining}
+          disabled={isRefining || isExpired}
           onChange={() => draft.toggle(position)}
           aria-label={t('ai.refine.keepTrack', { track: track.name })}
         />
@@ -228,7 +244,7 @@ export function AiGeneratedView({
       title={playlistTitle}
       suggestedTitle={suggestedTitle}
       onTitleChange={onTitleChange}
-      isTitleLocked={flow.destination !== null || flow.isPublishing}
+      isTitleLocked={!showsExpiry || isExpired}
       destination={flow.destination}
       mode={mode}
       headingRef={headingRef}
@@ -251,6 +267,7 @@ export function AiGeneratedView({
                   )
                 : null
             }
+            blockedBy={blockedBy}
             headingRef={reviewHeadingRef}
             onApply={onApply}
             onDismiss={onDismiss}
@@ -262,6 +279,14 @@ export function AiGeneratedView({
       <p role="status" className="sr-only">
         {statusKey ? t(statusKey) : ''}
       </p>
+
+      {showsExpiry ? (
+        <PreviewExpiry
+          expiresAt={flow.expiresAt}
+          id={expiryId}
+          expiredHint={t(expiredHintKey(mode, flow.result.transferAvailable))}
+        />
+      ) : null}
 
       {canRefine && !draft.isOpen ? (
         <div className="flex flex-col gap-3 rounded-card border border-divider p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -293,6 +318,8 @@ export function AiGeneratedView({
             type="button"
             variant="secondary"
             className="w-full shrink-0 sm:w-auto"
+            disabled={isExpired}
+            aria-describedby={blockedBy ?? undefined}
             onClick={openComposer}
           >
             <SlidersHorizontal aria-hidden className="size-4" />
@@ -308,6 +335,7 @@ export function AiGeneratedView({
           onSubmit={submit}
           onCancel={cancelComposer}
           isPending={isRefining}
+          blockedBy={blockedBy}
           validationError={draft.validationError}
           requestError={
             refinementError && !rateLimitError
@@ -351,6 +379,7 @@ export function AiGeneratedView({
           transferAvailable={flow.result.transferAvailable}
           isPublishing={flow.isPublishing}
           publishError={flow.publishError}
+          blockedBy={blockedBy}
           onPublish={onPublish}
           onPrepareTransfer={onPrepareTransfer}
         />

@@ -31,7 +31,7 @@ const SUGGESTED_TITLE = 'Blendify · Mix · Radiohead + Interpol'
 function refinementResult(refinement: AiRefinementDto) {
   return jsonResponse({
     sessionId: AI_SESSION_ID,
-    expiresAt: '2026-09-27T12:30:00.000Z',
+    expiresAt: '2099-01-01T00:00:00.000Z',
     refinement,
   })
 }

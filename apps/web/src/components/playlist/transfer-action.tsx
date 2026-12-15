@@ -18,10 +18,12 @@ import { cn, formatDateTime, toSafeHttpsUrl } from '@/lib/utils'
 
 function TransferFailure({
   error,
+  blockedBy,
   onRetry,
   onRegenerate,
 }: Readonly<{
   error: unknown
+  blockedBy: string | null
   onRetry: () => void
   onRegenerate?: () => void
 }>) {
@@ -39,7 +41,14 @@ function TransferFailure({
         </Button>
       ) : null}
       {recovery === 'retry' ? (
-        <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={blockedBy !== null}
+          aria-describedby={blockedBy ?? undefined}
+          onClick={onRetry}
+        >
           <RotateCcw aria-hidden className="size-3.5" />
           {t('common.retry')}
         </Button>
@@ -73,12 +82,14 @@ export function TransferAction({
 export function SoundiizTransfer({
   prepare,
   preparedTransfer = null,
+  blockedBy = null,
   mutationKey,
   onPrepared,
   onRegenerate,
 }: Readonly<{
   prepare: () => Promise<PlaylistTransferDto>
   preparedTransfer?: PlaylistTransferDto | null
+  blockedBy?: string | null
   mutationKey?: MutationKey
   onPrepared?: (transfer: PlaylistTransferDto) => void
   onRegenerate?: () => void
@@ -169,7 +180,8 @@ export function SoundiizTransfer({
           type="button"
           className="w-full sm:w-auto"
           loading={transferMutation.isPending}
-          aria-describedby={explainerId}
+          disabled={blockedBy !== null}
+          aria-describedby={blockedBy ? `${explainerId} ${blockedBy}` : explainerId}
           onClick={requestTransfer}
         >
           {transferMutation.isPending ? null : (
@@ -184,6 +196,7 @@ export function SoundiizTransfer({
       {transferMutation.isError ? (
         <TransferFailure
           error={transferMutation.error}
+          blockedBy={blockedBy}
           onRetry={requestTransfer}
           onRegenerate={onRegenerate}
         />

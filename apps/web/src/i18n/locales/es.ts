@@ -851,6 +851,8 @@ export const es: Record<MessageKey, string> = {
   'ai.destination.incompleteTitle': 'No se pudo terminar de guardar en Spotify',
   'ai.destination.failed':
     'No se pudo guardar la playlist en Spotify. Vuelve a intentarlo.',
+  'ai.destination.outcomeUnknown':
+    'No pudimos confirmar si la playlist se guardó. Revisa tu cuenta de Spotify: puede que ya esté ahí.',
   'ai.destination.reconnect':
     'Spotify necesita que vuelvas a conectarte antes de guardar esta playlist. La vista previa se queda aquí.',
   'ai.refine.open':
@@ -1098,7 +1100,13 @@ export const es: Record<MessageKey, string> = {
   'spotifyPreview.eyebrow':
     'Vista previa · aún sin guardar',
   'spotifyPreview.temporary':
-    'Esta vista previa es temporal y aún no está guardada. No se crea ninguna playlist en tu cuenta de Spotify hasta que elijas Guardar en Spotify, y caduca en unos 30 minutos.',
+    'Esta vista previa es temporal y aún no está guardada. No se crea ninguna playlist en tu cuenta de Spotify hasta que elijas Guardar en Spotify.',
+  'previewExpiry.minutes': 'Caduca en {minutes} min',
+  'previewExpiry.underOneMinute': 'Caduca en menos de 1 min',
+  'previewExpiry.expired': 'Esta vista previa caducó. Crea una nueva para continuar.',
+  'previewExpiry.aiSpotifyHint': 'Puedes seguir escuchando, pero ya no se puede guardar ni refinar.',
+  'previewExpiry.aiGuestHint': 'Ya no se puede refinar ni transferir.',
+  'previewExpiry.aiGuestNoTransferHint': 'Ya no se puede refinar.',
   'spotifyPreview.readyAnnouncement':
     'Vista previa lista, aún sin guardar',
   'spotifyPreview.titleRequired':

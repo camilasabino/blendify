@@ -846,6 +846,8 @@ export const pt: Record<MessageKey, string> = {
   'ai.destination.incompleteTitle': 'Não foi possível terminar de salvar no Spotify',
   'ai.destination.failed':
     'Não foi possível salvar a playlist no Spotify. Tente de novo.',
+  'ai.destination.outcomeUnknown':
+    'Não conseguimos confirmar se a playlist foi salva. Confira sua conta do Spotify: ela pode já estar lá.',
   'ai.destination.reconnect':
     'O Spotify precisa que você se conecte de novo antes de salvar esta playlist. A prévia continua aqui.',
   'ai.refine.open':
@@ -1093,7 +1095,13 @@ export const pt: Record<MessageKey, string> = {
   'spotifyPreview.eyebrow':
     'Prévia · ainda não salva',
   'spotifyPreview.temporary':
-    'Esta prévia é temporária e ainda não foi salva. Nenhuma playlist é criada na sua conta do Spotify até você escolher Salvar no Spotify, e a prévia expira em cerca de 30 minutos.',
+    'Esta prévia é temporária e ainda não foi salva. Nenhuma playlist é criada na sua conta do Spotify até você escolher Salvar no Spotify.',
+  'previewExpiry.minutes': 'Expira em {minutes} min',
+  'previewExpiry.underOneMinute': 'Expira em menos de 1 min',
+  'previewExpiry.expired': 'Esta prévia expirou. Crie uma nova para continuar.',
+  'previewExpiry.aiSpotifyHint': 'Você pode continuar ouvindo, mas não é mais possível salvar nem refinar.',
+  'previewExpiry.aiGuestHint': 'Não é mais possível refinar nem transferir.',
+  'previewExpiry.aiGuestNoTransferHint': 'Não é mais possível refinar.',
   'spotifyPreview.readyAnnouncement':
     'Prévia pronta, ainda não salva',
   'spotifyPreview.titleRequired':

@@ -14,7 +14,7 @@ import type {
 export const AI_SESSION_ID = 'session-id'
 export const AI_ACCESS_KEY = 'access-key'
 export const AI_PROMPT = '20 deep cuts from Radiohead and Interpol, no Coldplay'
-const EXPIRES_AT = '2026-09-27T12:30:00.000Z'
+const EXPIRES_AT = '2099-01-01T00:00:00.000Z'
 
 export const aiIntent: AiIntentSummary = {
   kind: 'artist_mix',

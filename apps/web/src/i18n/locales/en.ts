@@ -839,6 +839,8 @@ export const en = {
     'The playlist is now in your Spotify account and your Library.',
   'ai.destination.incompleteTitle': 'Couldn’t finish saving to Spotify',
   'ai.destination.failed': 'Couldn’t save the playlist to Spotify. Try again.',
+  'ai.destination.outcomeUnknown':
+    'We couldn’t confirm whether the playlist was saved. Check your Spotify account: it may already be there.',
   'ai.destination.reconnect':
     'Spotify needs you to connect again before saving this playlist. The preview stays here.',
   'ai.refine.open':
@@ -1086,7 +1088,13 @@ export const en = {
   'spotifyPreview.eyebrow':
     'Preview · not saved yet',
   'spotifyPreview.temporary':
-    'This preview is temporary and isn’t saved yet. No playlist is created in your Spotify account until you choose Save to Spotify, and the preview expires after about 30 minutes.',
+    'This preview is temporary and isn’t saved yet. No playlist is created in your Spotify account until you choose Save to Spotify.',
+  'previewExpiry.minutes': 'Expires in {minutes} min',
+  'previewExpiry.underOneMinute': 'Expires in less than a minute',
+  'previewExpiry.expired': 'This preview has expired. Create a new one to continue.',
+  'previewExpiry.aiSpotifyHint': 'You can keep listening, but it can no longer be saved or refined.',
+  'previewExpiry.aiGuestHint': 'It can no longer be refined or transferred.',
+  'previewExpiry.aiGuestNoTransferHint': 'It can no longer be refined.',
   'spotifyPreview.readyAnnouncement':
     'Preview ready, not saved yet',
   'spotifyPreview.titleRequired':

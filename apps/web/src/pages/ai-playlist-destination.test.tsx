@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AiSessionDestinationDto } from '@blendify/contracts'
 import {
@@ -12,7 +12,9 @@ import {
 import {
   AI_SESSION_ID,
   aiGeneration,
+  candidateReadyRefinement,
   generatedAiSessionState,
+  pendingAiSessionState,
   storeAiSession,
 } from '@/test/ai-session-fixtures'
 import { api } from '@/lib/api'
@@ -83,6 +85,199 @@ afterEach(() => {
   sessionStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe('Create with AI preview expiry', () => {
+  function expiringIn(
+    minutes: number,
+    destination: AiSessionDestinationDto | null = null,
+  ) {
+    return {
+      ...stateWith(destination),
+      expiresAt: new Date(Date.now() + minutes * 60_000 - 5_000).toISOString(),
+    }
+  }
+
+  it.each([
+    ['Guest', null],
+    ['Spotify', testUser],
+  ])('counts down to the session expiry in %s Mode', async (_, user) => {
+    setAuthState(user)
+
+    await renderGenerated({}, { state: expiringIn(9) })
+
+    expect(screen.getByText('Expires in 9 min')).toBeVisible()
+  })
+
+  it('keeps the generated playlist on screen once the session time ran out', async () => {
+    await renderGenerated({}, { state: expiringIn(-1) })
+
+    expect(
+      screen.getAllByText(
+        'This preview has expired. Create a new one to continue.',
+      ),
+    ).not.toHaveLength(0)
+    expect(screen.getByRole('heading', { name: SUGGESTED_TITLE })).toBeVisible()
+  })
+
+  function runOutSessionTime() {
+    const later = Date.now() + 60 * 60_000
+    vi.spyOn(Date, 'now').mockReturnValue(later)
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+  }
+
+  it('disables saving, refining and renaming at expiry, keeping the player', async () => {
+    setAuthState(testUser)
+    const { calls } = await renderGenerated({}, { state: expiringIn(9) })
+    const player = screen.getByRole('tab', { name: 'Listen here' })
+    expect(publishButton()).toBeEnabled()
+
+    runOutSessionTime()
+
+    expect(
+      screen.getByText(
+        'You can keep listening, but it can no longer be saved or refined.',
+      ),
+    ).toBeVisible()
+    expect(publishButton()).toBeDisabled()
+    expect(publishButton()).toHaveAccessibleDescription(
+      /can no longer be saved or refined/,
+    )
+    expect(
+      screen.getByRole('button', { name: 'Refine playlist' }),
+    ).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Edit title' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Create another' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Edit request' })).toBeEnabled()
+    expect(screen.getByRole('tab', { name: 'Listen here' })).toBe(player)
+    expect(destinationCalls(calls)).toHaveLength(0)
+  })
+
+  it('disables the Soundiiz transfer at expiry', async () => {
+    await renderGenerated({}, { state: expiringIn(9) })
+
+    runOutSessionTime()
+
+    expect(
+      screen.getByText('It can no longer be refined or transferred.'),
+    ).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Prepare transfer' }),
+    ).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Refine playlist' }),
+    ).toBeDisabled()
+  })
+
+  it('does not mention the transfer at expiry when Soundiiz is disabled', async () => {
+    await renderGenerated(
+      {},
+      { state: { ...stateWith(null, false), expiresAt: expiringIn(9).expiresAt } },
+    )
+
+    runOutSessionTime()
+
+    expect(screen.getByText('It can no longer be refined.')).toBeVisible()
+    expect(document.body.textContent).not.toMatch(/transferred|Soundiiz/)
+    expect(
+      screen.getByRole('button', { name: 'Refine playlist' }),
+    ).toBeDisabled()
+  })
+
+  it('disables a pending transfer retry at expiry', async () => {
+    const user = userEvent.setup()
+    await renderGenerated(
+      {
+        [TRANSFER_ROUTE]: () => apiError(503, 'TRANSFER_PROVIDER_UNAVAILABLE'),
+      },
+      { state: expiringIn(9) },
+    )
+    await user.click(screen.getByRole('button', { name: 'Prepare transfer' }))
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeEnabled()
+
+    runOutSessionTime()
+
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDisabled()
+  })
+
+  it('does not offer to reconnect Spotify for a preview that expired', async () => {
+    const user = userEvent.setup()
+    setAuthState(testUser)
+    await renderGenerated(
+      { [PUBLISH_ROUTE]: () => apiError(401, 'SPOTIFY_REAUTH_REQUIRED') },
+      { state: expiringIn(9) },
+    )
+    await user.click(publishButton())
+    await screen.findByRole('button', { name: 'Connect Spotify' })
+
+    runOutSessionTime()
+
+    expect(screen.queryByRole('button', { name: 'Connect Spotify' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(publishButton()).toBeDisabled()
+  })
+
+  it('blocks an open refinement request at expiry but lets the user cancel it', async () => {
+    const user = userEvent.setup()
+    const { calls } = await renderGenerated({}, { state: expiringIn(9) })
+    await user.click(screen.getByRole('button', { name: 'Refine playlist' }))
+    const field = screen.getByRole('textbox')
+    fireEvent.change(field, { target: { value: 'less mainstream' } })
+
+    runOutSessionTime()
+
+    expect(screen.getByRole('button', { name: 'Propose changes' })).toBeDisabled()
+    fireEvent.keyDown(field, { key: 'Enter', metaKey: true })
+    expect(calls.filter((call) => call.url.includes('/refinements'))).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+  })
+
+  it('disables applying or discarding a pending version at expiry', async () => {
+    await renderGenerated(
+      {},
+      {
+        state: {
+          ...pendingAiSessionState(candidateReadyRefinement()),
+          expiresAt: expiringIn(9).expiresAt,
+        },
+      },
+    )
+
+    runOutSessionTime()
+
+    expect(screen.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  })
+
+  it.each<[string, AiSessionDestinationDto]>([
+    [
+      'published',
+      {
+        status: 'published',
+        spotifyUrl: SPOTIFY_URL,
+        savedToLibrary: true,
+        spotifyId: 'playlist-1',
+        coverUploadFailed: false,
+      },
+    ],
+    [
+      'transfer_prepared',
+      {
+        status: 'transfer_prepared',
+        transfer: {
+          url: SOUNDIIZ_URL,
+          expiresAt: '2099-01-01T00:00:00.000Z',
+          trackCount: 20,
+        },
+      },
+    ],
+  ])('hides the session countdown once the result is %s', async (_, destination) => {
+    await renderGenerated({}, { state: expiringIn(9, destination) })
+
+    expect(screen.queryByText(/^Expires in/)).toBeNull()
+  })
 })
 
 describe('Create with AI Guest destination', () => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCapabilities } from '@/hooks/use-capabilities'
+import { onPageResume } from '@/lib/page-resume'
 import type { SpotifyGenerationOutcome } from '@/lib/playlist-generation'
 import { restoreSpotifyPreview } from '@/lib/spotify-preview-save'
 import {
@@ -66,7 +67,7 @@ function persist(run: PlaylistRun | null): void {
 }
 
 const EXPIRY_KEY_SEPARATOR = '|'
-const MAX_TIMER_DELAY_MS = 2 ** 31 - 1
+const EXPIRY_RECHECK_MS = 60_000
 
 function unsavedExpiryKey(run: PlaylistRun | null): string | null {
   if (
@@ -130,14 +131,23 @@ export function useSpotifyPreviewLifecycle(): void {
       return
     }
     const [id, expiresAt] = expiryKey.split(EXPIRY_KEY_SEPARATOR)
-    const remaining = Math.min(
-      MAX_TIMER_DELAY_MS,
-      Math.max(0, Date.parse(expiresAt) - Date.now()),
-    )
-    const timer = window.setTimeout(
-      () => usePlaylistRunStore.getState().expireUnsaved(Number(id)),
-      remaining,
-    )
-    return () => window.clearTimeout(timer)
+    const deadline = Date.parse(expiresAt)
+    let timer: number | undefined
+    function check(): void {
+      window.clearTimeout(timer)
+      const remaining = deadline - Date.now()
+      if (remaining > 0) {
+        timer = window.setTimeout(check, Math.min(remaining, EXPIRY_RECHECK_MS))
+        return
+      }
+      usePlaylistRunStore.getState().expireUnsaved(Number(id))
+    }
+
+    timer = window.setTimeout(check, 0)
+    const unsubscribe = onPageResume(check)
+    return () => {
+      window.clearTimeout(timer)
+      unsubscribe()
+    }
   }, [expiryKey])
 }

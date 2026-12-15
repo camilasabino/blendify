@@ -96,6 +96,45 @@ describe("useSpotifyPreviewLifecycle", () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
+  it.each([
+    ["visibilitychange", document],
+    ["focus", window],
+    ["pageshow", window],
+  ])(
+    "expires on %s when the deadline passed while timers were suspended",
+    (event, target) => {
+      renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
+      act(() => {
+        previewReady("2026-01-01T00:30:00.000Z");
+      });
+
+      vi.setSystemTime(new Date("2026-01-01T00:31:00.000Z"));
+      expect(savePhase()).toBe("idle");
+      act(() => {
+        target.dispatchEvent(new Event(event));
+      });
+
+      expect(savePhase()).toBe("expired");
+    },
+  );
+
+  it("rechecks the clock within a minute even without a resume event", () => {
+    renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
+    act(() => {
+      previewReady("2026-01-01T00:30:00.000Z");
+    });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    vi.setSystemTime(new Date("2026-01-01T00:45:00.000Z"));
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    expect(savePhase()).toBe("expired");
+  });
+
   it("never expires a save in flight or a settled outcome", () => {
     renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
     let id = 0;

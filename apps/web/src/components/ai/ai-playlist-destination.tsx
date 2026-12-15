@@ -9,6 +9,8 @@ import { SoundiizTransfer } from '@/components/playlist/transfer-action'
 import { SpotifyDestinationOutcome } from '@/components/spotify-destination/spotify-destination-outcome'
 import { SpotifySavePanel } from '@/components/spotify-destination/spotify-save-panel'
 import { isSpotifyDestination } from './ai-destination-state'
+import { useT } from '@/i18n/use-t'
+import { AiPublishOutcomeUnknownError } from '@/lib/ai-publish'
 import type { AppMode } from '@/lib/capabilities'
 import { readPersistToLibraryPreference } from '@/lib/persist-to-library-preference'
 import { renderPlaylistCoverBase64, type PlaylistCoverKind } from '@/lib/playlist-cover'
@@ -21,6 +23,7 @@ type AiPlaylistDestinationProps = Readonly<{
   transferAvailable: boolean
   isPublishing: boolean
   publishError: unknown
+  blockedBy: string | null
   onPublish: (input: PublishAiPlaylistRequest) => void
   onPrepareTransfer: (name: string) => Promise<PlaylistTransferDto>
 }>
@@ -33,6 +36,7 @@ export function AiPlaylistDestination({
   transferAvailable,
   isPublishing,
   publishError,
+  blockedBy,
   onPublish,
   onPrepareTransfer,
 }: AiPlaylistDestinationProps) {
@@ -50,6 +54,7 @@ export function AiPlaylistDestination({
         title={title}
         isPublishing={isPublishing}
         error={publishError}
+        blockedBy={blockedBy}
         onPublish={(input) => {
           setPublishRequested(true)
           onPublish(input)
@@ -64,6 +69,7 @@ export function AiPlaylistDestination({
     <SoundiizTransfer
       prepare={() => onPrepareTransfer(title)}
       preparedTransfer={destination?.transfer ?? null}
+      blockedBy={blockedBy}
     />
   )
 }
@@ -77,18 +83,22 @@ function AiSpotifyPublish({
   title,
   isPublishing,
   error,
+  blockedBy,
   onPublish,
 }: Readonly<{
   intentKind: AiIntentSummary['kind']
   title: string
   isPublishing: boolean
   error: unknown
+  blockedBy: string | null
   onPublish: (input: PublishAiPlaylistRequest) => void
 }>) {
+  const t = useT()
   const [isPreparing, setIsPreparing] = useState(false)
   const isRequesting = useRef(false)
   const persistToLibrary = readPersistToLibraryPreference()
   const isBusy = isPreparing || isPublishing
+  const isOutcomeUnknown = error instanceof AiPublishOutcomeUnknownError
 
   useEffect(() => {
     if (!isPublishing) {
@@ -115,9 +125,16 @@ function AiSpotifyPublish({
   return (
     <SpotifySavePanel
       isBusy={isBusy}
-      failure={error ? { error } : null}
+      failure={error && !isOutcomeUnknown ? { error } : null}
       persistToLibrary={persistToLibrary}
+      blockedBy={blockedBy}
       onSave={() => void save()}
-    />
+    >
+      {isOutcomeUnknown && !isBusy ? (
+        <p role="alert" className="text-sm leading-relaxed text-danger">
+          {t('ai.destination.outcomeUnknown')}
+        </p>
+      ) : null}
+    </SpotifySavePanel>
   )
 }
