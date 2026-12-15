@@ -234,6 +234,11 @@ export const pt: Record<MessageKey, string> = {
   'preview.deviceMissing':
     'Nenhum dispositivo do Spotify está disponível agora. Abra o Spotify, atualize os dispositivos e tente novamente.',
   'preview.retryPlay': 'Tentar de novo',
+  'preview.embedLoading': 'Carregando o player do Spotify…',
+  'preview.embedPlayHint':
+    'Se a reprodução não começar, toque em Play no player.',
+  'preview.embedUnavailable':
+    'Não foi possível iniciar o player na página. Toque em Reproduzir no player ou use Reproduzir em um dispositivo.',
   'search.placeholder': 'Buscar artistas…',
   'search.trackPlaceholder': 'Buscar músicas…',
   'search.clear': 'Limpar busca',

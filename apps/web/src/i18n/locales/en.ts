@@ -229,6 +229,11 @@ export const en = {
   'preview.deviceMissing':
     'No Spotify device is available right now. Open Spotify, refresh devices, then try again.',
   'preview.retryPlay': 'Try again',
+  'preview.embedLoading': 'Loading the Spotify player…',
+  'preview.embedPlayHint':
+    'If playback doesn’t start, press Play in the player.',
+  'preview.embedUnavailable':
+    'The in-page player couldn’t start. Press Play in the player, or use Play on a device.',
   'search.placeholder': 'Search artists…',
   'search.trackPlaceholder': 'Search songs…',
   'search.clear': 'Clear search',

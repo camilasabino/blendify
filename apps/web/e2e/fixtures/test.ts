@@ -9,6 +9,51 @@ import { redactUrlsInText } from './qa-redaction'
  */
 const SPOTIFY_EMBED_NOISE = /sendMetric before initSemanticMetrics/i
 
+const SPOTIFY_IFRAME_API_STUB = `
+(function () {
+  var api = {
+    createController: function (element, options, callback) {
+      var listeners = {}
+      var controller = {
+        loadEntity: function () {},
+        loadUri: function () {},
+        play: function () {},
+        pause: function () {},
+        destroy: function () {},
+        addListener: function (event, cb) {
+          ;(listeners[event] = listeners[event] || []).push(cb)
+        },
+        removeListener: function (event, cb) {
+          if (!listeners[event]) {
+            return
+          }
+          if (!cb) {
+            delete listeners[event]
+            return
+          }
+          listeners[event] = listeners[event].filter(function (handler) {
+            return handler !== cb
+          })
+        },
+      }
+      if (element && !element.querySelector('iframe')) {
+        var iframe = document.createElement('iframe')
+        iframe.title = 'Spotify embed stub'
+        iframe.src =
+          options && options.url
+            ? options.url
+            : 'https://open.spotify.com/embed/track/stub'
+        element.appendChild(iframe)
+      }
+      callback(controller)
+    },
+  }
+  if (typeof window.onSpotifyIframeApiReady === 'function') {
+    window.onSpotifyIframeApiReady(api)
+  }
+})();
+`
+
 export const test = base.extend<{
   failOnPageErrors: void
   qaNetworkDiagnostic: void
@@ -16,13 +61,25 @@ export const test = base.extend<{
   failOnPageErrors: [
     async ({ page }, use) => {
       const errors: Error[] = []
-      await page.route('https://open.spotify.com/embed/**', (route) =>
-        route.fulfill({
+      await page.route(
+        'https://open.spotify.com/embed/iframe-api/**',
+        (route) =>
+          route.fulfill({
+            status: 200,
+            contentType: 'application/javascript',
+            body: SPOTIFY_IFRAME_API_STUB,
+          }),
+      )
+      await page.route('https://open.spotify.com/embed/**', (route) => {
+        if (route.request().url().includes('/embed/iframe-api/')) {
+          return route.fallback()
+        }
+        return route.fulfill({
           status: 200,
           contentType: 'text/html',
           body: '<!doctype html><title>Spotify embed stub</title><body>stub</body>',
-        }),
-      )
+        })
+      })
       page.on('pageerror', (error) => {
         if (SPOTIFY_EMBED_NOISE.test(error.message)) {
           return

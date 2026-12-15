@@ -7,7 +7,7 @@ import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-pla
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { useLocaleStore } from '@/i18n/use-locale'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
 
 const TRACK_ID = '4uLU6hMCjMI75M1A2tKUQC'
 
@@ -148,8 +148,10 @@ describe('InPagePlaylistPlayer track list', () => {
     expect(list.getByRole('img', { name: 'Explicit content' })).toBeVisible()
 
     await user.click(list.getAllByRole('link')[1])
-    expect(container.querySelector('iframe')?.getAttribute('src')).toContain(
-      `/embed/track/${TRACK_ID}`,
+    expect(container.querySelector('[data-spotify-embed-host]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: /Mercy/i })).toHaveAttribute(
+      'aria-current',
+      'true',
     )
   })
 })
@@ -176,16 +178,7 @@ describe('PlaylistPreview device track list', () => {
   })
 
   it('ignores an unsafe playlist URL when opening Spotify explicitly', async () => {
-    vi.spyOn(api, 'playOnSpotify').mockRejectedValue(
-      new ApiError('No device', 422, {
-        statusCode: 422,
-        code: 'NO_ACTIVE_DEVICE',
-        message: 'No device',
-      }),
-    )
-    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({
-      devices: [{ id: 'mac', name: 'Mac', type: 'Computer', isActive: true }],
-    })
+    vi.spyOn(api, 'listPlaybackDevices').mockResolvedValue({ devices: [] })
     const user = userEvent.setup()
     render(
       withQueries(
@@ -198,7 +191,6 @@ describe('PlaylistPreview device track list', () => {
     )
 
     await user.click(screen.getByRole('tab', { name: 'Play on a device' }))
-    await user.click(screen.getByRole('button', { name: 'Play all' }))
     const openLink = await screen.findByRole('link', {
       name: /Open in Spotify/i,
     })

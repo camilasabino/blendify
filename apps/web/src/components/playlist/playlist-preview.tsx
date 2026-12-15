@@ -564,7 +564,11 @@ export function PlaylistPreview({
         className="space-y-4"
       >
         {showEmbed ? (
-          <InPagePlaylistPlayer tracks={list} spotifyId={embedId} />
+          <InPagePlaylistPlayer
+            tracks={list}
+            spotifyId={embedId}
+            active={listenMode === 'here' || mode === 'embed'}
+          />
         ) : null}
 
         {showConnect ? (
