@@ -83,7 +83,7 @@ Create with AI and Guest transfer have their own switches. See
 | Result | Temporary preview | Temporary preview, saved to Spotify as a private playlist only when you choose Save to Spotify |
 | Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com), when enabled | Explicit save, with the title you edit and an optional Blendify cover |
 | Library and Stats | No | Yes. Library shows saved creations and does not play them |
-| Playback during a generation preview | No | Yes (needs Spotify Premium). Published playlists play in Spotify |
+| Playback during a generation preview | No | Yes (Spotify Premium): in-page Spotify Embed (“Listen here”) and Spotify Connect (“Play on a device”), including before Save. Published playlists also open in Spotify |
 
 ## Create with AI
 
@@ -103,6 +103,10 @@ the model does not choose tracks. Details:
 ## Product tour
 
 <p align="center">
+  <a href="docs/media/create-home.webp"><img src="docs/media/create-home.webp" alt="Create home with Mix, Discover, and Create with AI" width="49%" /></a>
+  <a href="docs/media/playlist-preview.webp"><img src="docs/media/playlist-preview.webp" alt="Playlist preview with Spotify Connect playback" width="49%" /></a>
+</p>
+<p align="center">
   <a href="docs/media/mix-artists.webp"><img src="docs/media/mix-artists.webp" alt="Mix result from artists" width="49%" /></a>
   <a href="docs/media/discover-track.webp"><img src="docs/media/discover-track.webp" alt="Discover result from a song" width="49%" /></a>
 </p>
@@ -110,10 +114,13 @@ the model does not choose tracks. Details:
   <a href="docs/media/library.webp"><img src="docs/media/library.webp" alt="Library, Spotify-connected" width="49%" /></a>
   <a href="docs/media/stats.webp"><img src="docs/media/stats.webp" alt="Stats, Spotify-connected" width="49%" /></a>
 </p>
+<p align="center">
+  <a href="docs/media/mobile-landing.webp"><img src="docs/media/mobile-landing.webp" alt="Landing page on a phone-sized viewport" width="280" /></a>
+</p>
 
 The screenshots use fictional artists, songs and placeholder artwork, and show
-Spotify Mode, the currently available flow. More captures live in
-[`docs/media/`](docs/media/README.md).
+Spotify Mode — the flow enabled for allowlisted accounts on the hosted app.
+More captures live in [`docs/media/`](docs/media/README.md).
 
 ## Architecture
 

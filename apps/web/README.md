@@ -60,9 +60,29 @@ Successful account deletion ends there too.
 
 With `spotifyAccess`, Guests can generate and preview playlists, and transfer
 them through Soundiiz when the API offers a transfer token. Signed-in users can
-also publish to Spotify, use the Library and Stats, and control playback. Spotify tokens never reach the browser: authentication is an
-HTTP-only session cookie set by the API, and requests use
-`credentials: 'include'`.
+also publish to Spotify, use the Library and Stats, and control playback.
+Spotify tokens never reach the browser: authentication is an HTTP-only session
+cookie set by the API, and requests use `credentials: 'include'`.
+
+On the hosted app, Guest Mode and Soundiiz transfer are currently switched off
+(`GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false`); only
+allowlisted Spotify accounts reach Spotify-backed routes. The Guest UI paths
+remain in the codebase for local enablement and future reopening.
+
+## Preview playback (Spotify Mode)
+
+After Mix, Discover, or Create with AI produces a preview, Spotify Mode can
+play tracks without leaving the page:
+
+- **Listen here** — Spotify Embed (iFrame API) in the preview surface.
+- **Play on a device** — Spotify Connect via `GET /api/player/devices` and
+  `POST /api/player/play`, with an explicit device selector when more than one
+  compatible device is available. Unsaved previews send track `uris`; saved
+  playlists can use a playlist `contextUri`.
+
+Playback needs Spotify Premium and an reachable device for Connect. Library
+does not embed or Connect-play saved creations; it links out to Spotify when a
+publication is still available.
 
 ## Create with AI
 

@@ -93,19 +93,20 @@ export function libraryPlaylists(now) {
     return {
       id: `syn-playlist-${index}`,
       name,
-      description: '',
       kind,
-      seeds: kind.includes('genre')
-        ? [{ type: 'genre', id: 'synthwave', name: 'Synthwave' }]
-        : seedIndexes.map((i) => ({ type: 'artist', ...ARTISTS[i] })),
-      seedCount: Math.max(1, seedIndexes.length),
+      seedCount: Math.max(1, seedIndexes.length || (kind.includes('genre') ? 1 : 0)),
       trackCount,
       totalDurationMs: trackCount * 204_000,
-      spotifyUrl: `https://open.spotify.com/playlist/syn-playlist-${index}`,
-      spotifyId: `syn-playlist-${index}`,
-      status: 'COMPLETED',
+      hasCover: index % 2 === 0,
       createdAt: at,
-      updatedAt: at,
+      publication: {
+        state: index % 3 === 0 ? 'available' : index % 3 === 1 ? 'absent' : 'unknown',
+        spotifyUrl:
+          index % 3 === 1
+            ? null
+            : `https://open.spotify.com/playlist/syn-playlist-${index}`,
+        checkedAt: index % 3 === 2 ? null : at,
+      },
     }
   })
 }

@@ -38,13 +38,19 @@ const REFERENCE_NOW = Date.UTC(2026, 11, 12, 18)
 
 const demoUser = { id: 'demo-user', displayName: 'Demo User', imageUrl: null }
 const noFilters = { region: null, femaleVocals: false, releaseRange: null, excludeLive: false }
-const baseGeneration = { version: 1, popularity: 'balanced', orderMode: 'random' }
+const baseGeneration = {
+  version: 2,
+  popularity: 'balanced',
+  orderMode: 'random',
+  exclusions: { artists: [], tracks: [] },
+  targetDurationMinutes: null,
+}
 const AI_PROMPT =
   'About an hour of happy deep cuts from The Lantern Cartel and Mira Vale, 30 songs, nothing from Juniper Static, for a long run'
 
 const termsVersion = async () => {
   const source = await readFile(path.join(root, 'packages/contracts/src/index.ts'), 'utf8')
-  const match = /TERMS_VERSION = '([^']+)'/.exec(source)
+  const match = /TERMS_VERSION = ['"]([^'"]+)['"]/.exec(source)
   if (!match) {
     throw new Error('TERMS_VERSION not found in packages/contracts')
   }
@@ -70,12 +76,21 @@ async function startWebServer() {
     () => true,
     () => false,
   )
+  if (process.env.BLENDIFY_DOCS_SHOTS_USE_EXISTING === '1') {
+    if (!probe) {
+      throw new Error(
+        `${ORIGIN} is not reachable. Start Vite first or unset BLENDIFY_DOCS_SHOTS_USE_EXISTING.`,
+      )
+    }
+    return null
+  }
   if (probe) {
     throw new Error(`${ORIGIN} is already in use. Stop it: this script starts its own isolated Vite.`)
   }
+  const port = new URL(ORIGIN).port || '5173'
   const vite = spawn(
     path.join(root, 'node_modules/.bin/vite'),
-    ['--host', '127.0.0.1', '--port', '5173', '--strictPort'],
+    ['--host', '127.0.0.1', '--port', port, '--strictPort'],
     {
       cwd: webRoot,
       stdio: 'ignore',
@@ -349,6 +364,14 @@ function scenes({ browser, terms }) {
         await finishPreview(page)
       },
     },
+    'create-home': {
+      open: () => openApp(DESKTOP),
+      async prepare(page) {
+        await page.goto(`${ORIGIN}/app?lang=en`)
+        await page.getByRole('heading', { level: 1 }).waitFor()
+        await page.getByRole('link', { name: /Mix/i }).first().waitFor()
+      },
+    },
     'create-with-ai-review': {
       open: () => openAi('review', DESKTOP),
       prepare: (page) => page.getByRole('button', { name: 'Create preview' }).waitFor(),
@@ -356,19 +379,86 @@ function scenes({ browser, terms }) {
     'create-with-ai-result': {
       open: () => openAi('result', RESULT),
       async prepare(page) {
-        await page.locator('ol[aria-label]').waitFor()
+        await page.getByRole('tab', { name: 'Listen here' }).waitFor()
+        await page.getByText('Glass Harbour').first().waitFor()
         await scrollToPreview(page, 50)
+      },
+    },
+    'playlist-preview': {
+      open: () => openApp(RESULT),
+      async prepare(page) {
+        const seeds = ARTISTS.slice(0, 2)
+        await mockPreview(page, 'mix', {
+          name: 'Blendify · Mix · The Lantern Cartel + Mira Vale',
+          description: 'Made with Blendify.',
+          generation: {
+            ...baseGeneration,
+            kind: 'artist_mix',
+            tracksPerSeed: 12,
+            seeds,
+            filters: noFilters,
+          },
+          seeds: seeds.map((a) => ({ type: 'artist', ...a })),
+          tracks: tracks(24, seeds),
+          coverArtwork: {
+            imageUrl: cover(1),
+            spotifyUrl: 'https://open.spotify.com/album/syn-album-1',
+          },
+        })
+        await page.route(`${API}/player/devices`, (r) =>
+          r.fulfill({
+            json: {
+              devices: [
+                {
+                  id: 'dev-docs-1',
+                  name: 'Demo Speaker',
+                  type: 'Speaker',
+                  isActive: true,
+                  volumePercent: 40,
+                },
+              ],
+            },
+          }),
+        )
+        await page.goto(`${ORIGIN}/app/mix?lang=en`)
+        for (const artist of seeds) {
+          await page.getByRole('combobox').fill(artist.name)
+          await page.getByRole('option', { name: artist.name }).click()
+        }
+        await finishPreview(page)
+        await page.getByRole('tab', { name: 'Listen here' }).waitFor()
+        await page.getByRole('tab', { name: 'Play on a device' }).click()
+        await page.getByRole('button', { name: 'Play all' }).waitFor()
       },
     },
     library: {
       open: openApp,
       async prepare(page) {
         const playlists = libraryPlaylists(REFERENCE_NOW)
-        await page.route(`${API}/playlists/sync`, (r) =>
-          r.fulfill({ json: { checkedCount: playlists.length, removedCount: 0 } }),
+        await page.route(`${API}/playlists/availability`, (r) =>
+          r.fulfill({
+            json: {
+              completed: true,
+              checkedCount: playlists.length,
+              availableCount: playlists.filter((p) => p.publication.state === 'available')
+                .length,
+              absentCount: playlists.filter((p) => p.publication.state === 'absent')
+                .length,
+              notFoundCount: 0,
+              unchangedCount: playlists.filter((p) => p.publication.state === 'unknown')
+                .length,
+              error: null,
+            },
+          }),
         )
         await page.route(`${API}/playlists/covers**`, (r) =>
-          r.fulfill({ json: { covers: Object.fromEntries(playlists.map((p, i) => [p.id, cover(i)])) } }),
+          r.fulfill({
+            json: {
+              covers: Object.fromEntries(
+                playlists.filter((p) => p.hasCover).map((p, i) => [p.id, cover(i)]),
+              ),
+            },
+          }),
         )
         await page.route(/\/api\/playlists(\?.*)?$/, (r) =>
           r.fulfill({ json: { playlists, total: playlists.length, limit: 10, offset: 0 } }),
@@ -474,6 +564,6 @@ try {
   }
 } finally {
   await browser.close()
-  vite.kill()
+  vite?.kill()
   await rm(work, { recursive: true, force: true })
 }
