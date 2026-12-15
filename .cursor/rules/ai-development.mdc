@@ -5,9 +5,16 @@ alwaysApply: true
 
 Follow `docs/engineering/ai-development.md`. Essentials:
 
-- Work only with tracked source and synthetic fixtures; use provider fakes and disposable local infrastructure. Never call real providers from tests.
-- Never read or send real Spotify content, production credentials, user records, logs, database dumps, browser sessions or provider responses to AI context.
-- Never read files excluded by `.cursorignore`, or reach them through the terminal or MCP, as a workaround.
-- Never use production or authenticated Spotify browser sessions for agent-driven QA.
-- On accidental exposure, stop, do not repeat the content, and tell the owner.
+- Prefer tracked source and synthetic fixtures for tests; never call real
+  providers from automated test suites.
+- Never read or send production credentials, tokens, secrets, database dumps,
+  or third-party private data to AI context.
+- Never read secret-bearing paths excluded by `.cursorignore` as a workaround
+  to obtain credentials or tokens.
+- Owner-authorized demo-session QA/docs on the hosted app is allowed when the
+  owner explicitly authorizes the task and completes Spotify login; do not
+  paste cookie/token values into chat.
+- Destructive ops and non-demo accounts need separate explicit authorization.
+- On accidental secret exposure, stop, do not repeat the content, and tell the
+  owner.
 - Never commit secrets, private audit documents or session artifacts.
