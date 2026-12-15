@@ -235,7 +235,7 @@ function LibraryPlaylistList({
       <p className="type-caption tabular-nums text-ink-muted">
         {t("library.showingCount", { shown: playlists.length, total })}
       </p>
-      <ul className="m-0 divide-y divide-row-line overflow-visible rounded-card border border-divider bg-card p-0">
+      <ul className="m-0 flex flex-col gap-2.5 p-0">
         {playlists.map((playlist) => (
           <LibraryItem
             key={playlist.id}

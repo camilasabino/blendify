@@ -6,8 +6,10 @@ import {
   type SelectionFilters,
   type TrackOrderMode,
 } from '@blendify/contracts'
-import { TrackTitle } from '@/components/brand/explicit-badge'
-import { SeedArtwork } from '@/components/playlist/discover-seed-field'
+import {
+  SeedArtwork,
+  SeedTitle,
+} from '@/components/playlist/discover-seed-field'
 import {
   ORDER_OPTIONS,
   POPULARITY_OPTIONS,
@@ -66,16 +68,13 @@ export function DiscoverRecipePanel({
               initialClassName="text-lg"
             />
             <div className="min-w-0">
-              <TrackTitle
+              <SeedTitle
                 name={seed.name}
                 explicit={seed.explicit}
                 className="font-semibold text-ink"
               />
               {seed.credit ? (
-                <p
-                  className="type-caption truncate text-ink-secondary"
-                  title={seed.credit}
-                >
+                <p className="type-caption break-words text-ink-secondary">
                   {seed.credit}
                 </p>
               ) : null}

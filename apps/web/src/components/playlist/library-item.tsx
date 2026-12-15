@@ -295,8 +295,8 @@ export function LibraryItem({
   return (
     <li
       className={cn(
-        "px-3 py-3 sm:px-4",
-        selecting && selected && "bg-selected",
+        "rounded-card border border-divider bg-card px-3 py-3 transition-colors sm:px-4",
+        selecting && selected && "border-line-strong bg-selected",
         selecting && !selected && "hover:bg-hover",
       )}
     >

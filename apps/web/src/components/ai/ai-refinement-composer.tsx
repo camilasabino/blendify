@@ -23,6 +23,7 @@ type AiRefinementComposerProps = Readonly<{
   onSubmit: () => void
   onCancel: () => void
   isPending: boolean
+  blockedBy: string | null
   validationError: string | null
   requestError: string | null
   rateLimitError: ApiError | null
@@ -38,6 +39,7 @@ export function AiRefinementComposer({
   onSubmit,
   onCancel,
   isPending,
+  blockedBy,
   validationError,
   requestError,
   rateLimitError,
@@ -153,7 +155,8 @@ export function AiRefinementComposer({
             type="submit"
             className="w-full sm:w-auto"
             loading={isPending}
-            disabled={wait !== null}
+            disabled={wait !== null || blockedBy !== null}
+            aria-describedby={blockedBy ?? undefined}
           >
             {submitLabel()}
           </Button>

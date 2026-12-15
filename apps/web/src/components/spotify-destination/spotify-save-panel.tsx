@@ -16,6 +16,7 @@ type SpotifySavePanelProps = Readonly<{
   failure: SpotifySaveFailure | null
   persistToLibrary: boolean
   disabledReason?: string | null
+  blockedBy?: string | null
   retryAt?: number | null
   onSave: () => void
   children?: ReactNode
@@ -52,6 +53,7 @@ export function SpotifySavePanel({
   failure,
   persistToLibrary,
   disabledReason = null,
+  blockedBy = null,
   retryAt = null,
   onSave,
   children,
@@ -65,8 +67,12 @@ export function SpotifySavePanel({
   const isWaiting = useIsWaiting(retryAt)
   const error = failure?.error
   const needsReconnect = failure !== null && needsSpotifyReconnect(error)
-  const showsReconnect = needsReconnect && !isBusy
+  const showsFailure = failure !== null && !isBusy && blockedBy === null
+  const showsReconnect = needsReconnect && showsFailure
   const showsReason = Boolean(disabledReason) && !isBusy
+  const describedBy = [hintId, showsReason ? reasonId : null, blockedBy]
+    .filter(Boolean)
+    .join(' ')
 
   useEffect(() => {
     if (showsReconnect) {
@@ -85,14 +91,14 @@ export function SpotifySavePanel({
           : t('ai.destination.spotifyHint')}
       </p>
       {children}
-      {failure && !isBusy ? (
+      {showsFailure ? (
         <p role="alert" className="text-sm leading-relaxed text-danger">
           {needsReconnect
             ? t('ai.destination.reconnect')
             : getApiErrorMessage(error, t, 'ai.destination.failed')}
         </p>
       ) : null}
-      {failure && !isBusy && isSpotifyRateLimited(error) ? <SpotifyLimitExplanation /> : null}
+      {showsFailure && isSpotifyRateLimited(error) ? <SpotifyLimitExplanation /> : null}
       {showsReconnect ? (
         <Button ref={reconnectRef} type="button" className="w-full sm:w-auto" onClick={connectSpotify}>
           {t('nav.connectSpotify')}
@@ -102,8 +108,8 @@ export function SpotifySavePanel({
           type="button"
           className="w-full sm:w-auto"
           loading={isBusy}
-          disabled={Boolean(disabledReason) || isWaiting}
-          aria-describedby={showsReason ? `${hintId} ${reasonId}` : hintId}
+          disabled={Boolean(disabledReason) || blockedBy !== null || isWaiting}
+          aria-describedby={describedBy}
           onClick={onSave}
         >
           {isBusy ? null : <Upload aria-hidden className="size-4" />}

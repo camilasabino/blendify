@@ -20,6 +20,7 @@ import {
   type AiSessionAccess,
   type AiSessionState,
 } from "@/lib/api";
+import { publishAiPlaylist } from "@/lib/ai-publish";
 import {
   clearStoredAiSession,
   readStoredAiSession,
@@ -67,6 +68,7 @@ export type AiFlowState =
   | {
       phase: "generated";
       intent: AiIntentSummary;
+      expiresAt: string;
       result: AiGeneratedExecution;
       destination: AiSessionDestinationDto | null;
       isPublishing: boolean;
@@ -215,6 +217,7 @@ function sessionFlowState(
       return {
         phase: "generated",
         intent,
+        expiresAt: session.expiresAt,
         result: session.execution,
         destination: session.destination,
         isPublishing: context.isPublishing,
@@ -244,6 +247,7 @@ export function useAiSession() {
   const [generationError, setGenerationError] = useState<unknown>(null);
   const [statusChecks, setStatusChecks] = useState(0);
   const sessionId = stored?.sessionId ?? null;
+  const activeSessionId = useRef(sessionId);
   const access = useMemo<AiSessionAccess | null>(
     () =>
       stored
@@ -267,6 +271,7 @@ export function useAiSession() {
   });
 
   const remember = useCallback((next: StoredAiSession | null) => {
+    activeSessionId.current = next?.sessionId ?? null;
     if (next) {
       writeStoredAiSession(next);
     } else {
@@ -280,14 +285,17 @@ export function useAiSession() {
   }, []);
 
   const expire = useCallback(
-    (error: unknown) => {
-      if (sessionId) {
-        queryClient.removeQueries({ queryKey: aiSessionQueryKey(sessionId) });
+    (error: unknown, expiredSessionId: string) => {
+      queryClient.removeQueries({
+        queryKey: aiSessionQueryKey(expiredSessionId),
+      });
+      if (activeSessionId.current !== expiredSessionId) {
+        return;
       }
       remember(null);
       setComposeError(error);
     },
-    [queryClient, remember, sessionId],
+    [queryClient, remember],
   );
 
   const interpret = useMutation({
@@ -323,7 +331,7 @@ export function useAiSession() {
     },
     onError: (error, { access: target }) => {
       if (isSessionNotFound(error)) {
-        expire(error);
+        expire(error, target.sessionId);
         return;
       }
       if (needsSessionRefresh(error)) {
@@ -366,7 +374,7 @@ export function useAiSession() {
     onError: (error, run) => {
       useGenerationStore.getState().finish(run.epoch);
       if (isCurrentGeneration(run.epoch) && isSessionNotFound(error)) {
-        expire(error);
+        expire(error, run.access.sessionId);
         return;
       }
       if (isCurrentGeneration(run.epoch)) {
@@ -385,7 +393,7 @@ export function useAiSession() {
     }: {
       access: AiSessionAccess;
       input: PublishAiPlaylistRequest;
-    }) => api.publishAiPlaylist(target, input),
+    }) => publishAiPlaylist(target, input),
     onSuccess: (state, variables) => {
       queryClient.setQueryData(aiSessionQueryKey(state.sessionId), state);
       const destination = state.destination;
@@ -399,7 +407,7 @@ export function useAiSession() {
     },
     onError: (error, { access: target }) => {
       if (isSessionNotFound(error)) {
-        expire(error);
+        expire(error, target.sessionId);
         return;
       }
       if (needsSessionRefresh(error)) {
@@ -417,7 +425,7 @@ export function useAiSession() {
   const handleRefinementError = useCallback(
     (error: unknown, id: string) => {
       if (isSessionNotFound(error)) {
-        expire(error);
+        expire(error, id);
         return;
       }
       if (needsSessionRefresh(error)) {
@@ -486,10 +494,10 @@ export function useAiSession() {
     (session?.destination?.status === "publishing" && !publication.isPending);
 
   useEffect(() => {
-    if (sessionQuery.error && isSessionNotFound(sessionQuery.error)) {
-      expire(sessionQuery.error);
+    if (sessionId && sessionQuery.error && isSessionNotFound(sessionQuery.error)) {
+      expire(sessionQuery.error, sessionId);
     }
-  }, [expire, sessionQuery.error]);
+  }, [expire, sessionId, sessionQuery.error]);
 
   const { refetch } = sessionQuery;
   useEffect(() => {
@@ -652,7 +660,7 @@ export function useAiSession() {
       return state.destination.transfer;
     } catch (error) {
       if (isSessionNotFound(error)) {
-        expire(error);
+        expire(error, access.sessionId);
       } else if (needsSessionRefresh(error)) {
         void queryClient.invalidateQueries({
           queryKey: aiSessionQueryKey(access.sessionId),

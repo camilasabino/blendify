@@ -71,6 +71,26 @@ describe('SpotifyPreviewResult', () => {
     expect(actions.save).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ['idle', { phase: 'idle' }],
+    ['failed', { phase: 'failed', retryAt: null, error: new Error('x') }],
+  ] as const)('shows the time left while the preview is unsaved (%s)', (_, save) => {
+    setup(save)
+
+    expect(screen.getByText(/^Expires in \d+ min$/)).toBeVisible()
+  })
+
+  it.each([
+    ['saving', { phase: 'saving' }],
+    ['reconciling', { phase: 'reconciling', exhausted: false }],
+    ['published', { phase: 'settled', destination: publishedDestination }],
+    ['expired', { phase: 'expired', mayHaveSaved: false }],
+  ] as const)('shows no time left once the preview is not waiting to be saved (%s)', (_, save) => {
+    setup(save)
+
+    expect(screen.queryByText(/^Expires in/)).toBeNull()
+  })
+
   it('lets the listener play unsaved preview tracks without a published playlist', () => {
     const { container } = setup({ phase: 'idle' })
 

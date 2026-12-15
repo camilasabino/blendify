@@ -8,7 +8,7 @@ import { AiPlaylistPage } from './ai-playlist-page'
 
 const PROMPT = '30 deep cuts from Radiohead and Interpol, no Coldplay'
 const DISCOVER_EXAMPLE = en['ai.suggestion.discoverArtist']
-const EXPIRES_AT = '2026-09-27T12:30:00.000Z'
+const EXPIRES_AT = '2099-01-01T00:00:00.000Z'
 
 function createdSession(session: AiSessionDto) {
   return { ...session, accessKey: 'access-key' }
