@@ -30,11 +30,14 @@ describe('runtime pins', () => {
 
     assert.match(compose, /^\s+image:\s*postgres:18-alpine\s*$/m);
     assert.match(ci, /^\s+image:\s*postgres:18-alpine\s*$/m);
+    assert.match(compose, /^name:\s*blendify\s*$/m);
     assert.match(compose, /blendify_pg18_data:\/var\/lib\/postgresql\s*$/m);
     assert.match(compose, /^ {2}blendify_pg18_data:\s*$/m);
+    assert.match(compose, /name:\s*blendify_blendify_pg18_data/);
     assert.doesNotMatch(compose, /\/var\/lib\/postgresql\/data/);
     assert.doesNotMatch(compose, /postgres:16/);
     assert.doesNotMatch(compose, /^ {2}blendify_pg_data:\s*$/m);
+    assert.doesNotMatch(compose, /container_name:/);
   });
 
   test('local Compose Redis stays on 7-alpine like CI', () => {
@@ -42,6 +45,7 @@ describe('runtime pins', () => {
     const ci = read('.github/workflows/ci.yml');
 
     assert.match(compose, /^\s+image:\s*redis:7-alpine\s*$/m);
+    assert.match(compose, /name:\s*blendify_blendify_redis_data/);
     assert.match(ci, /^\s+image:\s*redis:7-alpine\s*$/m);
   });
 

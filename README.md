@@ -203,21 +203,25 @@ Spotify rejects `localhost`, and origins must match exactly. The scopes are in
 `SPOTIFY_SCOPES` in `apps/api/.env.example`.
 
 ```bash
-docker compose up -d
+npm run infra:start
 npm run db:generate && npm run db:migrate
 npm run dev:api    # http://127.0.0.1:3000
 npm run dev:web    # http://127.0.0.1:5173
 ```
 
-PostgreSQL and Redis listen on `127.0.0.1` only. Compose uses a new volume,
-`blendify_pg18_data`, mounted at `/var/lib/postgresql` because the official
-PostgreSQL 18 image stores the cluster at `/var/lib/postgresql/18/docker`.
-It does not reuse a PostgreSQL 16 `blendify_pg_data` volume. Existing local
-installs: [PostgreSQL 16 → 18](#postgresql-16--18-local-data).
+PostgreSQL and Redis listen on `127.0.0.1` only. They are a **shared** local
+Compose project (`name: blendify`) reused by every Git worktree — see
+[Shared local Postgres/Redis](#shared-local-postgresredis). Compose uses volume
+`blendify_pg18_data` (Docker name `blendify_blendify_pg18_data`), mounted at
+`/var/lib/postgresql` because the official PostgreSQL 18 image stores the
+cluster at `/var/lib/postgresql/18/docker`. It does not reuse a PostgreSQL 16
+`blendify_pg_data` volume. Existing local installs:
+[PostgreSQL 16 → 18](#postgresql-16--18-local-data).
 
 Or `npm run start` for a one-command local start (logs in `.blendify/logs/`).
-That command applies migrations already in the repository (`prisma migrate deploy`).
-Creating a new migration stays `npm run db:migrate` (`prisma migrate dev`).
+That command reuses shared infra, then applies migrations already in the
+repository (`prisma migrate deploy`). Creating a new migration stays
+`npm run db:migrate` (`prisma migrate dev`).
 
 Spotify-backed features are closed by default. Set `SPOTIFY_ALLOWED_USER_IDS`
 in `apps/api/.env` to your Spotify user ID, or
@@ -249,6 +253,80 @@ local `.env`.
 Production builds show Create with AI only when `VITE_AI_CREATION_ENABLED=true`
 is set at build time.
 
+### Shared local Postgres/Redis
+
+Postgres and Redis are development infrastructure shared across all Blendify
+Git worktrees. Application processes (API, Web, AI) stay per-worktree under
+`.blendify/`; containers and volumes do not.
+
+| Piece | Identity |
+|---|---|
+| Compose project | `blendify` (top-level `name:` in `docker-compose.yml`, also forced with `-p`) |
+| Postgres volume | `blendify_blendify_pg18_data` |
+| Redis volume | `blendify_blendify_redis_data` |
+| Host ports | `127.0.0.1:5432`, `127.0.0.1:6379` |
+
+| Command | Behaviour |
+|---|---|
+| `npm run start` / `restart` | Start or reuse shared infra, then this worktree's app |
+| `npm run stop` | Stop this worktree's app only; leave Postgres/Redis running |
+| `npm run stop:all` | Stop app and shared infra (volumes kept) |
+| `npm run infra:start` | Start or reuse Postgres/Redis only |
+| `npm run infra:stop` | Stop shared infra without deleting volumes |
+| `npm run infra:status` | Containers, pinned volumes, and any leftover worktree volumes |
+| `npm run docker:up` / `docker:down` | Aliases of `infra:start` / `infra:stop` |
+
+**Worktree workflow:** run lifecycle commands from any worktree that includes
+this Compose file. They all target the same project. Do not run two app
+stacks on the default ports at once — use `npm run stop` in the other
+worktree first (or change ports only if you also retarget Nest/Vite/CORS).
+
+**Updating an older worktree** (still on a branch without shared Compose):
+
+1. Merge or rebase `main` (or cherry-pick the shared-infra commit) so that
+   worktree has `name: blendify` in `docker-compose.yml` and `scripts/infra.sh`.
+2. Stop that worktree's app: `npm run stop`.
+3. If old fixed names still exist, remove **containers only** (volumes stay):
+
+   ```bash
+   docker ps -a --filter name=blendify-postgres --filter name=blendify-redis
+   docker rm -f blendify-postgres blendify-redis
+   ```
+
+4. From the updated worktree: `npm run infra:start` (or `npm run start`).
+   Confirm `npm run infra:status` shows Compose project `blendify` and volumes
+   `blendify_blendify_pg18_data` / `blendify_blendify_redis_data`.
+
+Do not run `docker compose` from a worktree that still has `container_name:`
+and no top-level `name: blendify` — that recreates the old per-directory
+project and can conflict on ports 5432/6379.
+
+**Legacy recovery** (name conflicts from older `container_name:` setups):
+
+```bash
+docker rm -f blendify-postgres blendify-redis   # does not delete volumes
+npm run infra:status
+npm run infra:start
+```
+
+If `npm run infra:status` lists leftover volumes named like
+`blendify-<worktree>_blendify_pg18_data`, they are unused by the shared
+project. Remove them only when you no longer need that dataset:
+
+```bash
+docker volume rm blendify-m9_blendify_pg18_data   # example; confirm the name first
+```
+
+**Limits of sharing:** branches with different Prisma migrations share one
+database — migrate from the worktree you intend to run, and expect other
+branches to need migrate/reset when schemas diverge. Redis cache entries can
+be incompatible across versions; if behaviour looks stale after switching
+branches, flush or recreate only the Redis volume after confirming the name,
+or rely on TTL expiry. `npm run reset` / `./scripts/reset.sh --yes` deletes
+the **shared** Postgres and Redis volumes for every worktree — treat it as
+machine-wide for local Blendify, not per-branch. CI keeps using disposable
+GitHub Actions service containers and never touches these Docker volumes.
+
 ### PostgreSQL 16 → 18 local data
 
 Compose no longer mounts or starts the PostgreSQL 16 volume
@@ -263,12 +341,12 @@ refuse to boot. Do not point a 18 container at the old volume, rename it onto
 **Disposable local database** (usual for this repo; local data is synthetic):
 
 ```bash
-docker compose down
-docker compose up -d
+npm run infra:stop
+npm run infra:start
 npm run db:generate && npm run db:migrate
 ```
 
-`npm run reset` also recreates the *current* Compose volumes after a
+`npm run reset` also recreates the *shared* Compose volumes after a
 confirmation. Neither command removes an unreferenced PostgreSQL 16 volume.
 Drop it only after you no longer need the 16 cluster:
 
@@ -284,16 +362,16 @@ production dump):
    `pg_dump`:
 
    ```bash
-   docker compose exec -T postgres pg_dump -U blendify -Fc --no-owner blendify > blendify-local.dump
+   docker compose -p blendify exec -T postgres pg_dump -U blendify -Fc --no-owner blendify > blendify-local.dump
    ```
 
-2. Stop Compose without deleting volumes: `docker compose down`.
-3. Start this revision: `docker compose up -d`. Wait until `postgres` is
+2. Stop Compose without deleting volumes: `npm run infra:stop`.
+3. Start this revision: `npm run infra:start`. Wait until `postgres` is
    healthy (empty 18 cluster on `blendify_pg18_data`).
 4. Restore with the 18 client inside the new container:
 
    ```bash
-   docker compose exec -T postgres pg_restore -U blendify -d blendify --no-owner --clean --if-exists < blendify-local.dump
+   docker compose -p blendify exec -T postgres pg_restore -U blendify -d blendify --no-owner --clean --if-exists < blendify-local.dump
    ```
 
 If restore reports object errors, fall back to the disposable path and

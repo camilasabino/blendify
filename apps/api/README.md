@@ -108,13 +108,14 @@ intentionally differ from wire DTOs.
 
 Requirements: Node 22, Docker for PostgreSQL 18 and Redis 7, a Spotify
 Developer app, and a Last.fm API key (see the root README for the redirect URI
-and scopes). Local Compose binds both databases to `127.0.0.1` and uses the
-PostgreSQL 18 volume layout (`blendify_pg18_data` at `/var/lib/postgresql`).
+and scopes). Local Compose is a shared project (`blendify`) across Git
+worktrees; it binds both databases to `127.0.0.1` and uses the PostgreSQL 18
+volume layout (`blendify_blendify_pg18_data` at `/var/lib/postgresql`).
 
 ```bash
 npm ci                                       # from the repository root
 cp apps/api/.env.example apps/api/.env
-docker compose up -d
+npm run infra:start
 npm run db:generate && npm run db:migrate
 npm run dev:api                              # http://127.0.0.1:3000
 ```

@@ -16,16 +16,20 @@ for arg in "$@"; do
     -h|--help)
       echo "Usage: ./scripts/reset.sh [--yes]"
       echo "  Stops this worktree's app, deletes the shared Postgres/Redis volumes, remigrates, and starts again."
+      echo "  Deletes Docker volumes $BLENDIFY_PG_VOLUME and $BLENDIFY_REDIS_VOLUME (Compose project $BLENDIFY_COMPOSE_PROJECT)."
+      echo "  That wipe applies to every Git worktree, not only this directory."
       echo "  Contracts, the local env file, and port conflicts are checked after confirmation and before any delete."
-      echo "  --yes skips the confirmation prompt."
+      echo "  --yes skips the confirmation prompt (npm run reset always passes --yes)."
       exit 0
       ;;
   esac
 done
 
 if [[ "$ASSUME_YES" != true ]]; then
-  echo "This will STOP this worktree's app and DELETE the shared local Postgres and Redis volumes."
-  echo "Another worktree using blendify-postgres or blendify-redis loses that data too."
+  echo "This will STOP this worktree's app and DELETE the shared local Postgres and Redis volumes:"
+  echo "  $BLENDIFY_PG_VOLUME"
+  echo "  $BLENDIFY_REDIS_VOLUME"
+  echo "Every worktree that uses Compose project $BLENDIFY_COMPOSE_PROJECT loses that data."
   read -r -p "Continue? [y/N] " reply
   case "$reply" in
     y|Y|yes|YES) ;;
@@ -41,12 +45,11 @@ preflight_startup
 
 "$SCRIPT_DIR/stop.sh" --infra
 
-echo "→ Removing Docker volumes"
-docker compose down -v
+echo "→ Removing Docker volumes for Compose project $BLENDIFY_COMPOSE_PROJECT"
+compose down -v
 
 echo "→ Starting fresh infra"
-docker compose up -d
-wait_for_postgres
+ensure_infra_up
 
 echo "→ Prisma generate + migrate reset"
 npm run db:generate

@@ -139,9 +139,73 @@ exec "$NODE_BIN" ${shQuote(serverJs)} "$port"
       path.join(bin, 'docker'),
       `#!/bin/sh
 printf '%s\\n' "$*" >> ${shQuote(dockerLog)}
-if [ "$1" = compose ] && [ "$2" = exec ] && [ -f ${shQuote(failPostgres)} ]; then
-  exit 1
-fi
+case "$1" in
+  info)
+    exit 0
+    ;;
+  inspect)
+    # Attribute host Postgres/Redis listeners to the shared project when tests
+    # run against a machine that already has real Blendify infra bound.
+    if [ "$2" = "-f" ] && [ "$4" = "blendify-infra-stub" ]; then
+      echo blendify
+      exit 0
+    fi
+    if [ "$2" = "blendify-infra-stub" ]; then
+      exit 0
+    fi
+    # No legacy containers unless a fixture file names them.
+    if [ -f ${shQuote(path.join(temp, 'legacy-containers'))} ]; then
+      for name in $(cat ${shQuote(path.join(temp, 'legacy-containers'))}); do
+        if [ "$2" = "-f" ] && [ "$4" = "$name" ]; then
+          if printf '%s' "$3" | grep -q 'State.Status'; then
+            echo running
+            exit 0
+          fi
+          echo foreign-worktree
+          exit 0
+        fi
+        if [ "$2" = "$name" ]; then
+          exit 0
+        fi
+      done
+    fi
+    exit 1
+    ;;
+  ps)
+    case "$*" in
+      *publish=5432*|*publish=6379*)
+        echo blendify-infra-stub
+        exit 0
+        ;;
+    esac
+    exit 0
+    ;;
+  volume)
+    exit 0
+    ;;
+  compose)
+    verb=
+    for arg in "$@"; do
+      case "$arg" in
+        up|down|exec|ps) verb=$arg ;;
+      esac
+    done
+    if [ "$verb" = exec ] && [ -f ${shQuote(failPostgres)} ]; then
+      case "$*" in
+        *postgres*) exit 1 ;;
+      esac
+    fi
+    if [ "$verb" = exec ]; then
+      case "$*" in
+        *redis-cli*)
+          echo PONG
+          exit 0
+          ;;
+      esac
+    fi
+    exit 0
+    ;;
+esac
 exit 0
 `,
       { mode: 0o755 },
@@ -160,7 +224,7 @@ exit 0
 
     const scripts = path.join(temp, 'scripts');
     fs.mkdirSync(scripts);
-    for (const name of ['_common.sh', 'start.sh', 'stop.sh', 'restart.sh', 'reset.sh']) {
+    for (const name of ['_common.sh', 'start.sh', 'stop.sh', 'restart.sh', 'reset.sh', 'infra.sh']) {
       fs.copyFileSync(path.join(REPO, 'scripts', name), path.join(scripts, name));
       fs.chmodSync(path.join(scripts, name), 0o755);
     }
@@ -267,7 +331,7 @@ exit 0
   }
 
   test('scripts parse and bind ROOT to their own worktree', async () => {
-    for (const name of ['_common.sh', 'start.sh', 'stop.sh', 'restart.sh', 'reset.sh']) {
+    for (const name of ['_common.sh', 'start.sh', 'stop.sh', 'restart.sh', 'reset.sh', 'infra.sh']) {
       const parsed = spawnSync('bash', ['-n', path.join(REPO, 'scripts', name)], { encoding: 'utf8' });
       assert.equal(parsed.status, 0, parsed.stderr);
     }
@@ -588,7 +652,7 @@ printf 'STATUS:%s\\n' $?`,
     assert.match(result.output, /✓ Reset complete/);
     assert.match(result.output, new RegExp(RUNNING));
     assert.equal(readText(harness.invocations).split('build:contracts').length - 1, 1);
-    assert.match(readText(harness.dockerLog), /compose down -v/);
+    assert.match(readText(harness.dockerLog), /compose -p blendify .* down -v/);
     assert.match(readText(path.join(harness.temp, '.npx-invocations')), /migrate reset/);
     assert.equal(curlOk(`http://127.0.0.1:${harness.ports.api}/api/health`), true);
   });
@@ -659,10 +723,58 @@ printf 'STATUS:%s\\n' $?`,
     assert.match(readText(path.join(REPO, 'apps/web/.env.example')), /^VITE_API_URL=http:\/\/127\.0\.0\.1:3000$/m);
 
     const compose = readText(path.join(REPO, 'docker-compose.yml'));
-    assert.equal(/container_name: blendify-postgres/.test(compose), true);
-    assert.equal(/container_name: blendify-redis/.test(compose), true);
+    assert.match(compose, /^name:\s*blendify\s*$/m);
+    assert.doesNotMatch(compose, /container_name:/);
+    assert.match(compose, /name:\s*blendify_blendify_pg18_data/);
+    assert.match(compose, /name:\s*blendify_blendify_redis_data/);
     assert.equal(/127\.0\.0\.1:5432:5432/.test(compose), true);
     assert.equal(/127\.0\.0\.1:6379:6379/.test(compose), true);
+
+    assert.equal(rootPkg.scripts['infra:start'], './scripts/infra.sh start');
+    assert.equal(rootPkg.scripts['infra:stop'], './scripts/infra.sh stop');
+    assert.equal(rootPkg.scripts['infra:status'], './scripts/infra.sh status');
+    assert.equal(rootPkg.scripts['docker:up'], './scripts/infra.sh start');
+    assert.equal(rootPkg.scripts['docker:down'], './scripts/infra.sh stop');
+  });
+
+  test('start pins Compose to project blendify and stop leaves infra running', async () => {
+    const harness = await createHarness();
+    const started = await run(harness, 'start.sh', ['--no-migrate']);
+    assert.equal(started.code, 0, started.output);
+    const dockerLog = readText(harness.dockerLog);
+    assert.match(dockerLog, /compose -p blendify /);
+    assert.match(dockerLog, /compose -p blendify .* up -d/);
+    assert.match(dockerLog, /exec -T postgres/);
+    assert.match(dockerLog, /exec -T redis/);
+
+    const beforeStop = readText(harness.dockerLog);
+    const stopped = await run(harness, 'stop.sh');
+    assert.equal(stopped.code, 0, stopped.output);
+    assert.equal(readText(harness.dockerLog), beforeStop);
+  });
+
+  test('infra stop downs shared compose without -v; status and legacy conflicts fail fast', async () => {
+    const harness = await createHarness();
+    const up = await run(harness, 'infra.sh', ['start']);
+    assert.equal(up.code, 0, up.output);
+    assert.match(readText(harness.dockerLog), /compose -p blendify .* up -d/);
+
+    const stopped = await run(harness, 'infra.sh', ['stop']);
+    assert.equal(stopped.code, 0, stopped.output);
+    assert.match(readText(harness.dockerLog), /compose -p blendify .* down/);
+    assert.doesNotMatch(readText(harness.dockerLog), /down -v/);
+
+    const status = await run(harness, 'infra.sh', ['status']);
+    assert.equal(status.code, 0, status.output);
+    assert.match(status.output, /Compose project: blendify/);
+    assert.match(status.output, /blendify_blendify_pg18_data/);
+
+    const blocked = await createHarness();
+    fs.writeFileSync(path.join(blocked.temp, 'legacy-containers'), 'blendify-postgres\nblendify-redis\n');
+    const refused = await run(blocked, 'infra.sh', ['start']);
+    assert.equal(refused.code, 1, refused.output);
+    assert.match(refused.output, /Legacy container 'blendify-postgres'/);
+    assert.doesNotMatch(readText(blocked.dockerLog), / up -d/);
   });
 });
 

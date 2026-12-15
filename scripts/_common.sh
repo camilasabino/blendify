@@ -17,11 +17,23 @@ WEB_PORT="${WEB_PORT:-5173}"
 AI_PORT="${AI_PORT:-8000}"
 STARTUP_TIMEOUT_SECONDS="${STARTUP_TIMEOUT_SECONDS:-60}"
 POSTGRES_TIMEOUT_SECONDS="${POSTGRES_TIMEOUT_SECONDS:-20}"
+REDIS_TIMEOUT_SECONDS="${REDIS_TIMEOUT_SECONDS:-20}"
 VITE_LOCK_DIR="$ROOT/apps/web/node_modules/.vite/lock"
+# Fixed Compose project for every worktree. Matches top-level `name:` in docker-compose.yml.
+BLENDIFY_COMPOSE_PROJECT="blendify"
+BLENDIFY_PG_VOLUME="blendify_blendify_pg18_data"
+BLENDIFY_REDIS_VOLUME="blendify_blendify_redis_data"
+BLENDIFY_LEGACY_PG_CONTAINER="blendify-postgres"
+BLENDIFY_LEGACY_REDIS_CONTAINER="blendify-redis"
 
 mkdir -p "$LOG_DIR" "$PID_DIR"
 cd "$ROOT"
 _BLENDIFY_TREE_SEEN=" "
+
+compose() {
+  # -p wins over COMPOSE_PROJECT_NAME and directory basename.
+  docker compose -p "$BLENDIFY_COMPOSE_PROJECT" --project-directory "$ROOT" "$@"
+}
 
 trim() {
   local value="$1"
@@ -455,7 +467,7 @@ wait_for_postgres() {
 
   deadline=$((SECONDS + timeout))
   while true; do
-    if docker compose exec -T postgres pg_isready -U blendify -d blendify >/dev/null 2>&1; then
+    if compose exec -T postgres pg_isready -U blendify -d blendify >/dev/null 2>&1; then
       echo "✓ Postgres is ready"
       return 0
     fi
@@ -467,6 +479,158 @@ wait_for_postgres() {
 
   echo "✗ Timed out waiting for Postgres after ${timeout}s"
   return 1
+}
+
+wait_for_redis() {
+  local timeout="$REDIS_TIMEOUT_SECONDS"
+  local deadline
+  if [[ ! "$timeout" =~ ^[0-9]+$ ]]; then
+    echo "✗ REDIS_TIMEOUT_SECONDS must be a whole number of seconds"
+    return 1
+  fi
+
+  deadline=$((SECONDS + timeout))
+  while true; do
+    if compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then
+      echo "✓ Redis is ready"
+      return 0
+    fi
+    if ((SECONDS >= deadline)); then
+      break
+    fi
+    sleep 0.5
+  done
+
+  echo "✗ Timed out waiting for Redis after ${timeout}s"
+  return 1
+}
+
+container_compose_project() {
+  local name="$1"
+  docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$name" 2>/dev/null || true
+}
+
+container_exists() {
+  local name="$1"
+  docker inspect "$name" >/dev/null 2>&1
+}
+
+describe_legacy_container() {
+  local name="$1"
+  local project status
+  project="$(container_compose_project "$name")"
+  status="$(docker inspect -f '{{.State.Status}}' "$name" 2>/dev/null || true)"
+  echo "  $name  status=${status:-unknown}  compose.project=${project:-none}"
+}
+
+assert_shared_infra_available() {
+  local failed=0
+  local name project
+
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "✗ Docker is required for shared Postgres/Redis."
+    return 1
+  fi
+
+  if ! docker info >/dev/null 2>&1; then
+    echo "✗ Docker is not reachable. Start Docker Desktop (or the daemon) and retry."
+    return 1
+  fi
+
+  for name in "$BLENDIFY_LEGACY_PG_CONTAINER" "$BLENDIFY_LEGACY_REDIS_CONTAINER"; do
+    if ! container_exists "$name"; then
+      continue
+    fi
+    project="$(container_compose_project "$name")"
+    if [[ "$project" == "$BLENDIFY_COMPOSE_PROJECT" ]]; then
+      continue
+    fi
+    echo "✗ Legacy container '$name' blocks the shared Blendify Compose project."
+    describe_legacy_container "$name"
+    echo "  It was likely created from another Git worktree before the shared project name."
+    echo "  Recovery (does not delete volumes): docker rm -f $name"
+    echo "  Docs: README.md → Shared local Postgres/Redis."
+    failed=1
+  done
+
+  assert_infra_port_reusable 5432 "Postgres" || failed=1
+  assert_infra_port_reusable 6379 "Redis" || failed=1
+
+  return "$failed"
+}
+
+infra_publisher_project() {
+  local port="$1"
+  local cid
+  cid="$(docker ps -q --filter "publish=$port" 2>/dev/null | head -1 || true)"
+  if [[ -z "$cid" ]]; then
+    return 0
+  fi
+  docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$cid" 2>/dev/null || true
+}
+
+assert_infra_port_reusable() {
+  local port="$1"
+  local label="$2"
+  local pids project
+  pids="$(listener_pids "$port")"
+  if [[ -z "$pids" ]]; then
+    return 0
+  fi
+
+  project="$(infra_publisher_project "$port")"
+  if [[ "$project" == "$BLENDIFY_COMPOSE_PROJECT" ]]; then
+    return 0
+  fi
+
+  echo "✗ $label port $port is already in use by something other than Compose project $BLENDIFY_COMPOSE_PROJECT."
+  if [[ -n "$project" ]]; then
+    echo "  Current Compose project on that port → $project"
+  fi
+  describe_listeners "$port"
+  echo "  Stop that listener, or run: npm run infra:status"
+  return 1
+}
+
+ensure_infra_up() {
+  assert_shared_infra_available
+  echo "→ Docker infra (Compose project $BLENDIFY_COMPOSE_PROJECT)"
+  if ! compose up -d; then
+    echo "✗ docker compose up failed for project $BLENDIFY_COMPOSE_PROJECT"
+    return 1
+  fi
+  wait_for_postgres
+  wait_for_redis
+}
+
+stop_infra() {
+  echo "→ Stopping Docker infra (Compose project $BLENDIFY_COMPOSE_PROJECT; volumes kept)"
+  compose down
+}
+
+print_infra_status() {
+  local pg_state redis_state
+  echo "Compose project: $BLENDIFY_COMPOSE_PROJECT"
+  echo "Compose file:    $ROOT/docker-compose.yml"
+  echo "Postgres volume: $BLENDIFY_PG_VOLUME"
+  echo "Redis volume:    $BLENDIFY_REDIS_VOLUME"
+  echo
+  compose ps
+  echo
+  pg_state="$(docker volume inspect -f '{{.Name}} created={{.CreatedAt}}' "$BLENDIFY_PG_VOLUME" 2>/dev/null || echo "missing")"
+  redis_state="$(docker volume inspect -f '{{.Name}} created={{.CreatedAt}}' "$BLENDIFY_REDIS_VOLUME" 2>/dev/null || echo "missing")"
+  echo "Volumes:"
+  echo "  $pg_state"
+  echo "  $redis_state"
+
+  local orphan
+  orphan="$(docker volume ls -q | grep -E '^blendify-.+_blendify_(pg18|redis)_data$' || true)"
+  if [[ -n "$orphan" ]]; then
+    echo
+    echo "Orphan worktree volumes (not used by the shared project):"
+    printf '%s\n' "$orphan" | sed 's/^/  /'
+    echo "  These are left untouched. See README.md → Shared local Postgres/Redis."
+  fi
 }
 
 build_contracts() {
@@ -516,9 +680,7 @@ bring_up() {
     ai_started=true
   fi
 
-  echo "→ Docker infra"
-  docker compose up -d
-  wait_for_postgres
+  ensure_infra_up
 
   if [[ "$run_migrate" == true ]]; then
     echo "→ Prisma generate + migrate deploy"

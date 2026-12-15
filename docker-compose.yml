@@ -1,7 +1,11 @@
+# Shared local infrastructure for every Blendify Git worktree.
+# Project name is fixed (`blendify`) so directory basename never creates a
+# second Compose project. Volume `name:` pins the existing Docker volumes.
+name: blendify
+
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: blendify-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: blendify
@@ -22,7 +26,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: blendify-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
@@ -37,4 +40,6 @@ services:
 
 volumes:
   blendify_pg18_data:
+    name: blendify_blendify_pg18_data
   blendify_redis_data:
+    name: blendify_blendify_redis_data

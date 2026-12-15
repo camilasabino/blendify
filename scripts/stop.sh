@@ -17,8 +17,8 @@ for arg in "$@"; do
       echo "Usage: ./scripts/stop.sh [--infra]"
       echo "  Stops API, Web, and AI processes recorded in this worktree ($ROOT)."
       echo "  Listeners that belong to another worktree or app are left running."
-      echo "  --infra  runs docker compose down for the shared Postgres and Redis containers."
-      echo "  That database is not private to this worktree."
+      echo "  --infra  stops the shared Postgres/Redis Compose project (volumes kept)."
+      echo "  That database is not private to this worktree. Prefer: npm run infra:stop"
       exit 0
       ;;
   esac
@@ -42,8 +42,7 @@ fi
 [[ "$ai_had" == true ]] && note_port_after_stop "$AI_PORT" "AI service"
 
 if [[ "$STOP_INFRA" == true ]]; then
-  echo "→ Stopping Docker infra (Postgres + Redis)"
-  docker compose down
+  stop_infra
 fi
 
 echo "✓ App stopped"

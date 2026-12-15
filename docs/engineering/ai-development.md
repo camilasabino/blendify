@@ -81,7 +81,7 @@ them for everyone.
 
 ## Safe local development
 
-- Use the Docker Compose PostgreSQL/Redis (`npm run docker:up`), a disposable
+- Use the shared Docker Compose PostgreSQL/Redis (`npm run infra:start`), a disposable
   database per developer, and `.env.example` values or fake placeholders. Reset
   with `npm run reset`.
 - Never point a local `.env` at a production database, Redis or provider. If a
