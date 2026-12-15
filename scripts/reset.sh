@@ -19,13 +19,21 @@ for arg in "$@"; do
       echo "  Deletes Docker volumes $BLENDIFY_PG_VOLUME and $BLENDIFY_REDIS_VOLUME (Compose project $BLENDIFY_COMPOSE_PROJECT)."
       echo "  That wipe applies to every Git worktree, not only this directory."
       echo "  Contracts, the local env file, and port conflicts are checked after confirmation and before any delete."
-      echo "  --yes skips the confirmation prompt (npm run reset always passes --yes)."
+      echo "  --yes skips the confirmation prompt (npm run reset -- --yes)."
+      echo "  Without --yes, a TTY is required; non-interactive shells abort without deleting anything."
       exit 0
       ;;
   esac
 done
 
 if [[ "$ASSUME_YES" != true ]]; then
+  if [[ ! -t 0 ]]; then
+    echo "✗ Shared infrastructure reset requires explicit confirmation."
+    echo "  Run interactively and answer the prompt, or pass --yes deliberately:"
+    echo "    npm run reset -- --yes"
+    exit 1
+  fi
+
   echo "This will STOP this worktree's app and DELETE the shared local Postgres and Redis volumes:"
   echo "  $BLENDIFY_PG_VOLUME"
   echo "  $BLENDIFY_REDIS_VOLUME"

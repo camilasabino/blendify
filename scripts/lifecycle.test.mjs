@@ -689,11 +689,13 @@ printf 'STATUS:%s\\n' $?`,
     assert.equal(isAlive(foreign), true);
   });
 
-  test('declining reset does nothing, and a missing env file aborts before docker', async () => {
+  test('reset without --yes aborts in non-interactive shells before docker', async () => {
     const declined = await createHarness();
-    const cancelled = await run(declined, 'reset.sh', [], 'n\n');
+    const cancelled = await run(declined, 'reset.sh', [], 'y\n');
     assert.equal(cancelled.code, 1, cancelled.output);
-    assert.match(cancelled.output, /Cancelled/);
+    assert.match(cancelled.output, /requires explicit confirmation/);
+    assert.match(cancelled.output, /npm run reset -- --yes/);
+    assert.doesNotMatch(cancelled.output, /Resetting Blendify/);
     assert.equal(readText(declined.dockerLog), '');
     assert.equal(readText(declined.invocations), '');
 
@@ -735,6 +737,8 @@ printf 'STATUS:%s\\n' $?`,
     assert.equal(rootPkg.scripts['infra:status'], './scripts/infra.sh status');
     assert.equal(rootPkg.scripts['docker:up'], './scripts/infra.sh start');
     assert.equal(rootPkg.scripts['docker:down'], './scripts/infra.sh stop');
+    assert.equal(rootPkg.scripts.reset, './scripts/reset.sh');
+    assert.doesNotMatch(rootPkg.scripts.reset, /--yes/);
   });
 
   test('start pins Compose to project blendify and stop leaves infra running', async () => {

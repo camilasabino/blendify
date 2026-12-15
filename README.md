@@ -322,9 +322,10 @@ database — migrate from the worktree you intend to run, and expect other
 branches to need migrate/reset when schemas diverge. Redis cache entries can
 be incompatible across versions; if behaviour looks stale after switching
 branches, flush or recreate only the Redis volume after confirming the name,
-or rely on TTL expiry. `npm run reset` / `./scripts/reset.sh --yes` deletes
+or rely on TTL expiry. `npm run reset` asks for confirmation before deleting
 the **shared** Postgres and Redis volumes for every worktree — treat it as
-machine-wide for local Blendify, not per-branch. CI keeps using disposable
+machine-wide for local Blendify, not per-branch. Non-interactive shells abort
+unless you pass `npm run reset -- --yes` deliberately. CI keeps using disposable
 GitHub Actions service containers and never touches these Docker volumes.
 
 ### PostgreSQL 16 → 18 local data
@@ -346,8 +347,10 @@ npm run infra:start
 npm run db:generate && npm run db:migrate
 ```
 
-`npm run reset` also recreates the *shared* Compose volumes after a
-confirmation. Neither command removes an unreferenced PostgreSQL 16 volume.
+`npm run reset` also recreates the *shared* Compose volumes after an
+interactive confirmation (`npm run reset -- --yes` for deliberate
+non-interactive use). Neither command removes an unreferenced PostgreSQL 16
+volume.
 Drop it only after you no longer need the 16 cluster:
 
 ```bash

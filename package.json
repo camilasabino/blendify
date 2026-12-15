@@ -51,7 +51,7 @@
     "stop": "./scripts/stop.sh",
     "stop:all": "./scripts/stop.sh --infra",
     "restart": "./scripts/restart.sh",
-    "reset": "./scripts/reset.sh --yes",
+    "reset": "./scripts/reset.sh",
     "prepare": "husky"
   },
   "engines": {
