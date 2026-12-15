@@ -198,9 +198,6 @@ describe('PlaylistPreview device track list', () => {
       'href',
       'https://open.spotify.com/playlist/pl1',
     )
-    expect(openLink.getAttribute('href')?.startsWith('javascript:')).toBe(
-      false,
-    )
   })
 })
 
