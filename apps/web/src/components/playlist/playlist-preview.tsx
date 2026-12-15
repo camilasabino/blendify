@@ -14,7 +14,12 @@ import { Spinner } from '@/components/ui/spinner'
 import { useT } from '@/i18n/use-t'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { resolveSpotifyUrl } from '@/lib/spotify-links'
-import { cn, focusRing, formatCreditedArtists, formatDuration } from '@/lib/utils'
+import {
+  cn,
+  focusRing,
+  formatCreditedArtists,
+  formatDuration,
+} from '@/lib/utils'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
@@ -115,7 +120,10 @@ function ListenModeTabs({
 
   return (
     <div
-      className={cn(segmentGroupClass, 'inline-flex items-center gap-0.5 rounded-full')}
+      className={cn(
+        segmentGroupClass,
+        'inline-flex items-center gap-0.5 rounded-full',
+      )}
       role="tablist"
       aria-label={t('preview.modeLabel')}
     >
@@ -260,10 +268,10 @@ export function PlaylistPreview({
   )
   const embedId = spotifyId?.trim() || null
   const contextUri = embedId ? `spotify:playlist:${embedId}` : undefined
-  const canConnect = mode === 'full' && list.length > 0
-  const canEmbed = Boolean(embedId)
+  const hasTracks = list.length > 0
+  const canConnect = mode === 'full' && hasTracks
   const [listenMode, setListenMode] = useState<ListenMode>(
-    canEmbed ? 'here' : 'device',
+    hasTracks ? 'here' : 'device',
   )
   const [activeUri, setActiveUri] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
@@ -324,16 +332,13 @@ export function PlaylistPreview({
     },
   })
 
-  if (!canEmbed && !canConnect) {
+  if (!hasTracks) {
     return null
   }
 
-  const showSwitcher = mode === 'full' && canEmbed && canConnect
-  const showEmbed =
-    mode === 'embed' ||
-    (mode === 'full' && canEmbed && (!showSwitcher || listenMode === 'here'))
-  const showConnect =
-    mode === 'full' && canConnect && (!showSwitcher || listenMode === 'device')
+  const showSwitcher = canConnect
+  const showEmbed = mode === 'embed' || listenMode === 'here'
+  const showConnect = canConnect && listenMode === 'device'
 
   function startPlay(play: StartPlaybackRequest) {
     if (embedId) {
@@ -342,8 +347,7 @@ export function PlaylistPreview({
     const preferredDeviceId = devicesQuery.data?.devices.find(
       (device) => device.isActive,
     )?.id
-    const knownDeviceId =
-      preferredDeviceId ?? devicesQuery.data?.devices[0]?.id
+    const knownDeviceId = preferredDeviceId ?? devicesQuery.data?.devices[0]?.id
     const needsWait = Boolean(embedId) && !hasKnownDevice
     if (needsWait) {
       setStatus(t('preview.wakingDevice'))
@@ -439,9 +443,9 @@ export function PlaylistPreview({
         aria-labelledby={showSwitcher ? tabId(listenMode) : undefined}
         className="space-y-4"
       >
-        {showEmbed && embedId && (
+        {showEmbed ? (
           <InPagePlaylistPlayer tracks={list} spotifyId={embedId} />
-        )}
+        ) : null}
 
         {showConnect && (
           <section className="space-y-3">

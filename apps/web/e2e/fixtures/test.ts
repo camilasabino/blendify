@@ -7,11 +7,28 @@ import { redactUrlsInText } from './qa-redaction'
  * boundary, so a clean run should never throw in the browser. This fixture
  * fails any test where the page raised an uncaught exception.
  */
-export const test = base.extend<{ failOnPageErrors: void; qaNetworkDiagnostic: void }>({
+const SPOTIFY_EMBED_NOISE = /sendMetric before initSemanticMetrics/i
+
+export const test = base.extend<{
+  failOnPageErrors: void
+  qaNetworkDiagnostic: void
+}>({
   failOnPageErrors: [
     async ({ page }, use) => {
       const errors: Error[] = []
-      page.on('pageerror', (error) => errors.push(error))
+      await page.route('https://open.spotify.com/embed/**', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: '<!doctype html><title>Spotify embed stub</title><body>stub</body>',
+        }),
+      )
+      page.on('pageerror', (error) => {
+        if (SPOTIFY_EMBED_NOISE.test(error.message)) {
+          return
+        }
+        errors.push(error)
+      })
       await use()
       expect(
         errors.map((error) => redactUrlsInText(error.message)),

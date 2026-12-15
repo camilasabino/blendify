@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { AiClarification } from '@/components/ai/ai-clarification'
-import { aiErrorMessage, canRetryAiRequest, isAiRateLimited } from '@/components/ai/ai-copy'
+import {
+  aiErrorMessage,
+  canRetryAiRequest,
+  isAiRateLimited,
+} from '@/components/ai/ai-copy'
 import { AiCurrentRequest } from '@/components/ai/ai-current-request'
 import { AiGeneratedView } from '@/components/ai/ai-generated-view'
 import { generationRequestErrorMessage } from '@/components/ai/ai-generation-copy'
@@ -9,7 +13,10 @@ import { AiGenerationFailure } from '@/components/ai/ai-generation-failure'
 import { AiGenerationProgress } from '@/components/ai/ai-generation-progress'
 import { AiIntentSummary } from '@/components/ai/ai-intent-summary'
 import { AiPromptForm } from '@/components/ai/ai-prompt-form'
-import { AiRateLimitNotice, AiRateLimitRetryButton } from '@/components/ai/ai-rate-limit-notice'
+import {
+  AiRateLimitNotice,
+  AiRateLimitRetryButton,
+} from '@/components/ai/ai-rate-limit-notice'
 import { AiReviewActions } from '@/components/ai/ai-review-actions'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/feedback'
@@ -17,10 +24,15 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { LoadingState } from '@/components/ui/spinner'
 import { useAiRateLimitWait } from '@/hooks/use-ai-rate-limit-wait'
-import { useAiSession, type AiFlowPhase, type AiFlowState } from '@/hooks/use-ai-session'
+import {
+  useAiSession,
+  type AiFlowPhase,
+  type AiFlowState,
+} from '@/hooks/use-ai-session'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useT } from '@/i18n/use-t'
+import { refreshAiHomeNotice } from '@/lib/ai-home-notice'
 
 type FocusTargets = Readonly<{
   textarea: RefObject<HTMLTextAreaElement | null>
@@ -67,7 +79,9 @@ function useFocusOnPhaseChange(phase: AiFlowPhase, targets: FocusTargets) {
   }, [phase, targets])
 }
 
-function hasReviewedIntent(flow: AiFlowState): flow is Extract<AiFlowState, { intent: unknown }> {
+function hasReviewedIntent(
+  flow: AiFlowState,
+): flow is Extract<AiFlowState, { intent: unknown }> {
   return 'intent' in flow
 }
 
@@ -115,10 +129,33 @@ export function AiPlaylistPage() {
     }
   }, [isEditing, targets])
 
+  useEffect(() => {
+    const generated = flow.phase === 'generated' ? flow : null
+    const resultKey = generated
+      ? [
+          generated.result.playlist.name,
+          String(generated.result.trackCount),
+          generated.refinement?.id ?? 'none',
+          generated.destination?.status ?? 'none',
+        ].join(':')
+      : null
+
+    refreshAiHomeNotice({
+      phase: flow.phase,
+      resultKey,
+      hasPendingRefinement: generated?.refinement != null,
+      acknowledgePreview:
+        generated != null &&
+        generated.refinement == null &&
+        !generated.isPublishing,
+    })
+  }, [flow])
+
   const reviewed = hasReviewedIntent(flow) ? flow : null
   const isCompact = reviewed !== null && !isEditing
   const isInterpreting =
-    flow.phase === 'interpreting' || (flow.phase === 'clarifying' && flow.isAnswering)
+    flow.phase === 'interpreting' ||
+    (flow.phase === 'clarifying' && flow.isAnswering)
   let requestError: unknown = null
   if (flow.phase === 'composing' || flow.phase === 'clarifying') {
     requestError = flow.error
@@ -128,9 +165,13 @@ export function AiPlaylistPage() {
     ? t('ai.error.restoreFailed')
     : aiErrorMessage(requestError, t)
   const canRetryRequest =
-    composing !== null && !composing.restoreFailed && canRetryAiRequest(requestError)
+    composing !== null &&
+    !composing.restoreFailed &&
+    canRetryAiRequest(requestError)
   const rateLimitError =
-    composing !== null && !composing.restoreFailed && isAiRateLimited(composing.error)
+    composing !== null &&
+    !composing.restoreFailed &&
+    isAiRateLimited(composing.error)
       ? composing.error
       : null
   const rateLimitWaitSeconds = useAiRateLimitWait(rateLimitError)
@@ -183,99 +224,115 @@ export function AiPlaylistPage() {
   return (
     <PageContainer>
       <div className="max-w-3xl space-y-8">
-      <PageHeader
-        title={t('ai.title')}
-        description={isCompact || flow.phase === 'restoring' ? undefined : t('ai.subtitle')}
-      />
-
-      {flow.phase === 'restoring' ? <LoadingState label={t('ai.restoring')} /> : null}
-
-      {isCompact ? (
-        <AiCurrentRequest
-          prompt={submittedPrompt}
-          onEdit={editRequest}
-          editButtonRef={editButtonRef}
+        <PageHeader
+          title={t('ai.title')}
+          description={
+            isCompact || flow.phase === 'restoring'
+              ? undefined
+              : t('ai.subtitle')
+          }
         />
-      ) : null}
 
-      {!isCompact && flow.phase !== 'restoring' ? (
-        <div className="rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6">
-          <AiPromptForm
-            prompt={prompt}
-            onPromptChange={changePrompt}
-            onSubmit={submitPrompt}
-            isPending={isInterpreting}
-            isSubmitBlocked={isRateLimitWaiting}
-            validationError={validationError}
-            textareaRef={targets.textarea}
-            onCancel={isEditing ? cancelEdit : undefined}
+        {flow.phase === 'restoring' ? (
+          <LoadingState label={t('ai.restoring')} />
+        ) : null}
+
+        {isCompact ? (
+          <AiCurrentRequest
+            prompt={submittedPrompt}
+            onEdit={editRequest}
+            editButtonRef={editButtonRef}
           />
-        </div>
-      ) : null}
+        ) : null}
 
-      <p role="status" className="sr-only">
-        {isInterpreting ? t('ai.interpreting') : ''}
-      </p>
+        {!isCompact && flow.phase !== 'restoring' ? (
+          <div className="rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6">
+            <AiPromptForm
+              prompt={prompt}
+              onPromptChange={changePrompt}
+              onSubmit={submitPrompt}
+              isPending={isInterpreting}
+              isSubmitBlocked={isRateLimitWaiting}
+              validationError={validationError}
+              textareaRef={targets.textarea}
+              onCancel={isEditing ? cancelEdit : undefined}
+            />
+          </div>
+        ) : null}
 
-      {rateLimitError && !isInterpreting ? (
-        <AiRateLimitNotice error={rateLimitError}>
-          <AiRateLimitRetryButton waitSeconds={rateLimitWaitSeconds} onRetry={submitPrompt} />
-        </AiRateLimitNotice>
-      ) : null}
+        <p role="status" className="sr-only">
+          {isInterpreting ? t('ai.interpreting') : ''}
+        </p>
 
-      {requestError && !rateLimitError && !isInterpreting ? (
-        <ErrorState message={requestErrorMessage} messageRole="alert">
-          {composing?.restoreFailed ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              loading={composing.isRestoring}
-              onClick={retryRestore}
-            >
-              {composing.isRestoring ? null : <RotateCcw aria-hidden className="size-3.5" />}
-              {t('common.retry')}
-            </Button>
-          ) : null}
-          {canRetryRequest ? (
-            <Button type="button" size="sm" variant="secondary" onClick={submitPrompt}>
-              <RotateCcw aria-hidden className="size-3.5" />
-              {t('common.retry')}
-            </Button>
-          ) : null}
-        </ErrorState>
-      ) : null}
+        {rateLimitError && !isInterpreting ? (
+          <AiRateLimitNotice error={rateLimitError}>
+            <AiRateLimitRetryButton
+              waitSeconds={rateLimitWaitSeconds}
+              onRetry={submitPrompt}
+            />
+          </AiRateLimitNotice>
+        ) : null}
 
-      {flow.phase === 'clarifying' ? (
-        <AiClarification
-          clarification={flow.clarification}
-          isPending={flow.isAnswering}
-          onChoose={choose}
-          onEdit={() => targets.textarea.current?.focus()}
-          headingRef={targets.clarification}
-        />
-      ) : null}
+        {requestError && !rateLimitError && !isInterpreting ? (
+          <ErrorState message={requestErrorMessage} messageRole="alert">
+            {composing?.restoreFailed ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                loading={composing.isRestoring}
+                onClick={retryRestore}
+              >
+                {composing.isRestoring ? null : (
+                  <RotateCcw aria-hidden className="size-3.5" />
+                )}
+                {t('common.retry')}
+              </Button>
+            ) : null}
+            {canRetryRequest ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={submitPrompt}
+              >
+                <RotateCcw aria-hidden className="size-3.5" />
+                {t('common.retry')}
+              </Button>
+            ) : null}
+          </ErrorState>
+        ) : null}
 
-      {isCompact && flow.phase === 'generating' ? (
-        <AiGenerationProgress
-          progress={flow.progress}
-          isStalled={flow.isStalled}
-          onCheckAgain={checkStatus}
-          headingRef={targets.progress}
-        />
-      ) : null}
+        {flow.phase === 'clarifying' ? (
+          <AiClarification
+            clarification={flow.clarification}
+            isPending={flow.isAnswering}
+            onChoose={choose}
+            onEdit={() => targets.textarea.current?.focus()}
+            headingRef={targets.clarification}
+          />
+        ) : null}
 
-      {isCompact && flow.phase === 'generation_failed' ? (
-        <AiGenerationFailure
-          failure={flow.failure}
-          liveError={flow.liveError}
-          kind={flow.intent.kind}
-          headingRef={targets.failure}
-          onEdit={editRequest}
-          onRetry={generate}
-          onStartOver={startOver}
-        />
-      ) : null}
+        {isCompact && flow.phase === 'generating' ? (
+          <AiGenerationProgress
+            progress={flow.progress}
+            isStalled={flow.isStalled}
+            onCheckAgain={checkStatus}
+            headingRef={targets.progress}
+          />
+        ) : null}
+
+        {isCompact && flow.phase === 'generation_failed' ? (
+          <AiGenerationFailure
+            failure={flow.failure}
+            liveError={flow.liveError}
+            kind={flow.intent.kind}
+            headingRef={targets.failure}
+            onEdit={editRequest}
+            onRetry={generate}
+            onStartOver={startOver}
+          />
+        ) : null}
       </div>
 
       {isCompact && flow.phase === 'generated' ? (
@@ -316,7 +373,11 @@ export function AiPlaylistPage() {
                 <AiReviewActions
                   requestError={
                     flow.requestError
-                      ? generationRequestErrorMessage(flow.requestError, t, flow.intent.kind)
+                      ? generationRequestErrorMessage(
+                          flow.requestError,
+                          t,
+                          flow.intent.kind,
+                        )
                       : null
                   }
                   onCreate={generate}

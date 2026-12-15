@@ -1,16 +1,22 @@
 import { useId, type ReactNode, type RefObject } from 'react'
 import { Clock } from 'lucide-react'
-import type { AiIntentSummary, AiSessionDestinationDto, TrackDto } from '@blendify/contracts'
+import type {
+  AiIntentSummary,
+  AiSessionDestinationDto,
+  TrackDto,
+} from '@blendify/contracts'
 import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
 import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { guestArtwork } from '@/components/playlist/generation-result-helpers'
 import { GuestCover } from '@/components/playlist/generation-result-panel'
+import { CreateAnotherButton } from '@/components/playlist/generation-result-parts'
+import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { PreviewStage } from '@/components/playlist/preview-stage'
-import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/feedback'
 import type { AiGeneratedExecution } from '@/hooks/use-ai-session'
 import { useT } from '@/i18n/use-t'
+import type { AppMode } from '@/lib/capabilities'
 import { formatSongCount } from '@/lib/song-count'
 import { formatListeningTime } from '@/lib/utils'
 import { isSpotifyDestination } from './ai-destination-state'
@@ -25,6 +31,7 @@ type AiGeneratedPlaylistProps = Readonly<{
   onTitleChange: (title: string | null) => void
   isTitleLocked: boolean
   destination: AiSessionDestinationDto | null
+  mode: AppMode
   headingRef: RefObject<HTMLHeadingElement | null>
   onStartOver: () => void
   showTracks?: boolean
@@ -42,6 +49,7 @@ export function AiGeneratedPlaylist({
   onTitleChange,
   isTitleLocked,
   destination,
+  mode,
   headingRef,
   onStartOver,
   showTracks = true,
@@ -65,8 +73,33 @@ export function AiGeneratedPlaylist({
   )
   const requestedDuration =
     intent.targetDurationMinutes !== null && !hasUnmetDuration
-      ? t('ai.result.durationRequested', { minutes: intent.targetDurationMinutes })
+      ? t('ai.result.durationRequested', {
+          minutes: intent.targetDurationMinutes,
+        })
       : null
+  const published = destination?.status === 'published' ? destination : null
+  const canPlayPreview = mode === 'spotify' && !trackAccessory
+
+  let trackList: ReactNode = null
+  if (showTracks) {
+    if (canPlayPreview) {
+      trackList = (
+        <PlaylistPreview
+          mode="full"
+          tracks={playlist.tracks}
+          spotifyId={published?.spotifyId}
+          spotifyUrl={published?.spotifyUrl}
+        />
+      )
+    } else {
+      trackList = (
+        <GeneratedTrackList
+          tracks={playlist.tracks}
+          accessory={trackAccessory}
+        />
+      )
+    }
+  }
 
   return (
     <section aria-labelledby={titleId} className="animate-fade-up">
@@ -90,17 +123,24 @@ export function AiGeneratedPlaylist({
                   <p className="text-sm text-ink-secondary">
                     {meta}
                     {requestedDuration ? (
-                      <span className="text-ink-muted"> · {requestedDuration}</span>
+                      <span className="text-ink-muted">
+                        {' '}
+                        · {requestedDuration}
+                      </span>
                     ) : null}
                   </p>
                 </PlaylistTitleField>
               </div>
             </div>
             {interpretation}
-            {showTracks ? <AiUnmetConstraints constraints={result.unmetConstraints} /> : null}
+            {showTracks ? (
+              <AiUnmetConstraints constraints={result.unmetConstraints} />
+            ) : null}
             <div className="space-y-2">
               {isSpotifyDestination(destination) ? null : (
-                <p className="text-sm text-ink-secondary">{t('ai.result.previewNote')}</p>
+                <p className="text-sm text-ink-secondary">
+                  {t('ai.result.previewNote')}
+                </p>
               )}
               <SpotifyAttribution
                 label={
@@ -115,17 +155,15 @@ export function AiGeneratedPlaylist({
         actions={
           <>
             {children}
-            <Button type="button" variant="ghost" size="sm" onClick={onStartOver}>
-              {t('ai.startOver')}
-            </Button>
+            <div className="space-y-3 border-t border-divider pt-4">
+              <CreateAnotherButton onClick={onStartOver} />
+            </div>
           </>
         }
         music={
           <>
             {musicExtra}
-            {showTracks ? (
-              <GeneratedTrackList tracks={playlist.tracks} accessory={trackAccessory} />
-            ) : null}
+            {trackList}
             <LastFmAttribution />
           </>
         }

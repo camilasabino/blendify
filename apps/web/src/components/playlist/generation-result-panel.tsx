@@ -23,7 +23,7 @@ import {
 } from '@/components/playlist/generation-result-helpers'
 import {
   FillStatusMessages,
-  NextStepActions,
+  ResultFlowActions,
 } from '@/components/playlist/generation-result-parts'
 import { resultMeta } from '@/components/playlist/generation-result-helpers'
 import {
@@ -210,14 +210,13 @@ export function GuestCover({
         title={t('guestResult.openArtworkInSpotify')}
         className={cn('shrink-0 rounded-[4px] lg:rounded-[8px]', focusRing)}
       >
-        <SpotifyArtwork
-          src={artwork.imageUrl}
-          className="size-20 sm:size-24"
-        />
+        <SpotifyArtwork src={artwork.imageUrl} className="size-20 sm:size-24" />
       </a>
     )
   }
-  return <PlaylistCoverFallback id={fallbackId} className="size-20 sm:size-24" />
+  return (
+    <PlaylistCoverFallback id={fallbackId} className="size-20 sm:size-24" />
+  )
 }
 
 function GuestReadyResult({
@@ -265,9 +264,13 @@ function GuestReadyResult({
                 {playlist.name}
               </h2>
               {playlist.description ? (
-                <p className="break-words text-sm text-ink-secondary">{playlist.description}</p>
+                <p className="break-words text-sm text-ink-secondary">
+                  {playlist.description}
+                </p>
               ) : null}
-              <p className="text-sm text-ink-secondary">{resultMeta(outcome, t)}</p>
+              <p className="text-sm text-ink-secondary">
+                {resultMeta(outcome, t)}
+              </p>
               <FillStatusMessages
                 trackCount={trackCount}
                 requestedTrackCount={requestedTrackCount}
@@ -279,14 +282,18 @@ function GuestReadyResult({
           <PreviewRecipe generation={playlist.generation} />
           <SpotifyAttribution
             label={
-              artwork ? t('guestResult.attributionWithArtwork') : t('guestResult.attribution')
+              artwork
+                ? t('guestResult.attributionWithArtwork')
+                : t('guestResult.attribution')
             }
           />
         </div>
       }
       actions={
         <>
-          <p className="text-sm leading-relaxed text-ink-secondary">{t('guestResult.temporary')}</p>
+          <p className="text-sm leading-relaxed text-ink-secondary">
+            {t('guestResult.temporary')}
+          </p>
           {playlist.transfer ? (
             <TransferAction
               key={playlist.transfer.token}
@@ -296,7 +303,10 @@ function GuestReadyResult({
               onRegenerate={onRegenerate}
             />
           ) : null}
-          <NextStepActions onAdjust={onAdjust} onCreateAnother={onCreateAnother} />
+          <ResultFlowActions
+            onCreateAnother={onCreateAnother}
+            onAdjust={onAdjust}
+          />
         </>
       }
       music={
@@ -460,7 +470,9 @@ export function GenerationResultPanel({
           requestStarted={requestStarted}
         />
       ) : null}
-      {showError ? <GenerationErrorState failure={failure} onRetry={onRetry} /> : null}
+      {showError ? (
+        <GenerationErrorState failure={failure} onRetry={onRetry} />
+      ) : null}
       {guestResult ? (
         <GuestResultBody
           titleId={titleId}

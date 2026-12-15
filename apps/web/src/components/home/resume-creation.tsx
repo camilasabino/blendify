@@ -7,7 +7,14 @@ import { describeRun } from '@/components/playlist/playlist-run-presentation'
 import { buttonVariants } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
-import { readStoredAiSession } from '@/lib/ai-session-storage'
+import {
+  dismissAiHomeNotice,
+  shouldShowAiHomeNotice,
+} from '@/lib/ai-home-notice'
+import {
+  readStoredAiSession,
+  type StoredAiSession,
+} from '@/lib/ai-session-storage'
 import { AI_PATH } from '@/lib/app-routes'
 import { cn, focusRing } from '@/lib/utils'
 import {
@@ -19,11 +26,32 @@ import {
 const resumeCardClass =
   'space-y-3 rounded-panel border border-seed-line bg-panel p-4 shadow-panel sm:p-5'
 
+function DismissNoticeButton({
+  onDismiss,
+}: Readonly<{ onDismiss: () => void }>) {
+  const t = useT()
+
+  return (
+    <button
+      type="button"
+      aria-label={t('runStatus.dismiss')}
+      onClick={onDismiss}
+      className={cn(
+        'inline-flex size-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
+        focusRing,
+      )}
+    >
+      <X aria-hidden className="size-4.5" />
+    </button>
+  )
+}
+
 function RunResumeCard({ run }: Readonly<{ run: PlaylistRun }>) {
   const t = useT()
   const { title, action, detail, progress } = describeRun(run, t)
   const busy = isRunBusy(run)
-  const activeProgress = run.status.phase === 'active' ? run.status.progress : null
+  const activeProgress =
+    run.status.phase === 'active' ? run.status.progress : null
 
   return (
     <section aria-label={t('runStatus.label')} className={resumeCardClass}>
@@ -44,28 +72,31 @@ function RunResumeCard({ run }: Readonly<{ run: PlaylistRun }>) {
             {t(action)}
           </Link>
           {busy ? null : (
-            <button
-              type="button"
-              aria-label={t('runStatus.dismiss')}
-              onClick={() => usePlaylistRunStore.getState().markSeen(run.id)}
-              className={cn(
-                'inline-flex size-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
-                focusRing,
-              )}
-            >
-              <X aria-hidden className="size-4.5" />
-            </button>
+            <DismissNoticeButton
+              onDismiss={() => usePlaylistRunStore.getState().markSeen(run.id)}
+            />
           )}
         </div>
       </div>
       {progress ? (
-        <GenerationProgressBar progress={activeProgress} progressLabel={t(title)} />
+        <GenerationProgressBar
+          progress={activeProgress}
+          progressLabel={t(title)}
+        />
       ) : null}
     </section>
   )
 }
 
-function AiResumeCard({ prompt }: Readonly<{ prompt: string }>) {
+function AiResumeCard({
+  prompt,
+  dismissible,
+  onDismiss,
+}: Readonly<{
+  prompt: string
+  dismissible: boolean
+  onDismiss: () => void
+}>) {
   const t = useT()
 
   return (
@@ -77,12 +108,18 @@ function AiResumeCard({ prompt }: Readonly<{ prompt: string }>) {
             {prompt}
           </p>
         </div>
-        <Link
-          to={AI_PATH}
-          className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'shrink-0')}
-        >
-          {t('home.resumeAiAction')}
-        </Link>
+        <div className="flex shrink-0 items-center gap-1">
+          <Link
+            to={AI_PATH}
+            className={cn(
+              buttonVariants({ variant: 'secondary', size: 'sm' }),
+              'shrink-0',
+            )}
+          >
+            {t('home.resumeAiAction')}
+          </Link>
+          {dismissible ? <DismissNoticeButton onDismiss={onDismiss} /> : null}
+        </div>
       </div>
     </section>
   )
@@ -90,11 +127,14 @@ function AiResumeCard({ prompt }: Readonly<{ prompt: string }>) {
 
 export function ResumeCreation() {
   const run = usePlaylistRunStore((state) => state.run)
-  const [aiSession] = useState(() =>
+  const [aiSession, setAiSession] = useState<StoredAiSession | null>(() =>
     isAiCreationEnabled() ? readStoredAiSession() : null,
   )
   const resumableRun = run && (isRunBusy(run) || !run.seen) ? run : null
-  const aiPrompt = aiSession?.prompt.trim() ? aiSession.prompt.trim() : null
+  const showAiNotice = shouldShowAiHomeNotice(aiSession)
+  const aiPrompt = showAiNotice ? aiSession.prompt.trim() : null
+  const aiDismissible =
+    !aiSession?.homeNotice || aiSession.homeNotice.kind === 'preview'
 
   if (!resumableRun && !aiPrompt) {
     return null
@@ -103,7 +143,13 @@ export function ResumeCreation() {
   return (
     <div className="space-y-3">
       {resumableRun ? <RunResumeCard run={resumableRun} /> : null}
-      {aiPrompt ? <AiResumeCard prompt={aiPrompt} /> : null}
+      {aiPrompt ? (
+        <AiResumeCard
+          prompt={aiPrompt}
+          dismissible={aiDismissible}
+          onDismiss={() => setAiSession(dismissAiHomeNotice())}
+        />
+      ) : null}
     </div>
   )
 }
