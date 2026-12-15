@@ -1,16 +1,16 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { X } from 'lucide-react'
 import type { Artist } from '@/lib/api'
 import type { DiscoverTrackSeed } from '@/lib/recipe-reuse'
 import { ArtistSearch } from '@/components/artists/artist-search'
-import { TrackTitle } from '@/components/brand/explicit-badge'
+import { ExplicitBadge } from '@/components/brand/explicit-badge'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
-import { SpotifyLink } from '@/components/brand/spotify-link'
+import { SpotifyLogo } from '@/components/brand/spotify-mark'
 import { TrackSearch } from '@/components/tracks/track-search'
 import { Label } from '@/components/ui/label'
 import type { useT } from '@/i18n/use-t'
 import { artistSpotifyUrl, trackSpotifyUrl } from '@/lib/spotify-links'
-import { cn, focusRing, formatCreditedArtists } from '@/lib/utils'
+import { cn, focusRing, formatCreditedArtists, toSpotifyUrl } from '@/lib/utils'
 
 export type DiscoverSeedMode = 'artist' | 'track'
 
@@ -51,12 +51,8 @@ export function DiscoverSeedField({
           <SelectedSeed
             imageUrl={artist.imageUrl}
             title={artist.name}
-            action={
-              <SpotifyLink
-                href={artistSpotifyUrl(artist)}
-                label={t('spotify.openArtist', { name: artist.name })}
-              />
-            }
+            href={artistSpotifyUrl(artist)}
+            linkLabel={t('spotify.openArtist', { name: artist.name })}
             imageRounded
             removeLabel={t('create.removeArtist', { name: artist.name })}
             onRemove={onRemoveArtist}
@@ -83,15 +79,11 @@ export function DiscoverSeedField({
           title={track.name}
           subtitle={formatCreditedArtists(track)}
           explicit={track.explicit}
-          action={
-            <SpotifyLink
-              href={trackSpotifyUrl(track)}
-              label={t('guestResult.openTrackInSpotify', {
-                track: track.name,
-                artists: formatCreditedArtists(track),
-              })}
-            />
-          }
+          href={trackSpotifyUrl(track)}
+          linkLabel={t('guestResult.openTrackInSpotify', {
+            track: track.name,
+            artists: formatCreditedArtists(track),
+          })}
           removeLabel={t('discover.removeTrack', { name: track.name })}
           onRemove={onRemoveTrack}
         />
@@ -146,12 +138,57 @@ export function SeedArtwork({
   )
 }
 
+export function SeedTitle({
+  name,
+  explicit,
+  href,
+  linkLabel,
+  className,
+}: Readonly<{
+  name: string
+  explicit?: boolean
+  href?: string | null
+  linkLabel?: string
+  className?: string
+}>) {
+  const url = toSpotifyUrl(href)
+  return (
+    <span className={cn('block min-w-0 break-words', className)}>
+      {url ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={linkLabel}
+          className={cn(
+            'rounded-sm underline-offset-4 hover:underline',
+            focusRing,
+          )}
+        >
+          {name}
+        </a>
+      ) : (
+        name
+      )}
+      {explicit ? (
+        <>
+          {' '}
+          <span className="inline-flex align-middle font-sans">
+            <ExplicitBadge explicit />
+          </span>
+        </>
+      ) : null}
+    </span>
+  )
+}
+
 function SelectedSeed({
   imageUrl,
   title,
   subtitle,
   explicit,
-  action,
+  href,
+  linkLabel,
   imageRounded = false,
   removeLabel,
   onRemove,
@@ -160,40 +197,51 @@ function SelectedSeed({
   title: string
   subtitle?: string
   explicit?: boolean
-  action?: ReactNode
+  href: string | null
+  linkLabel: string
   imageRounded?: boolean
   removeLabel: string
   onRemove: () => void
 }>) {
   return (
-    <div className="flex items-center gap-4 rounded-card border border-seed-line bg-accent-soft p-3 sm:p-4">
-      <SeedArtwork
-        imageUrl={imageUrl}
-        title={title}
-        rounded={imageRounded}
-        className="size-16 sm:size-20"
-        initialClassName="text-2xl"
-      />
-      <div className="min-w-0 flex-1">
-        <TrackTitle name={title} explicit={explicit} className="type-title text-ink" />
-        {subtitle ? (
-          <p className="truncate text-ink-secondary" title={subtitle}>
-            {subtitle}
-          </p>
-        ) : null}
+    <div className="@container space-y-3">
+      <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-card border border-seed-line bg-accent-soft p-2.5 @min-[17rem]:grid-cols-[3.5rem_minmax(0,1fr)_auto] @min-[17rem]:gap-x-3 @min-[17rem]:p-3 @min-[30rem]:grid-cols-[5rem_minmax(0,1fr)_auto] @min-[30rem]:gap-x-4 @min-[30rem]:p-4">
+        <SeedArtwork
+          imageUrl={imageUrl}
+          title={title}
+          rounded={imageRounded}
+          className="size-12 @min-[17rem]:size-14 @min-[30rem]:size-20"
+          initialClassName="text-2xl"
+        />
+        <div className="min-w-0">
+          <SeedTitle
+            name={title}
+            explicit={explicit}
+            href={href}
+            linkLabel={linkLabel}
+            className="font-display text-xl font-semibold leading-tight text-ink @min-[30rem]:type-title"
+          />
+          {subtitle ? (
+            <p className="break-words text-sm text-ink-secondary @min-[30rem]:text-base">
+              {subtitle}
+            </p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={onRemove}
+          className={cn(
+            '-mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink @min-[17rem]:mr-0',
+            focusRing,
+          )}
+          aria-label={removeLabel}
+        >
+          <X aria-hidden className="size-4" />
+        </button>
       </div>
-      {action}
-      <button
-        type="button"
-        onClick={onRemove}
-        className={cn(
-          'flex size-10 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink',
-          focusRing,
-        )}
-        aria-label={removeLabel}
-      >
-        <X aria-hidden className="size-4" />
-      </button>
+      <div className="flex justify-end">
+        <SpotifyLogo />
+      </div>
     </div>
   )
 }

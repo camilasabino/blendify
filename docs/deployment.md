@@ -1322,7 +1322,8 @@ content is never linked as Spotify content.
 | Surface | Link-back | Attribution |
 |---|---|---|
 | Artist and track search | Icon link beside each option (never nested in it) | Footer inside the results popup |
-| Selected seeds and artist chips, Discover seed | Icon link | Per-item icon link |
+| Selected seeds and artist chips in Mix | Icon link | Per-item icon link |
+| Selected seed in Discover | The artist or track name is the link | The full logo, once, below the seed card |
 | Guest, AI and Spotify Mode previews | Icon link per track; cover links to its source | "Track details from" (+ "and artwork" with Spotify artwork) and the full logo |
 | AI refinement diff | Icon link per proposed or removed track | "Track details from" and the full logo |
 | Library | Open in Spotify, when the publication is still available, uses the stored playlist URL | No Spotify cover or track-detail credit. A saved cover is the image Blendify keeps and is loaded from the API |
@@ -1350,9 +1351,9 @@ used:
 
 | Place | Asset | Size |
 |---|---|---|
-| Attribution lines ("Track details from" and similar + logo) | Full logo, white | 72 px wide (minimum 70 px) |
+| Attribution lines ("Track details from" and similar + logo), Discover selected seed (logo only) | Full logo, white | 72 px wide (minimum 70 px) |
 | Connect Spotify buttons, account menu | Icon, white (brand context already clear from the label/account) | 21 px, 11 px gap (half icon height) |
-| Per-artist / per-track links (search results, chips, seeds, track rows) | Icon, white | 21 px inside a 43 px target (11 px exclusion zone) |
+| Per-artist / per-track links (search results, Mix chips and seeds, track rows) | Icon, white | 21 px inside a 43 px target (11 px exclusion zone) |
 
 Search-result links sit next to (not inside) the `role="option"` element, are
 reachable with Tab while the list is open, and activating them never selects
