@@ -118,8 +118,8 @@ the model does not choose tracks. Details:
   <a href="docs/media/mobile-landing.webp"><img src="docs/media/mobile-landing.webp" alt="Landing page on a phone-sized viewport" width="280" /></a>
 </p>
 
-The screenshots use fictional artists, songs and placeholder artwork, and show
-Spotify Mode — the flow enabled for allowlisted accounts on the hosted app.
+Product Tour screenshots show Spotify Mode on the hosted app (allowlisted
+accounts), with real catalog examples from Mix, Discover, and Create with AI.
 More captures live in [`docs/media/`](docs/media/README.md).
 
 ## Architecture
