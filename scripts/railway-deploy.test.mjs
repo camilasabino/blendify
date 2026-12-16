@@ -833,8 +833,8 @@ describe('workflow wiring', () => {
     'utf8',
   )
 
-  test('stays off unless RAILWAY_DEPLOY_ENABLED is true, and only after CI on main', () => {
-    assert.match(workflow, /vars\.RAILWAY_DEPLOY_ENABLED == 'true'/)
+  test('stays off unless MELOFUSE_RAILWAY_DEPLOY_ENABLED is true, and only after CI on main', () => {
+    assert.match(workflow, /vars\.MELOFUSE_RAILWAY_DEPLOY_ENABLED == 'true'/)
     assert.match(workflow, /github\.event\.workflow_run\.conclusion == 'success'/)
     assert.match(workflow, /github\.event\.workflow_run\.event == 'push'/)
     assert.match(workflow, /github\.event\.workflow_run\.head_branch == 'main'/)
@@ -864,7 +864,32 @@ describe('workflow wiring', () => {
     )[0]
 
     assert.equal(guard.includes('RAILWAY_TOKEN'), false)
-    assert.equal(reconcile.includes('secrets.RAILWAY_TOKEN'), true)
-    assert.equal(workflow.match(/secrets\.RAILWAY_TOKEN/g).length, 1)
+    assert.equal(reconcile.includes('secrets.MELOFUSE_RAILWAY_TOKEN'), true)
+    assert.equal(workflow.match(/secrets\.MELOFUSE_RAILWAY_TOKEN/g).length, 1)
+  })
+
+  test('reads only Melofuse-scoped variables and secrets', () => {
+    assert.doesNotMatch(workflow, /(?:vars|secrets)\.RAILWAY_/)
+
+    for (const name of [
+      'PROJECT_ID',
+      'ENVIRONMENT_ID',
+      'API_SERVICE_ID',
+      'AI_SERVICE_ID',
+    ]) {
+      assert.ok(workflow.includes(`vars.MELOFUSE_RAILWAY_${name}`))
+    }
+  })
+
+  test('keeps the web deploy off unless MELOFUSE_WEB_DEPLOY_ENABLED is true', () => {
+    const web = readFileSync(
+      new URL('../.github/workflows/deploy-web.yml', import.meta.url),
+      'utf8',
+    )
+
+    assert.match(
+      web,
+      /if: >\n {6}vars\.MELOFUSE_WEB_DEPLOY_ENABLED == 'true' &&\n {6}github\.event\.workflow_run\.conclusion == 'success' &&/,
+    )
   })
 })

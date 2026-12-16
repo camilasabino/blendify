@@ -17,6 +17,7 @@ jobs:
   deploy:
     name: deploy
     if: >
+      vars.MELOFUSE_WEB_DEPLOY_ENABLED == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main'
