@@ -6,6 +6,7 @@ import {
 import type { z } from 'zod';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
+import { measureGeneration } from '@/application/services/generation-metrics';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import {
   acceptTrackExcluding,
@@ -33,7 +34,16 @@ export class GeneratePlaylistUseCase {
     private readonly discover: GenerateDiscoverPlaylistUseCase,
   ) {}
 
-  async execute(
+  execute(
+    request: PlaylistGenerationRequest,
+    options?: PlaylistGenerationOptions,
+  ): Promise<GeneratedPlaylist> {
+    return measureGeneration(request.kind, () =>
+      this.generate(request, options),
+    );
+  }
+
+  private async generate(
     request: PlaylistGenerationRequest,
     options?: PlaylistGenerationOptions,
   ): Promise<GeneratedPlaylist> {

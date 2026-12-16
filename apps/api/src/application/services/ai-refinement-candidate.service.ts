@@ -52,6 +52,7 @@ import {
   toGeneratedPlaylistPreview,
 } from '@/application/dto/playlist-response.dto';
 import { buildAiExecutionPlan } from '@/application/services/ai-execution-plan';
+import { measureGeneration } from '@/application/services/generation-metrics';
 import { describeAiGenerationFailure } from '@/application/services/ai-generation-failure';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import { ArtistFilterQualifier } from '@/application/services/artist-filter-qualifier';
@@ -87,7 +88,20 @@ export class AiRefinementCandidateBuilder {
     private readonly discoveryCatalog: DiscoveryCatalogPort,
   ) {}
 
-  async build(
+  build(
+    input: AiRefinementCandidateInput,
+  ): Promise<AiRefinementCandidateOutcome> {
+    return measureGeneration(
+      'ai_refinement',
+      () => this.buildCandidate(input),
+      (outcome) =>
+        outcome.status === 'candidate' && outcome.candidate.status === 'failed'
+          ? outcome.candidate.failure.code
+          : null,
+    );
+  }
+
+  private async buildCandidate(
     input: AiRefinementCandidateInput,
   ): Promise<AiRefinementCandidateOutcome> {
     const currentTracks =

@@ -48,6 +48,7 @@ import {
 } from '@/application/services/ai-session-access';
 import { describeAiGenerationFailure } from '@/application/services/ai-generation-failure';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
+import { measureGeneration } from '@/application/services/generation-metrics';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import { GeneratePlaylistUseCase } from './generate-playlist.use-case';
 import type { AiSessionCommandResult } from './create-ai-session.use-case';
@@ -140,7 +141,9 @@ export class GenerateAiPlaylistUseCase {
     await this.save(command.token, started);
 
     try {
-      const result = await this.generate(intent, lease, command.onProgress);
+      const result = await measureGeneration('ai_generation', () =>
+        this.generate(intent, lease, command.onProgress),
+      );
       const completed = withGenerationCompleted(started, result, new Date());
       requireAuthority(lease);
       await this.persistOutcome(command.token, completed, attemptId);

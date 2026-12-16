@@ -1065,6 +1065,12 @@ share URLs, full tracklists, or secrets.
   `provider`, `operation`, `httpStatus`, `lastFmErrorCode`, `category`, and
   `retryable` (`lastfm_request_failed`). They do not log the provider message,
   the request URL, or the API key.
+- Each playlist generation logs one `generation.metrics` line: `kind`,
+  `outcome`, `errorCode` on failure, `durationMs`, `requestId` and, for Spotify
+  and Last.fm, counts of requests, retries, cache hits, cache misses and errors
+  by status or category. It carries no queries, names, ids, prompts or
+  credentials. Spotify requests rejected locally during a `Retry-After` window
+  count as `local_cooldown` errors and not as requests.
 - Query parameters named like tokens, secrets, `code`, or `api_key` are
   redacted.
 - The limiter logs a 12-character HMAC-SHA-256 of the caller identity keyed

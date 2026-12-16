@@ -12,6 +12,11 @@ import type {
   SpotifyFailureDetails,
   SpotifyWaitSource,
 } from '@blendify/contracts';
+import {
+  recordProviderError,
+  recordProviderRequest,
+  recordProviderRetry,
+} from '@/application/services/generation-metrics';
 import { currentRequestId } from '@/application/services/request-correlation';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
@@ -22,6 +27,7 @@ import { attachOutboundHttpLogging } from '@/infrastructure/http/outbound-http.l
 import { createSpotifyQuotaError } from './spotify-quota-error';
 import {
   attachSpotifyRateLimit,
+  isLocalSpotifyRejection,
   readSpotifyRetryAfterSeconds,
   readSpotifyWait,
 } from './spotify-rate-limit';
@@ -128,6 +134,7 @@ export class SpotifyApiClient {
         if (delay === null) {
           throw error;
         }
+        recordProviderRetry('spotify');
         this.logger.warn(
           JSON.stringify({
             event: 'spotify_read_retry',
@@ -146,17 +153,24 @@ export class SpotifyApiClient {
     }
   }
 
-  private send<T>(
+  private async send<T>(
     token: string,
     config: AxiosRequestConfig,
   ): Promise<AxiosResponse<T>> {
-    return this.api.request<T>({
-      ...config,
-      headers: {
-        ...config.headers,
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    try {
+      const response = await this.api.request<T>({
+        ...config,
+        headers: {
+          ...config.headers,
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      recordProviderRequest('spotify');
+      return response;
+    } catch (error) {
+      recordFailedAttempt(error);
+      throw error;
+    }
   }
 
   private readRetryDelay(
@@ -314,6 +328,22 @@ export class SpotifyApiClient {
       }),
     );
   }
+}
+
+function recordFailedAttempt(error: unknown): void {
+  if (isLocalSpotifyRejection(error)) {
+    recordProviderError('spotify', 'local_cooldown');
+    return;
+  }
+  if (!axios.isAxiosError(error) || axios.isCancel(error)) {
+    return;
+  }
+  recordProviderRequest('spotify');
+  const status = error.response?.status;
+  recordProviderError(
+    'spotify',
+    status === undefined ? failureCategory(error) : String(status),
+  );
 }
 
 function isReadRequest(config: AxiosRequestConfig | undefined): boolean {
