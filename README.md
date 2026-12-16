@@ -58,15 +58,17 @@ in three ways to start:
 
 - **Mix** — blend up to 12 artists, or up to 5 MusicBrainz genres.
 - **Discover** — branch out from one artist or one song.
-- Results can be refined by decade (the release year the catalog reports for each
-  song's version) and by excluding live versions. Genre Mix and Discover results can
-  also be refined to one region (a musical scene) or to female vocals, both identified
-  through Last.fm artist tags; artists you choose yourself are never filtered by them.
 - **Create with AI** — describe the playlist in natural language, review what
   Melofuse understood, then create it.
 
+Results can be refined by decade (the release year the catalog reports for each
+song's version) and by excluding live versions. Genre Mix and Discover results can
+also be refined to one region (a musical scene) or to female vocals, both identified
+through Last.fm artist tags; artists you choose yourself are never filtered by them.
+
 Every generation is a typed, versioned recipe (seeds, result filters,
-popularity preference, order, track budget), so a result can be reproduced and reviewed later.
+popularity preference, order, track budget), so the settings behind a saved
+playlist can be reviewed and reused later.
 
 ### Access, Guest Mode and Spotify Mode
 

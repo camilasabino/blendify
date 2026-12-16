@@ -6,7 +6,7 @@ free of personal Spotify data. The social preview card lives in
 
 ```text
 docs/media/
-├── landing.webp                # branded hero (framed mockup), 1600×1000
+├── landing.webp                # landing, desktop viewport, 1280×800
 ├── mobile-landing.webp         # landing, mobile viewport, 390×844
 ├── create-home.webp            # Create home (Spotify Mode)
 ├── create-with-ai-review.webp  # Create with AI: interpreted request to confirm
@@ -20,10 +20,11 @@ docs/media/
 └── stats.webp                  # Stats
 ```
 
-Product Tour images in this folder are the README assets. They should show
-Spotify Mode (Generate → Preview → Save to Spotify) as available on the hosted
-app (allowlisted Spotify accounts), with real catalog examples captured by the
-owner outside AI tools. Public Guest access and Soundiiz transfer are
+Product Tour images in this folder are the README assets, and they are real
+captures of the hosted app: no mockups, generated images or synthetic data. The
+two landing images are taken signed out. The rest show Spotify Mode (Generate →
+Preview → Save to Spotify), with real catalog examples from an allowlisted
+account, provided or authorized by the owner. Public Guest access and Soundiiz transfer are
 implemented but disabled in production, so there is no Guest or transfer
 screenshot; `guest-transfer.webp` was removed. Add one back only when that
 capability is enabled again, or label it clearly as temporarily restricted.
@@ -41,9 +42,8 @@ Shared sizing (real Product Tour and synthetic script):
   chrome/devtools hidden. Mix and Discover previews and the Create with AI
   result use 1280×1100, scrolled to the preview title, so the track list and
   explicit-content badges are visible.
-- Flat Product Tour screenshots (everything except `landing.webp`) are plain,
-  uncropped viewport or top-of-page captures — no decorative frame. Only the
-  hero gets the branded gradient treatment (see below).
+- Product Tour screenshots are plain, uncropped viewport or top-of-page
+  captures, with no decorative frame.
 - Keep every screenshot under ~100 KB when practical; the whole set should stay
   well under 1 MB. Real catalog artwork may need a lower `cwebp` quality.
 
@@ -114,9 +114,9 @@ not remove earlier versions from Git history: previous images remain
 retrievable from past commits, and rewriting history is an owner decision.
 See [`docs/engineering/ai-development.md`](../engineering/ai-development.md).
 
-## Hero mockup (`landing.webp` only)
+## Synthetic hero mockup
 
-The script composites the flat landing screenshot into a branded frame
+For its own `landing.webp` output, the script composites the flat landing screenshot into a branded frame
 (gradient background, rounded card, soft shadow) at 1600×1000. It is a
 one-off compositing step inside the script, not a build dependency.
 
