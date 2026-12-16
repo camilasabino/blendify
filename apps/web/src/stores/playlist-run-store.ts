@@ -3,7 +3,13 @@ import {
   PLAYLIST_NAME_MAX_LENGTH,
   type PlaylistTransferDto,
   type SpotifyDestinationDto,
+  type TrackSelection,
 } from '@blendify/contracts'
+import {
+  UNCURATED,
+  trackSelectionOf,
+  type TrackCuration,
+} from '@/components/playlist/track-curation'
 import type {
   GenerateDiscoverRequest,
   GenerateMixRequest,
@@ -50,6 +56,7 @@ export type PreviousPreview = {
   spec: PlaylistRunSpec
   outcome: SpotifyGenerationOutcome
   spotify: SpotifySession
+  curation: TrackCuration
 }
 
 export type PlaylistRunStatus =
@@ -63,6 +70,7 @@ export type PlaylistRunStatus =
       outcome: GenerationOutcome
       transfer: PlaylistTransferDto | null
       spotify: SpotifySession | null
+      curation: TrackCuration
     }
   | { phase: 'failed'; error: unknown }
 
@@ -77,6 +85,7 @@ export type SaveStart = {
   previewId: string
   title: string
   coverOption: boolean
+  trackSelection: TrackSelection
   signal: AbortSignal
 }
 
@@ -90,11 +99,17 @@ type PlaylistRunState = {
   reportProgress: (id: number, progress: GenerationProgress) => void
   succeed: (id: number, outcome: GenerationOutcome) => boolean
   fail: (id: number, error: unknown) => boolean
-  attachTransfer: (id: number, transfer: PlaylistTransferDto) => void
+  attachTransfer: (
+    id: number,
+    transfer: PlaylistTransferDto,
+    preparedFor: TrackCuration,
+  ) => void
+  setCuration: (id: number, curation: TrackCuration) => void
   restore: (
     spec: PlaylistRunSpec,
     outcome: GenerationOutcome,
     transfer: PlaylistTransferDto | null,
+    curation: TrackCuration,
   ) => boolean
   beginRestore: () => AbortSignal
   abortRestore: () => void
@@ -102,6 +117,7 @@ type PlaylistRunState = {
     spec: PlaylistRunSpec,
     outcome: SpotifyGenerationOutcome,
     session: SpotifySession,
+    curation: TrackCuration,
   ) => boolean
   setTitle: (id: number, title: string) => void
   setCoverOption: (id: number, coverOption: boolean) => void
@@ -109,7 +125,11 @@ type PlaylistRunState = {
   beginSave: (id: number) => SaveStart | null
   beginReconcile: (id: number) => AbortSignal | null
   pauseReconcile: (id: number) => void
-  settleSave: (id: number, destination: SettledSpotifyDestination) => boolean
+  settleSave: (
+    id: number,
+    destination: SettledSpotifyDestination,
+    publishedName?: string,
+  ) => boolean
   failSave: (id: number, error: unknown, retryAt: number | null) => boolean
   expireUnsaved: (id: number) => void
   markUnavailable: (id: number, mayHaveSaved: boolean) => void
@@ -138,6 +158,14 @@ export function isRunBusy(run: PlaylistRun | null): boolean {
   }
   const session = spotifySessionOf(run)
   return session !== null && isSaveInFlight(session.save)
+}
+
+export function isCurationEditable(run: PlaylistRun | null): boolean {
+  if (run?.status.phase !== 'succeeded') {
+    return false
+  }
+  const session = run.status.spotify
+  return session === null || isUnsavedSave(session.save)
 }
 
 export function hasUnsavedPreview(run: PlaylistRun | null): boolean {
@@ -190,6 +218,7 @@ function capturePrevious(
     spec: run.spec,
     outcome: run.status.outcome,
     spotify: run.status.spotify,
+    curation: run.status.curation,
   }
 }
 
@@ -293,6 +322,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
             transfer: null,
             spotify:
               outcome.mode === 'spotify' ? newSpotifySession(playlistName) : null,
+            curation: UNCURATED,
           },
         },
       })
@@ -316,6 +346,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
               outcome: previous.outcome,
               transfer: null,
               spotify: { ...previous.spotify, generationError: error },
+              curation: previous.curation,
             },
           },
         })
@@ -327,14 +358,32 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       })
       return true
     },
-    attachTransfer: (id, transfer) => {
+    attachTransfer: (id, transfer, preparedFor) => {
       const { run } = get()
-      if (run?.id !== id || run.status.phase !== 'succeeded') {
+      if (
+        run?.id !== id ||
+        run.status.phase !== 'succeeded' ||
+        run.status.curation !== preparedFor
+      ) {
         return
       }
       set({ run: { ...run, status: { ...run.status, transfer } } })
     },
-    restore: (spec, outcome, transfer) => {
+    setCuration: (id, curation) => {
+      const { run } = get()
+      if (
+        run?.id !== id ||
+        run.status.phase !== 'succeeded' ||
+        run.status.curation === curation ||
+        !isCurationEditable(run)
+      ) {
+        return
+      }
+      set({
+        run: { ...run, status: { ...run.status, curation, transfer: null } },
+      })
+    },
+    restore: (spec, outcome, transfer, curation) => {
       const { run, lastId } = get()
       if (run) {
         return false
@@ -345,7 +394,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
         run: {
           id,
           spec,
-          status: { phase: 'succeeded', outcome, transfer, spotify: null },
+          status: { phase: 'succeeded', outcome, transfer, spotify: null, curation },
           seen: true,
         },
       })
@@ -361,7 +410,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       get().restoreController?.abort()
       set({ restoreController: null })
     },
-    restoreSpotify: (spec, outcome, session) => {
+    restoreSpotify: (spec, outcome, session, curation) => {
       const { run, lastId } = get()
       if (run) {
         return false
@@ -372,7 +421,13 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
         run: {
           id,
           spec,
-          status: { phase: 'succeeded', outcome, transfer: null, spotify: session },
+          status: {
+            phase: 'succeeded',
+            outcome,
+            transfer: null,
+            spotify: session,
+            curation,
+          },
           seen: true,
         },
       })
@@ -398,7 +453,8 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       ) {
         return null
       }
-      const { spotify, outcome } = run.status
+      const { spotify, outcome, curation } = run.status
+      const { tracks } = run.status.outcome.preview.playlist
       const controller = new AbortController()
       set({
         saveController: controller,
@@ -413,6 +469,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
         previewId: outcome.preview.previewId,
         title: spotify.title,
         coverOption: spotify.coverOption,
+        trackSelection: trackSelectionOf(tracks, curation),
         signal: controller.signal,
       }
     },
@@ -443,11 +500,14 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
         false,
       )
     },
-    settleSave: (id, destination) => {
+    settleSave: (id, destination, publishedName) => {
       const changed = updateSession(
         id,
         isSaveInFlight,
-        () => ({ save: { phase: 'settled', destination } }),
+        (session) => ({
+          title: publishedName ?? session.title,
+          save: { phase: 'settled', destination },
+        }),
         true,
       )
       if (changed) {

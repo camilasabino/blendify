@@ -589,6 +589,7 @@ describe('ProposeAiRefinementUseCase', () => {
             expiresAt: EXPIRES_AT,
             trackCount: 3,
           },
+          positions: [1, 2, 3],
         },
       });
       return Promise.resolve(lessMainstream());
@@ -659,6 +660,7 @@ describe('ProposeAiRefinementUseCase', () => {
             expiresAt: '2026-09-28T11:00:00.000Z',
             trackCount: 3,
           },
+          positions: [1, 2, 3],
         },
       ] satisfies AiSessionDestination[]
     ).map((destination): [string, Partial<AiSession>, AiSessionErrorCode] => [

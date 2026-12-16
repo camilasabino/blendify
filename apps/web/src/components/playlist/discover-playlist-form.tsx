@@ -467,6 +467,15 @@ export function DiscoverPlaylistForm() {
             requestStarted={playlistRun.isActive}
             preparedTransfer={playlistRun.preparedTransfer}
             onTransferPrepared={playlistRun.attachTransfer}
+            editing={
+              playlistRun.curation
+                ? {
+                    curation: playlistRun.curation,
+                    canEdit: playlistRun.canEditTracks,
+                    onChange: playlistRun.setCuration,
+                  }
+                : null
+            }
             spotify={
               playlistRun.spotifySession && playlistRun.run
                 ? {

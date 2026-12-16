@@ -16,6 +16,7 @@ export interface PublishingSpotifyDestination {
   attemptId: string;
   startedAt: string;
   spotifyPlaylist: SpotifyPlaylistLink | null;
+  positions?: number[];
 }
 
 export interface PublishedSpotifyDestination {
@@ -24,6 +25,7 @@ export interface PublishedSpotifyDestination {
   spotifyPlaylist: SpotifyPlaylistLink;
   savedToLibrary: boolean;
   coverUploadFailed: boolean;
+  positions?: number[];
 }
 
 export interface IncompleteSpotifyDestination {
@@ -31,6 +33,7 @@ export interface IncompleteSpotifyDestination {
   failedAt: string;
   spotifyPlaylist: SpotifyPlaylistLink | null;
   reason: SpotifyPublishIncompleteReason;
+  positions?: number[];
 }
 
 export type SettledSpotifyDestination =
@@ -46,12 +49,14 @@ export type PublicationFailure =
 export function startPublication(
   attemptId: string,
   now: Date,
+  positions?: number[],
 ): PublishingSpotifyDestination {
   return {
     status: 'publishing',
     attemptId,
     startedAt: now.toISOString(),
     spotifyPlaylist: null,
+    ...(positions ? { positions } : {}),
   };
 }
 
@@ -67,6 +72,7 @@ export function completePublication(
     spotifyPlaylist: SpotifyPlaylistLink;
     savedToLibrary: boolean;
     coverUploadFailed: boolean;
+    positions?: number[];
   },
   now: Date,
 ): PublishedSpotifyDestination {
@@ -87,6 +93,7 @@ export function failPublication(
     failedAt: now.toISOString(),
     spotifyPlaylist: destination.spotifyPlaylist,
     reason,
+    ...(destination.positions ? { positions: destination.positions } : {}),
   };
 }
 

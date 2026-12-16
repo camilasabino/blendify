@@ -9,14 +9,20 @@ import {
 } from '@/domain/ai/ai-session';
 import { AiSessionError } from '@/domain/errors/ai-session.error';
 import { Playlist } from '@/domain/playlist/playlist.entity';
-import type {
-  PublishingSpotifyDestination,
-  SpotifyDestination,
+import {
+  isSettled,
+  type PublishingSpotifyDestination,
+  type SpotifyDestination,
 } from '@/domain/publication/spotify-destination';
 import {
   AI_SESSION_REPOSITORY,
   type AiSessionRepositoryPort,
 } from '@/domain/repositories/ai-session.repository.port';
+import {
+  partialPositions,
+  selectTracks,
+  type TrackOccurrenceRef,
+} from '@/domain/playlist/track-selection';
 import type { User } from '@/domain/user/user.entity';
 import { fromTrackResponse } from '@/application/dto/playlist-response.dto';
 import {
@@ -34,6 +40,7 @@ import {
   SpotifyPublicationRunner,
   type DestinationStore,
   type PublicationOutcomeEvent,
+  type SelectedPublicationPlaylist,
 } from '@/application/services/spotify-publication.runner';
 import type { AiSessionCommandResult } from './create-ai-session.use-case';
 
@@ -43,6 +50,7 @@ export interface PublishAiPlaylistCommand {
   name: string;
   coverImageBase64?: string;
   persistToLibrary: boolean;
+  trackSelection?: TrackOccurrenceRef[];
 }
 
 @Injectable()
@@ -72,11 +80,10 @@ export class PublishAiPlaylistUseCase {
       assertStartable: () => requireNoPendingRefinement(store.session),
       loadPlaylist: (user) => {
         requireNoPendingRefinement(store.session);
-        return toPlaylist(
-          requireGeneratedResult(store.session),
-          user,
-          command.name,
-        );
+        return toPlaylist(requireGeneratedResult(store.session), user, {
+          name: command.name,
+          trackSelection: command.trackSelection,
+        });
       },
       inProgressError: () => AiSessionError.destinationInProgress(),
       onOutcome: (event) => recordOutcome(trace, event),
@@ -90,10 +97,11 @@ export class PublishAiPlaylistUseCase {
 class AiSessionDestinationStore implements DestinationStore {
   private current: AiSession | null = null;
   private previous: AiSessionDestination | null = null;
+  private attemptId: string | null = null;
 
   constructor(
     private readonly sessions: AiSessionRepositoryPort,
-    private readonly command: { token: string; userId: string },
+    private readonly command: { token: string; userId: string; name: string },
   ) {}
 
   get session(): AiSession {
@@ -142,6 +150,7 @@ class AiSessionDestinationStore implements DestinationStore {
       )
     ) {
       this.current = started;
+      this.attemptId = publishing.attemptId;
       return true;
     }
     requireNoPendingRefinement(await this.find());
@@ -163,7 +172,11 @@ class AiSessionDestinationStore implements DestinationStore {
     destination: AiSessionDestination | null,
     attemptId: string,
   ): Promise<boolean> {
-    const next = withDestination(this.session, destination, new Date());
+    const session =
+      isSettled(destination) && this.attemptId === attemptId
+        ? withPublishedName(this.session, this.command.name)
+        : this.session;
+    const next = withDestination(session, destination, new Date());
     this.current = next;
     const ttlMs = remainingTtlMs(next);
     if (ttlMs <= 0) {
@@ -184,6 +197,18 @@ class AiSessionDestinationStore implements DestinationStore {
       this.command.userId,
     );
   }
+}
+
+function withPublishedName(session: AiSession, name: string): AiSession {
+  const { execution } = session;
+  if (execution?.status !== 'generated') {
+    return session;
+  }
+  const playlist = { ...execution.result.playlist, name: name.trim() };
+  return {
+    ...session,
+    execution: { ...execution, result: { ...execution.result, playlist } },
+  };
 }
 
 function spotifyDestinationOf(session: AiSession): SpotifyDestination | null {
@@ -234,15 +259,23 @@ function requireNoPendingRefinement(session: AiSession): void {
 function toPlaylist(
   result: AiGenerationResult,
   user: User,
-  name: string,
-): Playlist {
-  return Playlist.create({
+  request: { name: string; trackSelection?: TrackOccurrenceRef[] },
+): SelectedPublicationPlaylist {
+  const { tracks, positions } = selectTracks(
+    result.playlist.tracks,
+    request.trackSelection,
+  );
+  const playlist = Playlist.create({
     id: randomUUID(),
     userId: user.id,
-    name,
+    name: request.name,
     description: result.playlist.description,
     seeds: [...result.playlist.seeds],
-    tracks: result.playlist.tracks.map(fromTrackResponse),
+    tracks: tracks.map(fromTrackResponse),
     generation: result.recipe,
   });
+  return {
+    playlist,
+    positions: partialPositions(positions, result.playlist.tracks.length),
+  };
 }

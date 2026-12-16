@@ -151,6 +151,24 @@ export const TrackSchema = z.object({
   explicit: z.boolean().optional(),
 });
 
+const PlaylistPositionSchema = z.number().int().min(1).max(MAX_TRACKS);
+const TRACK_OCCURRENCE_ID_MAX_LENGTH = 64;
+
+export const TrackOccurrenceSchema = z.strictObject({
+  position: PlaylistPositionSchema,
+  trackId: z.string().min(1).max(TRACK_OCCURRENCE_ID_MAX_LENGTH),
+});
+
+const KeptPositionsSchema = z
+  .array(PlaylistPositionSchema)
+  .min(1)
+  .max(MAX_TRACKS);
+
+export const TrackSelectionSchema = z
+  .array(TrackOccurrenceSchema)
+  .min(1)
+  .max(MAX_TRACKS);
+
 export const TrackSeedSchema = TrackSchema.pick({
   id: true,
   name: true,
@@ -539,6 +557,7 @@ export const GeneratedPlaylistSchema = z.object({
 export const CreateTransferRequestSchema = z
   .object({
     transferToken: z.string().min(1).max(TRANSFER_TOKEN_MAX_LENGTH),
+    trackPositions: KeptPositionsSchema.optional(),
   })
   .strict();
 
@@ -742,11 +761,13 @@ export const SpotifyDestinationSchema = z.discriminatedUnion("status", [
     savedToLibrary: z.boolean(),
     spotifyId: z.string().min(1),
     coverUploadFailed: z.boolean(),
+    positions: KeptPositionsSchema.optional(),
   }),
   z.strictObject({
     status: z.literal("publish_incomplete"),
     spotifyUrl: z.string().min(1).nullable(),
     reason: SpotifyPublishIncompleteReasonSchema,
+    positions: KeptPositionsSchema.optional(),
   }),
 ]);
 
@@ -761,6 +782,7 @@ export const SaveToSpotifyRequestSchema = z.strictObject({
   name: PlaylistNameSchema,
   coverImageBase64: z.string().min(1).max(400_000).optional(),
   persistToLibrary: z.boolean().default(true),
+  trackSelection: TrackSelectionSchema.optional(),
 });
 
 export const AI_PROMPT_MAX_LENGTH = 2_000;
@@ -998,7 +1020,6 @@ export const AiGenerationFailureSchema = z
     { path: ["seedNotFound"] },
   );
 
-const PlaylistPositionSchema = z.number().int().min(1).max(MAX_TRACKS);
 const TrackCountSchema = z.number().int().min(0).max(MAX_TRACKS);
 const ProviderTrackIdSchema = z.string().min(1);
 
@@ -1189,6 +1210,7 @@ export const AiSessionDestinationSchema = z.discriminatedUnion("status", [
   z.strictObject({
     status: z.literal("transfer_prepared"),
     transfer: PlaylistTransferSchema.strict(),
+    positions: KeptPositionsSchema.optional(),
   }),
 ]);
 
@@ -1234,6 +1256,7 @@ export const PublishAiPlaylistRequestSchema = SaveToSpotifyRequestSchema;
 
 export const TransferAiPlaylistRequestSchema = z.strictObject({
   name: PlaylistNameSchema,
+  trackSelection: TrackSelectionSchema.optional(),
 });
 
 export type ArtistDto = z.infer<typeof ArtistSchema>;
@@ -1262,6 +1285,8 @@ export type PlaylistTransferOfferDto = z.infer<
   typeof PlaylistTransferOfferSchema
 >;
 export type CreateTransferRequest = z.infer<typeof CreateTransferRequestSchema>;
+export type TrackOccurrence = z.infer<typeof TrackOccurrenceSchema>;
+export type TrackSelection = z.infer<typeof TrackSelectionSchema>;
 export type PlaylistTransferDto = z.infer<typeof PlaylistTransferSchema>;
 export type PlaylistLibraryPage = z.infer<typeof PlaylistLibraryPageSchema>;
 export type ArtistImages = z.infer<typeof ArtistImagesSchema>;

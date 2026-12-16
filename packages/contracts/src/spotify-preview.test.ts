@@ -12,6 +12,8 @@ import {
   SpotifyPreviewSchema,
   SpotifyPreviewStateSchema,
   SpotifyPreviewStreamEventSchema,
+  TrackSelectionSchema,
+  MAX_TRACKS,
 } from "./index";
 
 const PREVIEW_ID = "AbCdEfGhIjKlMnOpQrSt_-";
@@ -231,6 +233,7 @@ describe("Spotify destination contract", () => {
           expiresAt: EXPIRES_AT,
           trackCount: 1,
         },
+        positions: [1],
       }).status,
     ).toBe("transfer_prepared");
     expect(AiSessionStateSchema.shape.destination).toBeDefined();
@@ -261,6 +264,41 @@ describe("Save to Spotify request contract", () => {
     expect(SaveToSpotifyRequestSchema.safeParse({ name: "  " }).success).toBe(
       false,
     );
+  });
+});
+
+describe("Track selection contract", () => {
+  it("accepts ordered occurrences of the authorized result", () => {
+    const trackSelection = [
+      { position: 1, trackId: "t1" },
+      { position: 3, trackId: "t3" },
+    ];
+
+    expect(
+      SaveToSpotifyRequestSchema.parse({ name: "Mix", trackSelection }),
+    ).toMatchObject({ trackSelection });
+    expect(TrackSelectionSchema.parse(trackSelection)).toEqual(trackSelection);
+  });
+
+  it("rejects empty, oversized or malformed selections", () => {
+    const tooMany = Array.from({ length: MAX_TRACKS + 1 }, (_, index) => ({
+      position: (index % MAX_TRACKS) + 1,
+      trackId: `t${index}`,
+    }));
+
+    for (const invalid of [
+      [],
+      tooMany,
+      [{ position: 0, trackId: "t1" }],
+      [{ position: MAX_TRACKS + 1, trackId: "t1" }],
+      [{ position: 1.5, trackId: "t1" }],
+      [{ position: 1, trackId: "" }],
+      [{ position: 1, trackId: "x".repeat(65) }],
+      [{ position: 1 }],
+      [{ position: 1, trackId: "t1", uri: "spotify:track:other" }],
+    ]) {
+      expect(TrackSelectionSchema.safeParse(invalid).success).toBe(false);
+    }
   });
 });
 

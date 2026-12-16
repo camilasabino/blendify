@@ -219,6 +219,8 @@ test.describe('Create with AI preview expiry', () => {
         accessKey: AI_REVIEW_ACCESS_KEY,
         prompt: AI_REVIEW_PROMPT,
         playlistTitle: null,
+        removedPositions: [],
+        curatedResult: null,
       }),
     )
     await page.route(`**/api/ai/sessions/${AI_REVIEW_SESSION_ID}`, (route) =>

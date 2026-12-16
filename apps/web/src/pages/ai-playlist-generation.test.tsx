@@ -1129,6 +1129,8 @@ describe('Create with AI playlist title', () => {
       accessKey: 'next-key',
       prompt: AI_PROMPT,
       playlistTitle: null,
+      removedPositions: [],
+      curatedResult: null,
     })
     expect(
       JSON.parse(sessionStorage.getItem('blendify.aiHomeNotice') ?? '{}'),

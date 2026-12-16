@@ -209,6 +209,7 @@ describe("useSpotifyPreviewLifecycle", () => {
         title: "Stored title",
         coverOption: false,
         saveAttempted: false,
+        removedPositions: [],
       }),
     );
 
@@ -222,6 +223,37 @@ describe("useSpotifyPreviewLifecycle", () => {
     ]);
     expect(usePlaylistRunStore.getState().run?.status).toMatchObject({
       spotify: { title: "Stored title", coverOption: false },
+    });
+  });
+
+  it("restores a reference stored before songs could be removed", async () => {
+    stubApi({
+      [`GET /api/previews/${PREVIEW_ID}`]: () =>
+        jsonResponse(previewState(null)),
+    });
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 2,
+        feature: "mix",
+        request: spec.request,
+        previewId: PREVIEW_ID,
+        expiresAt: "2026-01-01T00:20:00.000Z",
+        title: "Stored title",
+        coverOption: false,
+        saveAttempted: false,
+      }),
+    );
+
+    renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(usePlaylistRunStore.getState().run?.status).toMatchObject({
+      phase: "succeeded",
+      curation: { removed: [] },
+      spotify: { title: "Stored title" },
     });
   });
 
@@ -293,6 +325,7 @@ describe("useSpotifyPreviewLifecycle", () => {
       "expiresAt",
       "feature",
       "previewId",
+      "removedPositions",
       "request",
       "saveAttempted",
       "title",
@@ -319,6 +352,7 @@ describe("useSpotifyPreviewLifecycle", () => {
         title: "Stored title",
         coverOption: false,
         saveAttempted: true,
+        removedPositions: [],
       }),
     );
 
@@ -352,6 +386,7 @@ describe("useSpotifyPreviewLifecycle", () => {
         title: "Stored title",
         coverOption: false,
         saveAttempted: false,
+        removedPositions: [],
       }),
     );
     renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
@@ -388,6 +423,7 @@ describe("useSpotifyPreviewLifecycle", () => {
         title: "Stored title",
         coverOption: false,
         saveAttempted: false,
+        removedPositions: [],
       }),
     );
     renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });

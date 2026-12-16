@@ -67,6 +67,7 @@ function storedMixResult(overrides: Record<string, unknown> = {}) {
     request: jazzRequest,
     playlist: playlistWithTransfer,
     transfer: null,
+    removedTracks: [],
     ...overrides,
   };
 }
@@ -144,6 +145,7 @@ describe("Guest result persistence", () => {
     expect(Object.keys(stored).sort()).toEqual([
       "feature",
       "playlist",
+      "removedTracks",
       "request",
       "transfer",
       "version",
@@ -196,6 +198,7 @@ describe("Guest result persistence", () => {
       },
       playlist: discoverPlaylist,
       transfer: null,
+      removedTracks: [],
     });
 
     const mix = renderWithProviders(<App />, { route: "/app/mix" });

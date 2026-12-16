@@ -165,6 +165,8 @@ test.describe('Create with AI failure recovery', () => {
       accessKey: AI_REVIEW_ACCESS_KEY,
       prompt: AI_REVIEW_PROMPT,
       playlistTitle: 'Night run',
+      removedPositions: [],
+      curatedResult: null,
     })
     await page.addInitScript({
       content: `sessionStorage.setItem('blendify.aiSession', ${JSON.stringify(stored)})`,

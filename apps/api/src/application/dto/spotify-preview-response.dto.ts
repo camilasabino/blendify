@@ -65,12 +65,18 @@ export function toSpotifyDestinationResponse(
         savedToLibrary: destination.savedToLibrary,
         spotifyId: destination.spotifyPlaylist.spotifyId,
         coverUploadFailed: destination.coverUploadFailed,
+        ...(destination.positions
+          ? { positions: [...destination.positions] }
+          : {}),
       };
     case 'publish_incomplete':
       return {
         status: 'publish_incomplete',
         spotifyUrl: destination.spotifyPlaylist?.spotifyUrl ?? null,
         reason: destination.reason,
+        ...(destination.positions
+          ? { positions: [...destination.positions] }
+          : {}),
       };
   }
 }

@@ -26,7 +26,10 @@ export class TransfersController {
     @Body(new ZodValidationPipe(CreateTransferRequestSchema))
     body: CreateTransferRequest,
   ): Promise<PlaylistTransferDto> {
-    const transfer = await this.createTransfer.execute(body.transferToken);
+    const transfer = await this.createTransfer.execute(
+      body.transferToken,
+      body.trackPositions,
+    );
     return {
       url: transfer.url,
       expiresAt: transfer.expiresAt.toISOString(),

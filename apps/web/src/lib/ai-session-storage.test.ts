@@ -16,6 +16,8 @@ describe('ai session storage', () => {
       accessKey: 'access-key',
       prompt: 'Music like Björk',
       playlistTitle: 'Run',
+      removedPositions: [],
+      curatedResult: null,
     })
 
     expect(readStoredAiSession()).toEqual({
@@ -23,11 +25,29 @@ describe('ai session storage', () => {
       accessKey: 'access-key',
       prompt: 'Music like Björk',
       playlistTitle: 'Run',
+      removedPositions: [],
+      curatedResult: null,
     })
     expect(sessionStorage.getItem('blendify.aiSession')).not.toBeNull()
 
     clearStoredAiSession()
     expect(readStoredAiSession()).toBeNull()
+  })
+
+  it('reads a session stored before songs could be removed', () => {
+    sessionStorage.setItem(
+      'blendify.aiSession',
+      JSON.stringify({ sessionId: 'a', accessKey: 'k', prompt: 'b', playlistTitle: null }),
+    )
+
+    expect(readStoredAiSession()).toEqual({
+      sessionId: 'a',
+      accessKey: 'k',
+      prompt: 'b',
+      playlistTitle: null,
+      removedPositions: [],
+      curatedResult: null,
+    })
   })
 
   it('ignores malformed stored values', () => {
@@ -44,7 +64,7 @@ describe('ai session storage', () => {
     }
     vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked, removeItem: blocked })
 
-    expect(() => writeStoredAiSession({ sessionId: 'a', accessKey: 'k', prompt: 'b', playlistTitle: null })).not.toThrow()
+    expect(() => writeStoredAiSession({ sessionId: 'a', accessKey: 'k', prompt: 'b', playlistTitle: null, removedPositions: [], curatedResult: null })).not.toThrow()
     expect(readStoredAiSession()).toBeNull()
     expect(() => clearStoredAiSession()).not.toThrow()
   })

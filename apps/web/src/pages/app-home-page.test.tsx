@@ -260,6 +260,8 @@ describe('Create home', () => {
         accessKey: 'access-key',
         prompt: 'Upbeat songs for a long run',
         playlistTitle: null,
+        removedPositions: [],
+        curatedResult: null,
       })
       renderHome()
 
@@ -281,6 +283,8 @@ describe('Create home', () => {
         accessKey: 'access-key',
         prompt: 'Upbeat songs for a long run',
         playlistTitle: 'Night run',
+        removedPositions: [],
+        curatedResult: null,
         homeNotice: {
           kind: 'preview',
           noticeId: 'preview:Night run',
@@ -301,6 +305,8 @@ describe('Create home', () => {
         sessionId: 'session-id',
         prompt: 'Upbeat songs for a long run',
         playlistTitle: 'Night run',
+        removedPositions: [],
+        curatedResult: null,
         homeNotice: {
           kind: 'preview',
           noticeId: 'preview:Night run',
@@ -315,6 +321,8 @@ describe('Create home', () => {
         accessKey: 'access-key',
         prompt: 'Upbeat songs for a long run',
         playlistTitle: null,
+        removedPositions: [],
+        curatedResult: null,
         homeNotice: {
           kind: 'preview',
           noticeId: 'preview:ready',

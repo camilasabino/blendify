@@ -1,14 +1,14 @@
-import type { GeneratedPlaylistDto, GenerationProgress } from '@blendify/contracts'
+import type {
+  GeneratedPlaylistDto,
+  GenerationProgress,
+  TrackDto,
+} from '@blendify/contracts'
+import { totalDurationMs } from '@/components/playlist/track-curation'
 import type { MessageKey } from '@/i18n/messages'
 import type { useT } from '@/i18n/use-t'
 import type { PlaylistRunFailure } from '@/hooks/use-playlist-run'
 import { getApiErrorMessage, isSpotifyRateLimited, type EmptyResultFamily } from '@/lib/api'
 import { classifyGenerationFailure } from '@/lib/generation-failure'
-import {
-  outcomeDurationMs,
-  outcomeTrackCount,
-  type GenerationOutcome,
-} from '@/lib/playlist-generation'
 import { formatSongCount } from '@/lib/song-count'
 import { formatListeningTime, toSafeHttpsUrl, toSpotifyUrl } from '@/lib/utils'
 
@@ -65,12 +65,12 @@ export function runFailureView(
 }
 
 export function resultMeta(
-  result: GenerationOutcome,
+  tracks: readonly TrackDto[],
   t: ReturnType<typeof useT>,
 ): string {
-  const durationMs = outcomeDurationMs(result)
+  const durationMs = totalDurationMs(tracks)
   return [
-    formatSongCount(outcomeTrackCount(result), t),
+    formatSongCount(tracks.length, t),
     durationMs > 0 ? formatListeningTime(durationMs) : null,
   ]
     .filter(Boolean)

@@ -12,6 +12,7 @@ import {
   stubApi,
   type PendingNdjsonStream,
 } from '@/test/app-harness'
+import { UNCURATED } from '@/components/playlist/track-curation'
 import { guestJazzPlaylist, jazzPreview } from '@/test/playlist-fixtures'
 
 const request: PlaylistRunSpec['request'] = {
@@ -309,7 +310,7 @@ describe('playlist run coordinator', () => {
 
     it('never asks Guest runs for confirmation', async () => {
       stubApi({ 'POST /api/generate/discover': pendingRoute([]) })
-      usePlaylistRunStore.getState().restore(guestSpec, { mode: 'guest', playlist: guestJazzPlaylist }, null)
+      usePlaylistRunStore.getState().restore(guestSpec, { mode: 'guest', playlist: guestJazzPlaylist }, null, UNCURATED)
 
       expect(startPlaylistRun({ ...discoverSpec, mode: 'guest' })).toBe('started')
     })

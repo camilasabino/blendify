@@ -1,3 +1,6 @@
+import { MAX_TRACKS } from '@blendify/contracts'
+import { z } from 'zod'
+
 const STORAGE_KEY = 'blendify.aiSession'
 const HOME_NOTICE_STORAGE_KEY = 'blendify.aiHomeNotice'
 
@@ -14,8 +17,16 @@ export type StoredAiSession = Readonly<{
   accessKey: string
   prompt: string
   playlistTitle: string | null
+  removedPositions: readonly number[]
+  curatedResult: string | null
   homeNotice?: AiHomeNotice | null
 }>
+
+const RemovedPositionsSchema = z
+  .array(z.number().int().min(1).max(MAX_TRACKS))
+  .max(MAX_TRACKS)
+
+const CURATED_RESULT_LENGTH = 8
 
 type StoredHomeNotice = Readonly<{
   sessionId: string
@@ -50,10 +61,13 @@ function isStoredHomeNotice(value: unknown): value is StoredHomeNotice {
   )
 }
 
-function isStoredAiSession(value: unknown): value is Omit<
+type StoredAiCredentials = Omit<
   StoredAiSession,
-  'homeNotice'
-> {
+  'homeNotice' | 'removedPositions' | 'curatedResult'
+> &
+  Partial<Pick<StoredAiSession, 'removedPositions' | 'curatedResult'>>
+
+function isStoredAiSession(value: unknown): value is StoredAiCredentials {
   if (!isRecord(value)) {
     return false
   }
@@ -64,7 +78,13 @@ function isStoredAiSession(value: unknown): value is Omit<
     typeof value.accessKey === 'string' &&
     value.accessKey.length > 0 &&
     typeof value.prompt === 'string' &&
-    (value.playlistTitle === null || typeof value.playlistTitle === 'string')
+    (value.playlistTitle === null || typeof value.playlistTitle === 'string') &&
+    (value.removedPositions === undefined ||
+      RemovedPositionsSchema.safeParse(value.removedPositions).success) &&
+    (value.curatedResult === undefined ||
+      value.curatedResult === null ||
+      (typeof value.curatedResult === 'string' &&
+        value.curatedResult.length === CURATED_RESULT_LENGTH))
   )
 }
 
@@ -130,6 +150,8 @@ export function readStoredAiSession(): StoredAiSession | null {
         accessKey: parsed.accessKey,
         prompt: parsed.prompt,
         playlistTitle: parsed.playlistTitle,
+        removedPositions: parsed.removedPositions ?? [],
+        curatedResult: parsed.curatedResult ?? null,
       })
     }
     clearStoredAiSession()
@@ -147,6 +169,8 @@ export function writeStoredAiSession(session: StoredAiSession): void {
       accessKey: session.accessKey,
       prompt: session.prompt,
       playlistTitle: session.playlistTitle,
+      removedPositions: session.removedPositions,
+      curatedResult: session.curatedResult,
     }
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(credentials))
     if (session.homeNotice !== undefined) {

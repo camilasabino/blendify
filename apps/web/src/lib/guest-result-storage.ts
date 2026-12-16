@@ -3,11 +3,14 @@ import {
   GenerateDiscoverRequestSchema,
   GenerateMixRequestSchema,
   GeneratedPlaylistSchema,
+  MAX_TRACKS,
   PlaylistTransferSchema,
+  TrackOccurrenceSchema,
   type GenerateDiscoverRequest,
   type GenerateMixRequest,
   type GeneratedPlaylistDto,
   type PlaylistTransferDto,
+  type TrackOccurrence,
 } from '@blendify/contracts'
 
 const STORAGE_KEY = 'blendify.guestResult'
@@ -17,6 +20,7 @@ const StoredResultBaseSchema = z.object({
   version: z.literal(STORAGE_VERSION),
   playlist: GeneratedPlaylistSchema,
   transfer: PlaylistTransferSchema.nullable(),
+  removedTracks: z.array(TrackOccurrenceSchema).max(MAX_TRACKS).default([]),
 })
 
 const StoredGuestResultSchema = z.discriminatedUnion('feature', [
@@ -34,6 +38,7 @@ export type StoredGuestResult = Readonly<
   {
     playlist: GeneratedPlaylistDto
     transfer: PlaylistTransferDto | null
+    removedTracks: readonly TrackOccurrence[]
   } & (
     | { feature: 'mix'; request: GenerateMixRequest }
     | { feature: 'discover'; request: GenerateDiscoverRequest }
@@ -74,9 +79,14 @@ export function readStoredGuestResult(now = Date.now()): StoredGuestResult | nul
     stored.transfer && isTransferUsable(stored.transfer, now)
       ? stored.transfer
       : null
+  const restored = {
+    playlist: stored.playlist,
+    transfer,
+    removedTracks: stored.removedTracks,
+  }
   return stored.feature === 'mix'
-    ? { feature: 'mix', request: stored.request, playlist: stored.playlist, transfer }
-    : { feature: 'discover', request: stored.request, playlist: stored.playlist, transfer }
+    ? { ...restored, feature: 'mix', request: stored.request }
+    : { ...restored, feature: 'discover', request: stored.request }
 }
 
 export function writeStoredGuestResult(result: StoredGuestResult): boolean {
@@ -89,6 +99,7 @@ export function writeStoredGuestResult(result: StoredGuestResult): boolean {
         request: result.request,
         playlist: result.playlist,
         transfer: result.transfer,
+        removedTracks: result.removedTracks,
       }),
     )
     return true

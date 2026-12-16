@@ -14,6 +14,12 @@ import {
   PLAYLIST_TRANSFER_GATEWAY,
   type PlaylistTransferGateway,
 } from '@/domain/repositories/playlist-transfer.gateway.port';
+import {
+  hasSamePositions,
+  partialPositions,
+  selectTracks,
+  type TrackOccurrenceRef,
+} from '@/domain/playlist/track-selection';
 import type { TransferPlaylist } from '@/domain/transfer/transfer-playlist';
 import { PlaylistName } from '@/domain/value-objects/playlist-name.vo';
 import {
@@ -38,6 +44,7 @@ export interface TransferAiPlaylistCommand {
   token: string;
   userId: string | null;
   name: string;
+  trackSelection?: TrackOccurrenceRef[];
 }
 
 @Injectable()
@@ -63,13 +70,12 @@ export class TransferAiPlaylistUseCase {
     if (command.userId !== null) {
       throw AiSessionError.destinationUnavailable();
     }
-    requireGeneratedResult(session);
-    if (hasPreparedTransfer(session)) {
+    const requested = transferPlaylistOf(session, command);
+    if (hasPreparedTransfer(session, requested.positions)) {
       trace.record('reused');
       return { token: command.token, session };
     }
     requireNoPendingRefinement(session);
-    transferPlaylistOf(session, command.name);
 
     const claimId = await this.sessions.acquireDestinationClaim(
       command.token,
@@ -94,12 +100,12 @@ export class TransferAiPlaylistUseCase {
     );
     try {
       const current = await this.find(command);
-      if (hasPreparedTransfer(current)) {
+      const { playlist, positions } = transferPlaylistOf(current, command);
+      if (hasPreparedTransfer(current, positions)) {
         trace.record('reused');
         return { token: command.token, session: current };
       }
       requireNoPendingRefinement(current);
-      const playlist = transferPlaylistOf(current, command.name);
 
       const transfer = await this.gateway.createTransfer(playlist);
       if (lease.isLost) {
@@ -108,9 +114,12 @@ export class TransferAiPlaylistUseCase {
       const prepared = withTransferPrepared(
         current,
         {
-          url: transfer.url,
-          expiresAt: transfer.expiresAt.toISOString(),
-          trackCount: transfer.trackCount,
+          transfer: {
+            url: transfer.url,
+            expiresAt: transfer.expiresAt.toISOString(),
+            trackCount: transfer.trackCount,
+          },
+          positions,
         },
         new Date(),
       );
@@ -154,16 +163,25 @@ export class TransferAiPlaylistUseCase {
 
 function transferPlaylistOf(
   session: AiSession,
-  name: string,
-): TransferPlaylist {
+  request: { name: string; trackSelection?: TrackOccurrenceRef[] },
+): { playlist: TransferPlaylist; positions: number[] | undefined } {
+  const result = requireGeneratedResult(session);
+  const { tracks, positions } = selectTracks(
+    result.playlist.tracks,
+    request.trackSelection,
+  );
   const playlist = toAiTransferPlaylist(
-    requireGeneratedResult(session),
-    PlaylistName.create(name).getValue(),
+    result,
+    PlaylistName.create(request.name).getValue(),
+    tracks,
   );
   if (!playlist) {
     throw TransferError.playlistRejected();
   }
-  return playlist;
+  return {
+    playlist,
+    positions: partialPositions(positions, result.playlist.tracks.length),
+  };
 }
 
 function requireNoPendingRefinement(session: AiSession): void {
@@ -172,13 +190,18 @@ function requireNoPendingRefinement(session: AiSession): void {
   }
 }
 
-function hasPreparedTransfer(session: AiSession): boolean {
+function hasPreparedTransfer(
+  session: AiSession,
+  positions: readonly number[] | undefined,
+): boolean {
   const destination = currentDestination(session, new Date());
   if (destination === null) {
     return false;
   }
-  if (destination.status === 'transfer_prepared') {
-    return true;
+  if (destination.status !== 'transfer_prepared') {
+    throw AiSessionError.destinationUnavailable();
   }
-  throw AiSessionError.destinationUnavailable();
+  return destination.positions && positions
+    ? hasSamePositions(destination.positions, positions)
+    : destination.positions === positions;
 }

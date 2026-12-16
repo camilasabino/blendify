@@ -1969,6 +1969,47 @@ reports `publish_incomplete` (`outcome_unknown`) and never retries.
 Create with AI uses the same preview → explicit publish pattern through
 `/api/ai/sessions` (generate, then publish), not `/api/previews/*`.
 
+#### Removing songs before saving or transferring
+
+Listeners can remove songs from an unsaved result in Mix, Discover and Create
+with AI, in both modes. The stored result and its recipe never change: the
+removals are a client-side selection over the result, and saving, publishing
+or transferring sends the kept songs.
+
+| Flow | Request field | Server check |
+|---|---|---|
+| Save a preview (`POST /api/previews/:previewId/save`), publish or transfer a Create with AI playlist | `trackSelection`: kept `{position, trackId}` occurrences of the result, ascending | Every occurrence must match the stored result at that position; otherwise `422 TRACK_SELECTION_INVALID` before any claim, quota or provider call. Omitted means the whole result |
+| Guest transfer (`POST /api/transfers`) | `trackPositions`: kept 1-based positions, ascending | Positions must exist in the signed playlist; the transfer token stays free of Spotify identifiers |
+
+- The Library entry records the saved track count and duration; the recipe
+  keeps the original generation parameters, so Reuse recipe generates the
+  original size again.
+- A save that already started keeps the selection it started with; later
+  requests, including one from another tab with a different selection, reuse
+  that attempt. A `published` or `publish_incomplete` destination carries the
+  kept `positions`, and the browser renders the settled playlist from them
+  rather than from its own selection.
+- A Create with AI `transfer_prepared` destination records the kept
+  `positions`. A transfer request for another selection prepares a new
+  Soundiiz link, and the browser only shows a prepared link whose positions
+  match the current selection.
+- `positions` is omitted when the whole result was kept, so records written
+  before this feature and responses to clients that do not curate are
+  unchanged.
+- Applying a Create with AI refinement keeps songs the listener removed out of
+  the new version when they reappear, matched by track.
+- Removals are not sent while editing. Redis only holds the kept `positions`
+  of a destination: for 24 hours in a Spotify Mode save outcome and until the
+  session expires in Create with AI. The tab's session storage keeps the
+  removed positions (Spotify Mode and Create with AI, the latter with a hash of
+  the result version) or the removed songs of the Guest result it already
+  stores.
+- Deploy the API before the web app: the previous API rejects
+  `trackSelection`. Existing previews, AI sessions and tab storage stay
+  readable. A tab still running the previous bundle cannot parse a destination
+  that carries `positions`, which only a curating client produces; reloading
+  it fixes that.
+
 ### 20.1a Preview playback (Embed and Connect)
 
 Spotify Mode can play a generation preview in the browser without saving first.
@@ -1978,6 +2019,11 @@ Library never embeds or Connect-plays a saved creation.
 |---|---|---|
 | Listen here | Spotify Embed (iFrame API) in the web app | No Blendify playback API; the embed talks to Spotify |
 | Play on a device | Spotify Connect | `GET /api/player/devices`, `POST /api/player/play` |
+
+Removing songs changes what the next playback request uses. A song already
+loaded in Listen here keeps playing until the listener picks another one, and a
+queue already started on a device is not modified: Spotify keeps the sequence
+it received, and starting playback again sends the kept songs.
 
 Connect needs the signed-in user's token and the existing scopes
 `user-read-playback-state` and `user-modify-playback-state`. Unsaved previews

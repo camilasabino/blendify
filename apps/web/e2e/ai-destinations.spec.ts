@@ -109,6 +109,7 @@ test.describe('Create with AI destinations', () => {
               expiresAt: '2099-01-01T00:00:00.000Z',
               trackCount: 20,
             },
+            positions: Array.from({ length: 20 }, (_, index) => index + 1),
           },
         }),
       })
@@ -133,7 +134,9 @@ test.describe('Create with AI destinations', () => {
     expect(requests).toHaveLength(1)
     expect(requests[0].postDataJSON()).toEqual({
       name: 'Blendify · Mix · Radiohead + Interpol',
+      trackSelection: expect.any(Array),
     })
+    expect(requests[0].postDataJSON().trackSelection).toHaveLength(20)
   })
 
   test('Spotify Mode saves the preview once under the edited title', async ({
@@ -147,17 +150,23 @@ test.describe('Create with AI destinations', () => {
     })
     await page.route(`${SESSION_URL}/publish`, async (route) => {
       await gate
-      await route.fulfill({
-        json: generatedState({
-          destination: {
-            status: 'published',
-            spotifyUrl: SPOTIFY_URL,
-            savedToLibrary: true,
-            spotifyId: 'playlist-1',
-            coverUploadFailed: false,
-          },
-        }),
+      const published = generatedState({
+        destination: {
+          status: 'published',
+          spotifyUrl: SPOTIFY_URL,
+          savedToLibrary: true,
+          spotifyId: 'playlist-1',
+          coverUploadFailed: false,
+        },
       })
+      if (published.execution?.status !== 'generated') {
+        throw new Error('Expected a generated session fixture')
+      }
+      published.execution.playlist = {
+        ...published.execution.playlist,
+        name: route.request().postDataJSON().name,
+      }
+      await route.fulfill({ json: published })
     })
 
     await generateLive(page)

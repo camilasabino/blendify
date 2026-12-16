@@ -394,6 +394,162 @@ describe('Spotify preview use cases', () => {
       expect(SpotifyPreviewStateSchema.safeParse(state).success).toBe(true);
     });
 
+    describe('with a curated selection', () => {
+      function selectionOf(
+        tracks: readonly { id: string }[],
+        positions: number[],
+      ) {
+        return positions.map((position) => ({
+          position,
+          trackId: tracks[position - 1].id,
+        }));
+      }
+
+      it('publishes only the selected occurrences, in their original order, keeping the recipe', async () => {
+        const world = createPreviewWorld();
+        const preview = await createPreview(world);
+        const { tracks } = preview.playlist;
+
+        await world.save.execute({
+          previewId: preview.previewId,
+          userId: OWNER.id,
+          ...SAVE,
+          trackSelection: selectionOf(tracks, [1, 3]),
+        });
+
+        const { playlist } = world.publish.mock.calls[0][0];
+        expect(playlist.tracks.map((track) => track.uri)).toEqual([
+          tracks[0].uri,
+          tracks[2].uri,
+        ]);
+        expect(playlist.trackCount).toBe(2);
+        expect(playlist.totalDurationMs).toBe(
+          tracks[0].durationMs + tracks[2].durationMs,
+        );
+        expect(playlist.generation).toEqual(preview.playlist.generation);
+        const stored = await world.repository.find(preview.previewId);
+        expect(stored?.playlist.tracks.map((track) => track.id)).toEqual(
+          tracks.map((track) => track.id),
+        );
+      });
+
+      it('rejects a selection outside the stored result before any side effect', async () => {
+        const world = createPreviewWorld();
+        const preview = await createPreview(world);
+        const { tracks } = preview.playlist;
+
+        for (const trackSelection of [
+          [{ position: 1, trackId: 'foreign-track' }],
+          [{ position: 4, trackId: tracks[0].id }],
+          selectionOf(tracks, [3, 1]),
+        ]) {
+          await expect(
+            world.save.execute({
+              previewId: preview.previewId,
+              userId: OWNER.id,
+              ...SAVE,
+              trackSelection,
+            }),
+          ).rejects.toMatchObject({ code: 'TRACK_SELECTION_INVALID' });
+        }
+
+        expect(world.publish).not.toHaveBeenCalled();
+        expect(world.quota.consume).not.toHaveBeenCalled();
+        await expect(
+          world.repository.findDestination(preview.previewId),
+        ).resolves.toBeNull();
+        await expect(
+          world.repository.hasSaveClaim(preview.previewId),
+        ).resolves.toBe(false);
+      });
+
+      it('keeps the started publication when a later request carries another selection', async () => {
+        const world = createPreviewWorld();
+        const preview = await createPreview(world);
+        const { tracks } = preview.playlist;
+        const command = {
+          previewId: preview.previewId,
+          userId: OWNER.id,
+          ...SAVE,
+        };
+        const first = await world.save.execute({
+          ...command,
+          trackSelection: selectionOf(tracks, [2]),
+        });
+
+        const second = await world.save.execute({
+          ...command,
+          trackSelection: selectionOf(tracks, [1, 2, 3]),
+        });
+
+        expect(first.destination).toMatchObject({
+          status: 'published',
+          positions: [2],
+        });
+        expect(second.destination).toEqual(first.destination);
+        expect(world.publish).toHaveBeenCalledTimes(1);
+        expect(
+          world.publish.mock.calls[0][0].playlist.tracks.map(
+            (track) => track.uri,
+          ),
+        ).toEqual([tracks[1].uri]);
+      });
+
+      it('reports a full publication, without positions, to a later curated request', async () => {
+        const world = createPreviewWorld();
+        const preview = await createPreview(world);
+        const { tracks } = preview.playlist;
+        const command = {
+          previewId: preview.previewId,
+          userId: OWNER.id,
+          ...SAVE,
+        };
+        const first = await world.save.execute({
+          ...command,
+          trackSelection: selectionOf(tracks, [1, 2, 3]),
+        });
+
+        const second = await world.save.execute({
+          ...command,
+          trackSelection: selectionOf(tracks, [2]),
+        });
+
+        expect(first.destination?.status).toBe('published');
+        expect(first.destination).not.toHaveProperty('positions');
+        expect(second.destination).toEqual(first.destination);
+        expect(world.publish).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps the selection of a publication that ended incomplete', async () => {
+        const world = createPreviewWorld();
+        const preview = await createPreview(world);
+        const { tracks } = preview.playlist;
+        world.publish.mockRejectedValueOnce(new Error('connection reset'));
+        const command = {
+          previewId: preview.previewId,
+          userId: OWNER.id,
+          ...SAVE,
+        };
+
+        const first = await world.save.execute({
+          ...command,
+          trackSelection: selectionOf(tracks, [1, 3]),
+        });
+        const second = await world.save.execute({
+          ...command,
+          trackSelection: selectionOf(tracks, [2]),
+        });
+
+        expect(first.destination).toMatchObject({
+          status: 'publish_incomplete',
+          reason: 'outcome_unknown',
+          positions: [1, 3],
+        });
+        expect(second.destination).toEqual(first.destination);
+        expect(SpotifyPreviewStateSchema.safeParse(second).success).toBe(true);
+      });
+    });
+
     it('never regenerates or queries the catalog', async () => {
       const world = createPreviewWorld();
       const source = generator();

@@ -1700,6 +1700,23 @@ describe('Create with AI sessions over HTTP', () => {
       expectNoDestinationSideEffects();
     });
 
+    it('publishes only the curated selection of the server-held playlist', async () => {
+      const owner = await sessionCookie('user-1');
+      const sessionKey = await generatedSession(owner);
+
+      await publish(
+        sessionKey,
+        { ...PUBLISH, trackSelection: [{ position: 2, trackId: 'r2' }] },
+        owner,
+      ).expect(200);
+
+      expect(world.spotify.addTracksToPlaylist).toHaveBeenCalledWith(
+        SPOTIFY_PLAYLIST.id,
+        ['spotify:track:r2'],
+      );
+      expect(world.playlists.save.mock.calls[0][0].trackCount).toBe(1);
+    });
+
     it('publishes the server-held playlist under the edited name for the current user', async () => {
       const owner = await sessionCookie('user-1');
       const sessionKey = await generatedSession(owner);
@@ -2080,6 +2097,72 @@ describe('Create with AI sessions over HTTP', () => {
         (await readSession(sessionKey).expect(200)).body,
       );
       expect(restored.destination).toEqual(expected);
+    });
+
+    it('transfers exactly the curated selection and replaces a prepared transfer for another selection', async () => {
+      const sessionKey = await generatedSession();
+      const onlySecond = [{ position: 2, trackId: 'r2' }];
+
+      const curated = await transfer(sessionKey, {
+        name: 'Mix',
+        trackSelection: onlySecond,
+      }).expect(200);
+      await transfer(sessionKey, {
+        name: 'Mix',
+        trackSelection: onlySecond,
+      }).expect(200);
+
+      expect(
+        AiSessionStateSchema.parse(curated.body).destination,
+      ).toMatchObject({
+        status: 'transfer_prepared',
+        transfer: { trackCount: 1 },
+        positions: [2],
+      });
+      expect(world.soundiiz.createTransfer).toHaveBeenCalledTimes(1);
+      expect(world.soundiiz.createTransfer).toHaveBeenLastCalledWith({
+        title: 'Mix',
+        tracks: [{ title: 'Song r2', artists: ['Radiohead'] }],
+      });
+
+      const restored = await transfer(sessionKey, { name: 'Mix' }).expect(200);
+
+      const restoredDestination = AiSessionStateSchema.parse(
+        restored.body,
+      ).destination;
+      expect(restoredDestination).toMatchObject({
+        status: 'transfer_prepared',
+        transfer: { trackCount: 2 },
+      });
+      expect(restoredDestination).not.toHaveProperty('positions');
+      expect(world.soundiiz.createTransfer).toHaveBeenCalledTimes(2);
+    });
+
+    it('rejects a selection outside the session result without calling Soundiiz', async () => {
+      const sessionKey = await generatedSession();
+
+      for (const trackSelection of [
+        [{ position: 1, trackId: 'r2' }],
+        [{ position: 3, trackId: 'r3' }],
+        [
+          { position: 2, trackId: 'r2' },
+          { position: 1, trackId: 'r1' },
+        ],
+      ]) {
+        const response = await transfer(sessionKey, {
+          name: 'Mix',
+          trackSelection,
+        }).expect(422);
+        expect(response.body).toMatchObject({
+          code: 'TRACK_SELECTION_INVALID',
+        });
+      }
+      await transfer(sessionKey, { name: 'Mix', trackSelection: [] }).expect(
+        400,
+      );
+
+      expect(world.soundiiz.createTransfer).not.toHaveBeenCalled();
+      expect(world.stored.get(sessionKey)?.destination).toBeNull();
     });
 
     it('keeps the Soundiiz error typed and lets the Guest retry', async () => {

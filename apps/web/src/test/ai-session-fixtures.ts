@@ -140,7 +140,14 @@ export function failedAiSessionState(
 export function storeAiSession(prompt = AI_PROMPT, playlistTitle: string | null = null) {
   sessionStorage.setItem(
     'blendify.aiSession',
-    JSON.stringify({ sessionId: AI_SESSION_ID, accessKey: AI_ACCESS_KEY, prompt, playlistTitle }),
+    JSON.stringify({
+      sessionId: AI_SESSION_ID,
+      accessKey: AI_ACCESS_KEY,
+      prompt,
+      playlistTitle,
+      removedPositions: [],
+      curatedResult: null,
+    }),
   )
 }
 

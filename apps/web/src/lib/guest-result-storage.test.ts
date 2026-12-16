@@ -26,6 +26,7 @@ const result: StoredGuestResult = {
     expiresAt: "2026-10-30T13:00:00.000Z",
     trackCount: 1,
   },
+  removedTracks: [],
 };
 
 describe("guest result storage", () => {
@@ -38,6 +39,16 @@ describe("guest result storage", () => {
       version: 1,
       feature: "mix",
     });
+    expect(readStoredGuestResult(NOW)).toMatchObject(result);
+  });
+
+  it("reads a result stored before songs could be removed", () => {
+    const { removedTracks: _removedTracks, ...previous } = result;
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...previous, version: 1 }),
+    );
+
     expect(readStoredGuestResult(NOW)).toMatchObject(result);
   });
 

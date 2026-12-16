@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import {
+  removedPositions,
+  type TrackCuration,
+} from '@/components/playlist/track-curation'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { onPageResume } from '@/lib/page-resume'
 import type { SpotifyGenerationOutcome } from '@/lib/playlist-generation'
@@ -22,6 +26,7 @@ function referenceOf(
   spec: PlaylistRunSpec,
   outcome: SpotifyGenerationOutcome,
   session: SpotifySession,
+  curation: TrackCuration,
 ): StoredSpotifyPreview | null {
   if (spec.mode !== 'spotify' || session.save.phase === 'expired') {
     return null
@@ -32,6 +37,7 @@ function referenceOf(
     title: session.title,
     coverOption: session.coverOption,
     saveAttempted: session.hadSaveAttempt,
+    removedPositions: removedPositions(curation),
   }
   return spec.feature === 'mix'
     ? { ...shared, feature: 'mix', request: spec.request }
@@ -44,15 +50,15 @@ function storedReferenceOf(run: PlaylistRun | null): StoredSpotifyPreview | null
   }
   const { status } = run
   if (status.phase === 'active' && status.previous) {
-    const { spec, outcome, spotify } = status.previous
-    return referenceOf(spec, outcome, spotify)
+    const { spec, outcome, spotify, curation } = status.previous
+    return referenceOf(spec, outcome, spotify, curation)
   }
   if (
     status.phase === 'succeeded' &&
     status.outcome.mode === 'spotify' &&
     status.spotify
   ) {
-    return referenceOf(run.spec, status.outcome, status.spotify)
+    return referenceOf(run.spec, status.outcome, status.spotify, status.curation)
   }
   return null
 }

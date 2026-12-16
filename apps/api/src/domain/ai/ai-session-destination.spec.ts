@@ -48,6 +48,7 @@ describe('currentDestination', () => {
       status: 'transfer_prepared',
       preparedAt: ago(60_000),
       transfer: { url: 'https://soundiiz.com/x', expiresAt, trackCount: 3 },
+      positions: [1, 2, 3],
     });
 
     expect(currentDestination(session(prepared(ago(0))), NOW)).toBeNull();

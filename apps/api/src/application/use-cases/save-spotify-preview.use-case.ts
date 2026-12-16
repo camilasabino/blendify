@@ -9,7 +9,13 @@ import {
   type SpotifyPreview,
   type SpotifyPreviewDestinationRecord,
 } from '@/domain/preview/spotify-preview';
+import { isSettled } from '@/domain/publication/spotify-destination';
 import { PUBLICATION_OUTCOME_RETENTION_MS } from '@/domain/preview/spotify-preview.policy';
+import {
+  partialPositions,
+  selectTracks,
+  type TrackOccurrenceRef,
+} from '@/domain/playlist/track-selection';
 import type {
   PublishingSpotifyDestination,
   SpotifyDestination,
@@ -33,6 +39,7 @@ import {
 import {
   SpotifyPublicationRunner,
   type DestinationStore,
+  type SelectedPublicationPlaylist,
 } from '@/application/services/spotify-publication.runner';
 import type { User } from '@/domain/user/user.entity';
 
@@ -42,6 +49,7 @@ export interface SaveSpotifyPreviewCommand {
   name: string;
   coverImageBase64?: string;
   persistToLibrary: boolean;
+  trackSelection?: TrackOccurrenceRef[];
 }
 
 @Injectable()
@@ -63,7 +71,8 @@ export class SaveSpotifyPreviewUseCase {
         store,
         coverImageBase64: command.coverImageBase64,
         persistToLibrary: command.persistToLibrary,
-        loadPlaylist: (user) => store.playlistFor(user, command.name),
+        loadPlaylist: (user) =>
+          store.playlistFor(user, command.name, command.trackSelection),
         inProgressError: () => PreviewError.saveInProgress(),
         onOutcome: (event) =>
           logPreviewSave(saveOutcomeOf(event), {
@@ -104,6 +113,8 @@ class SpotifyPreviewDestinationStore implements DestinationStore {
   private current: SpotifyPreviewDestinationRecord | null = null;
   private loaded: SpotifyPreview | null = null;
   private expiresAt = '';
+  private attempt: { id: string; name: string } | null = null;
+  private selectedName = '';
 
   constructor(
     private readonly previews: SpotifyPreviewRepositoryPort,
@@ -147,20 +158,30 @@ class SpotifyPreviewDestinationStore implements DestinationStore {
     return record?.destination ?? null;
   }
 
-  playlistFor(user: User, name: string): Playlist {
+  playlistFor(
+    user: User,
+    name: string,
+    trackSelection: TrackOccurrenceRef[] | undefined,
+  ): SelectedPublicationPlaylist {
     if (!this.loaded) {
       throw PreviewError.notFound();
     }
     const { playlist } = this.loaded;
-    return Playlist.create({
+    const { tracks, positions } = selectTracks(playlist.tracks, trackSelection);
+    const created = Playlist.create({
       id: randomUUID(),
       userId: user.id,
       name,
       description: playlist.description,
       seeds: [...playlist.seeds],
-      tracks: playlist.tracks.map(fromTrackResponse),
+      tracks: tracks.map(fromTrackResponse),
       generation: playlist.generation,
     });
+    this.selectedName = created.name.getValue();
+    return {
+      playlist: created,
+      positions: partialPositions(positions, playlist.tracks.length),
+    };
   }
 
   acquireClaim(ttlMs: number): Promise<string | null> {
@@ -186,16 +207,20 @@ class SpotifyPreviewDestinationStore implements DestinationStore {
     );
     if (started) {
       this.current = record;
+      this.attempt = { id: publishing.attemptId, name: this.selectedName };
     }
     return started;
   }
 
-  saveOutcome(
+  async saveOutcome(
     destination: SpotifyDestination,
     attemptId: string,
   ): Promise<boolean> {
     if (!this.current) {
       throw PreviewError.notFound();
+    }
+    if (isSettled(destination) && this.attempt?.id === attemptId) {
+      await this.recordPublishedName(this.attempt.name);
     }
     this.current = withDestination(this.current, destination, new Date());
     return this.previews.saveDestinationOutcome(
@@ -203,6 +228,24 @@ class SpotifyPreviewDestinationStore implements DestinationStore {
       attemptId,
       PUBLICATION_OUTCOME_RETENTION_MS,
     );
+  }
+
+  private async recordPublishedName(name: string): Promise<void> {
+    const preview = this.loaded;
+    if (!preview || preview.playlist.name === name) {
+      return;
+    }
+    const ttlMs = Date.parse(preview.expiresAt) - Date.now();
+    if (ttlMs <= 0) {
+      return;
+    }
+    const renamed = { ...preview, playlist: { ...preview.playlist, name } };
+    this.loaded = renamed;
+    try {
+      await this.previews.create(renamed, ttlMs);
+    } catch {
+      logPreviewDiagnostic('state_not_persisted');
+    }
   }
 
   restore(attemptId: string): Promise<boolean> {

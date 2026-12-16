@@ -76,13 +76,20 @@ export type PublicationDiagnostic =
   | 'usage_not_recorded'
   | 'publish_interrupted';
 
+export interface SelectedPublicationPlaylist {
+  playlist: Playlist;
+  positions?: number[];
+}
+
 export interface SpotifyPublicationRequest {
   userId: string;
   store: DestinationStore;
   coverImageBase64?: string;
   persistToLibrary: boolean;
   assertStartable?: () => void;
-  loadPlaylist: (user: User) => Playlist | Promise<Playlist>;
+  loadPlaylist: (
+    user: User,
+  ) => SelectedPublicationPlaylist | Promise<SelectedPublicationPlaylist>;
   inProgressError: () => Error;
   onOutcome?: (event: PublicationOutcomeEvent) => void;
   onDiagnostic?: (event: PublicationDiagnostic, error?: unknown) => void;
@@ -144,10 +151,15 @@ export class SpotifyPublicationRunner {
       if (current?.status === 'publishing') {
         return await this.settleAbandoned(request, current);
       }
-      const playlist = await request.loadPlaylist(user);
+      const selected = await request.loadPlaylist(user);
       const cover = coverBytes(request.coverImageBase64);
       await this.quota.consume(user.id);
-      return await this.publishOnce(request, { playlist, user, lease, cover });
+      return await this.publishOnce(request, {
+        ...selected,
+        user,
+        lease,
+        cover,
+      });
     } finally {
       await lease.release();
     }
@@ -175,6 +187,7 @@ export class SpotifyPublicationRunner {
     request: SpotifyPublicationRequest,
     attempt: {
       playlist: Playlist;
+      positions?: number[];
       user: User;
       lease: DestinationLease;
       cover?: Buffer;
@@ -187,7 +200,7 @@ export class SpotifyPublicationRunner {
 
     const provider = this.providers.forUser(user.id);
     const attemptId = randomUUID();
-    let working = startPublication(attemptId, new Date());
+    let working = startPublication(attemptId, new Date(), attempt.positions);
     await this.start(request, working);
 
     const fields = {
@@ -222,6 +235,7 @@ export class SpotifyPublicationRunner {
           },
           savedToLibrary: request.persistToLibrary,
           coverUploadFailed: detail.coverUploadFailed === true,
+          ...(working.positions ? { positions: working.positions } : {}),
         },
         new Date(),
       );

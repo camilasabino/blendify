@@ -126,6 +126,9 @@ function toDestination(
     return {
       status: 'transfer_prepared',
       transfer: { ...destination.transfer },
+      ...(destination.positions
+        ? { positions: [...destination.positions] }
+        : {}),
     };
   }
   return toSpotifyDestinationResponse(destination);

@@ -13,7 +13,17 @@ import {
 } from '@/components/playlist/generation-result-parts'
 import { resultMeta } from '@/components/playlist/generation-result-helpers'
 import { CoverToggle } from '@/components/playlist/generation-form-shared'
+import {
+  CuratedTracks,
+  type TrackEditing,
+} from '@/components/playlist/curated-tracks'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
+import {
+  UNCURATED,
+  curatedTracks,
+  curationKeeping,
+  curationKey,
+} from '@/components/playlist/track-curation'
 import { PlaylistTitleField } from '@/components/spotify-destination/playlist-title-field'
 import { SpotifyDestinationOutcome } from '@/components/spotify-destination/spotify-destination-outcome'
 import {
@@ -51,6 +61,7 @@ export type SpotifyPreviewResultProps = Readonly<{
   outcome: SpotifyGenerationOutcome
   session: SpotifySession
   actions: SpotifyPreviewActions
+  editing: TrackEditing | null
   requestedTrackCount: number
   focusOnArrival: boolean
   copied: boolean
@@ -143,12 +154,32 @@ function ConfirmingStatus({
   )
 }
 
+function destinationEditing(
+  playlist: SpotifyPreviewPlaylistDto | null,
+  save: SpotifySession['save'],
+  editing: TrackEditing | null,
+): TrackEditing | null {
+  if (!playlist || save.phase !== 'settled') {
+    return editing
+  }
+  const curation = curationKeeping(playlist.tracks, save.destination.positions)
+  return {
+    curation,
+    canEdit: false,
+    savedWithAnotherSelection:
+      editing !== null && curationKey(editing.curation) !== curationKey(curation),
+    onChange: () => undefined,
+  }
+}
+
 function PreviewTracks({
   playlist,
+  editing,
   spotifyId = null,
   spotifyUrl = null,
 }: Readonly<{
   playlist: SpotifyPreviewPlaylistDto | null
+  editing: TrackEditing | null
   spotifyId?: string | null
   spotifyUrl?: string | null
 }>) {
@@ -157,12 +188,17 @@ function PreviewTracks({
   }
 
   return (
-    <PlaylistPreview
-      mode="full"
-      tracks={playlist.tracks}
-      spotifyId={spotifyId}
-      spotifyUrl={spotifyUrl}
-    />
+    <CuratedTracks tracks={playlist.tracks} editing={editing}>
+      {({ tracks, rowAction }) => (
+        <PlaylistPreview
+          mode="full"
+          tracks={tracks}
+          spotifyId={spotifyId}
+          spotifyUrl={spotifyUrl}
+          rowAction={rowAction}
+        />
+      )}
+    </CuratedTracks>
   )
 }
 
@@ -171,6 +207,7 @@ export function SpotifyPreviewResult({
   outcome,
   session,
   actions,
+  editing: localEditing,
   requestedTrackCount,
   focusOnArrival,
   copied,
@@ -186,6 +223,7 @@ export function SpotifyPreviewResult({
   const [saveRequested, setSaveRequested] = useState(false)
   const { playlist } = outcome.preview
   const { save } = session
+  const editing = destinationEditing(playlist, save, localEditing)
   const trackCount = playlist?.tracks.length ?? 0
   const { isNearCompleteFill, isShortFill } = useGenerationFill(
     trackCount,
@@ -193,7 +231,11 @@ export function SpotifyPreviewResult({
   )
   const inFlight = isSaveInFlight(save)
   const isUnsaved = isUnsavedSave(save)
-  const meta = resultMeta(outcome, t)
+  const keptTracks = curatedTracks(
+    playlist?.tracks ?? [],
+    editing?.curation ?? UNCURATED,
+  ).map(({ track }) => track)
+  const meta = resultMeta(keptTracks, t)
   const settledUrl =
     save.phase === 'settled' ? toSpotifyUrl(save.destination.spotifyUrl) : null
 
@@ -251,6 +293,7 @@ export function SpotifyPreviewResult({
   const tracks = (
     <PreviewTracks
       playlist={playlist}
+      editing={editing}
       spotifyId={published?.spotifyId}
       spotifyUrl={published?.spotifyUrl}
     />

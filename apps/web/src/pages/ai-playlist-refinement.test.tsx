@@ -142,6 +142,7 @@ describe('Create with AI refinement', () => {
         expiresAt: '2099-01-01T00:00:00.000Z',
         trackCount: 20,
       },
+      positions: Array.from({ length: 20 }, (_, index) => index + 1),
     })
     const states = [generatedAiSessionState(), transferred]
     await renderPage({
@@ -257,6 +258,7 @@ describe('Create with AI refinement', () => {
             expiresAt: '2099-01-01T00:00:00.000Z',
             trackCount: 20,
           },
+          positions: Array.from({ length: 20 }, (_, index) => index + 1),
         }),
       },
     )
@@ -390,7 +392,14 @@ describe('Create with AI refinement', () => {
       Object.keys(
         JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
       ).sort(),
-    ).toEqual(['accessKey', 'playlistTitle', 'prompt', 'sessionId'])
+    ).toEqual([
+      'accessKey',
+      'curatedResult',
+      'playlistTitle',
+      'prompt',
+      'removedPositions',
+      'sessionId',
+    ])
     expect(sessionStorage.getItem('blendify.aiHomeNotice')).not.toBeNull()
     const sessionRequests = fetchMock.mock.calls.filter(([url]) =>
       String(url).includes('/api/ai/sessions/'),
