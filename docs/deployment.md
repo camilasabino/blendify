@@ -1034,6 +1034,9 @@ so it is scoped to `api.melofuse.app`.
 
 ## 10. Spotify Developer Dashboard
 
+Melofuse uses its own Spotify application, separate from the one Blendify used.
+Section 28.6 covers switching a running deployment to another application.
+
 App settings:
 
 | Field | Value |
@@ -1046,8 +1049,8 @@ App settings:
 
 Redirect URIs must match exactly; `localhost` is not accepted. Catalog reads use
 Client Credentials, so the dashboard allowlist does **not** restrict them; the
-API's own access policy does (section 21). The client secret lives only in
-Railway.
+API's own access policy does (section 21). The production client secret lives
+only in Railway; local development keeps it in the untracked `apps/api/.env`.
 
 ## 11. Logging and privacy
 
@@ -3527,7 +3530,7 @@ The user-facing cutover is the redirect of `blendifymusic.com` in step 15.
 | `.railway/railway.ts`: project name, `FRONTEND_URL`, `SPOTIFY_REDIRECT_URI` | Railway: new project, its services, variables, project token, custom domain |
 | `apps/web/wrangler.jsonc`: Worker `melofuse-web` | Cloudflare: zone `melofuse.app`, Worker custom domain, Email Routing, redirect rule on `blendifymusic.com` |
 | `ci.yml`, `deploy-web.yml`: `VITE_API_URL`, smoke URL, deploy gates | GitHub: `MELOFUSE_*` variables and secret, repository rename, social preview |
-| SEO metadata, `robots.txt`, `sitemap.xml`, legal contacts | Spotify Developer Dashboard: app name, Website, Redirect URIs, Privacy URL |
+| SEO metadata, `robots.txt`, `sitemap.xml`, legal contacts | Spotify Developer Dashboard: a new application named Melofuse, and its client ID and secret in Railway and in local `.env` files (section 28.6) |
 | Migration `20261216000000_rename_users_truncate_guard_setting` | Mailboxes `hello@`, `privacy@`, `security@melofuse.app` |
 
 ### 28.2 Do not do before the cutover
@@ -3542,8 +3545,8 @@ The user-facing cutover is the redirect of `blendifymusic.com` in step 15.
   migrations against the Blendify database.
 - Do not create the new Railway resources by duplicating the production
   environment: that copies production secrets.
-- Do not remove or edit the existing Spotify Redirect URIs, rename the Spotify
-  app, or add any redirect on `blendifymusic.com`.
+- Do not remove or edit the existing Redirect URIs of the Blendify Spotify
+  application, or add any redirect on `blendifymusic.com`.
 
 ### 28.3 Phase A: prepare and validate, before the merge
 
@@ -3572,9 +3575,11 @@ Owner actions are marked **[owner]**.
 4. **[owner]** Railway and Cloudflare: custom domain `api.melofuse.app` on the
    new `api` (port 8080); create the `CNAME` and any `TXT` record it shows,
    **DNS only**. Wait for an active certificate.
-5. **[owner]** Spotify Developer Dashboard (same app): **add** Redirect URI
-   `https://api.melofuse.app/api/auth/spotify/callback`. Change nothing else.
-   Both deployments share the app's rate budget from this point.
+5. **[owner]** Spotify Developer Dashboard, existing Blendify application:
+   **add** Redirect URI `https://api.melofuse.app/api/auth/spotify/callback`.
+   Change nothing else. Melofuse is validated and cut over with the Blendify
+   application and moves to its own in section 28.6. Until that switch, both
+   deployments share one rate budget.
 6. **[owner]** Railway: deploy the head commit of the pull request to the new
    `api` and `ai`. The pre-deploy command applies every migration to the empty
    database. Expect `curl -s https://api.melofuse.app/api/health` →
@@ -3627,9 +3632,11 @@ including the check that Blendify is unaffected.
     `already-active`.
 13. Re-run the health check, a sign-in and a Mix preview on `melofuse.app`.
     Remove Cloudflare Access if it was added in step 7.
-14. **[owner]** Spotify Developer Dashboard: rename the app to Melofuse (this
-    changes the consent screen), Website `https://melofuse.app`, Privacy URL
-    `https://melofuse.app/privacy`.
+14. **[owner]** Spotify Developer Dashboard: the existing application cannot be
+    renamed. Create a new application named Melofuse with the settings of
+    section 10, including both Redirect URIs and User Management. Creating it
+    changes nothing in production and does not block step 15: Melofuse keeps
+    the Blendify application until section 28.6.
 15. **[owner] Cutover.** Cloudflare Redirect Rule on
     `http.host eq "blendifymusic.com"` to
     `concat("https://melofuse.app", http.request.uri.path)`, **302**, query
@@ -3653,12 +3660,85 @@ including the check that Blendify is unaffected.
     Railway service sources, the Last.fm, MusicBrainz and Soundiiz `User-Agent` strings,
     `scripts/railway-deploy.test.mjs` and the Codecov link in the code
     conventions.
-19. **[owner]** When rollback is no longer needed, and as an explicit decision
-    because it deletes data: remove the old Redirect URI, the Blendify Railway
-    project, Worker `blendify-web`, and the old `RAILWAY_*` variables and
-    secret.
+19. **[owner]** When rollback is no longer needed, section 28.6 has been
+    approved, and as an explicit decision because it deletes data: delete the
+    Blendify Spotify application (its Redirect URIs go with it), the Blendify
+    Railway project, Worker `blendify-web`, and the old `RAILWAY_*` variables
+    and secret. Deleting the application does not delete playlists saved in
+    Spotify.
 
-### 28.6 Rollback
+### 28.6 Switch to the Melofuse Spotify application
+
+Melofuse moves from the Blendify application to a new one by replacing one
+client ID and client secret pair. No code, migration or other variable changes.
+
+Where the pair is configured:
+
+| Place | Action |
+|---|---|
+| Railway, project `melofuse`, environment `production`, service `api`: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Replace both |
+| Local development: `apps/api/.env` of every checkout or worktree that runs the API (the API falls back to a root `.env`; the benchmark harness reads the same file) | Replace both |
+| `.railway/railway.ts` | None: both are `preserve()`, and `SPOTIFY_REDIRECT_URI` and `SPOTIFY_SCOPES` do not change |
+| Web build, service `ai`, GitHub Actions | None: they hold neither value |
+| Railway project of Blendify, service `api` | **Do not change.** It keeps the Blendify application, which a rollback needs |
+
+What is tied to the previous application:
+
+- Stored access and refresh tokens. A refresh with the new credentials is
+  answered with `invalid_grant` and discards them (section 23.1), but a stored
+  access token is used until it expires without comparing
+  `authorizedClientId`. Switching with accounts still connected would keep
+  calling Spotify as the previous application for up to an hour.
+- Sessions. They last while the user row exists, whichever application issued
+  the tokens. Disconnecting before the switch ends both at once, without
+  rotating `JWT_SECRET`.
+- The Client Credentials token and the 429 cooldown live in process memory and
+  end with the redeploy. Nothing in Redis is keyed by application.
+- `SPOTIFY_ALLOWED_USER_IDS` holds Spotify user IDs, which do not depend on the
+  application. It does not change. User Management in the Dashboard is per
+  application and has to be filled in on the new one.
+
+Procedure:
+
+1. **[owner]** On the new application confirm every field of section 10: Web
+   API, both Redirect URIs exactly as written, and every account that will sign
+   in under User Management.
+2. **[owner]** On `melofuse.app`, with each connected account choose
+   **Disconnect Spotify**. This deletes the Melofuse account with its Library
+   and Stats (section 18) and ends its sessions on every device. Playlists saved
+   in Spotify are not touched. Do not sign in again before step 4 passes.
+3. **[owner]** Railway, `api` → Variables: enter both new values, review that
+   the staged changes are those two variables and nothing else, and deploy them
+   **together**. One value without the other is answered with `invalid_client`.
+   If Railway reports the resulting deployment as `SKIPPED`, the previous values
+   are still live: stop and resolve that first.
+4. Once the deployment is `SUCCESS`, verify without credentials and without
+   calling Spotify:
+
+   ```sh
+   API=https://api.melofuse.app
+   curl -s "$API/api/health"                 # "status":"ok","database":"up"
+   curl -s -o /dev/null -w '%{redirect_url}\n' "$API/api/auth/spotify"
+   # client_id: the new application. redirect_uri and scope: unchanged
+   curl -s "$API/api/auth/me"                # "user":null,"spotifyAccess":false
+   curl -s "$API/api/artists/search?q=test"  # 401 SPOTIFY_ACCESS_RESTRICTED
+   ```
+
+   These prove the client ID, not the secret. The secret is proven by step 5.
+5. **[owner]** With an allowlisted account: sign in (the consent screen names
+   Melofuse, and a new account accepts the Terms), preview a Mix and a Discover
+   playlist, play a preview with Listen here and with Play on a device, save to
+   Spotify with a cover, and confirm Library. Then Disconnect Spotify and sign in
+   again.
+6. **[owner]** Local development: disconnect in the local app, replace both
+   values in `apps/api/.env`, restart the API and sign in.
+
+Rollback, while the Blendify application exists: disconnect the accounts
+connected through the new application, restore the previous pair in one staged
+change, deploy, and sign in again. After the Blendify application is deleted
+(step 19) there is no rollback to it, for Melofuse or for Blendify.
+
+### 28.7 Rollback
 
 - **Before step 10:** there is nothing to roll back. Blendify was not changed.
 - **Between steps 10 and 15:** Blendify is still serving. Set both `MELOFUSE_*`
