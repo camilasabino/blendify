@@ -55,21 +55,26 @@ export class SearchArtistsUseCase {
   async resolveNames(
     names: string[],
     market?: string | null,
-  ): Promise<ArtistDto[]> {
+  ): Promise<{ artists: ArtistDto[]; unresolved: string[] }> {
     const catalog = this.catalogs.forMarket(market);
     const resolved = [];
+    const unresolved: string[] = [];
     const seen = new Set<string>();
 
     for (const name of names.map((n) => n.trim()).filter(Boolean)) {
       const matches = await catalog.searchArtists(name, 3);
       const best = pickBestArtistMatch(name, matches);
-      if (best && !seen.has(best.id.getValue())) {
+      if (!best) {
+        unresolved.push(name);
+        continue;
+      }
+      if (!seen.has(best.id.getValue())) {
         seen.add(best.id.getValue());
         resolved.push(best);
       }
     }
 
-    return resolved.map(toArtistDto);
+    return { artists: resolved.map(toArtistDto), unresolved };
   }
 
   async exploreSimilar(options: {

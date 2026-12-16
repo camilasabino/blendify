@@ -134,6 +134,8 @@ export const en = {
   'create.resolve': 'Add artists',
   'create.resolveEmpty': 'Paste at least one artist name.',
   'create.resolveTooMany': 'You can select up to {max} artists.',
+  'create.resolveUnresolved':
+    'We couldn’t find: {names}. Check the names and try again.',
   'create.resolveError': 'Some artists couldn’t be found. Check the names and try again.',
   'create.tracksPerArtist': 'Songs per artist',
   'create.tracksPerGenre': 'Songs per genre',
