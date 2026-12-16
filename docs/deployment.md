@@ -21,7 +21,7 @@ browser ──► Railway edge (TLS, Let's Encrypt) ─► NestJS ─► https:/
 
 | Piece | Where | Notes |
 |---|---|---|
-| Web SPA | Cloudflare Workers static assets (`apps/web/wrangler.jsonc`) | Custom domain `melofuse.app`, SPA fallback |
+| Web SPA | Cloudflare Workers static assets (`apps/web/wrangler.jsonc`) | Custom domain `melofuse.app`, one HTML document per client route |
 | API | Railway service `api` (Infrastructure as Code: `.railway/railway.ts`), Hobby plan, 1 replica | Custom domain `api.melofuse.app`, **DNS-only** |
 | PostgreSQL | Railway `postgres` database (`.railway/railway.ts`) | Private network only; backups by manual `pg_dump` (section 7) |
 | Redis | Railway `redis` database (`.railway/railway.ts`) | Private network only, `noeviction`, no persistence |
@@ -50,11 +50,16 @@ The personal `camilasabino.dev` site is a different zone and is not changed.
 
 Repository config: `apps/web/wrangler.jsonc`
 
-- `assets.directory: ./dist`, `not_found_handling: single-page-application`
-  (every client route such as `/app/discover` or `/privacy` returns
-  `index.html` with 200). Files that exist under `apps/web/public/` are copied
-  to the root of `dist/` and served as themselves, so `robots.txt` and
-  `sitemap.xml` are not rewritten to `index.html`.
+- `assets.directory: ./dist`, `not_found_handling: 404-page`. The build emits
+  one HTML document per client route (`privacy.html`, `terms.html`,
+  `app/discover.html`, and so on) plus `404.html`, all from `index.html`
+  (`apps/web/config/route-documents.ts`). Known routes return 200; public pages
+  carry their own title, description and canonical before any script runs. Any
+  other path returns 404 with the app shell, which sends the visitor to `/`.
+  A new client route needs a constant in `apps/web/src/lib/app-routes.ts` (or an
+  entry in `INDEXABLE_PATHS`), otherwise a direct load of it answers 404.
+- Files under `apps/web/public/` are copied to the root of `dist/` and served as
+  themselves, including `robots.txt` and `sitemap.xml`.
 - No `routes`: the custom domain `melofuse.app` is attached to the Worker in the
   Cloudflare dashboard, and `wrangler deploy` leaves it untouched.
 - `workers_dev: false`, `preview_urls: false`: the custom domain is the only
@@ -70,7 +75,7 @@ Security headers: `apps/web/public/_headers` (copied to `dist/_headers`):
 | `Content-Security-Policy` | `frame-ancestors 'none'` (framing only; no resource allowlist) |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
 | `Cache-Control` on `/assets/*` | `public, max-age=31536000, immutable` (hashed Vite assets) |
-| `X-Robots-Tag` on `/app`, `/app/*` and `/spotify-access` | `noindex, follow` (the response is still the SPA shell; this header is the indexing control when scripts do not run) |
+| `X-Robots-Tag` on `/app`, `/app/*` and `/spotify-access` | `noindex, follow` (their documents also carry `noindex` in the HTML) |
 
 A full resource CSP is intentionally not set: it would need an inventory of
 Spotify image hosts, Google Fonts, and the API origin, tested end to end.
@@ -1158,7 +1163,7 @@ Run the checks of section 21.4.
 ### Guest (only when `GUEST_SPOTIFY_ACCESS_ENABLED=true`)
 
 - [ ] `https://melofuse.app` loads; a hard reload on `/app`,
-      `/app/discover` and `/privacy` returns the page (SPA fallback, no 404).
+      `/app/discover` and `/privacy` returns the page (route document, no 404), and an unknown path returns 404.
 - [ ] `/app`: the App Home offers Mix, Discover and Create with AI, and does
       not redirect to Mix.
 - [ ] `/app/mix`: artist search shows results with a Spotify link per result;
@@ -3380,12 +3385,13 @@ search engines to `https://melofuse.app`. It serves no application and no API.
 |---|---|
 | Registration and Cloudflare zone `blendifymusic.com` | Kept |
 | DNS record for the apex | **Proxied.** A Redirect Rule only runs on traffic that reaches Cloudflare, so the apex needs a proxied record even though no origin answers. A placeholder `AAAA` `@` `100::`, proxied, is enough |
+| `TXT` `@` `google-site-verification=…` | Kept. It holds the Search Console verification that the Change of Address depends on (section 29) |
 | Redirect Rule | `(http.host eq "blendifymusic.com")` → dynamic `concat("https://melofuse.app", http.request.uri.path)`, `302`, preserve query string off |
 | Email Routing records (MX, SPF) | Kept |
 
 The query string is not forwarded, so no OAuth or token parameter crosses
-domains. The status stays `302` until the SEO migration switches it to `301`;
-browsers cache a `301`.
+domains. The rule was created as a `302` for the cutover; section 27.3 makes it
+a permanent `301`.
 
 A Worker custom domain owns the DNS record of its hostname. Deleting the Worker,
 or detaching the domain, deletes that record and stops the redirect. If the apex
@@ -3396,10 +3402,37 @@ passes.
 ### 27.2 Verification
 
 ```sh
-curl -sI 'https://blendifymusic.com/terms?x=1'
-# HTTP/2 302
-# location: https://melofuse.app/terms
+for url in \
+  http://blendifymusic.com/ https://blendifymusic.com/ \
+  http://blendifymusic.com/terms https://blendifymusic.com/terms \
+  'https://blendifymusic.com/privacy?x=1'; do
+  printf '%s  ' "$url"
+  curl -sS -o /dev/null -w '%{http_code} %{redirect_url}  ' "$url"
+  curl -sS -o /dev/null -L -w 'hops=%{num_redirects} final=%{http_code}\n' "$url"
+done
 ```
+
+Every line must show the rule's status, the same path on
+`https://melofuse.app` without the query string, `hops=1` and `final=200`. Plain
+HTTP goes to the final HTTPS URL directly, with no intermediate hop.
+
+### 27.3 Switching the redirect from 302 to 301
+
+Google requires a `301` on the old homepage before it accepts a Change of
+Address (section 29). The switch changes one field of the existing rule.
+
+1. Cloudflare → zone `blendifymusic.com` → **Rules** → **Redirect Rules** →
+   edit the existing rule.
+2. Change **Status code** from `302` to `301`. Leave the match expression, the
+   target expression and "Preserve query string" (off) as they are.
+3. **Deploy**, then run the check in section 27.2 and expect `301` on every
+   line.
+
+Do not add a second rule, and do not point any path at a different target: the
+public URLs of both sites are the same three paths.
+
+Setting the field back to `302` changes what Cloudflare answers, but browsers
+that already received the `301` keep following it from their cache.
 
 ## 28. Rename to Melofuse
 
@@ -3421,13 +3454,15 @@ every account signed in again and accepted the Terms.
 
 ### 28.2 Retired Blendify infrastructure
 
+The previous infrastructure was retired on 16 December 2026.
+
 | Resource | Outcome |
 |---|---|
-| Railway project `blendify` (services, databases, volumes, backup) | Deleted on 16 December 2026 |
-| GitHub variables `RAILWAY_*`, secrets `RAILWAY_TOKEN` and `CLOUDFLARE_API_TOKEN`, environment `Blendify / production` | Deleted on 16 December 2026 |
-| `api.blendifymusic.com` and its `_railway-verify` record | Obsolete with the Railway project. To be removed from the zone by the owner (the agent credentials cannot edit DNS) |
-| Worker `blendify-web` | Obsolete. Retired in the order given in section 27.1 |
-| Blendify Spotify application | Obsolete. Deletion is an owner action in the Spotify Developer Dashboard. Playlists saved in Spotify are not affected |
+| Railway project `blendify` (services, databases, volumes, backup) | Deleted |
+| GitHub variables `RAILWAY_*`, secrets `RAILWAY_TOKEN` and `CLOUDFLARE_API_TOKEN`, environment `Blendify / production` | Deleted |
+| `api.blendifymusic.com` and its `_railway-verify` record | Removed from DNS |
+| Worker `blendify-web` | Deleted, after the apex was moved to the placeholder record of section 27.1 |
+| Blendify Spotify application | Deleted by the owner. Playlists saved in Spotify are not affected |
 
 There is no rollback to Blendify. Problems in production are fixed forward or
 rolled back within Melofuse (sections 15 and 4.10).
@@ -3514,3 +3549,60 @@ Procedure:
 Rollback, while the previous application exists: disconnect the accounts
 connected through the new application, restore the previous pair in one staged
 change, deploy, and sign in again.
+
+## 29. Search indexing and Search Console
+
+### 29.1 What is indexable
+
+| URL | Response | Indexing |
+|---|---|---|
+| `/`, `/privacy`, `/terms` | 200 | Indexable, self-referencing canonical on `https://melofuse.app`, listed in `sitemap.xml` |
+| `/app`, `/app/*` client routes, `/spotify-access` | 200 | `noindex` in the HTML and in `X-Robots-Tag` |
+| Any other path on `melofuse.app` | 404 | Not indexed |
+| `api.melofuse.app` | Any | `X-Robots-Tag: noindex` |
+| `blendifymusic.com` | Redirect | Moves to the same path on `melofuse.app` (section 27) |
+
+`robots.txt` allows everything: a crawler has to fetch a page to see its
+`noindex`. There is no `hreflang`, because the interface language is chosen in
+the browser and every language shares one URL. Do not add it without separate
+URLs per language.
+
+### 29.2 Migrating the property from `blendifymusic.com`
+
+References:
+[Site moves with URL changes](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes),
+[Change of Address tool](https://support.google.com/webmasters/answer/9370220),
+[Verify site ownership](https://support.google.com/webmasters/answer/9008080).
+
+Preconditions: the route documents of section 3 are live, and the redirect
+answers `301` (section 27.3).
+
+1. **Confirm the old property.** In Search Console, with the Google account
+   that will run the move, open `blendifymusic.com`. It must be a **Domain**
+   property and the account must be an **Owner** of it.
+2. **Verify the new domain.** Add property → **Domain** → `melofuse.app`, with
+   the same account. Copy the `google-site-verification=…` value and create it
+   in Cloudflare → zone `melofuse.app` → DNS → Records → `TXT`, name `@`. Do not
+   replace the existing SPF `TXT`; both records coexist. Click **Verify**
+   (retry later if the record has not propagated).
+3. **Submit the sitemap.** Property `melofuse.app` → Sitemaps →
+   `https://melofuse.app/sitemap.xml`. It must read as Success with 3 URLs.
+4. **Inspect the three public URLs.** Property `melofuse.app` → URL Inspection →
+   **Test live URL** for `/`, `/privacy` and `/terms`. Each must be available to
+   Google with itself as the user-declared canonical. Then **Request indexing**.
+5. **Change of Address.** Property `blendifymusic.com` → Settings →
+   **Change of address** → choose `melofuse.app` → **Validate & update**. Submit
+   only when the critical checks pass.
+6. **Record the date.** Google applies the move signal for 180 days from here.
+
+### 29.3 What must not be removed
+
+- The `blendifymusic.com` Search Console property and its owner access.
+- The `google-site-verification` `TXT` record of **both** zones. Google drops the
+  verification when the record goes away.
+- The `301` rule, the proxied apex record and the zone. Google asks for the
+  redirects to stay at least 180 days and generally at least one year.
+- The registration of `blendifymusic.com`, for at least one year.
+
+A move can be cancelled from the Change of Address tool within the 180 days,
+after removing the redirects.
