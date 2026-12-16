@@ -8,8 +8,9 @@ import {
   type DiscoveryCatalogPort,
 } from '@/domain/repositories/discovery-catalog.port';
 import {
+  ARTIST_IDENTITY_SEARCH_WINDOW,
   normalizeArtistName,
-  pickBestArtistMatch,
+  pickNamedArtist,
 } from '@/domain/artist/artist-name-match';
 import { artistNameVariants } from '@/domain/discovery/similar-track-query';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
@@ -62,8 +63,11 @@ export class SearchArtistsUseCase {
     const seen = new Set<string>();
 
     for (const name of names.map((n) => n.trim()).filter(Boolean)) {
-      const matches = await catalog.searchArtists(name, 3);
-      const best = pickBestArtistMatch(name, matches);
+      const matches = await catalog.searchArtists(
+        name,
+        ARTIST_IDENTITY_SEARCH_WINDOW,
+      );
+      const best = pickNamedArtist(name, matches);
       if (!best) {
         unresolved.push(name);
         continue;

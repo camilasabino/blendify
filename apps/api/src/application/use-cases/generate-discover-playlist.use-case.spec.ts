@@ -678,6 +678,7 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
     similarArtists?: string[];
     topTracks?: Record<string, number>;
     resolve?: (artistName: string, trackName: string) => Track | null;
+    random?: () => number;
   };
 
   function discoverCase(fixture: Fixture) {
@@ -726,6 +727,7 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
       discovery,
       { forMarket: () => catalog },
       { assertAvailable: jest.fn() },
+      fixture.random,
     );
 
     const run = (targetTrackCount = TARGET) =>
@@ -817,6 +819,7 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
   it('keeps a varied similar-track answer without fallbacks', async () => {
     const context = discoverCase({
       seed: SERU,
+      random: () => 0,
       similarTracks: [
         ...candidates('Charly García', 4),
         ...candidates('Luis Alberto Spinetta', 3),

@@ -280,3 +280,87 @@ describe('pickResolvedTrack same-name homonyms', () => {
     ).toBeNull();
   });
 });
+
+describe('pickResolvedTrack title identity', () => {
+  const pick = (wanted: string, ...found: string[]) =>
+    pickResolvedTrack(
+      found.map((name, index) => track(`t${index}`, name, 'band', 'Band')),
+      'Band',
+      wanted,
+    )?.name ?? null;
+
+  it.each([
+    ['Help', 'Helping Hand'],
+    ['Angel', 'Angela'],
+    ['Help', 'Help Me Rhonda'],
+    ['Helping Hand', 'Help'],
+    ['Home', 'Home (Reprise)'],
+    ['Home', 'Home - Part 2'],
+    ['Home', 'Home, Pt. 2'],
+    ['Stay', 'Stay (With Me)'],
+    ['Help', 'Help Remastered Feelings'],
+    ['Help - Live', 'Help - Remastered'],
+  ])('does not resolve %s to %s', (wanted, found) => {
+    expect(pick(wanted, found)).toBeNull();
+  });
+
+  it.each([
+    ['Help', 'Help!'],
+    ['Help', 'Help - Remastered 2009'],
+    ['Help', 'Help - 2009 Remaster'],
+    ['Help', 'Help - Remasterizado 2009'],
+    ['Help', 'Help (Live at Wembley)'],
+    ['Help', 'Help - En Vivo'],
+    ['Help', 'Help [Acoustic]'],
+    ['Help', 'Help - Radio Edit'],
+    ['Help', 'Help - Original Mix'],
+    ['Help', 'Help - Single Version'],
+    ['Help', "Help (Taylor's Version)"],
+    ['Help', 'Help (25th Anniversary Edition)'],
+    ['Help', 'Help (feat. Someone)'],
+    ['Help', 'Help feat. Someone'],
+    ['Help', 'Help (feat. Someone) - Remastered 2011'],
+    ['Help', 'Help - From "The Film"'],
+    ['Help - Radio Edit', 'Help'],
+    ['Help (feat. Someone)', 'Help'],
+  ])('resolves %s to its version %s', (wanted, found) => {
+    expect(pick(wanted, found)).toBe(found);
+  });
+
+  it('skips a prefix title ranked before the real song', () => {
+    expect(pick('Help', 'Helping Hand', 'Help - Mono')).toBe('Help - Mono');
+  });
+
+  it('prefers the exact title over a version ranked first', () => {
+    expect(pick('Help', 'Help - Remastered 2009', 'Help')).toBe('Help');
+  });
+
+  it.each(['Help - Acoustic Sketch', 'Help - Original Mix', 'Help Me'])(
+    'treats a homonym holding %s as ambiguous',
+    (title) => {
+      expect(
+        pickResolvedTrack(
+          [
+            track('a', 'Help', 'band', 'Band'),
+            track('b', title, 'band-homonym', 'Band'),
+          ],
+          'Band',
+          'Help',
+        ),
+      ).toBeNull();
+    },
+  );
+
+  it('does not treat a homonym holding a mid-word prefix title as ambiguous', () => {
+    expect(
+      pickResolvedTrack(
+        [
+          track('a', 'Help', 'band', 'Band'),
+          track('b', 'Helping Hand', 'band-homonym', 'Band'),
+        ],
+        'Band',
+        'Help',
+      )?.id.getValue(),
+    ).toBe('a');
+  });
+});

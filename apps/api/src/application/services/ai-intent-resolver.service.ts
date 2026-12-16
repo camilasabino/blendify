@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AiSeedType } from '@melofuse/contracts';
 import {
+  ARTIST_IDENTITY_SEARCH_WINDOW,
   normalizeArtistName,
-  pickStrictArtistMatch,
+  pickNamedArtist,
 } from '@/domain/artist/artist-name-match';
 import { resolveAiGenreSeeds } from '@/domain/ai/ai-genre-seeds';
 import { resolveAiRegion } from '@/domain/ai/ai-selection-filters';
@@ -21,7 +22,6 @@ import {
 } from '@/domain/repositories/catalog-provider.port';
 import type { Track } from '@/domain/track/track.entity';
 
-const ARTIST_MATCH_CANDIDATES = 5;
 const TRACK_TITLE_MATCH_CANDIDATES = 10;
 
 export type AiIntentResolution =
@@ -76,9 +76,9 @@ export class AiIntentResolver {
       beforeLookup();
       const candidates = await catalog.searchArtists(
         name,
-        ARTIST_MATCH_CANDIDATES,
+        ARTIST_IDENTITY_SEARCH_WINDOW,
       );
-      const match = pickStrictArtistMatch(name, candidates);
+      const match = pickNamedArtist(name, candidates);
 
       if (!match) {
         missing.push(name);

@@ -49,6 +49,7 @@ export class RandomFlatStrategy implements TrackOrderingStrategy {
 
 export function createOrderingStrategy(
   mode: TrackOrderModeValue,
+  random: () => number = Math.random,
 ): TrackOrderingStrategy {
   switch (mode) {
     case TrackOrderMode.ARTIST:
@@ -57,7 +58,7 @@ export function createOrderingStrategy(
       return new SortByTitleStrategy();
     case TrackOrderMode.RANDOM:
     default:
-      return new RandomFlatStrategy();
+      return new RandomFlatStrategy(random);
   }
 }
 

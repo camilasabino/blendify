@@ -1,4 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  RANDOM_SOURCE,
+  type RandomSource,
+  systemRandom,
+} from '@/domain/services/random-source';
 import {
   emptyRecipeConstraints,
   GenreMixRequestSchema,
@@ -40,13 +45,20 @@ type GenerateGenreMixDto = z.input<typeof GenerateGenreMixSchema>;
 
 @Injectable()
 export class GenerateGenreMixUseCase {
-  private readonly generation = new GenrePlaylistGenerationService();
+  private readonly generation: GenrePlaylistGenerationService;
 
   constructor(
     @Inject(CATALOG_PROVIDER_FACTORY)
     private readonly catalogs: CatalogProviderFactoryPort,
     private readonly genreTrackCatalog: GenreTrackCatalogService,
-  ) {}
+    @Optional() @Inject(RANDOM_SOURCE) random: RandomSource = systemRandom,
+  ) {
+    this.generation = new GenrePlaylistGenerationService(
+      undefined,
+      undefined,
+      random,
+    );
+  }
 
   async execute(
     raw: GenerateGenreMixDto,

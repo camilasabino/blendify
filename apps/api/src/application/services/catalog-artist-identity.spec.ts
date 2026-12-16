@@ -107,9 +107,6 @@ describe('CatalogArtistIdentity', () => {
     const identity = new CatalogArtistIdentity(catalog, 10);
 
     await expect(identity.resolveCreditedArtist('Duffy')).resolves.toBeNull();
-    await expect(identity.resolveSeedArtist('Duffy')).resolves.toMatchObject({
-      name: 'Duffy Power',
-    });
   });
 
   it('treats an exact and a bilingual artist sharing the name as ambiguous', async () => {

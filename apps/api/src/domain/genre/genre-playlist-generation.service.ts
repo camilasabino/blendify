@@ -3,6 +3,10 @@ import { TrackDeduplicationService } from '@/domain/services/track-deduplication
 import { DuplicateTrackSpecification } from '@/domain/services/specifications/duplicate-track.specification';
 import { createOrderingStrategy } from '@/domain/services/strategies/track-ordering.strategy';
 import type { TrackOrderMode } from '@melofuse/contracts';
+import {
+  type RandomSource,
+  systemRandom,
+} from '@/domain/services/random-source';
 import { MAX_TRACKS } from '@/domain/constants';
 import { GENRE_MIX_MAX_TRACKS_PER_ARTIST } from '@/domain/genre/genre-generation.constants';
 
@@ -117,6 +121,7 @@ export class GenrePlaylistGenerationService {
   constructor(
     private readonly deduplication: TrackDeduplicationService = new TrackDeduplicationService(),
     private readonly duplicateSpec: DuplicateTrackSpecification = new DuplicateTrackSpecification(),
+    private readonly random: RandomSource = systemRandom,
   ) {}
 
   generate(input: GenreGenerationInput): GenreGenerationResult {
@@ -147,7 +152,9 @@ export class GenrePlaylistGenerationService {
       }
     }
 
-    const ordered = createOrderingStrategy(input.orderMode).order(byRealArtist);
+    const ordered = createOrderingStrategy(input.orderMode, this.random).order(
+      byRealArtist,
+    );
 
     return {
       tracks: ordered.slice(0, Math.min(MAX_TRACKS, ordered.length)),

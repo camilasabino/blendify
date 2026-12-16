@@ -600,7 +600,10 @@ describe('catalog artist identity across generation flows', () => {
         title: 'Hiding Tonight',
         artistIds: [ALEX_TURNER.id],
       };
-      const fake = spotify({ homonymInArtistSearch: false });
+      const fake = spotify({
+        homonymInArtistSearch: false,
+        extraTracks: [seed],
+      });
       const resolveTrack = jest.spyOn(fake.catalog, 'resolveTrack');
       const generators = useCases(
         lastFm({

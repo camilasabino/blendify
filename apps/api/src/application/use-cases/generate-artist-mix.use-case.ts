@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  RANDOM_SOURCE,
+  type RandomSource,
+  systemRandom,
+} from '@/domain/services/random-source';
 import {
   emptyRecipeConstraints,
   PopularityMode,
@@ -29,7 +34,10 @@ import {
   trackCoverSource,
 } from '@/domain/playlist/generated-playlist';
 import { Artist } from '@/domain/artist/artist.entity';
-import { pickBestArtistMatch } from '@/domain/artist/artist-name-match';
+import {
+  ARTIST_IDENTITY_SEARCH_WINDOW,
+  pickNamedArtist,
+} from '@/domain/artist/artist-name-match';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { Track } from '@/domain/track/track.entity';
 import {
@@ -122,7 +130,7 @@ function isPendingArtistId(id: string): boolean {
 
 @Injectable()
 export class GenerateArtistMixUseCase {
-  private readonly generation = new PlaylistGenerationService();
+  private readonly generation: PlaylistGenerationService;
   private readonly logger = new Logger(GenerateArtistMixUseCase.name);
 
   constructor(
@@ -131,7 +139,16 @@ export class GenerateArtistMixUseCase {
     @Inject(PROVIDER_QUOTA) private readonly quota: ProviderQuotaPort,
     @Inject(DISCOVERY_CATALOG)
     private readonly discoveryCatalog: DiscoveryCatalogPort,
-  ) {}
+    @Optional()
+    @Inject(RANDOM_SOURCE)
+    private readonly random: RandomSource = systemRandom,
+  ) {
+    this.generation = new PlaylistGenerationService(
+      undefined,
+      undefined,
+      random,
+    );
+  }
 
   async execute(
     raw: GenerateArtistMixDto,
@@ -321,8 +338,11 @@ export class GenerateArtistMixUseCase {
         { id },
       );
     }
-    const matches = await catalog.searchArtists(name, 3);
-    const best = pickBestArtistMatch(name, matches);
+    const matches = await catalog.searchArtists(
+      name,
+      ARTIST_IDENTITY_SEARCH_WINDOW,
+    );
+    const best = pickNamedArtist(name, matches);
     if (!best) {
       throw new BusinessRuleError(
         `Could not find Spotify artist for "${name}".`,
@@ -941,6 +961,7 @@ export class GenerateArtistMixUseCase {
     return new CatalogChartCursor(
       chart.map((entry) => ({ ...entry, artistName: artist.name })),
       mode,
+      this.random,
     );
   }
 
