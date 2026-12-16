@@ -35,6 +35,7 @@ apps/api/prisma/*.db-journal
 # Test / Playwright
 test-results/
 playwright-report/
+visual-review-screens/
 
 # Python (apps/ai)
 .venv/

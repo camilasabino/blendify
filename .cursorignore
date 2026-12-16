@@ -50,9 +50,5 @@ provider-responses/
 .superpowers/
 .impeccable/
 
-# Documentation screenshots not yet verified as synthetic
-docs/media/*.webp
-docs/brand/social-preview.png
-
 # Project MCP configuration may hold tokens
 .cursor/mcp.json

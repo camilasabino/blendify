@@ -21,7 +21,7 @@ import {
 } from './fixtures/ai-sessions'
 
 const SESSION_URL = `**/api/ai/sessions/${AI_REVIEW_SESSION_ID}`
-const SCREENSHOT_DIR = 'test-results/ai-visual-review-screens'
+const SCREENSHOT_DIR = 'visual-review-screens'
 const STATUS_CHECK_INTERVAL_MS = 3_000
 const MAX_STATUS_CHECKS = 60
 const COVER_SVG =

@@ -1,20 +1,9 @@
 ---
-description: Melofuse AI development data-handling rules
+description: Melofuse AI-assisted development policy
 alwaysApply: true
 ---
 
-Follow `docs/engineering/ai-development.md`. Essentials:
-
-- Prefer tracked source and synthetic fixtures for tests; never call real
-  providers from automated test suites.
-- Never read or send production credentials, tokens, secrets, database dumps,
-  or third-party private data to AI context.
-- Never read secret-bearing paths excluded by `.cursorignore` as a workaround
-  to obtain credentials or tokens.
-- Owner-authorized demo-session QA/docs on the hosted app is allowed when the
-  owner explicitly authorizes the task and completes Spotify login; do not
-  paste cookie/token values into chat.
-- Destructive ops and non-demo accounts need separate explicit authorization.
-- On accidental secret exposure, stop, do not repeat the content, and tell the
-  owner.
-- Never commit secrets, private audit documents or session artifacts.
+Read and follow `docs/engineering/ai-development.md` before deciding whether an
+operation is allowed: provider requests, real verifications, screenshots, QA,
+production access, paid calls or destructive actions. It is the only source of
+these rules; do not add rules here.

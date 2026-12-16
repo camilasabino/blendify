@@ -43,8 +43,6 @@
       "Read(.superpowers/**)",
       "Read(.impeccable/**)",
       "Read(**/.chrome-profile/**)",
-      "Read(docs/media/*.webp)",
-      "Read(docs/brand/social-preview.png)",
       "Read(~/.claude/projects/**/*.jsonl)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
