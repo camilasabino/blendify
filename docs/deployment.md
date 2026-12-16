@@ -65,11 +65,13 @@ Repository config: `apps/web/wrangler.jsonc`
   wildcard: any other path under `/app` returns 404. The same mapping drives the
   client router (`apps/web/src/lib/legacy-app-routes.ts`), and a test keeps both
   in sync.
-- The API still sends a completed Spotify login to `/app`, which this redirect
-  takes to `/create`. That path resolves on the web from before and after the
-  route change, so Web and API can deploy or roll back in any order. Do not
-  point `POST_LOGIN_PATH` at `/create` until a rollback to a web without
-  `/create` is no longer an option (`scripts/oauth-post-login-path.test.mjs`).
+- The API sends a completed Spotify login to `/create` (`POST_LOGIN_PATH`,
+  checked against the web routes by `scripts/oauth-post-login-path.test.mjs`).
+  A web from before the route change (#67) answers that path with a 404, so
+  once this API is deployed, rolling the web back that far also requires
+  reverting `POST_LOGIN_PATH` to `/app`: deploy the API with `/app` first, then
+  roll back the web. An API rolled back to `/app` needs no web change, because
+  the redirect above takes that path to `/create`.
 - No `routes`: the custom domain `melofuse.app` is attached to the Worker in the
   Cloudflare dashboard, and `wrangler deploy` leaves it untouched.
 - `workers_dev: false`, `preview_urls: false`: the custom domain is the only
@@ -1293,7 +1295,7 @@ Deferred: IPv6 /64 grouping, contextual Guest market.
 
 | What | How |
 |---|---|
-| Frontend | Cloudflare → Workers → `melofuse-web` → Deployments → roll back, or `npm exec --no -- wrangler rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. |
+| Frontend | Cloudflare → Workers → `melofuse-web` → Deployments → roll back, or `npm exec --no -- wrangler rollback --config apps/web/wrangler.jsonc`. `VITE_API_URL` is baked into each build. A rollback to a web without `/create` (before #67) first requires an API whose `POST_LOGIN_PATH` is `/app` (section 3). |
 | API | Railway → API service → Deployments → redeploy/rollback the previous successful deployment. Migrations are not reverted. Never target a deployment that predates the access policy (section 21.5). Around the Spotify content minimization and the legacy column removal, see sections 22.4 and 22.5. Never target a deployment that predates token encryption once any account has been re-encrypted (section 23.6). |
 | Deploy Railway | Set `MELOFUSE_RAILWAY_DEPLOY_ENABLED` to a value other than `true` and let an in-flight job finish (section 4.10). Re-enable autodeploy for `api` and `ai`, then confirm `deploymentTriggers` exist again with `checkSuites: true`. Disabling autodeploy removes those triggers, so Wait for CI returns only if that re-enable recreates them. Do not cancel the running job. Do not `railway config apply`. |
 | AI service | Railway → `ai` → Deployments → redeploy/rollback the previous successful deployment. Stateless; nothing to migrate. |

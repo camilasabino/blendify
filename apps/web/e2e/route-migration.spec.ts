@@ -127,40 +127,49 @@ test.describe('App routes', () => {
   })
 })
 
-test.describe('OAuth callback from an API that still sends /app', () => {
-  test.beforeEach(async ({ page }) => {
-    await mockAuthenticatedSession(page)
-    await mockGenres(page)
-    await mockEmptyLibrary(page)
-  })
+const POST_LOGIN_LANDINGS = [
+  { landing: '/create', api: 'the current API' },
+  { landing: '/app', api: 'an API rolled back to the former path' },
+]
 
-  test('lands on the app home', async ({ page }) => {
-    await page.goto('/app')
-
-    await expect(
-      page.getByRole('heading', { name: 'What do you want to create?' }),
-    ).toBeVisible()
-    await expect(page).toHaveURL(/\/create$/)
-  })
-
-  for (const target of ['/create/mix', '/create/discover', '/create/ai']) {
-    test(`returns to ${target} when the login started there`, async ({ page }) => {
-      await page.goto('/privacy')
-      await page.evaluate(
-        (value) =>
-          window.sessionStorage.setItem(
-            'melofuse.appReturnTo',
-            JSON.stringify({ target: value, markedAt: Date.now() }),
-          ),
-        target,
-      )
-
-      await page.goto('/app')
-
-      await expect.poll(() => new URL(page.url()).pathname).toBe(target)
+for (const { landing, api } of POST_LOGIN_LANDINGS) {
+  test.describe(`OAuth callback from ${api}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await mockAuthenticatedSession(page)
+      await mockGenres(page)
+      await mockEmptyLibrary(page)
     })
-  }
-})
+
+    test(`${landing} lands on the app home`, async ({ page }) => {
+      await page.goto(landing)
+
+      await expect(
+        page.getByRole('heading', { name: 'What do you want to create?' }),
+      ).toBeVisible()
+      await expect(page).toHaveURL(/\/create$/)
+    })
+
+    for (const target of ['/create/mix', '/create/discover', '/create/ai']) {
+      test(`${landing} returns to ${target} when the login started there`, async ({
+        page,
+      }) => {
+        await page.goto('/privacy')
+        await page.evaluate(
+          (value) =>
+            window.sessionStorage.setItem(
+              'melofuse.appReturnTo',
+              JSON.stringify({ target: value, markedAt: Date.now() }),
+            ),
+          target,
+        )
+
+        await page.goto(landing)
+
+        await expect.poll(() => new URL(page.url()).pathname).toBe(target)
+      })
+    }
+  })
+}
 
 test.describe('Spotify-only routes in Guest Mode', () => {
   for (const [path, notice] of [

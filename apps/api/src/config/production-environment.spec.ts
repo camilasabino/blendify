@@ -62,7 +62,7 @@ describe('validateEnvironment', () => {
   it.each([
     'http://melofuse.example.dev',
     'https://melofuse.example.dev/',
-    'https://melofuse.example.dev/app',
+    'https://melofuse.example.dev/create',
     'https://melofuse.example.dev?x=1',
     'melofuse.example.dev',
   ])('rejects FRONTEND_URL %s', (value) => {

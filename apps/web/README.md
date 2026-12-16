@@ -33,8 +33,8 @@ catches up. This is presentation only; the API enforces access.
 The former `/app` URLs of these six app routes redirect to them, keeping the
 query string: `public/_redirects` on the hosted app and
 `src/lib/legacy-app-routes.ts` in the client router. Other paths under `/app`
-are unknown. The API's post-login redirect still targets `/app` and relies on
-this to reach `/create` (see the deployment guide).
+are unknown. The API's post-login redirect targets `/create` directly, so a web
+rollback past these routes has constraints (see the deployment guide).
 
 Routes live in `src/App.tsx` and are lazy-loaded. Access is derived from the
 current session in `src/lib/capabilities.ts` (`guest` or `spotify` mode, plus

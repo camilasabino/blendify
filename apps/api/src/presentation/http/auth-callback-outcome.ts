@@ -20,7 +20,7 @@ export type AuthCallbackError = (typeof AUTH_CALLBACK_ERRORS)[number];
 
 export const AUTH_ERROR_QUERY_PARAM = 'auth_error';
 
-export const POST_LOGIN_PATH = '/app';
+export const POST_LOGIN_PATH = '/create';
 
 /** Maps the `error` Spotify sends back on the authorization screen. */
 export function classifyAuthorizeError(
