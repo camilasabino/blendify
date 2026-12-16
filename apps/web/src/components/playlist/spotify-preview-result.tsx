@@ -5,8 +5,7 @@ import { PreviewRecipe } from '@/components/playlist/preview-recipe'
 import { PreviewStage } from '@/components/playlist/preview-stage'
 import { StatusBadge } from '@/components/ui/feedback'
 import type { SpotifyPreviewPlaylistDto } from '@blendify/contracts'
-import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
-import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
+import { ProviderCredits } from '@/components/brand/provider-credits'
 import {
   FillStatusMessages,
   NextStepActions,
@@ -27,6 +26,7 @@ import { useGenerationFill } from '@/hooks/use-generation-feedback'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
 import { readPersistToLibraryPreference } from '@/lib/persist-to-library-preference'
+import { LASTFM_URL } from '@/lib/lastfm'
 import type { SpotifyGenerationOutcome } from '@/lib/playlist-generation'
 import {
   isSaveInFlight,
@@ -369,8 +369,7 @@ export function SpotifyPreviewResult({
         music={
           <>
             {tracks}
-            <SpotifyAttribution label={t('guestResult.attribution')} />
-            <LastFmAttribution />
+            <ProviderCredits spotify lastFmHref={LASTFM_URL} />
           </>
         }
       />

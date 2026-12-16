@@ -518,7 +518,7 @@ export const en = {
   'spotifyAccess.withoutTitle':
     'Without connecting Spotify',
   'spotifyAccess.withoutBody':
-    'You can create playlists in Blendify. Each one stays in this browser tab until you close the tab or create another, and, when transfer is available, you can prepare one with Soundiiz. Song details still come from Spotify.',
+    'You can create playlists in Blendify. Each one stays in this browser tab until you close the tab or create another. Song details still come from Spotify.',
   'spotifyAccess.withTitle':
     'With Spotify connected',
   'spotifyAccess.withBody':
@@ -545,11 +545,9 @@ export const en = {
   'guestResult.temporary':
     'This playlist is temporary. It stays in this browser tab until you close the tab, create another playlist or connect Spotify.',
   'attribution.lastfm':
-    'Music recommendations powered by',
-  'guestResult.attribution':
-    'Track details from',
-  'guestResult.attributionWithArtwork':
-    'Track details and artwork from',
+    'Recommendations from Last.fm',
+  'attribution.spotify':
+    'Content from Spotify',
   'guestResult.trackList':
     'Songs in this playlist',
   'guestResult.openTrackInSpotify':
@@ -602,18 +600,12 @@ export const en = {
     'Open {name} in Spotify',
   'spotify.openPlaylist':
     'Open {name} in Spotify',
-  'attribution.searchResults':
-    'Search results from',
-  'attribution.artistImages':
-    'Artist details and images from',
-  'attribution.libraryCovers':
-    'Playlist covers and track details from',
   'track.explicit':
     'Explicit content',
   'transfer.title':
     'Transfer with Soundiiz',
   'transfer.explainer':
-    'Soundiiz will open an external page where you can choose the destination service and complete the transfer. The playlist hasn’t been created on any service yet.',
+    'Preparing the transfer sends Soundiiz the playlist and its song details. You choose the destination there, and no playlist is created until you finish.',
   'transfer.prepare':
     'Prepare transfer',
   'transfer.preparing':
@@ -1067,7 +1059,7 @@ export const en = {
     'Close',
   'home.title': 'What do you want to create?',
   'home.subtitle':
-    'Choose where to start. Without connecting Spotify, the result is temporary and, when transfer is available, you can prepare one with Soundiiz. Blendify doesn’t save it.',
+    'Choose where to start. Without connecting Spotify, the result is temporary and Blendify doesn’t save it.',
   'home.actionsLabel': 'Ways to create',
   'home.mixDescription': 'Combine artists or genres into one playlist.',
   'home.discoverDescription': 'Start with one artist or song and explore related music.',

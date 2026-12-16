@@ -69,7 +69,7 @@ test.describe('Discover selected seed', () => {
       await expect(link).toHaveAttribute('href', track.externalUrl)
       await expect(link).toHaveAttribute('target', '_blank')
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-      await expect(fieldset.getByRole('img', { name: 'Spotify', exact: true })).toHaveCount(1)
+      await expect(fieldset.getByRole('img', { name: 'Content from Spotify', exact: true })).toHaveCount(1)
       await expect(
         remove.locator('xpath=..').getByRole('button'),
       ).toHaveCount(1)

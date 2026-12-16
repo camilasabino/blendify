@@ -46,42 +46,6 @@ import {
   toSpotifyUrl,
 } from "@/lib/utils";
 
-function LibraryItemCover({
-  playlist,
-  href,
-  label,
-}: Readonly<{
-  playlist: PlaylistSummary;
-  href: string | null;
-  label: string;
-}>) {
-  const [unavailable, setUnavailable] = useState(false);
-  const visible = playlist.hasCover && !unavailable;
-  const cover = (
-    <SavedPlaylistCover
-      id={playlist.id}
-      hasCover={visible}
-      onUnavailable={() => setUnavailable(true)}
-    />
-  );
-  const url = visible ? toSpotifyUrl(href) : null;
-  if (!url) {
-    return cover;
-  }
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={label}
-      title={label}
-      className={cn("shrink-0 rounded-art", focusRing)}
-    >
-      {cover}
-    </a>
-  );
-}
-
 const availabilityIcon = {
   absent: CircleMinus,
   not_found: SearchX,
@@ -278,16 +242,9 @@ export function LibraryItem({
     }
   }
 
-  const cover = (
-    <LibraryItemCover
-      playlist={playlist}
-      href={selecting ? null : spotifyUrl}
-      label={t("spotify.openPlaylist", { name: playlist.name })}
-    />
-  );
   const identity = (
     <>
-      {cover}
+      <SavedPlaylistCover id={playlist.id} hasCover={playlist.hasCover} />
       <LibraryItemMeta playlist={playlist} />
     </>
   );

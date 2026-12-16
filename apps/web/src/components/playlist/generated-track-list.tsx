@@ -1,19 +1,13 @@
-import {
-  useId,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-} from 'react'
+import { useId, type ReactNode } from 'react'
 import type { TrackDto } from '@blendify/contracts'
-import { ExternalLink } from 'lucide-react'
 import { TrackTitle } from '@/components/brand/explicit-badge'
+import { SpotifyLink } from '@/components/brand/spotify-link'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
 import { trackSpotifyUrl } from '@/lib/spotify-links'
 import {
   cn,
-  focusRing,
   formatCreditedArtists,
   formatDuration,
   toSpotifyUrl,
@@ -26,29 +20,16 @@ export function TrackSpotifyLink({ track }: Readonly<{ track: TrackDto }>) {
     return <span aria-hidden className="size-9 shrink-0" />
   }
 
-  const accessibleName = t('guestResult.openTrackInSpotify', {
-    track: track.name,
-    artists: formatCreditedArtists(track),
-  })
-
   return (
-    <a
+    <SpotifyLink
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={accessibleName}
+      label={t('guestResult.openTrackInSpotify', {
+        track: track.name,
+        artists: formatCreditedArtists(track),
+      })}
       title={t('preview.openInSpotify')}
-      onClick={(event: MouseEvent) => event.stopPropagation()}
-      onMouseDown={(event: MouseEvent) => event.stopPropagation()}
-      onKeyDown={(event: KeyboardEvent) => event.stopPropagation()}
-      className={cn(
-        'me-2 inline-flex size-9 shrink-0 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
-        focusRing,
-      )}
-    >
-      <ExternalLink aria-hidden className="size-3.5" />
-      <span className="sr-only">{t('common.opensNewTab')}</span>
-    </a>
+      className="me-2 size-9"
+    />
   )
 }
 
@@ -84,6 +65,11 @@ export function GeneratedTrackList({
               <TrackTitle
                 name={track.name}
                 explicit={track.explicit}
+                href={trackSpotifyUrl(track)}
+                linkLabel={t('guestResult.openTrackInSpotify', {
+                  track: track.name,
+                  artists: formatCreditedArtists(track),
+                })}
                 className="type-control font-semibold text-ink"
               />
               <p
@@ -103,7 +89,6 @@ export function GeneratedTrackList({
             >
               {formatDuration(track.durationMs)}
             </span>
-            <TrackSpotifyLink track={track} />
           </li>
         ))}
       </ol>

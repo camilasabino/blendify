@@ -5,8 +5,7 @@ import type {
   AiSessionDestinationDto,
   TrackDto,
 } from '@blendify/contracts'
-import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
-import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
+import { ProviderCredits } from '@/components/brand/provider-credits'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { guestArtwork } from '@/components/playlist/generation-result-helpers'
 import { GuestCover } from '@/components/playlist/generation-result-panel'
@@ -17,6 +16,7 @@ import { StatusBadge } from '@/components/ui/feedback'
 import type { AiGeneratedExecution } from '@/hooks/use-ai-session'
 import { useT } from '@/i18n/use-t'
 import type { AppMode } from '@/lib/capabilities'
+import { LASTFM_URL } from '@/lib/lastfm'
 import { formatSongCount } from '@/lib/song-count'
 import { formatListeningTime } from '@/lib/utils'
 import { isSpotifyDestination } from './ai-destination-state'
@@ -155,14 +155,7 @@ export function AiGeneratedPlaylist({
           <>
             {musicExtra}
             {trackList}
-            <SpotifyAttribution
-              label={
-                artwork
-                  ? t('guestResult.attributionWithArtwork')
-                  : t('guestResult.attribution')
-              }
-            />
-            <LastFmAttribution />
+            <ProviderCredits spotify lastFmHref={LASTFM_URL} />
           </>
         }
       />

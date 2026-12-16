@@ -524,7 +524,7 @@ export const pt: Record<MessageKey, string> = {
   'spotifyAccess.withoutTitle':
     'Sem conectar o Spotify',
   'spotifyAccess.withoutBody':
-    'Você pode criar playlists no Blendify. Cada uma fica nesta aba do navegador até você fechar a aba ou criar outra, e, quando a transferência está disponível, você pode prepará-la com o Soundiiz. Os dados das músicas ainda vêm do Spotify.',
+    'Você pode criar playlists no Blendify. Cada uma fica nesta aba do navegador até você fechar a aba ou criar outra. Os dados das músicas ainda vêm do Spotify.',
   'spotifyAccess.withTitle':
     'Com o Spotify conectado',
   'spotifyAccess.withBody':
@@ -551,11 +551,9 @@ export const pt: Record<MessageKey, string> = {
   'guestResult.temporary':
     'Esta playlist é temporária. Ela fica nesta aba do navegador até você fechar a aba, criar outra playlist ou conectar o Spotify.',
   'attribution.lastfm':
-    'Recomendações musicais com tecnologia do',
-  'guestResult.attribution':
-    'Dados das músicas do',
-  'guestResult.attributionWithArtwork':
-    'Dados das músicas e imagem do',
+    'Recomendações do Last.fm',
+  'attribution.spotify':
+    'Conteúdo do Spotify',
   'guestResult.trackList':
     'Músicas desta playlist',
   'guestResult.openTrackInSpotify':
@@ -608,18 +606,12 @@ export const pt: Record<MessageKey, string> = {
     'Abrir {name} no Spotify',
   'spotify.openPlaylist':
     'Abrir {name} no Spotify',
-  'attribution.searchResults':
-    'Resultados do',
-  'attribution.artistImages':
-    'Dados e imagens dos artistas do',
-  'attribution.libraryCovers':
-    'Capas das playlists e dados das músicas do',
   'track.explicit':
     'Conteúdo explícito',
   'transfer.title':
     'Transferir com o Soundiiz',
   'transfer.explainer':
-    'O Soundiiz vai abrir uma página externa onde você escolhe o serviço de destino e conclui a transferência. A playlist ainda não foi criada em nenhum serviço.',
+    'Ao preparar a transferência, enviamos ao Soundiiz a playlist e os dados das músicas. Você escolhe o destino lá, e nenhuma playlist é criada até você concluir.',
   'transfer.prepare':
     'Preparar transferência',
   'transfer.preparing':
@@ -1074,7 +1066,7 @@ export const pt: Record<MessageKey, string> = {
     'Fechar',
   'home.title': 'O que você quer criar?',
   'home.subtitle':
-    'Escolha por onde começar. Sem conectar o Spotify, o resultado é temporário e, quando a transferência está disponível, você pode prepará-la com o Soundiiz. O Blendify não o guarda.',
+    'Escolha por onde começar. Sem conectar o Spotify, o resultado é temporário e o Blendify não o guarda.',
   'home.actionsLabel': 'Formas de criar',
   'home.mixDescription': 'Combine artistas ou gêneros em uma playlist.',
   'home.discoverDescription': 'Comece por um artista ou uma música e explore músicas relacionadas.',

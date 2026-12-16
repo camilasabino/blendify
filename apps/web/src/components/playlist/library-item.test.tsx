@@ -207,26 +207,28 @@ describe("LibraryItem publication actions", () => {
   );
 });
 
-describe("LibraryItem cover link-back", () => {
-  function coverLink(container: HTMLElement) {
-    return container.querySelector(
-      'a[aria-label^="Open"][href*="open.spotify.com/playlist"]',
-    );
+describe("LibraryItem playlist link-back", () => {
+  function playlistLinks(container: HTMLElement) {
+    return container.querySelectorAll('a[href*="open.spotify.com/playlist"]');
   }
 
-  it("links the stored cover to the playlist on Spotify", () => {
+  it("links the playlist once, from Open in Spotify and not from the cover", () => {
     const { container } = renderItem(summary(true));
     const src = playlistCoverUrl(summary().id);
 
-    const link = coverLink(container) as HTMLElement;
-    expect(link).toHaveAccessibleName(/^Open .+ in Spotify$/);
-    expect(link).toHaveAttribute(
+    const links = playlistLinks(container);
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveTextContent("Open in Spotify");
+    expect(links[0]).toHaveAttribute(
       "href",
       spotifyJazzPlaylist.publication.spotifyUrl,
     );
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(link.querySelector(`img[src="${src}"]`)).not.toBeNull();
+    expect(links[0]).toHaveAttribute("target", "_blank");
+    expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
+
+    const image = container.querySelector(`img[src="${src}"]`);
+    expect(image).not.toBeNull();
+    expect(image?.closest("a")).toBeNull();
   });
 
   it("renders the stored cover whole, with the shared radius and no overlay", () => {
@@ -237,17 +239,10 @@ describe("LibraryItem cover link-back", () => {
       `img[src="${src}"]`,
     ) as HTMLImageElement;
     expect(image).toHaveClass("object-cover", "rounded-art");
-    expect(image.parentElement?.children).toHaveLength(1);
+    expect(image.parentElement?.querySelector(".absolute")).toBeNull();
   });
 
-  it("does not link a placeholder cover", () => {
-    const { container } = renderItem(summary());
-
-    expect(coverLink(container)).toBeNull();
-    expect(container.querySelector("img")).toBeNull();
-  });
-
-  it("drops the link when the cover fails to load", () => {
+  it("falls back to the placeholder when the cover fails to load", () => {
     const { container } = renderItem(summary(true));
     const src = playlistCoverUrl(summary().id);
 
@@ -255,7 +250,6 @@ describe("LibraryItem cover link-back", () => {
       container.querySelector(`img[src="${src}"]`) as HTMLImageElement,
     );
 
-    expect(coverLink(container)).toBeNull();
     expect(container.querySelector("img")).toBeNull();
   });
 
@@ -270,10 +264,9 @@ describe("LibraryItem cover link-back", () => {
     });
 
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
-    expect(coverLink(container)).toBeNull();
   });
 
-  it("keeps the cover unlinked while selecting so the row stays a single control", () => {
+  it("keeps the row free of links inside controls while selecting", () => {
     setAuthState(testUser);
     stubApi({});
     const { container } = renderWithProviders(
@@ -289,7 +282,6 @@ describe("LibraryItem cover link-back", () => {
       { route: "/app/library" },
     );
 
-    expect(coverLink(container)).toBeNull();
     expect(container.querySelector("button a")).toBeNull();
   });
 });

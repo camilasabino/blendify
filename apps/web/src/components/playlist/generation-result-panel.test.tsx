@@ -341,7 +341,7 @@ describe("GenerationResultPanel", () => {
     expect(props.onRetry).toHaveBeenCalledOnce();
   });
 
-  it("credits Last.fm once next to the preview", () => {
+  it("credits Spotify and Last.fm once next to the preview", () => {
     renderPanel({
       result: readyOutcome,
       spotify: spotifyBinding(),
@@ -351,7 +351,10 @@ describe("GenerationResultPanel", () => {
     const credits = screen.getAllByRole("link", { name: /Last\.fm/ });
     expect(credits).toHaveLength(1);
     expect(credits[0]).toHaveAttribute("href", "https://www.last.fm");
-    expect(screen.getByText(/Music recommendations powered by/)).toBeVisible();
+    expect(credits[0]).toHaveTextContent("Recommendations from Last.fm");
+    expect(
+      screen.getAllByRole("img", { name: "Content from Spotify" }),
+    ).toHaveLength(1);
   });
 });
 
@@ -451,8 +454,9 @@ describe("GenerationResultPanel in Guest Mode", () => {
     const credits = screen.getAllByRole("link", { name: /Last\.fm/ });
     expect(credits).toHaveLength(1);
     expect(credits[0]).toHaveAttribute("href", "https://www.last.fm");
-    expect(screen.getByText("Track details from")).toBeVisible();
-    expect(screen.getByRole("img", { name: "Spotify" })).toBeVisible();
+    expect(
+      screen.getAllByRole("img", { name: "Content from Spotify" }),
+    ).toHaveLength(1);
   });
 
   it("links each track back to Spotify only when it has a Spotify URL", () => {
@@ -487,8 +491,9 @@ describe("GenerationResultPanel in Guest Mode", () => {
       },
     });
 
-    expect(screen.getByText("Track details and artwork from")).toBeVisible();
-    expect(screen.getByRole("img", { name: "Spotify" })).toBeVisible();
+    expect(
+      screen.getAllByRole("img", { name: "Content from Spotify" }),
+    ).toHaveLength(1);
     const link = screen.getByRole("link", {
       name: "Open cover artwork source in Spotify",
     });
@@ -539,15 +544,18 @@ describe("GenerationResultPanel in Guest Mode", () => {
       },
     });
 
-    expect(screen.getByText("Track details from")).toBeVisible();
+    expect(
+      screen.getAllByRole("img", { name: "Content from Spotify" }),
+    ).toHaveLength(1);
     expect(container.querySelector('img[src^="https://i.scdn.co"]')).toBeNull();
   });
 
   it("attributes only track details when no Spotify artwork is shown", () => {
     const { container } = renderGuest();
 
-    expect(screen.getByText("Track details from")).toBeVisible();
-    expect(screen.getByRole("img", { name: "Spotify" })).toBeVisible();
+    expect(
+      screen.getAllByRole("img", { name: "Content from Spotify" }),
+    ).toHaveLength(1);
     expect(container.querySelector('img[src^="https://i.scdn.co"]')).toBeNull();
   });
 
@@ -577,7 +585,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
       name: "Transfer with Soundiiz",
     });
     expect(transfer).toHaveTextContent(
-      "Soundiiz will open an external page where you can choose the destination service and complete the transfer.",
+      "Preparing the transfer sends Soundiiz the playlist and its song details. You choose the destination there, and no playlist is created until you finish.",
     );
     expect(
       screen.getByRole("button", { name: "Prepare transfer" }),

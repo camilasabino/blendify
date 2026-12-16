@@ -12,12 +12,14 @@ export function RecipeSeeds({
   seeds,
   stackLabel,
   names,
+  namesContent,
   emptyHint,
   ringClassName = 'ring-panel',
 }: Readonly<{
   seeds: readonly StackSeed[]
   stackLabel: string
   names: string
+  namesContent?: ReactNode
   emptyHint: string
   ringClassName?: string
 }>) {
@@ -34,9 +36,15 @@ export function RecipeSeeds({
         max={4}
         ringClassName={ringClassName}
       />
-      <p className="min-w-0 line-clamp-2 font-semibold text-ink" title={names}>
-        {names}
-      </p>
+      {namesContent ? (
+        <p className="min-w-0 break-words font-semibold text-ink">
+          {namesContent}
+        </p>
+      ) : (
+        <p className="min-w-0 line-clamp-2 font-semibold text-ink" title={names}>
+          {names}
+        </p>
+      )}
     </div>
   )
 }

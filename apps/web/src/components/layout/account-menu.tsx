@@ -1,6 +1,5 @@
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { LogOut, Music2, Trash2 } from 'lucide-react'
-import { SpotifyIcon } from '@/components/brand/spotify-mark'
 import { SwitchIndicator } from '@/components/ui/switch'
 import { usePopover, popoverSurfaceClass } from '@/hooks/use-popover'
 import { useT } from '@/i18n/use-t'
@@ -150,8 +149,7 @@ export function AccountMenu({
               <p className="truncate type-control font-semibold text-ink">
                 {displayName}
               </p>
-              <p className="flex items-center gap-2.5 text-caption text-ink-secondary">
-                <SpotifyIcon />
+              <p className="text-caption text-ink-secondary">
                 {t('account.connectedWithSpotify')}
               </p>
             </div>

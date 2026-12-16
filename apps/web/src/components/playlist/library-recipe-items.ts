@@ -8,6 +8,7 @@ import { libraryGenerationKindKey } from '@/components/playlist/library-list-hel
 import type { RecipeSummaryItem } from '@/components/playlist/recipe-summary'
 import type { MessageKey } from '@/i18n/messages'
 import { formatSongCount } from '@/lib/song-count'
+import { resolveSpotifyUrl } from '@/lib/spotify-links'
 import { formatListeningTime } from '@/lib/utils'
 
 type Translate = (
@@ -21,7 +22,9 @@ export type LibraryRecipeSeed = Readonly<{
   id: string
   name: string
   imageUrl?: string | null
+  artwork?: 'album'
   genre?: Readonly<{ id: string; name: string }>
+  link?: Readonly<{ href: string; label: string }>
 }>
 
 export function libraryRecipeSeeds(
@@ -35,6 +38,7 @@ export function libraryRecipeSeeds(
         id: seed.id,
         name: seed.name,
         imageUrl: seed.imageUrl,
+        link: artistLink(seed, t),
       }))
     case 'genre_mix':
       return generation.seeds.map((seed) => ({
@@ -48,6 +52,7 @@ export function libraryRecipeSeeds(
           id: generation.seed.id,
           name: generation.seed.name,
           imageUrl: generation.seed.imageUrl,
+          link: artistLink(generation.seed, t),
         },
       ]
     case 'discover_track':
@@ -59,6 +64,8 @@ export function libraryRecipeSeeds(
             artist: generation.seed.artistName,
           }),
           imageUrl: generation.seed.albumImageUrl,
+          artwork: 'album',
+          link: trackLink(generation.seed, t),
         },
       ]
   }
@@ -123,6 +130,32 @@ function requestedSize(
     label: t('discover.stepDetails'),
     value: formatSongCount(generation.targetTrackCount, t),
   }
+}
+
+function artistLink(
+  seed: { id: string; name: string },
+  t: Translate,
+): LibraryRecipeSeed['link'] {
+  const href = resolveSpotifyUrl('artist', null, seed.id)
+  return href
+    ? { href, label: t('spotify.openArtist', { name: seed.name }) }
+    : undefined
+}
+
+function trackLink(
+  seed: { id: string; name: string; artistName: string },
+  t: Translate,
+): LibraryRecipeSeed['link'] {
+  const href = resolveSpotifyUrl('track', null, seed.id)
+  return href
+    ? {
+        href,
+        label: t('guestResult.openTrackInSpotify', {
+          track: seed.name,
+          artists: seed.artistName,
+        }),
+      }
+    : undefined
 }
 
 function localizedGenre(

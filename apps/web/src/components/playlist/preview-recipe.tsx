@@ -67,6 +67,7 @@ function stackSeeds(
             ? `${generation.seed.name} — ${generation.seed.artistName}`
             : generation.seed.name,
           imageUrl: generation.seed.albumImageUrl,
+          artwork: 'album',
         },
       ]
   }

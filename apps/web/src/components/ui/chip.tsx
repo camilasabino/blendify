@@ -38,7 +38,8 @@ type RemovableChipProps = Readonly<{
   removeLabel: string
   imageUrl?: string | null
   leading?: ReactNode
-  action?: ReactNode
+  href?: string | null
+  linkLabel?: string
   highlighted?: boolean
   className?: string
 }>
@@ -49,7 +50,8 @@ export function RemovableChip({
   removeLabel,
   imageUrl,
   leading,
-  action,
+  href,
+  linkLabel,
   highlighted,
   className,
 }: RemovableChipProps) {
@@ -77,10 +79,25 @@ export function RemovableChip({
           {label.slice(0, 1)}
         </span>
       ) : null}
-      <span className="min-w-0 max-w-[min(18rem,calc(100vw-7rem))] truncate" title={label}>
-        {label}
-      </span>
-      {action}
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={linkLabel}
+          title={label}
+          className={cn(
+            'min-w-0 max-w-[min(18rem,calc(100vw-7rem))] truncate rounded-sm py-0.5 underline-offset-4 hover:underline',
+            focusRing,
+          )}
+        >
+          {label}
+        </a>
+      ) : (
+        <span className="min-w-0 max-w-[min(18rem,calc(100vw-7rem))] truncate" title={label}>
+          {label}
+        </span>
+      )}
       <button
         type="button"
         onClick={onRemove}

@@ -55,7 +55,7 @@ describe('Spotify access page', () => {
     expect(screen.getByText(/same account does not remove/i)).toBeVisible()
     expect(screen.getByText(/Song details still come from Spotify/)).toBeVisible()
     expect(screen.getByText(/created as private/)).toBeVisible()
-    expect(screen.getByText(/Soundiiz/)).toBeVisible()
+    expect(screen.queryByText(/Soundiiz/)).toBeNull()
     expect(screen.getByText(/Library/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Connect Spotify' })).toBeNull()
     expect(loginUrl).not.toHaveBeenCalled()

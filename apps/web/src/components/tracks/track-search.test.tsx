@@ -97,8 +97,9 @@ describe('TrackSearch metadata fidelity', () => {
       `img[src="${soWhat.albumImageUrl}"]`,
     ) as HTMLImageElement
     expect(artwork).toHaveClass('object-contain', 'rounded-[4px]', 'lg:rounded-[8px]')
-    expect(screen.getByText('Search results from')).toBeVisible()
-    expect(screen.getByRole('img', { name: 'Spotify' })).toBeVisible()
-    expect(within(screen.getByRole('listbox')).queryByText('Search results from')).toBeNull()
+    expect(screen.getAllByRole('img', { name: 'Content from Spotify' })).toHaveLength(1)
+    expect(
+      within(screen.getByRole('listbox')).queryByRole('img', { name: 'Content from Spotify' }),
+    ).toBeNull()
   })
 })

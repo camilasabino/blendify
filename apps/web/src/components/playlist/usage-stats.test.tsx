@@ -3,7 +3,7 @@ import { useLocaleStore } from '@/i18n/use-locale'
 import { UsageStatsView } from './usage-stats'
 
 const IMAGE_URL = 'https://i.scdn.co/image/sade'
-const ARTIST_IMAGE = 'img:not([alt="Spotify"])'
+const ARTIST_IMAGE = 'img:not([alt="Content from Spotify"])'
 
 function statsWithArtist(artist: {
   seedKey: string
@@ -73,12 +73,11 @@ describe('UsageStatsView', () => {
       />,
     )
 
-    expect(screen.getByText('Artist details and images from')).toBeVisible()
-    expect(screen.getByRole('img', { name: 'Spotify' })).toBeVisible()
+    expect(screen.getAllByRole('img', { name: 'Content from Spotify' })).toHaveLength(1)
   })
 
-  it('links the artist image and name to the provider profile', () => {
-    render(
+  it('links the artist name to the provider profile once, leaving the photo unlinked', () => {
+    const { container } = render(
       <UsageStatsView
         stats={statsWithArtist({ seedKey: 'artist1', name: 'Sade' })}
         artistImages={{ artist1: IMAGE_URL }}
@@ -86,17 +85,16 @@ describe('UsageStatsView', () => {
       />,
     )
 
-    const links = screen.getAllByRole('link', { name: 'Open Sade in Spotify' })
+    const link = screen.getByRole('link', { name: 'Open Sade in Spotify' })
 
-    expect(links).toHaveLength(2)
-    for (const link of links) {
-      expect(link).toHaveAttribute(
-        'href',
-        'https://open.spotify.com/artist/provider-url',
-      )
-      expect(link).toHaveAttribute('target', '_blank')
-      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    }
+    expect(link).toHaveTextContent('Sade')
+    expect(link).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/artist/provider-url',
+    )
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(container.querySelector(ARTIST_IMAGE)?.closest('a')).toBeNull()
   })
 
   it('builds the canonical profile link from the stable id when the API sent none', () => {

@@ -51,4 +51,42 @@ describe('SeedStack', () => {
     expect(screen.getByRole('img', { name: 'Artists' })).toHaveTextContent('S')
     expect(container.querySelector('img')).toBeNull()
   })
+
+  it('shows album artwork whole, square and without ring or overlap', () => {
+    const { container } = render(
+      <SeedStack
+        seeds={[
+          { id: 'a', name: 'First song', imageUrl: 'https://i.scdn.co/image/a', artwork: 'album' },
+          { id: 'b', name: 'Second song', imageUrl: 'https://i.scdn.co/image/b', artwork: 'album' },
+        ]}
+        label="Tracks"
+      />,
+    )
+
+    const images = container.querySelectorAll('img')
+    expect(images).toHaveLength(2)
+    for (const image of images) {
+      expect(image).toHaveClass('aspect-square', 'object-contain', 'rounded-[4px]')
+      expect(image).not.toHaveClass('object-cover')
+      expect(image.parentElement).not.toHaveClass('rounded-full', 'ring-3')
+      expect(image.parentElement).toHaveStyle({ marginLeft: '0px' })
+    }
+  })
+
+  it('keeps artist photos as overlapping circles', () => {
+    const { container } = render(
+      <SeedStack
+        seeds={[
+          { id: 'a', name: 'Sade', imageUrl: 'https://i.scdn.co/image/a' },
+          { id: 'b', name: 'Prince', imageUrl: 'https://i.scdn.co/image/b' },
+        ]}
+        label="Artists"
+      />,
+    )
+
+    const images = container.querySelectorAll('img')
+    expect(images[1]).toHaveClass('object-cover')
+    expect(images[1].parentElement).toHaveClass('rounded-full', 'ring-3')
+    expect(images[1].parentElement).toHaveStyle({ marginLeft: '-12px' })
+  })
 })

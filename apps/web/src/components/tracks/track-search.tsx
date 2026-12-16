@@ -2,7 +2,7 @@ import type { TrackDto } from '@blendify/contracts'
 import { api, getApiErrorMessage, isRequestLimited, isSpotifyRateLimited } from '@/lib/api'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
-import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
+import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SpotifyLink } from '@/components/brand/spotify-link'
 import { SearchCombobox } from '@/components/ui/search-combobox'
 import { useT } from '@/i18n/use-t'
@@ -40,7 +40,7 @@ export function TrackSearch(props: TrackSearchProps) {
       }
       disabled={props.disabled}
       className={props.className}
-      footer={<SpotifyAttribution label={t('attribution.searchResults')} />}
+      footer={<ProviderCredits spotify />}
       renderOption={(track, selected) => (
         <>
           {track.albumImageUrl ? (

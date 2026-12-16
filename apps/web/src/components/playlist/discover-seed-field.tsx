@@ -4,8 +4,8 @@ import type { Artist } from '@/lib/api'
 import type { DiscoverTrackSeed } from '@/lib/recipe-reuse'
 import { ArtistSearch } from '@/components/artists/artist-search'
 import { ExplicitBadge } from '@/components/brand/explicit-badge'
+import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
-import { SpotifyLogo } from '@/components/brand/spotify-mark'
 import { TrackSearch } from '@/components/tracks/track-search'
 import { Label } from '@/components/ui/label'
 import type { useT } from '@/i18n/use-t'
@@ -239,9 +239,7 @@ function SelectedSeed({
           <X aria-hidden className="size-4" />
         </button>
       </div>
-      <div className="flex justify-end">
-        <SpotifyLogo />
-      </div>
+      <ProviderCredits spotify className="justify-end" />
     </div>
   )
 }

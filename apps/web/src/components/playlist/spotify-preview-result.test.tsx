@@ -125,8 +125,7 @@ describe('SpotifyPreviewResult', () => {
   it('credits Spotify for the track details of the preview next to the Last.fm credit', () => {
     setup({ phase: 'idle' })
 
-    expect(screen.getByText('Track details from')).toBeVisible()
-    expect(screen.getByRole('img', { name: 'Spotify' })).toBeVisible()
+    expect(screen.getAllByRole('img', { name: 'Content from Spotify' })).toHaveLength(1)
     expect(screen.getByRole('link', { name: /Last\.fm/ })).toBeVisible()
   })
 
