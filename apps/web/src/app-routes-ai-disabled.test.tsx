@@ -31,8 +31,8 @@ afterEach(() => {
 })
 
 describe('Create with AI disabled', () => {
-  it('sends a direct visit to /app/ai to the landing page without calling the AI API', async () => {
-    const { calls } = await renderAppWithAiCreationDisabled('/app/ai')
+  it('sends a direct visit to /create/ai to the landing page without calling the AI API', async () => {
+    const { calls } = await renderAppWithAiCreationDisabled('/create/ai')
 
     expect(
       await screen.findByRole('link', { name: 'Continue without Spotify' }),
@@ -50,7 +50,7 @@ describe('Create with AI disabled', () => {
   })
 
   it('hides the Create with AI navigation entry', async () => {
-    await renderAppWithAiCreationDisabled('/app/mix')
+    await renderAppWithAiCreationDisabled('/create/mix')
 
     await screen.findByRole('heading', { name: 'Create your mix' })
     const nav = screen.getByRole('navigation', { name: 'Create sections' })
@@ -62,7 +62,7 @@ describe('Create with AI disabled', () => {
   })
 
   it('offers only Mix and Discover on the app home', async () => {
-    await renderAppWithAiCreationDisabled('/app')
+    await renderAppWithAiCreationDisabled('/create')
 
     await screen.findByRole('heading', {
       level: 1,
@@ -73,23 +73,23 @@ describe('Create with AI disabled', () => {
       within(actions)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/app/mix', '/app/discover'])
+    ).toEqual(['/create/mix', '/create/discover'])
     expect(screen.queryByRole('link', { name: /Create with AI/ })).toBeNull()
   })
 
   it('refuses a stored Create with AI return target', async () => {
     sessionStorage.setItem(
       'melofuse.appReturnTo',
-      JSON.stringify({ target: '/app/ai', markedAt: Date.now() }),
+      JSON.stringify({ target: '/create/ai', markedAt: Date.now() }),
     )
-    await renderAppWithAiCreationDisabled('/app')
+    await renderAppWithAiCreationDisabled('/create')
 
     expect(
       await screen.findByRole('heading', {
         name: 'What do you want to create?',
       }),
     ).toBeVisible()
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
     expect(sessionStorage.getItem('melofuse.appReturnTo')).toBeNull()
   })
 })

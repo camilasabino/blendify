@@ -46,7 +46,7 @@ afterEach(() => {
 })
 
 describe('restricted Spotify access', () => {
-  it.each(['/app/mix', '/app/discover', '/app/ai'])(
+  it.each(['/create/mix', '/create/discover', '/create/ai'])(
     'explains the restriction at %s instead of offering a form',
     async (route) => {
       renderApp(route)
@@ -65,7 +65,7 @@ describe('restricted Spotify access', () => {
     },
   )
 
-  it.each(['/app/library', '/app/stats'])(
+  it.each(['/library', '/stats'])(
     'explains the restriction to a Guest deep link at %s',
     async (route) => {
       renderApp(route)
@@ -75,7 +75,7 @@ describe('restricted Spotify access', () => {
   )
 
   it('keeps the creation options on the home page and explains access', async () => {
-    renderApp('/app')
+    renderApp('/create')
 
     expect(
       await screen.findByRole('heading', { name: 'What do you want to create?' }),
@@ -88,7 +88,7 @@ describe('restricted Spotify access', () => {
   })
 
   it('tells a signed-in unauthorized account how to leave', async () => {
-    renderApp('/app/mix', { user: testUser })
+    renderApp('/create/mix', { user: testUser })
 
     expect(await restrictedHeading()).toBeVisible()
     expect(screen.getByText(/disconnect Spotify from the account menu/)).toBeVisible()
@@ -128,14 +128,14 @@ describe('restricted Spotify access', () => {
     expect(document.body).not.toHaveTextContent(/Soundiiz/)
     expect(
       screen.getByRole('link', { name: 'Continue in Melofuse' }),
-    ).toHaveAttribute('href', '/app')
+    ).toHaveAttribute('href', '/create')
   })
 
   it.each<[Locale, string]>([
     ['es', 'Crear playlists requiere acceso autorizado a Spotify'],
     ['pt', 'Criar playlists exige acesso autorizado ao Spotify'],
   ])('is localized in %s', async (locale, title) => {
-    renderApp('/app/mix')
+    renderApp('/create/mix')
     act(() => useLocaleStore.getState().setLocale(locale))
 
     expect(
@@ -144,7 +144,7 @@ describe('restricted Spotify access', () => {
   })
 
   it('leaves the authorized experience in place', async () => {
-    renderApp('/app', { user: testUser, access: true })
+    renderApp('/create', { user: testUser, access: true })
 
     expect(
       await screen.findByRole('heading', { name: 'What do you want to create?' }),
@@ -158,7 +158,7 @@ describe('restricted Spotify access', () => {
       'GET /api/auth/me': () =>
         jsonResponse({ terms: ACCEPTED_TERMS, user: null, spotifyAccess: false }),
     })
-    renderApp('/app/mix', { access: true })
+    renderApp('/create/mix', { access: true })
     await screen.findByRole('combobox')
 
     await act(async () => {
@@ -173,7 +173,7 @@ describe('restricted Spotify access', () => {
     sessionStorage.setItem('melofuse.guestResult', '{"stale":true}')
     sessionStorage.setItem('melofuse.aiSession', '{"stale":true}')
 
-    renderApp('/app/mix')
+    renderApp('/create/mix')
 
     await restrictedHeading()
     await waitFor(() => {
@@ -189,7 +189,7 @@ describe('restricted Spotify access', () => {
       'GET /api/auth/me': () =>
         jsonResponse({ terms: ACCEPTED_TERMS, user: null, spotifyAccess: false }),
     })
-    renderApp('/app', { user: testUser, access: true })
+    renderApp('/create', { user: testUser, access: true })
 
     await user.click(await screen.findByRole('button', { name: /Camila/ }))
     await user.click(await screen.findByRole('menuitem', { name: 'Log out' }))

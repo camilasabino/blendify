@@ -79,7 +79,7 @@ async function renderGenerated(
     [SESSION_ROUTE]: () => jsonResponse(options.state ?? stateWith(null)),
     ...routes,
   })
-  const view = renderWithProviders(<AiPlaylistPage />, { route: '/app/ai' })
+  const view = renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
   await screen.findByRole('heading', {
     name: options.title ?? SUGGESTED_TITLE,
   })
@@ -553,7 +553,7 @@ describe('Create with AI Spotify destination', () => {
 
       expect(loginUrl).toHaveBeenCalledTimes(1)
       expect(sessionStorage.getItem('melofuse.appReturnTo')).toContain(
-        '/app/ai',
+        '/create/ai',
       )
       expect(sessionStorage.getItem('melofuse.aiSession')).not.toBeNull()
       expect(destinationCalls(calls)).toHaveLength(1)

@@ -117,7 +117,7 @@ describe('QA credential redaction', () => {
         url: `https://127.0.0.1:5173/api/auth/spotify/callback?code=${SENTINEL_OAUTH_CODE}&state=${SENTINEL_OAUTH_STATE}`,
         status: 302,
         responseHeaders: {
-          Location: `https://127.0.0.1:5173/app?code=${SENTINEL_OAUTH_CODE}&state=${SENTINEL_OAUTH_STATE}`,
+          Location: `https://127.0.0.1:5173/create?code=${SENTINEL_OAUTH_CODE}&state=${SENTINEL_OAUTH_STATE}`,
         },
       },
     ])
@@ -126,7 +126,7 @@ describe('QA credential redaction', () => {
       'GET https://127.0.0.1:5173/api/auth/spotify/callback?code=redacted&state=redacted status=302',
     )
     expect(body).toContain(
-      'location: https://127.0.0.1:5173/app?code=redacted&state=redacted',
+      'location: https://127.0.0.1:5173/create?code=redacted&state=redacted',
     )
     expect(body).not.toContain(SENTINEL_OAUTH_CODE)
     expect(body).not.toContain(SENTINEL_OAUTH_STATE)
@@ -260,7 +260,7 @@ describe('QA credential redaction', () => {
         responseHeaders: {
           'Set-Cookie': `melofuse_session=${SENTINEL_SET_COOKIE}`,
           'X-Request-Id': REQUEST_ID,
-          Location: `/app?code=${SENTINEL_OAUTH_CODE}`,
+          Location: `/create?code=${SENTINEL_OAUTH_CODE}`,
         },
       },
     ])
@@ -272,7 +272,7 @@ describe('QA credential redaction', () => {
     expect(body).toContain('status=302')
     expect(body).toContain('durationMs=40')
     expect(body).toContain('/api/auth/spotify/callback')
-    expect(body).toContain('location: /app?code=redacted')
+    expect(body).toContain('location: /create?code=redacted')
     for (const sentinel of sentinels) {
       expect(body).not.toContain(sentinel)
     }
@@ -307,7 +307,7 @@ describe('QA credential redaction', () => {
   })
 
   it('records documents, fetches, and any other URL that carries a sensitive query', () => {
-    expect(shouldRecordQaRequest('https://127.0.0.1:5173/app/mix', 'document')).toBe(true)
+    expect(shouldRecordQaRequest('https://127.0.0.1:5173/create/mix', 'document')).toBe(true)
     expect(shouldRecordQaRequest('https://127.0.0.1:3000/api/health', 'fetch')).toBe(true)
     expect(shouldRecordQaRequest('https://127.0.0.1:5173/src/main.tsx', 'script')).toBe(false)
     expect(

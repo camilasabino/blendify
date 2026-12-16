@@ -15,7 +15,7 @@ async function generateJazzMix(
   page: Page,
   generation: { release: () => void },
 ) {
-  await page.goto('/app/mix')
+  await page.goto('/create/mix')
   // The radio input itself is visually hidden (sr-only); its wrapping label
   // is what the browser treats as the clickable, hit-testable surface.
   await page

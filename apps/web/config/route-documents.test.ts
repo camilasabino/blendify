@@ -26,7 +26,7 @@ const routes: RouteDocuments = {
       structuredData: false,
     },
   ],
-  privatePaths: ['/app', '/app/mix'],
+  privatePaths: ['/create', '/create/mix', '/library'],
 }
 
 const documents = renderRouteDocuments(template, routes)
@@ -43,9 +43,10 @@ describe('renderRouteDocuments', () => {
   it('emits one document per known route plus the not-found document', () => {
     expect([...documents.keys()].sort()).toEqual([
       '404.html',
-      'app.html',
-      'app/mix.html',
+      'create.html',
+      'create/mix.html',
       'index.html',
+      'library.html',
       'terms.html',
     ])
   })
@@ -81,7 +82,7 @@ describe('renderRouteDocuments', () => {
     ).not.toBeNull()
   })
 
-  it.each(['app.html', 'app/mix.html', '404.html'])(
+  it.each(['create.html', 'create/mix.html', 'library.html', '404.html'])(
     'serves %s as noindex without canonical, page URL or structured data',
     (fileName) => {
       const doc = parse(fileName)

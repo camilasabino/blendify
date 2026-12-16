@@ -85,7 +85,7 @@ test.describe('Recipe reuse', () => {
       { type: 'result', playlist: jazzPreview() },
     ])
 
-    await page.goto('/app/mix?reuse=playlist-1')
+    await page.goto('/create/mix?reuse=playlist-1')
 
     await expect(page.getByText('Sade').first()).toBeVisible()
     await expect(
@@ -109,9 +109,9 @@ test.describe('Recipe reuse', () => {
   test('opens the Discover form when a Mix URL does not match the recipe kind', async ({
     page,
   }) => {
-    await page.goto('/app/mix?reuse=playlist-2')
+    await page.goto('/create/mix?reuse=playlist-2')
 
-    await expect(page).toHaveURL(/\/app\/discover\?reuse=playlist-2/)
+    await expect(page).toHaveURL(/\/create\/discover\?reuse=playlist-2/)
     await expect(page.getByText('Sade').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Generate preview' })).toBeVisible()
   })

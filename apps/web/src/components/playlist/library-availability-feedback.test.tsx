@@ -45,7 +45,7 @@ describe("Library publication availability feedback", () => {
         });
       },
     });
-    renderWithProviders(<LibraryList />, { route: "/app/library" });
+    renderWithProviders(<LibraryList />, { route: "/library" });
 
     expect(
       await screen.findByRole("link", { name: "Open in Spotify" }),
@@ -84,7 +84,7 @@ describe("Library publication availability feedback", () => {
         });
       },
     });
-    renderWithProviders(<LibraryList />, { route: "/app/library" });
+    renderWithProviders(<LibraryList />, { route: "/library" });
 
     expect(
       await screen.findByRole("link", { name: "Open in Spotify" }),

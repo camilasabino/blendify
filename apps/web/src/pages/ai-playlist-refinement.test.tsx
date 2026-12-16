@@ -68,7 +68,7 @@ async function renderPage(
       jsonResponse(options.state ?? generatedAiSessionState()),
     ...routes,
   })
-  renderWithProviders(<AiPlaylistPage />, { route: '/app/ai' })
+  renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
   await screen.findByRole('heading', {
     name: options.title ?? SUGGESTED_TITLE,
   })

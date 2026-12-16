@@ -21,7 +21,7 @@ const track = {
 }
 
 async function selectTrackSeed(page: Page) {
-  await page.goto('/app/discover')
+  await page.goto('/create/discover')
   await page.getByText('Song', { exact: true }).click()
   await page.getByRole('combobox').fill('While My Guitar')
   await page.getByRole('option').first().click()

@@ -79,7 +79,7 @@ function deferredArtwork() {
   }
 }
 
-function renderMix(route = '/app/mix?reuse=playlist-1') {
+function renderMix(route = '/create/mix?reuse=playlist-1') {
   setAuthState(testUser)
   return renderWithProviders(<MixPlaylistForm />, { route })
 }
@@ -218,11 +218,11 @@ describe('lazy recipe artwork', () => {
         ),
       'POST /api/catalog/artwork': artwork.handler,
     })
-    const { router } = renderMix('/app/mix?reuse=one')
+    const { router } = renderMix('/create/mix?reuse=one')
 
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
     await waitFor(() => expect(artwork.pending).toHaveLength(1))
-    await router.navigate('/app/mix?reuse=two')
+    await router.navigate('/create/mix?reuse=two')
     expect(await screen.findByRole('button', { name: 'Remove Portishead' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Remove Sade' })).not.toBeInTheDocument()
 
@@ -317,7 +317,7 @@ describe('lazy recipe artwork', () => {
         jsonResponse({ artists: { sade: SADE }, tracks: {} }),
     })
     setAuthState(testUser)
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover?reuse=playlist-2' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover?reuse=playlist-2' })
 
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
     await waitFor(() => {
@@ -361,7 +361,7 @@ describe('lazy recipe artwork', () => {
         jsonResponse({ artists: {}, tracks: { 'track-1': DIAMOND } }),
     })
     setAuthState(testUser)
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover?reuse=playlist-3' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover?reuse=playlist-3' })
 
     expect(await screen.findByRole('button', { name: 'Remove Smooth Operator' })).toBeVisible()
     await waitFor(() => {

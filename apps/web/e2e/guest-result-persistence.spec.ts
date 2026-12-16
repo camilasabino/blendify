@@ -17,7 +17,7 @@ const SOUNDIIZ_URL = 'https://app.soundiiz.com/e2e-mock-transfer'
 
 async function startJazzMix(page: Page, { navigate = true } = {}) {
   if (navigate) {
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
   }
   await page
     .getByRole('group', { name: 'Artists or genres' })
@@ -101,11 +101,11 @@ test.describe('Guest result persistence', () => {
     ).toBeVisible()
 
     await goTo(page, 'Discover')
-    await expect(page).toHaveURL(/\/app\/discover$/)
+    await expect(page).toHaveURL(/\/create\/discover$/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
     await page.goBack()
-    await expect(page).toHaveURL(/\/app\/mix$/)
+    await expect(page).toHaveURL(/\/create\/mix$/)
     await expect(
       page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
@@ -137,7 +137,7 @@ test.describe('Guest result persistence', () => {
       }
     }, STORAGE_KEY)
 
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
 
     await expect(page.getByRole('button', { name: 'Generate playlist' })).toBeVisible()
     await expect.poll(() => storedResult(page)).toBeNull()
@@ -154,9 +154,9 @@ test.describe('Guest leave protection', () => {
     page,
   }) => {
     mockPendingGeneration(page, '**/api/generate/mix')
-    await page.goto('/app')
+    await page.goto('/create')
     await goTo(page, 'Mix')
-    await expect(page).toHaveURL(/\/app\/mix$/)
+    await expect(page).toHaveURL(/\/create\/mix$/)
     await startJazzMix(page, { navigate: false })
 
     const dialog = page.getByRole('dialog', {
@@ -166,14 +166,14 @@ test.describe('Guest leave protection', () => {
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Stay on this page' }).click()
     await expect(dialog).toBeHidden()
-    await expect(page).toHaveURL(/\/app\/mix$/)
+    await expect(page).toHaveURL(/\/create\/mix$/)
     await expect(page.getByText('Generating your playlist')).toBeVisible()
 
     await page.goBack()
     await expect(dialog).toBeVisible()
-    await expect(page).toHaveURL(/\/app\/mix$/)
+    await expect(page).toHaveURL(/\/create\/mix$/)
     await dialog.getByRole('button', { name: 'Leave' }).click()
-    await expect(page).toHaveURL(/\/app$/)
+    await expect(page).toHaveURL(/\/create$/)
 
     await goTo(page, 'Mix')
     await expect(page.getByRole('button', { name: 'Generate playlist' })).toBeVisible()

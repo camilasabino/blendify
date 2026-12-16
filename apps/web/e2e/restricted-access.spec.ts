@@ -40,7 +40,7 @@ test.describe('Restricted Spotify access', () => {
     })
     await mockRestrictedSession(page)
 
-    for (const route of ['/app/mix', '/app/discover', '/app/ai']) {
+    for (const route of ['/create/mix', '/create/discover', '/create/ai']) {
       await page.goto(`${route}?lang=en`)
       await expect(
         page.getByRole('heading', { level: 1, name: RESTRICTED_TITLE }),
@@ -55,7 +55,7 @@ test.describe('Restricted Spotify access', () => {
     await page.route('**/api/auth/spotify', (route) =>
       route.fulfill({ contentType: 'text/html', body: 'mocked login' }),
     )
-    await page.goto('/app/mix?lang=en')
+    await page.goto('/create/mix?lang=en')
 
     await page
       .getByRole('main')
@@ -69,7 +69,7 @@ test.describe('Restricted Spotify access', () => {
     page,
   }) => {
     await mockRestrictedSession(page, testUser)
-    await page.goto('/app/library?lang=en')
+    await page.goto('/library?lang=en')
 
     await expect(
       page.getByRole('heading', { level: 1, name: RESTRICTED_TITLE }),

@@ -1,4 +1,5 @@
 import type { MessageKey } from '@/i18n/messages'
+import { DISCOVER_PATH, MIX_PATH } from '@/lib/app-routes'
 import type { PlaylistRunFeature } from '@/stores/playlist-run-store'
 
 type PlaylistRunCopy = {
@@ -17,7 +18,7 @@ type PlaylistRunCopy = {
 
 export const PLAYLIST_RUN_COPY: Record<PlaylistRunFeature, PlaylistRunCopy> = {
   mix: {
-    originPath: '/app/mix',
+    originPath: MIX_PATH,
     active: 'runStatus.active.mix',
     succeeded: 'runStatus.succeeded.mix',
     failed: 'runStatus.failed.mix',
@@ -30,7 +31,7 @@ export const PLAYLIST_RUN_COPY: Record<PlaylistRunFeature, PlaylistRunCopy> = {
     busy: 'runStatus.busy.mix',
   },
   discover: {
-    originPath: '/app/discover',
+    originPath: DISCOVER_PATH,
     active: 'runStatus.active.discover',
     succeeded: 'runStatus.succeeded.discover',
     failed: 'runStatus.failed.discover',

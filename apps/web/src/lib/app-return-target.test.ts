@@ -16,7 +16,7 @@ afterEach(() => {
 })
 
 describe('app return target', () => {
-  it.each(['/app/mix', '/app/discover', '/app/ai'])(
+  it.each(['/create/mix', '/create/discover', '/create/ai'])(
     'remembers %s and gives it back once',
     (path) => {
       markAppReturnTarget(path, 1_000)
@@ -28,13 +28,13 @@ describe('app return target', () => {
   )
 
   it.each([
-    'https://evil.example/app/mix',
-    '//evil.example/app/mix',
-    '/app/mix?next=/app/stats',
-    '/app/mix#fragment',
-    '/app/mixer',
+    'https://evil.example/create/mix',
+    '//evil.example/create/mix',
+    '/create/mix?next=/stats',
+    '/create/mix#fragment',
+    '/create/mixer',
     'app/mix',
-    '/app',
+    '/create',
     '/',
     '',
   ])('refuses %s as a return target', (path) => {
@@ -44,7 +44,7 @@ describe('app return target', () => {
     expect(consumeAppReturnTarget()).toBeNull()
   })
 
-  it.each(['/app/library', '/app/stats'])(
+  it.each(['/library', '/stats'])(
     'refuses the Spotify-only route %s',
     (path) => {
       markAppReturnTarget(path)
@@ -54,7 +54,7 @@ describe('app return target', () => {
   )
 
   it('drops a pending target when an unsupported path starts a new login', () => {
-    markAppReturnTarget('/app/discover', 1_000)
+    markAppReturnTarget('/create/discover', 1_000)
 
     markAppReturnTarget('/', 1_100)
 
@@ -62,23 +62,23 @@ describe('app return target', () => {
   })
 
   it('forgets a target once it is too old', () => {
-    markAppReturnTarget('/app/mix', 0)
+    markAppReturnTarget('/create/mix', 0)
 
     expect(consumeAppReturnTarget(15 * 60_000 + 1)).toBeNull()
   })
 
   it('refuses a target marked in the future', () => {
-    markAppReturnTarget('/app/mix', 5_000)
+    markAppReturnTarget('/create/mix', 5_000)
 
     expect(consumeAppReturnTarget(4_000)).toBeNull()
   })
 
   it.each([
     'not json',
-    '"/app/mix"',
-    '{"target":"/app/mix"}',
-    '{"target":"/app/library","markedAt":1000}',
-    '{"target":"/app/mix","markedAt":"1000"}',
+    '"/create/mix"',
+    '{"target":"/create/mix"}',
+    '{"target":"/library","markedAt":1000}',
+    '{"target":"/create/mix","markedAt":"1000"}',
   ])('ignores the malformed stored value %s', (raw) => {
     sessionStorage.setItem(STORAGE_KEY, raw)
 
@@ -89,18 +89,18 @@ describe('app return target', () => {
   it('refuses Create with AI while the feature is disabled', () => {
     vi.stubEnv('VITE_AI_CREATION_ENABLED', 'false')
 
-    markAppReturnTarget('/app/ai', 1_000)
+    markAppReturnTarget('/create/ai', 1_000)
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
 
     sessionStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ target: '/app/ai', markedAt: 1_000 }),
+      JSON.stringify({ target: '/create/ai', markedAt: 1_000 }),
     )
     expect(consumeAppReturnTarget(1_100)).toBeNull()
   })
 
   it('can be cleared explicitly', () => {
-    markAppReturnTarget('/app/ai', 1_000)
+    markAppReturnTarget('/create/ai', 1_000)
 
     clearAppReturnTarget()
 
@@ -117,7 +117,7 @@ describe('app return target', () => {
       removeItem: blocked,
     })
 
-    expect(() => markAppReturnTarget('/app/mix')).not.toThrow()
+    expect(() => markAppReturnTarget('/create/mix')).not.toThrow()
     expect(() => clearAppReturnTarget()).not.toThrow()
     expect(consumeAppReturnTarget()).toBeNull()
   })

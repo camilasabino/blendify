@@ -137,7 +137,7 @@ describe("Guest result persistence", () => {
   it("stores only the finished playlist, its settings and transfer state", async () => {
     const user = userEvent.setup();
     const { streams } = stubGuestApi();
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
 
     await generateGuestJazzMix(user, streams);
 
@@ -165,11 +165,11 @@ describe("Guest result persistence", () => {
   it("restores the result after a reload without generating again", async () => {
     const user = userEvent.setup();
     const { streams, calls } = stubGuestApi();
-    const first = renderWithProviders(<App />, { route: "/app/mix" });
+    const first = renderWithProviders(<App />, { route: "/create/mix" });
     await generateGuestJazzMix(user, streams);
     first.unmount();
 
-    reload("/app/mix");
+    reload("/create/mix");
 
     expect(
       await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
@@ -201,7 +201,7 @@ describe("Guest result persistence", () => {
       removedTracks: [],
     });
 
-    const mix = renderWithProviders(<App />, { route: "/app/mix" });
+    const mix = renderWithProviders(<App />, { route: "/create/mix" });
     expect(
       await screen.findByRole("button", { name: "Generate playlist" }),
     ).toBeVisible();
@@ -210,7 +210,7 @@ describe("Guest result persistence", () => {
     ).toBeNull();
     mix.unmount();
 
-    renderWithProviders(<App />, { route: "/app/discover" });
+    renderWithProviders(<App />, { route: "/create/discover" });
     expect(
       await screen.findByRole("heading", {
         name: "Melofuse · Discover · Sade",
@@ -228,13 +228,13 @@ describe("Guest result persistence", () => {
           trackCount: 1,
         }),
     });
-    const first = renderWithProviders(<App />, { route: "/app/mix" });
+    const first = renderWithProviders(<App />, { route: "/create/mix" });
     await generateGuestJazzMix(user, streams);
     await user.click(screen.getByRole("button", { name: "Prepare transfer" }));
     await screen.findByRole("link", { name: /Continue on Soundiiz/ });
     first.unmount();
 
-    reload("/app/mix");
+    reload("/create/mix");
 
     expect(
       await screen.findByRole("link", { name: /Continue on Soundiiz/ }),
@@ -250,7 +250,7 @@ describe("Guest result persistence", () => {
   it("clears the stored result when the listener starts a new playlist", async () => {
     const user = userEvent.setup();
     const { streams } = stubGuestApi();
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
     await generateGuestJazzMix(user, streams);
 
     await user.click(screen.getByRole("button", { name: "Create another" }));
@@ -261,7 +261,7 @@ describe("Guest result persistence", () => {
   it("replaces the stored result as soon as a new generation starts", async () => {
     const user = userEvent.setup();
     const { streams } = stubGuestApi();
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
     await generateGuestJazzMix(user, streams);
 
     await user.click(screen.getByRole("button", { name: /Show settings/ }));
@@ -283,7 +283,7 @@ describe("Guest result persistence", () => {
     });
     storeGuestResult(storedMixResult());
 
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
 
     expect(
       await screen.findByRole("button", { name: "Generate preview" }),
@@ -313,7 +313,7 @@ describe("Guest result persistence", () => {
     const { calls } = stubGuestApi();
     sessionStorage.setItem(STORAGE_KEY, raw);
 
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
 
     expect(
       await screen.findByRole("button", { name: "Generate playlist" }),
@@ -331,7 +331,7 @@ describe("Guest result persistence", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
     vi.spyOn(Storage.prototype, "removeItem").mockImplementation(blocked);
     const { streams } = stubGuestApi();
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
 
     await generateGuestJazzMix(user, streams);
 
@@ -343,7 +343,7 @@ describe("Guest leave protection", () => {
   it("warns before unloading during a generation and not once the result is stored", async () => {
     const user = userEvent.setup();
     const { streams } = stubGuestApi();
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
 
     expect(warnsBeforeUnload()).toBe(false);
     await user.click(await screen.findByRole("radio", { name: "Genres" }));
@@ -363,7 +363,7 @@ describe("Guest leave protection", () => {
   it("warns before unloading a finished result that could not be stored", async () => {
     const user = userEvent.setup();
     const { streams } = stubGuestApi();
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Full", "QuotaExceededError");
     });
@@ -393,7 +393,7 @@ describe("Guest leave protection", () => {
             );
         }),
     });
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
     await generateGuestJazzMix(user, streams);
 
     await user.click(screen.getByRole("button", { name: "Prepare transfer" }));
@@ -417,7 +417,7 @@ describe("Guest leave protection", () => {
       "POST /api/previews/mix": (_call, signal) =>
         pendingNdjsonResponse(signal).response,
     });
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
 
     await user.click(await screen.findByRole("radio", { name: "Genres" }));
     await user.click(await screen.findByRole("button", { name: /Jazz/ }));
@@ -435,7 +435,7 @@ describe("Guest leave protection", () => {
     });
     storeGuestResult(storedMixResult());
 
-    renderWithProviders(<App />, { route: "/app/mix" });
+    renderWithProviders(<App />, { route: "/create/mix" });
     await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
 
     expect(warnsBeforeUnload()).toBe(false);

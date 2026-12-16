@@ -113,7 +113,7 @@ export function setAuthState(
 
 export function renderWithProviders(
   ui: ReactNode,
-  { route = '/app/mix', strict = false }: { route?: string; strict?: boolean } = {},
+  { route = '/create/mix', strict = false }: { route?: string; strict?: boolean } = {},
 ) {
   useLocaleStore.getState().setLocale('en')
   const queryClient = new QueryClient({

@@ -92,7 +92,7 @@ async function generateJazzMix(user: User, submitLabel: string) {
   await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 }
 
-function reload(route = '/app/mix') {
+function reload(route = '/create/mix') {
   usePlaylistRunStore.getState().discard()
   return renderWithProviders(<App />, { route })
 }
@@ -117,7 +117,7 @@ describe('Preview curation in Spotify Mode', () => {
   it('removes songs without any request, keeping order, count and duration in step', async () => {
     const user = userEvent.setup()
     const { calls } = stubSpotifyApi()
-    renderWithProviders(<App />, { route: '/app/mix' })
+    renderWithProviders(<App />, { route: '/create/mix' })
     await generateJazzMix(user, 'Generate preview')
     const requestsBefore = calls.length
 
@@ -147,7 +147,7 @@ describe('Preview curation in Spotify Mode', () => {
   it('undoes the last removal and restores the original selection', async () => {
     const user = userEvent.setup()
     stubSpotifyApi()
-    renderWithProviders(<App />, { route: '/app/mix' })
+    renderWithProviders(<App />, { route: '/create/mix' })
     await generateJazzMix(user, 'Generate preview')
 
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
@@ -169,7 +169,7 @@ describe('Preview curation in Spotify Mode', () => {
   it('keeps at least one song', async () => {
     const user = userEvent.setup()
     stubSpotifyApi()
-    renderWithProviders(<App />, { route: '/app/mix' })
+    renderWithProviders(<App />, { route: '/create/mix' })
     await generateJazzMix(user, 'Generate preview')
 
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
@@ -195,7 +195,7 @@ describe('Preview curation in Spotify Mode', () => {
           ),
         ),
     })
-    const first = renderWithProviders(<App />, { route: '/app/mix' })
+    const first = renderWithProviders(<App />, { route: '/create/mix' })
     await generateJazzMix(user, 'Generate preview')
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Second Light'))
@@ -235,7 +235,7 @@ describe('Preview curation in Spotify Mode', () => {
           release = resolve
         }),
     })
-    renderWithProviders(<App />, { route: '/app/mix' })
+    renderWithProviders(<App />, { route: '/create/mix' })
     await generateJazzMix(user, 'Generate preview')
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Second Light'))
@@ -259,7 +259,7 @@ describe('Preview curation in Guest Mode', () => {
   it('transfers only the kept songs and asks for a new transfer after another edit', async () => {
     const user = userEvent.setup()
     const { calls } = stubGuestApi()
-    renderWithProviders(<App />, { route: '/app/mix' })
+    renderWithProviders(<App />, { route: '/create/mix' })
     await generateJazzMix(user, 'Generate playlist')
 
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
@@ -285,7 +285,7 @@ describe('Preview curation in Guest Mode', () => {
   it('keeps removals across a reload', async () => {
     const user = userEvent.setup()
     const { calls } = stubGuestApi()
-    const first = renderWithProviders(<App />, { route: '/app/mix' })
+    const first = renderWithProviders(<App />, { route: '/create/mix' })
     await generateJazzMix(user, 'Generate playlist')
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Third Room'))

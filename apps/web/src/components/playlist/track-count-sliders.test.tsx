@@ -377,7 +377,7 @@ describe('Discover track-count slider', () => {
         ndjsonResponse({ type: 'result', playlist: guestJazzPlaylist }),
     })
     const user = userEvent.setup()
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     const count = slider('Playlist size')
     expect(count).toHaveValue('10')
@@ -424,7 +424,7 @@ describe('Discover track-count slider', () => {
   it('localizes the playlist-size slider', () => {
     setAuthState(null)
     stubApi({})
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
     act(() => {
       useLocaleStore.getState().setLocale('es')
     })
@@ -444,7 +444,7 @@ describe('Discover track-count slider', () => {
         ndjsonResponse({ type: 'result', playlist: guestJazzPlaylist }),
     })
     const user = userEvent.setup()
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     expect(slider('Playlist size')).toHaveValue('10')
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
@@ -473,7 +473,7 @@ describe('Discover track-count slider', () => {
       'GET /api/artists/search': () => jsonResponse({ artists: [sade] }),
     })
     const user = userEvent.setup()
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     setSlider('Playlist size', 1)
     expect(screen.getByText('1 song')).toBeVisible()
@@ -497,7 +497,7 @@ describe('Discover track-count slider', () => {
       },
     })
     const user = userEvent.setup()
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     setSlider('Playlist size', 30)
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')

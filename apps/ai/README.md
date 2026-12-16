@@ -123,7 +123,7 @@ npm run dev:ai        # http://127.0.0.1:8000/health
 Set `AI_SERVICE_URL` and the same `AI_SERVICE_TOKEN` in `apps/api/.env` so the
 API can reach it. Mix and Discover work without this service.
 
-Submitting a prompt in `/app/ai` while `AI_PROVIDER` is a real provider makes a
+Submitting a prompt in `/create/ai` while `AI_PROVIDER` is a real provider makes a
 real, billed model call. Use `AI_PROVIDER=disabled` for everyday UI work.
 
 ## Tests and lint

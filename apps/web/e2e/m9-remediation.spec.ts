@@ -34,7 +34,7 @@ test.describe('M9 remediation', () => {
   }) => {
     await mockAuthenticatedSession(page)
     await mockEmptyLibrary(page)
-    await page.goto('/app')
+    await page.goto('/create')
     const language = page.getByRole('button', {
       name: 'Language: EN (English)',
     })
@@ -79,7 +79,7 @@ test.describe('M9 remediation', () => {
     ]).release()
 
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
     await page
       .getByRole('group', { name: 'Artists or genres' })
       .getByText('Genres', { exact: true })
@@ -127,7 +127,7 @@ test.describe('M9 remediation', () => {
   }) => {
     await mockAuthenticatedSession(page)
     await mockEmptyLibrary(page)
-    await page.goto('/app')
+    await page.goto('/create')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(
       page.getByRole('heading', {

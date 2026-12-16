@@ -90,7 +90,7 @@ test.describe('Create with AI failure recovery', () => {
       }
       return route.fulfill({ status: 201, json: createdSession() })
     })
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await submitPrompt(page)
 
@@ -138,7 +138,7 @@ test.describe('Create with AI failure recovery', () => {
       server.state = generatedState()
       return ndjson(route, [{ type: 'result', playlist: generationResult(server.state) }])
     })
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
     await submitPrompt(page)
     await page.getByRole('button', { name: 'Create preview' }).click()
 
@@ -179,7 +179,7 @@ test.describe('Create with AI failure recovery', () => {
       }),
     )
     await page.route(CREATE_URL, (route) => route.fulfill({ status: 201, json: createdSession() }))
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await expect(page.getByRole('alert')).toHaveText(
       'This session expired. Submit your request again to start a new one.',

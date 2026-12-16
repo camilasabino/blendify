@@ -47,7 +47,7 @@ describe('recipe reuse drafts', () => {
     expect(reuseSurface('discover_artist')).toBe('discover')
     expect(reuseSurface('discover_track')).toBe('discover')
     expect(reusePath('discover_track', 'pl/1')).toBe(
-      '/app/discover?reuse=pl%2F1',
+      '/create/discover?reuse=pl%2F1',
     )
   })
 

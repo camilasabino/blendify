@@ -71,7 +71,7 @@ describe('Landing entry', () => {
     renderApp('/')
 
     expect(await appHome()).toBeVisible()
-    await waitFor(() => expect(location()).toHaveTextContent(/^\/app$/))
+    await waitFor(() => expect(location()).toHaveTextContent(/^\/create$/))
   })
 
   it('walks a Guest to the app home from the entry call to action', async () => {
@@ -85,7 +85,7 @@ describe('Landing entry', () => {
     )
 
     expect(await appHome()).toBeVisible()
-    expect(location()).toHaveTextContent(/^\/app$/)
+    expect(location()).toHaveTextContent(/^\/create$/)
   })
 
   it('explains how to start and links the access limit without starting login', async () => {
@@ -199,7 +199,7 @@ describe('OAuth feedback on the landing page', () => {
     await waitFor(() => expect(location()).toHaveTextContent(/^\/$/))
     expect(
       screen.getByRole('link', { name: 'Go to Melofuse' }),
-    ).toHaveAttribute('href', '/app')
+    ).toHaveAttribute('href', '/create')
     expect(screen.queryByRole('link', { name: 'Learn more' })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
@@ -211,7 +211,7 @@ describe('OAuth feedback on the landing page', () => {
   it('drops a pending return target after a failed attempt', async () => {
     setAuthState(null)
     stubApi({})
-    storeReturnTarget('/app/mix')
+    storeReturnTarget('/create/mix')
     renderApp('/?auth_error=access_denied')
 
     await screen.findByRole('status')
@@ -224,7 +224,7 @@ describe('OAuth feedback on the landing page', () => {
     const user = userEvent.setup()
     setAuthState(null)
     stubApi({})
-    storeReturnTarget('/app/discover')
+    storeReturnTarget('/create/discover')
     const browser = stubBrowserLocation('http://localhost/')
     renderApp('/')
 
@@ -238,7 +238,7 @@ describe('OAuth feedback on the landing page', () => {
 })
 
 describe('Contextual Spotify connection', () => {
-  it.each(['/app/mix', '/app/discover', '/app/ai'])(
+  it.each(['/create/mix', '/create/discover', '/create/ai'])(
     'remembers %s when the connection starts there',
     async (route) => {
       const user = userEvent.setup()
@@ -256,13 +256,13 @@ describe('Contextual Spotify connection', () => {
     },
   )
 
-  it.each(['/app/mix', '/app/discover'])(
+  it.each(['/create/mix', '/create/discover'])(
     'returns to %s once the callback lands on the app home',
     async (route) => {
       setAuthState(testUser)
       stubApi({})
       storeReturnTarget(route)
-      renderApp('/app')
+      renderApp('/create')
 
       await waitFor(() => expect(location()).toHaveTextContent(route))
       expect(sessionStorage.getItem(RETURN_TARGET_KEY)).toBeNull()
@@ -272,54 +272,54 @@ describe('Contextual Spotify connection', () => {
   it('consumes the target only once', async () => {
     setAuthState(testUser)
     stubApi({})
-    storeReturnTarget('/app/discover')
+    storeReturnTarget('/create/discover')
 
-    const first = renderApp('/app')
-    await waitFor(() => expect(location()).toHaveTextContent('/app/discover'))
+    const first = renderApp('/create')
+    await waitFor(() => expect(location()).toHaveTextContent('/create/discover'))
     first.unmount()
 
-    renderApp('/app')
+    renderApp('/create')
 
     expect(await appHome()).toBeVisible()
-    expect(location()).toHaveTextContent(/^\/app$/)
+    expect(location()).toHaveTextContent(/^\/create$/)
   })
 
   it('ignores a target that is no longer fresh', async () => {
     setAuthState(testUser)
     stubApi({})
-    storeReturnTarget('/app/mix', Date.now() - 16 * 60_000)
-    renderApp('/app')
+    storeReturnTarget('/create/mix', Date.now() - 16 * 60_000)
+    renderApp('/create')
 
     expect(await appHome()).toBeVisible()
-    expect(location()).toHaveTextContent(/^\/app$/)
+    expect(location()).toHaveTextContent(/^\/create$/)
   })
 
   it.each([
-    'https://evil.example/app/mix',
-    '//evil.example/app/mix',
-    '/app/mix?next=/app/stats',
-    '/app/library',
-    '/app/stats',
+    'https://evil.example/create/mix',
+    '//evil.example/create/mix',
+    '/create/mix?next=/stats',
+    '/library',
+    '/stats',
   ])('refuses %s as a return target', async (target) => {
     setAuthState(testUser)
     stubApi({})
     storeReturnTarget(target)
-    renderApp('/app')
+    renderApp('/create')
 
     expect(await appHome()).toBeVisible()
-    expect(location()).toHaveTextContent(/^\/app$/)
+    expect(location()).toHaveTextContent(/^\/create$/)
   })
 
   it('returns to Create with AI with its session intact and nothing published', async () => {
     setAuthState(testUser)
     storeAiSession()
-    storeReturnTarget('/app/ai')
+    storeReturnTarget('/create/ai')
     const { calls } = stubApi({
       [AI_SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()),
     })
-    renderApp('/app')
+    renderApp('/create')
 
-    await waitFor(() => expect(location()).toHaveTextContent('/app/ai'))
+    await waitFor(() => expect(location()).toHaveTextContent('/create/ai'))
     expect(
       await screen.findByRole('button', { name: 'Save to Spotify' }),
     ).toBeVisible()
@@ -331,18 +331,18 @@ describe('Contextual Spotify connection', () => {
 
 describe('App shell logo', () => {
   it.each([
-    '/app',
-    '/app/mix',
-    '/app/discover',
-    '/app/ai',
-    '/app/library',
-    '/app/stats',
+    '/create',
+    '/create/mix',
+    '/create/discover',
+    '/create/ai',
+    '/library',
+    '/stats',
   ])('points at the app home from %s', async (route) => {
     setAuthState(testUser)
     stubApi({})
     renderApp(route)
 
     const logo = await screen.findByRole('link', { name: 'Melofuse home' })
-    expect(logo).toHaveAttribute('href', '/app')
+    expect(logo).toHaveAttribute('href', '/create')
   })
 })

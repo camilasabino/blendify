@@ -7,6 +7,7 @@ import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { EmptyState } from '@/components/ui/feedback'
 import { useT } from '@/i18n/use-t'
+import { MIX_PATH } from '@/lib/app-routes'
 import { resolveSpotifyUrl } from '@/lib/spotify-links'
 import { barWidthPercent, isUsageStatsEmpty } from '@/lib/usage-stats'
 import { cn, focusRing } from '@/lib/utils'
@@ -206,7 +207,7 @@ export function UsageStatsView({
       <EmptyState
         title={t('stats.emptyTitle')}
         body={t('stats.emptyBody')}
-        action={{ to: '/app/mix', label: t('stats.emptyCta') }}
+        action={{ to: MIX_PATH, label: t('stats.emptyCta') }}
       />
     )
   }

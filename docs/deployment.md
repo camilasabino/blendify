@@ -52,7 +52,7 @@ Repository config: `apps/web/wrangler.jsonc`
 
 - `assets.directory: ./dist`, `not_found_handling: 404-page`. The build emits
   one HTML document per client route (`privacy.html`, `terms.html`,
-  `app/discover.html`, and so on) plus `404.html`, all from `index.html`
+  `create/discover.html`, and so on) plus `404.html`, all from `index.html`
   (`apps/web/config/route-documents.ts`). Known routes return 200; public pages
   carry their own title, description and canonical before any script runs. Any
   other path returns 404 with the app shell, which sends the visitor to `/`.
@@ -60,6 +60,16 @@ Repository config: `apps/web/wrangler.jsonc`
   entry in `INDEXABLE_PATHS`), otherwise a direct load of it answers 404.
 - Files under `apps/web/public/` are copied to the root of `dist/` and served as
   themselves, including `robots.txt` and `sitemap.xml`.
+- `apps/web/public/_redirects` sends the six URLs the app used under `/app` to
+  their current routes, with a `302` that keeps the query string. There is no
+  wildcard: any other path under `/app` returns 404. The same mapping drives the
+  client router (`apps/web/src/lib/legacy-app-routes.ts`), and a test keeps both
+  in sync.
+- The API still sends a completed Spotify login to `/app`, which this redirect
+  takes to `/create`. That path resolves on the web from before and after the
+  route change, so Web and API can deploy or roll back in any order. Do not
+  point `POST_LOGIN_PATH` at `/create` until a rollback to a web without
+  `/create` is no longer an option (`scripts/oauth-post-login-path.test.mjs`).
 - No `routes`: the custom domain `melofuse.app` is attached to the Worker in the
   Cloudflare dashboard, and `wrangler deploy` leaves it untouched.
 - `workers_dev: false`, `preview_urls: false`: the custom domain is the only
@@ -75,7 +85,7 @@ Security headers: `apps/web/public/_headers` (copied to `dist/_headers`):
 | `Content-Security-Policy` | `frame-ancestors 'none'` (framing only; no resource allowlist) |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
 | `Cache-Control` on `/assets/*` | `public, max-age=31536000, immutable` (hashed Vite assets) |
-| `X-Robots-Tag` on `/app`, `/app/*` and `/spotify-access` | `noindex, follow` (their documents also carry `noindex` in the HTML) |
+| `X-Robots-Tag` on `/create`, `/create/*`, `/library`, `/stats` and `/spotify-access` | `noindex, follow` (their documents also carry `noindex` in the HTML) |
 
 A full resource CSP is intentionally not set: it would need an inventory of
 Spotify image hosts, Google Fonts, and the API origin, tested end to end.
@@ -210,9 +220,9 @@ part of `wrangler.jsonc`, and the Wrangler OAuth credentials (`zone:read`)
 cannot create or change it. Verify it from outside:
 
 ```sh
-curl -sI 'http://melofuse.app/app/discover?a=1&b=two'
+curl -sI 'http://melofuse.app/create/discover?a=1&b=two'
 # HTTP/1.1 301 Moved Permanently
-# Location: https://melofuse.app/app/discover?a=1&b=two
+# Location: https://melofuse.app/create/discover?a=1&b=two
 ```
 
 `VITE_API_URL` is a **build** variable, not a runtime variable: Vite compiles
@@ -864,7 +874,7 @@ dashboard variables.
 | Variable | Required | Secret | Value |
 |---|---|---|---|
 | `VITE_API_URL` | Yes (build fails otherwise) | No, public | `https://api.melofuse.app` |
-| `VITE_AI_CREATION_ENABLED` | No (production builds hide `/app/ai` unless it is `true`) | No, public | `true` |
+| `VITE_AI_CREATION_ENABLED` | No (production builds hide `/create/ai` unless it is `true`) | No, public | `true` |
 
 ### 8.1.1 GitHub Actions secrets and variables (repository level)
 
@@ -1162,32 +1172,32 @@ Run the checks of section 21.4.
 
 ### Guest (only when `GUEST_SPOTIFY_ACCESS_ENABLED=true`)
 
-- [ ] `https://melofuse.app` loads; a hard reload on `/app`,
-      `/app/discover` and `/privacy` returns the page (route document, no 404), and an unknown path returns 404.
-- [ ] `/app`: the App Home offers Mix, Discover and Create with AI, and does
+- [ ] `https://melofuse.app` loads; a hard reload on `/create`,
+      `/create/discover` and `/privacy` returns the page (route document, no 404), and an unknown path returns 404.
+- [ ] `/create`: the App Home offers Mix, Discover and Create with AI, and does
       not redirect to Mix.
-- [ ] `/app/mix`: artist search shows results with a Spotify link per result;
+- [ ] `/create/mix`: artist search shows results with a Spotify link per result;
       selected chips link to Spotify.
-- [ ] `/app/discover`: artist and track seeds work; genre list loads.
+- [ ] `/create/discover`: artist and track seeds work; genre list loads.
 - [ ] Generate a Mix and a Discover playlist: NDJSON progress reaches the
       result; tracks link to Spotify; cover artwork (when shown) links to
       Spotify.
 - [ ] Only with `GUEST_TRANSFER_ENABLED=true`: the Soundiiz card offers `Prepare transfer`; it calls
       `POST /api/transfers` and then shows an explicit `Continue on Soundiiz`
       link. Nothing redirects or opens a window on its own.
-- [ ] `/app/library` redirects to `/app` with the Spotify-required notice.
+- [ ] `/library` redirects to `/create` with the Spotify-required notice.
 - [ ] Footer "Terms" opens `/terms` and "Privacy" opens `/privacy`; the contact link is
       `mailto:privacy@melofuse.app`.
 
 ### Spotify Mode (allowlisted account)
 
 - [ ] Connect Spotify from the landing page → consent → callback lands on
-      `/app`; started from `/app/mix` it comes back to `/app/mix`.
+      `/create`; started from `/create/mix` it comes back to `/create/mix`.
 - [ ] Preview a Mix and a Discover playlist (nothing is written to Spotify),
       then Save to Spotify with "Add a cover image" on; they appear in Spotify with the Melofuse graphic cover (no Spotify artist or
       album artwork in it).
 - [ ] Library and Stats load.
-- [ ] Log out → `/app` shows the access notice (or the Guest App Home when
+- [ ] Log out → `/create` shows the access notice (or the Guest App Home when
       anonymous access is enabled).
 
 ### Security and operations
@@ -1195,7 +1205,7 @@ Run the checks of section 21.4.
 - [ ] HTTPS on both hosts; `http://melofuse.app` redirects to
       `https://` with a `301` through the scoped Redirect Rule of section 3.3.
 - [ ] Response headers on the web host match section 3
-      (`curl -sI https://melofuse.app/app/mix`).
+      (`curl -sI https://melofuse.app/create/mix`).
 - [ ] DevTools → Application → Cookies (`api.melofuse…`): `melofuse_session`
       is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, no `Domain`,
       expires in 7 days.
@@ -1620,10 +1630,10 @@ bucket.
 
 ### 19.6 Feature gate and kill switches
 
-Web entry point: `/app/ai` and its navigation item are compiled into
+Web entry point: `/create/ai` and its navigation item are compiled into
 production builds only when `VITE_AI_CREATION_ENABLED=true` is in the
 `build:web` step of `deploy-web.yml` (development builds show it by default).
-Without it, a direct visit to `/app/ai` redirects to `/` and the SPA sends no
+Without it, a direct visit to `/create/ai` redirects to `/` and the SPA sends no
 `/api/ai/*` request. The flag is a build-time value: changing it needs a new
 web build and deploy, and it is not a runtime kill switch. Production builds
 set it to `true`; it was enabled only after the provider-backed production
@@ -1632,7 +1642,7 @@ smoke (Guest and Spotify Mode) and the VoiceOver check had passed.
 | Problem | Action | Effect |
 |---|---|---|
 | Hide the feature fast | Cloudflare → `melofuse-web` → Deployments → roll back to the last version built without the flag, or `npm exec --no -- wrangler rollback --config apps/web/wrangler.jsonc` | No rebuild; then remove the flag from `deploy-web.yml` so the next deploy keeps it hidden |
-| Hide the feature durably | Remove `VITE_AI_CREATION_ENABLED` from `deploy-web.yml` and push | Next web deploy has no `/app/ai` |
+| Hide the feature durably | Remove `VITE_AI_CREATION_ENABLED` from `deploy-web.yml` and push | Next web deploy has no `/create/ai` |
 | Too much AI traffic | `RATE_LIMIT_OVERRIDES=interpret=1/3600` on `api` | `api` redeploys; interpretations nearly stop |
 | `api` ↔ `ai` integration | Unset `AI_SERVICE_URL` on `api` | `api` redeploys; every `/api/ai/sessions` route, including generate, publish, transfer and refinements of existing sessions, answers `503 AI_UNAVAILABLE` without any network call |
 | `ai` or model-provider problem | `AI_PROVIDER=disabled` on `ai`, or stop the `ai` deployment | Interpretation unavailable; `api` answers `AI_UNAVAILABLE`, Mix/Discover unaffected |
@@ -1666,7 +1676,7 @@ Deployment order (dependencies first; each step is its own reviewed change):
    including refinement and an explicit publish), then the VoiceOver check.
 6. Add `VITE_AI_CREATION_ENABLED=true` to the `build:web` step of
    `deploy-web.yml` and push.
-7. Through the public `/app/ai` UI, a Guest smoke and a Spotify
+7. Through the public `/create/ai` UI, a Guest smoke and a Spotify
    reauthorization smoke (revoked access, `Save to Spotify`, `Connect
    Spotify`, return to the restored session without an automatic publish).
 
@@ -2157,7 +2167,7 @@ Non-destructive; no Spotify write and no generation:
 - [ ] No session cookie from the allowed origin → `401`:
       `curl -si https://api.melofuse.app/api/previews/AAAAAAAAAAAAAAAAAAAAAA -H 'Origin: https://melofuse.app'`
       (a 22-character id).
-- [ ] The web still loads (hard reload on `/app/mix`).
+- [ ] The web still loads (hard reload on `/create/mix`).
 - [ ] Optional, with an allowlisted session and the user's explicit
       decision: `GET /api/previews/<unknown 22-character id>` → `404
       PREVIEW_NOT_FOUND`.
@@ -2219,7 +2229,7 @@ configuration change (section 21.6).
 | `SPOTIFY_ALLOWED_USER_IDS` | `api` | Spotify user IDs, comma-separated | The authorized accounts. Empty means nobody; the API logs a warning |
 | `GUEST_TRANSFER_ENABLED` | `api` | `false` | No Soundiiz transfer, for anyone |
 | `AI_SERVICE_URL` | `api` | `http://ai.railway.internal:8000` | Create with AI for allowed callers. Unset switches it off for everyone, including existing sessions (section 19) |
-| `VITE_AI_CREATION_ENABLED` | `deploy-web.yml` | `true` | `/app/ai` exists in the production web build |
+| `VITE_AI_CREATION_ENABLED` | `deploy-web.yml` | `true` | `/create/ai` exists in the production web build |
 
 An account's Spotify user ID is the `spotifyId` stored for it in the `users`
 table. The list is application configuration, independent of the Spotify
@@ -2282,12 +2292,12 @@ Signed out, no session cookie:
       Terms version. The route is outside the access tier but not exempt from
       acceptance (section 24.2), so it answers `200` only with a session that
       accepted the current Terms or with the `melofuse_terms` cookie.
-- [ ] The landing explains that creating requires an authorized account; `/app`
-      keeps its options and explains access; `/app/mix` and `/app/ai` show the
+- [ ] The landing explains that creating requires an authorized account; `/create`
+      keeps its options and explains access; `/create/mix` and `/create/ai` show the
       access notice.
 
 With an existing account that is not allowlisted (only if one is available):
-signing in lands on `/app` with the access notice and the account menu offers
+signing in lands on `/create` with the access notice and the account menu offers
 `Disconnect Spotify`.
 
 With an authorized account: `GET /api/auth/me` reports `spotifyAccess: true`,
@@ -3557,7 +3567,8 @@ change, deploy, and sign in again.
 | URL | Response | Indexing |
 |---|---|---|
 | `/`, `/privacy`, `/terms` | 200 | Indexable, self-referencing canonical on `https://melofuse.app`, listed in `sitemap.xml` |
-| `/app`, `/app/*` client routes, `/spotify-access` | 200 | `noindex` in the HTML and in `X-Robots-Tag` |
+| `/create`, `/create/*` client routes, `/library`, `/stats`, `/spotify-access` | 200 | `noindex` in the HTML and in `X-Robots-Tag` |
+| `/app`, `/app/mix`, `/app/discover`, `/app/ai`, `/app/library`, `/app/stats` | 302 | Redirect to the current route, which is `noindex` |
 | Any other path on `melofuse.app` | 404 | Not indexed |
 | `api.melofuse.app` | Any | `X-Robots-Tag: noindex` |
 | `blendifymusic.com` | Redirect | Moves to the same path on `melofuse.app` (section 27) |

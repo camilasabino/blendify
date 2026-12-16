@@ -30,7 +30,7 @@ test.describe('Spotify generation across navigation', () => {
       }
     })
 
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
     await page
       .getByRole('group', { name: 'Artists or genres' })
       .getByText('Genres', { exact: true })
@@ -50,7 +50,7 @@ test.describe('Spotify generation across navigation', () => {
     await expect(status.getByText('Your Mix preview is ready · not saved')).toBeVisible()
 
     await status.getByRole('link', { name: 'View preview' }).click()
-    await expect(page).toHaveURL(/\/app\/mix$/)
+    await expect(page).toHaveURL(/\/create\/mix$/)
     await expect(
       page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
@@ -70,7 +70,7 @@ test.describe('Spotify generation across navigation', () => {
   }) => {
     mockGenerationStream(page, '**/api/previews/mix', [])
 
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
     await page
       .getByRole('group', { name: 'Artists or genres' })
       .getByText('Genres', { exact: true })

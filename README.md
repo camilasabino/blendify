@@ -250,7 +250,7 @@ in `apps/api/.env` to your Spotify user ID, or
 ### AI service (optional)
 
 Mix and Discover run without it. Development builds show Create with AI at
-`/app/ai`; without a reachable service it reports AI as unavailable.
+`/create/ai`; without a reachable service it reports AI as unavailable.
 
 ```bash
 cp apps/ai/.env.example apps/ai/.env   # then use the same AI_SERVICE_TOKEN as apps/api/.env

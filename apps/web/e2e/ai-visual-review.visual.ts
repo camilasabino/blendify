@@ -76,7 +76,7 @@ async function capture(page: Page, name: string) {
 async function openRestored(page: Page, sessionState: AiSessionStateDto | null) {
   await blockUnmockedRequests(page)
   await restoreSession(page, sessionState)
-  await page.goto('/app/ai')
+  await page.goto('/create/ai')
 }
 
 async function openReviewedLive(page: Page, sessionState: AiSessionStateDto) {
@@ -84,7 +84,7 @@ async function openReviewedLive(page: Page, sessionState: AiSessionStateDto) {
   await page.route('**/api/ai/sessions', (route) =>
     route.fulfill({ status: 201, json: { ...sessionState, accessKey: AI_REVIEW_ACCESS_KEY, execution: undefined, destination: undefined, preservation: undefined, refinement: undefined } }),
   )
-  await page.goto('/app/ai')
+  await page.goto('/create/ai')
   await page.getByRole('textbox', { name: 'Playlist request' }).fill(AI_REVIEW_PROMPT)
   await page.getByRole('button', { name: 'Review request' }).click()
 }
@@ -93,7 +93,7 @@ async function openRestoredSpotify(page: Page, sessionState: AiSessionStateDto) 
   await blockUnmockedRequests(page)
   await mockAuthenticatedSession(page)
   await restoreSession(page, sessionState)
-  await page.goto('/app/ai')
+  await page.goto('/create/ai')
 }
 
 const SOUNDIIZ_URL = 'https://soundiiz.com/go/import-playlist/visualreviewtransfer'
@@ -106,7 +106,7 @@ function tracksDurationMs(sessionState: AiSessionStateDto): number {
 test.describe('Create with AI visual review', () => {
   test('01 composing', async ({ page }) => {
     await blockUnmockedRequests(page)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
     await expect(page.getByRole('button', { name: 'Review request' })).toBeVisible()
     await capture(page, '01-composing')
   })
@@ -495,7 +495,7 @@ test.describe('Create with AI visual review', () => {
       await page.route(`${REFINE_URL}/${AI_REFINEMENT_ID}/apply`, (route) =>
         route.fulfill({ json: appliedState(candidate(), base) }),
       )
-      await page.goto('/app/ai')
+      await page.goto('/create/ai')
       await page.getByRole('button', { name: 'Apply changes' }).click()
       await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeVisible()
       await capture(page, '35-applied')
@@ -572,7 +572,7 @@ test.describe('Create with AI visual review', () => {
     async function failInterpretation(page: Page, status: number, body: object) {
       await blockUnmockedRequests(page)
       await page.route('**/api/ai/sessions', (route) => route.fulfill({ status, json: body }))
-      await page.goto('/app/ai')
+      await page.goto('/create/ai')
       await page.getByRole('textbox', { name: 'Playlist request' }).fill(AI_REVIEW_PROMPT)
       await page.getByRole('button', { name: 'Review request' }).click()
     }
@@ -608,7 +608,7 @@ test.describe('Create with AI visual review', () => {
           json: { statusCode: 404, code: 'AI_SESSION_NOT_FOUND', message: 'Expired' },
         }),
       )
-      await page.goto('/app/ai')
+      await page.goto('/create/ai')
       await expect(page.getByRole('alert')).toHaveText(
         'This session expired. Submit your request again to start a new one.',
       )
@@ -624,7 +624,7 @@ test.describe('Create with AI visual review', () => {
           json: { statusCode: 503, code: 'SERVICE_UNAVAILABLE', message: 'Unavailable' },
         }),
       )
-      await page.goto('/app/ai')
+      await page.goto('/create/ai')
       await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
       await capture(page, '43-restore-failed')
     })
@@ -677,7 +677,7 @@ test.describe('Create with AI visual review', () => {
           json: { statusCode: 409, code: 'AI_REFINEMENT_STALE', message: 'Stale' },
         }),
       )
-      await page.goto('/app/ai')
+      await page.goto('/create/ai')
       await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeVisible()
       server.state = pendingState({ id: 'visual-refinement-newer', status: 'unchanged' }, base)
       await page.getByRole('button', { name: 'Apply changes' }).click()
@@ -695,7 +695,7 @@ test.describe('Create with AI visual review', () => {
           json: { statusCode: 401, code: 'SPOTIFY_REAUTH_REQUIRED', message: 'Reconnect' },
         }),
       )
-      await page.goto('/app/ai?lang=pt')
+      await page.goto('/create/ai?lang=pt')
       const main = page.getByRole('main')
       await main.getByRole('button', { name: /Spotify/ }).click()
       await expect(main.getByRole('alert')).toBeVisible()
@@ -711,7 +711,7 @@ test.describe('Create with AI visual review', () => {
           json: { statusCode: 504, code: 'AI_TIMEOUT', message: 'Timed out' },
         }),
       )
-      await page.goto('/app/ai?lang=es')
+      await page.goto('/create/ai?lang=es')
       await page.getByRole('textbox').fill(AI_REVIEW_PROMPT)
       await page.getByRole('button', { name: 'Revisar pedido' }).click()
       await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()

@@ -9,10 +9,20 @@ import { PlaylistRunSafeguards } from '@/components/layout/playlist-run-safeguar
 import { SpotifyAccessRoute } from '@/components/layout/spotify-access-route'
 import { SpotifyOnlyRoute } from '@/components/layout/spotify-only-route'
 import { ConnectTermsDialog } from '@/components/layout/connect-terms-dialog'
+import { LegacyRouteRedirect } from '@/components/layout/legacy-route-redirect'
 import { TermsRoute } from '@/components/layout/terms-route'
 import { Spinner } from '@/components/ui/spinner'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
-import { APP_HOME_PATH, SPOTIFY_ACCESS_PATH } from '@/lib/app-routes'
+import {
+  AI_PATH,
+  APP_HOME_PATH,
+  DISCOVER_PATH,
+  LIBRARY_PATH,
+  MIX_PATH,
+  SPOTIFY_ACCESS_PATH,
+  STATS_PATH,
+} from '@/lib/app-routes'
+import { LEGACY_APP_ROUTES } from '@/lib/legacy-app-routes'
 
 const AppHomePage = lazy(() =>
   import('@/pages/app-home-page').then((module) => ({
@@ -78,14 +88,14 @@ export default function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path={SPOTIFY_ACCESS_PATH} element={<SpotifyAccessPage />} />
-          <Route path={APP_HOME_PATH} element={<AppShell />}>
+          <Route element={<AppShell />}>
             <Route element={<TermsRoute />}>
-              <Route index element={<AppHomePage />} />
+              <Route path={APP_HOME_PATH} element={<AppHomePage />} />
               <Route element={<SpotifyAccessRoute />}>
-                <Route path="mix" element={<MixPlaylistPage />} />
-                <Route path="discover" element={<DiscoverPlaylistPage />} />
+                <Route path={MIX_PATH} element={<MixPlaylistPage />} />
+                <Route path={DISCOVER_PATH} element={<DiscoverPlaylistPage />} />
                 {isAiCreationEnabled() ? (
-                  <Route path="ai" element={<AiPlaylistPage />} />
+                  <Route path={AI_PATH} element={<AiPlaylistPage />} />
                 ) : null}
                 <Route
                   element={
@@ -95,18 +105,25 @@ export default function App() {
                     />
                   }
                 >
-                  <Route path="library" element={<LibraryPage />} />
+                  <Route path={LIBRARY_PATH} element={<LibraryPage />} />
                 </Route>
                 <Route
                   element={
                     <SpotifyOnlyRoute capability="canUseStats" feature="stats" />
                   }
                 >
-                  <Route path="stats" element={<StatsPage />} />
+                  <Route path={STATS_PATH} element={<StatsPage />} />
                 </Route>
               </Route>
             </Route>
           </Route>
+          {Object.entries(LEGACY_APP_ROUTES).map(([from, to]) => (
+            <Route
+              key={from}
+              path={from}
+              element={<LegacyRouteRedirect to={to} />}
+            />
+          ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

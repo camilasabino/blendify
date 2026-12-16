@@ -106,7 +106,7 @@ async function renderGenerated(
       return jsonResponse(initial)
     },
   })
-  renderWithProviders(<AiPlaylistPage />, { route: '/app/ai' })
+  renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
   await screen.findByRole('heading', { name: SUGGESTED_TITLE })
   return stub
 }
