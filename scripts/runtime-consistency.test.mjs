@@ -36,7 +36,6 @@ describe('runtime pins', () => {
     assert.match(compose, /name:\s*melofuse_melofuse_pg18_data/);
     assert.doesNotMatch(compose, /\/var\/lib\/postgresql\/data/);
     assert.doesNotMatch(compose, /postgres:16/);
-    assert.doesNotMatch(compose, /^ {2}blendify_pg_data:\s*$/m);
     assert.doesNotMatch(compose, /container_name:/);
   });
 

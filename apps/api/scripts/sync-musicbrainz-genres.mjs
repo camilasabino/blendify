@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const SOURCE_URL = 'https://musicbrainz.org/ws/2/genre/all?fmt=txt';
 const USER_AGENT =
-  'Melofuse-genre-snapshot/1.0 (https://github.com/camilasabino/blendify)';
+  'Melofuse-genre-snapshot/1.0 (https://github.com/camilasabino/melofuse)';
 const OUTPUT_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
   '../src/domain/genre/data/musicbrainz-genres.json',

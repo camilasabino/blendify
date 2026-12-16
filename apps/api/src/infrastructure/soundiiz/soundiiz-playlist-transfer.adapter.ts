@@ -47,7 +47,7 @@ export class SoundiizPlaylistTransferAdapter implements PlaylistTransferGateway 
       maxRedirects: 0,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'Melofuse/1.0 (https://github.com/camilasabino/blendify)',
+        'User-Agent': 'Melofuse/1.0 (https://github.com/camilasabino/melofuse)',
       },
     });
   }

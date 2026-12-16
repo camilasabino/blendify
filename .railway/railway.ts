@@ -22,7 +22,7 @@ export default defineRailway(() => {
   }
 
   const api = service('api', {
-    source: github('camilasabino/blendify', {
+    source: github('camilasabino/melofuse', {
       branch: 'main',
     }),
     build: {
@@ -75,7 +75,7 @@ export default defineRailway(() => {
   })
 
   const ai = service('ai', {
-    source: github('camilasabino/blendify', {
+    source: github('camilasabino/melofuse', {
       branch: 'main',
       rootDirectory: 'apps/ai',
     }),

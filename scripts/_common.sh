@@ -23,8 +23,6 @@ VITE_LOCK_DIR="$ROOT/apps/web/node_modules/.vite/lock"
 MELOFUSE_COMPOSE_PROJECT="melofuse"
 MELOFUSE_PG_VOLUME="melofuse_melofuse_pg18_data"
 MELOFUSE_REDIS_VOLUME="melofuse_melofuse_redis_data"
-MELOFUSE_LEGACY_PG_CONTAINER="blendify-postgres"
-MELOFUSE_LEGACY_REDIS_CONTAINER="blendify-redis"
 
 mkdir -p "$LOG_DIR" "$PID_DIR"
 cd "$ROOT"
@@ -505,27 +503,8 @@ wait_for_redis() {
   return 1
 }
 
-container_compose_project() {
-  local name="$1"
-  docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$name" 2>/dev/null || true
-}
-
-container_exists() {
-  local name="$1"
-  docker inspect "$name" >/dev/null 2>&1
-}
-
-describe_legacy_container() {
-  local name="$1"
-  local project status
-  project="$(container_compose_project "$name")"
-  status="$(docker inspect -f '{{.State.Status}}' "$name" 2>/dev/null || true)"
-  echo "  $name  status=${status:-unknown}  compose.project=${project:-none}"
-}
-
 assert_shared_infra_available() {
   local failed=0
-  local name project
 
   if ! command -v docker >/dev/null 2>&1; then
     echo "✗ Docker is required for shared Postgres/Redis."
@@ -536,22 +515,6 @@ assert_shared_infra_available() {
     echo "✗ Docker is not reachable. Start Docker Desktop (or the daemon) and retry."
     return 1
   fi
-
-  for name in "$MELOFUSE_LEGACY_PG_CONTAINER" "$MELOFUSE_LEGACY_REDIS_CONTAINER"; do
-    if ! container_exists "$name"; then
-      continue
-    fi
-    project="$(container_compose_project "$name")"
-    if [[ "$project" == "$MELOFUSE_COMPOSE_PROJECT" ]]; then
-      continue
-    fi
-    echo "✗ Legacy container '$name' blocks the shared Melofuse Compose project."
-    describe_legacy_container "$name"
-    echo "  It was likely created from another Git worktree before the shared project name."
-    echo "  Recovery (does not delete volumes): docker rm -f $name"
-    echo "  Docs: README.md → Shared local Postgres/Redis."
-    failed=1
-  done
 
   assert_infra_port_reusable 5432 "Postgres" || failed=1
   assert_infra_port_reusable 6379 "Redis" || failed=1

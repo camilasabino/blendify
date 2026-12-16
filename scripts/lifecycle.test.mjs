@@ -153,22 +153,6 @@ case "$1" in
     if [ "$2" = "melofuse-infra-stub" ]; then
       exit 0
     fi
-    # No legacy containers unless a fixture file names them.
-    if [ -f ${shQuote(path.join(temp, 'legacy-containers'))} ]; then
-      for name in $(cat ${shQuote(path.join(temp, 'legacy-containers'))}); do
-        if [ "$2" = "-f" ] && [ "$4" = "$name" ]; then
-          if printf '%s' "$3" | grep -q 'State.Status'; then
-            echo running
-            exit 0
-          fi
-          echo foreign-worktree
-          exit 0
-        fi
-        if [ "$2" = "$name" ]; then
-          exit 0
-        fi
-      done
-    fi
     exit 1
     ;;
   ps)
@@ -757,7 +741,7 @@ printf 'STATUS:%s\\n' $?`,
     assert.equal(readText(harness.dockerLog), beforeStop);
   });
 
-  test('infra stop downs shared compose without -v; status and legacy conflicts fail fast', async () => {
+  test('infra stop downs shared compose without -v; status reports the shared project', async () => {
     const harness = await createHarness();
     const up = await run(harness, 'infra.sh', ['start']);
     assert.equal(up.code, 0, up.output);
@@ -772,13 +756,6 @@ printf 'STATUS:%s\\n' $?`,
     assert.equal(status.code, 0, status.output);
     assert.match(status.output, /Compose project: melofuse/);
     assert.match(status.output, /melofuse_melofuse_pg18_data/);
-
-    const blocked = await createHarness();
-    fs.writeFileSync(path.join(blocked.temp, 'legacy-containers'), 'blendify-postgres\nblendify-redis\n');
-    const refused = await run(blocked, 'infra.sh', ['start']);
-    assert.equal(refused.code, 1, refused.output);
-    assert.match(refused.output, /Legacy container 'blendify-postgres'/);
-    assert.doesNotMatch(readText(blocked.dockerLog), / up -d/);
   });
 });
 

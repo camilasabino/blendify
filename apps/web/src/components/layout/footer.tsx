@@ -47,7 +47,7 @@ export function Footer() {
             {t('footer.privacy')}
           </Link>
           <a
-            href="https://github.com/camilasabino/blendify"
+            href="https://github.com/camilasabino/melofuse"
             target="_blank"
             rel="noreferrer"
             className={cn(

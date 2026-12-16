@@ -8,7 +8,7 @@ Previous commits and deployments are not actively maintained.
 
 ## Reporting a Vulnerability
 
-Report vulnerabilities privately through [GitHub Private Vulnerability Reporting](https://github.com/camilasabino/blendify/security/advisories/new).
+Report vulnerabilities privately through [GitHub Private Vulnerability Reporting](https://github.com/camilasabino/melofuse/security/advisories/new).
 
 If you cannot use GitHub, send the report to `security@melofuse.app`.
 
