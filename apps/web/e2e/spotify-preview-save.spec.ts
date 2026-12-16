@@ -55,7 +55,7 @@ function previewStream(page: Page, url = MIX_URL, previewId = PREVIEW_ID) {
 }
 
 async function chooseJazz(page: Page) {
-  await page.goto('/app/mix')
+  await page.goto('/create/mix')
   await page
     .getByRole('group', { name: 'Artists or genres' })
     .getByText('Genres', { exact: true })
@@ -497,7 +497,7 @@ test.describe('Spotify Discover preview and save', () => {
       const { saves, generations } = trackRequests(page)
       const stream = previewStream(page, DISCOVER_URL)
       await page.route(SAVE_URL, (route) => fulfillState(route, publishedDestination))
-      await page.goto('/app/discover')
+      await page.goto('/create/discover')
       if (seed === 'track') {
         await page.getByRole('radio', { name: 'Song', exact: true }).check({ force: true })
       }

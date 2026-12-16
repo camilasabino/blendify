@@ -16,6 +16,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { LoadingState } from "@/components/ui/spinner";
 import { useLibraryList } from "@/hooks/use-library-list";
 import { useT } from "@/i18n/use-t";
+import { MIX_PATH } from "@/lib/app-routes";
 
 function LibraryToolbar({
   search,
@@ -336,7 +337,7 @@ export function LibraryList() {
           action={
             list.debouncedSearch
               ? undefined
-              : { to: "/app/mix", label: t("library.emptyCta") }
+              : { to: MIX_PATH, label: t("library.emptyCta") }
           }
         />
       ) : (

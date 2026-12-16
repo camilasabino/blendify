@@ -74,7 +74,7 @@ async function generateLive(page: Page) {
   const stream = mockGenerationStream(page, `${SESSION_URL}/generate`, [
     { type: 'result', playlist: generation(generatedState()) },
   ])
-  await page.goto('/app/ai')
+  await page.goto('/create/ai')
   await page
     .getByRole('textbox', { name: 'Playlist request' })
     .fill(AI_REVIEW_PROMPT)
@@ -241,14 +241,14 @@ test.describe('Create with AI destinations', () => {
       .getByRole('main')
       .getByRole('button', { name: 'Connect Spotify' })
     await expect(reconnect).toBeFocused()
-    const callbackUrl = new URL('/app', page.url()).href
+    const callbackUrl = new URL('/create', page.url()).href
     await page.route('**/api/auth/spotify', (route) =>
       route.fulfill({ status: 302, headers: { location: callbackUrl } }),
     )
     const oauth = page.waitForRequest('**/api/auth/spotify')
     await page.keyboard.press('Enter')
     await oauth
-    await page.waitForURL(new URL('/app/ai', page.url()).href)
+    await page.waitForURL(new URL('/create/ai', page.url()).href)
 
     await expect(
       page.getByRole('button', { name: 'Save to Spotify' }),

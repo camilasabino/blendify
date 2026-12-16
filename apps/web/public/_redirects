@@ -1,0 +1,12 @@
+/app /create 302
+/app/ /create 302
+/app/mix /create/mix 302
+/app/mix/ /create/mix 302
+/app/discover /create/discover 302
+/app/discover/ /create/discover 302
+/app/ai /create/ai 302
+/app/ai/ /create/ai 302
+/app/library /library 302
+/app/library/ /library 302
+/app/stats /stats 302
+/app/stats/ /stats 302

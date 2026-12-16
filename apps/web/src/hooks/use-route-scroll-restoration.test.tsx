@@ -10,16 +10,16 @@ function Harness() {
   return (
     <>
       <nav>
-        <button type="button" onClick={() => void navigate('/app/library')}>
+        <button type="button" onClick={() => void navigate('/library')}>
           Push
         </button>
         <button
           type="button"
-          onClick={() => void navigate('/app/stats', { replace: true })}
+          onClick={() => void navigate('/stats', { replace: true })}
         >
           Replace
         </button>
-        <button type="button" onClick={() => void navigate('/app/mix?step=2')}>
+        <button type="button" onClick={() => void navigate('/create/mix?step=2')}>
           Same page
         </button>
         <button type="button" onClick={() => void navigate(-1)}>
@@ -30,7 +30,7 @@ function Harness() {
         <p>{location.pathname}</p>
         <button type="button">Inside</button>
         <nav aria-label="Section">
-          <button type="button" onClick={() => void navigate('/app/stats')}>
+          <button type="button" onClick={() => void navigate('/stats')}>
             Section link
           </button>
         </nav>
@@ -57,7 +57,7 @@ async function nextFrame() {
   )
 }
 
-function renderHarness(route = '/app/mix') {
+function renderHarness(route = '/create/mix') {
   return render(
     <MemoryRouter initialEntries={[route]}>
       <Harness />
@@ -91,7 +91,7 @@ describe('useRouteScrollRestoration', () => {
 
     await user.click(screen.getByRole('button', { name: 'Push' }))
 
-    expect(screen.getByText('/app/library')).toBeInTheDocument()
+    expect(screen.getByText('/library')).toBeInTheDocument()
     expect(scrollTo).toHaveBeenLastCalledWith(0, 0)
     expect(screen.getByRole('main')).toHaveFocus()
   })
@@ -119,7 +119,7 @@ describe('useRouteScrollRestoration', () => {
     const back = screen.getByRole('button', { name: 'Back' })
     await user.click(back)
 
-    expect(screen.getByText('/app/mix')).toBeInTheDocument()
+    expect(screen.getByText('/create/mix')).toBeInTheDocument()
     expect(scrollTo).toHaveBeenLastCalledWith(0, 900)
     expect(back).toHaveFocus()
   })
@@ -144,7 +144,7 @@ describe('useRouteScrollRestoration', () => {
       screen.getByRole('button', { name: 'Push' }).click()
     })
 
-    expect(screen.getByText('/app/library')).toBeInTheDocument()
+    expect(screen.getByText('/library')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Inside' })).toHaveFocus()
   })
 
@@ -154,7 +154,7 @@ describe('useRouteScrollRestoration', () => {
 
     await user.click(screen.getByRole('button', { name: 'Section link' }))
 
-    expect(screen.getByText('/app/stats')).toBeInTheDocument()
+    expect(screen.getByText('/stats')).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveFocus()
   })
 

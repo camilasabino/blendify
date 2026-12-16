@@ -63,7 +63,7 @@ describe("DiscoverPlaylistForm Spotify preview", () => {
       "GET /api/player/devices": () => jsonResponse({ devices: [] }),
     });
     const user = userEvent.setup();
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     expect(screen.queryByText("Add a cover image")).not.toBeInTheDocument();
     await pickSade(user);
@@ -108,7 +108,7 @@ describe("DiscoverPlaylistForm Spotify preview", () => {
       "GET /api/player/devices": () => jsonResponse({ devices: [] }),
     });
     const user = userEvent.setup();
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await pickSade(user);
     await user.click(screen.getByRole("button", { name: "Generate preview" }));
@@ -176,7 +176,7 @@ describe("DiscoverPlaylistForm region filter", () => {
         ndjsonResponse({ type: "result", playlist: regionalDiscovery }),
     });
     const user = userEvent.setup();
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     const toggle = screen.getByRole("button", { name: "Advanced" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -263,7 +263,7 @@ describe("DiscoverPlaylistForm region filter", () => {
         ndjsonResponse({ type: "result", playlist: filtered }),
     });
     const user = userEvent.setup();
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await user.click(screen.getByRole("button", { name: "Advanced" }));
     const section = screen.getByRole("heading", {
@@ -344,7 +344,7 @@ describe("DiscoverPlaylistForm validation errors", () => {
   it("announces a missing seed on the seed search", async () => {
     setAuthState(null);
     const { calls } = stubApi({});
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     const submit = screen.getByRole("button", { name: "Generate playlist" });
     fireEvent.submit((submit as HTMLButtonElement).form!);
@@ -387,7 +387,7 @@ describe("DiscoverPlaylistForm seed presentation", () => {
         }),
     });
     const user = userEvent.setup();
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await user.click(screen.getByRole("radio", { name: "Song" }));
     await user.type(screen.getByRole("combobox"), "stay");
@@ -428,7 +428,7 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
     setAuthState(null);
     stubApi({ "GET /api/artists/search": sadeSearch });
     const user = userEvent.setup();
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     expect(
       within(recipe()).getByText("Your starting point will appear here."),
@@ -451,7 +451,7 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
         ndjsonResponse({ type: "result", playlist: guestJazzPlaylist }),
     });
     const user = userEvent.setup();
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await pickSade(user);
     await user.click(screen.getByRole("button", { name: "Generate playlist" }));
@@ -485,7 +485,7 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
         ndjsonResponse({ type: "result", playlist: guestJazzPlaylist }),
     });
     const user = userEvent.setup();
-    renderWithProviders(<DiscoverPlaylistForm />, { route: "/app/discover" });
+    renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await pickSade(user);
     expect(screen.queryByRole("radio", { name: "Artist A–Z" })).toBeNull();

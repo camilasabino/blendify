@@ -47,7 +47,7 @@ function render(
   const api = stubApi(routes);
   const view = renderWithProviders(
     page === "library" ? <LibraryList /> : <StatsPage />,
-    { route: `/app/${page}` },
+    { route: `/${page}` },
   );
   return { ...view, ...api };
 }

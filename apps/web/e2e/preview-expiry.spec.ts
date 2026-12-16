@@ -49,7 +49,7 @@ async function generateJazz(
     { type: 'result', playlist },
   ])
   stream.release()
-  await page.goto('/app/mix')
+  await page.goto('/create/mix')
   await page
     .getByRole('group', { name: 'Artists or genres' })
     .getByText('Genres', { exact: true })
@@ -128,7 +128,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await expect(page.getByText('Expires in 18 min')).toBeVisible()
 
     await goTo(page, 'Library')
-    await expect(page).toHaveURL(/\/app\/library$/)
+    await expect(page).toHaveURL(/\/library$/)
     await expect(page.getByText('Expires in 18 min')).toHaveCount(0)
     await goTo(page, 'Mix')
     await expect(page.getByText('Expires in 18 min')).toBeVisible()
@@ -228,7 +228,7 @@ test.describe('Create with AI preview expiry', () => {
         json: { ...generatedState(), expiresAt: minutesFromStart(minutes) },
       }),
     )
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
     await expect(page.getByText(`Expires in ${minutes} min`)).toBeVisible()
   }
 

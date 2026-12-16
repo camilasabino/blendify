@@ -1,11 +1,10 @@
 import { isAiCreationEnabled } from '@/lib/ai-creation'
+import { AI_PATH, DISCOVER_PATH, MIX_PATH } from '@/lib/app-routes'
 
 const STORAGE_KEY = 'melofuse.appReturnTo'
 const RETURN_TARGET_TTL_MS = 15 * 60_000
 
-const AI_RETURN_TARGET = '/app/ai'
-
-const RETURN_TARGETS = ['/app/mix', '/app/discover', AI_RETURN_TARGET] as const
+const RETURN_TARGETS = [MIX_PATH, DISCOVER_PATH, AI_PATH] as const
 
 export type AppReturnTarget = (typeof RETURN_TARGETS)[number]
 
@@ -16,7 +15,7 @@ function isAllowedTarget(value: unknown): value is AppReturnTarget {
   ) {
     return false
   }
-  return value !== AI_RETURN_TARGET || isAiCreationEnabled()
+  return value !== AI_PATH || isAiCreationEnabled()
 }
 
 export function markAppReturnTarget(

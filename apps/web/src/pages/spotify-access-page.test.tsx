@@ -76,7 +76,7 @@ describe('Spotify access page', () => {
     expect(
       await screen.findByRole('heading', { name: 'What do you want to create?' }),
     ).toBeVisible()
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
   })
 
   it('stays available when a Melofuse session already exists', async () => {
@@ -100,7 +100,7 @@ describe('Spotify access page', () => {
     expect(screen.getByRole('heading', { name: 'Qué puedes hacer' })).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'Continuar en Melofuse' }),
-    ).toHaveAttribute('href', '/app')
+    ).toHaveAttribute('href', '/create')
     expect(screen.getByText(/se crean como privadas/)).toBeVisible()
     expect(document.body).not.toHaveTextContent(/podés|probá|tenés|empezalo/i)
     await waitFor(() =>
@@ -122,7 +122,7 @@ describe('Spotify access page', () => {
     ).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'Continuar no Melofuse' }),
-    ).toHaveAttribute('href', '/app')
+    ).toHaveAttribute('href', '/create')
     expect(screen.getByText(/criadas como privadas/)).toBeVisible()
     await waitFor(() =>
       expect(document.title).toBe('Acesso ao Spotify · Melofuse'),

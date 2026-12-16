@@ -56,7 +56,7 @@ test.describe("Track count sliders", () => {
       });
     });
 
-    await page.goto("/app/discover");
+    await page.goto("/create/discover");
     const slider = page.getByRole("slider", { name: "Playlist size" });
     await expect(slider).toHaveValue("10");
     await expect(page.getByText("10 songs")).toBeVisible();
@@ -105,7 +105,7 @@ test.describe("Track count sliders", () => {
       });
     });
 
-    await page.goto("/app/mix");
+    await page.goto("/create/mix");
     const slider = page.getByRole("slider", { name: "Songs per artist" });
     await slider.focus();
     await page.keyboard.press("End");
@@ -152,7 +152,7 @@ test.describe("Track count sliders", () => {
     });
 
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.goto("/app/mix");
+    await page.goto("/create/mix");
     await expect(page.locator("body")).toBeVisible();
     const overflow = await page.evaluate(
       () =>
@@ -186,7 +186,7 @@ test.describe("Track count sliders", () => {
 
   test("keeps the size section usable at 200% zoom", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/app/mix");
+    await page.goto("/create/mix");
     await page.evaluate(() => {
       document.documentElement.style.zoom = "2";
     });
@@ -207,7 +207,7 @@ test.describe("Track count slider touch", () => {
 
   test("changes the discover count from a touch", async ({ page }) => {
     await mockGuestSession(page);
-    await page.goto("/app/discover");
+    await page.goto("/create/discover");
     const slider = page.getByRole("slider", { name: "Playlist size" });
     await slider.scrollIntoViewIfNeeded();
     const box = await slider.boundingBox();

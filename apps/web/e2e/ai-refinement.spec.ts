@@ -103,7 +103,7 @@ test.describe('Create with AI refinement', () => {
     await routeRefinements(page, server, () => candidateRefinement(undefined, 'refinement-c'))
     await routeSettlement(page, server)
     const refinements = trackRequests(page, /\/refinements$/)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
     server.state = { ...server.state, refinement: pendingFromOtherTab }
 
@@ -144,7 +144,7 @@ test.describe('Create with AI refinement', () => {
     await routeSettlement(page, server)
     const refinements = trackRequests(page, /\/refinements$/)
     const settlements = trackRequests(page, /\/(apply|dismiss)$/)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
 
     await submitRefinement(page, 'More popular, add Argentine rock')
@@ -177,7 +177,7 @@ test.describe('Create with AI refinement', () => {
     const server: ServerSession = { state: pendingState(candidateRefinement()) }
     await restore(page, server)
     await routeSettlement(page, server)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await page.getByRole('button', { name: 'Cancel' }).click()
 
@@ -195,7 +195,7 @@ test.describe('Create with AI refinement', () => {
     await routeRefinements(page, server, () => responses.shift() ?? second)
     await routeSettlement(page, server)
     const refinements = trackRequests(page, /\/refinements$/)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await submitRefinement(page, 'More popular')
     await page.getByRole('button', { name: 'Apply changes' }).click()
@@ -227,7 +227,7 @@ test.describe('Create with AI refinement', () => {
       },
     }))
     await routeSettlement(page, server)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await submitRefinement(page, 'Keep the Björk songs')
 
@@ -252,7 +252,7 @@ test.describe('Create with AI refinement', () => {
     await restore(page, server)
     await routeRefinements(page, server, () => ({ id: AI_REFINEMENT_ID, status: 'unchanged' }))
     await routeSettlement(page, server)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await submitRefinement(page, 'Keep it as deep cuts')
     await expect(page.getByRole('heading', { name: 'No changes needed' })).toBeFocused()
@@ -271,7 +271,7 @@ test.describe('Create with AI refinement', () => {
     await routeRefinements(page, server, () => settingsOnlyRefinement())
     await routeSettlement(page, server)
     const settlements = trackRequests(page, /\/(apply|dismiss)$/)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await submitRefinement(page, 'Excluir a Coldplay')
 
@@ -307,7 +307,7 @@ test.describe('Create with AI refinement', () => {
       },
     }))
     await routeSettlement(page, server)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await submitRefinement(page, 'Sin canciones de rock')
 
@@ -336,7 +336,7 @@ test.describe('Create with AI refinement', () => {
     }
     await restore(page, server)
     await routeSettlement(page, server)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await expect(page.getByRole('heading', { name: 'Couldn’t prepare these changes' })).toBeVisible()
     await expect(page.getByText('Your current playlist hasn’t changed.')).toBeVisible()
@@ -355,7 +355,7 @@ test.describe('Create with AI refinement', () => {
     const server: ServerSession = { state: pendingState(candidateRefinement()) }
     await restore(page, server)
     await routeSettlement(page, server)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeVisible()
     server.state = pendingState({ id: 'e2e-refinement-newer', status: 'unchanged' })
 
@@ -378,7 +378,7 @@ test.describe('Create with AI refinement', () => {
     const server: ServerSession = { state: pendingState(candidateRefinement()) }
     const writes = trackRequests(page, /\/(refinements|apply|dismiss|generate|publish|transfer)$/)
     await restore(page, server)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toBeEnabled()
@@ -393,7 +393,7 @@ test.describe('Create with AI refinement', () => {
     const server: ServerSession = { state: pendingState(candidateRefinement()) }
     await restore(page, server)
     await routeSettlement(page, server)
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeVisible()
     const newer = candidateRefinement(generatedState(), 'e2e-refinement-newer')
     server.state = pendingState(newer)
@@ -432,7 +432,7 @@ test.describe('Create with AI refinement', () => {
         },
       }),
     )
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
 
     await page.getByRole('button', { name: 'Edit title' }).click()
     await page.getByRole('textbox', { name: 'Playlist title' }).fill('Night run')

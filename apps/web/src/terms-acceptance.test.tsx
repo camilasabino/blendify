@@ -249,7 +249,7 @@ describe('accepting the current version while signed in', () => {
     const user = userEvent.setup()
     setAuthState(testUser, true, true, false, PENDING)
     const { calls } = stubApi(acceptRoute())
-    renderApp('/app/mix')
+    renderApp('/create/mix')
 
     expect(
       await screen.findByRole('heading', {
@@ -278,7 +278,7 @@ describe('accepting the current version while signed in', () => {
       accepted: false,
     })
     stubApi({})
-    renderApp('/app')
+    renderApp('/create')
 
     expect(
       await screen.findByText(/If they changed since you last accepted them/),
@@ -289,7 +289,7 @@ describe('accepting the current version while signed in', () => {
     const user = userEvent.setup()
     setAuthState(testUser, true, true, false, PENDING)
     stubApi({})
-    renderApp('/app')
+    renderApp('/create')
 
     await user.click(await screen.findByRole('button', { name: /Camila/ }))
 
@@ -304,7 +304,7 @@ describe('accepting the current version while signed in', () => {
   it('does not ask an account outside the access tier to accept', async () => {
     setAuthState(testUser, true, false, false, PENDING)
     stubApi({})
-    renderApp('/app/mix')
+    renderApp('/create/mix')
 
     expect(
       await screen.findByRole('heading', {
@@ -338,7 +338,7 @@ describe('accepting the current version while signed in', () => {
           terms: { version: '2027-01-01', accepted: false },
         }),
     })
-    renderApp('/app/mix')
+    renderApp('/create/mix')
     await screen.findByRole('combobox')
 
     await api.searchArtists('synthetic').catch(() => undefined)

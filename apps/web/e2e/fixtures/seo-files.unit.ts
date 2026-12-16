@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import * as appRoutes from '../../src/lib/app-routes'
+import { LEGACY_APP_ROUTES } from '../../src/lib/legacy-app-routes'
 import {
   DOCUMENT_TITLE,
   INDEXABLE_PATHS,
@@ -25,6 +27,7 @@ describe('static search files', () => {
   const sitemap = readWebFile('public/sitemap.xml')
   const robots = readWebFile('public/robots.txt')
   const headers = readWebFile('public/_headers')
+  const redirects = readWebFile('public/_redirects')
   const wrangler = readWebFile('wrangler.jsonc')
 
   it('matches the landing document to the English metadata', () => {
@@ -85,6 +88,41 @@ describe('static search files', () => {
     const published = readFileSync(path.join(webRoot, 'public/social-preview.png'))
 
     expect(published.equals(brand)).toBe(true)
+  })
+
+  it('sends noindex for every private route', () => {
+    const noindexRules = headers
+      .split(/\n\n+/)
+      .filter((block) => block.includes('X-Robots-Tag: noindex, follow'))
+      .map((block) => block.split('\n')[0])
+
+    for (const pathname of Object.values(appRoutes)) {
+      const isCovered = noindexRules.some((rule) =>
+        rule.endsWith('/*')
+          ? pathname.startsWith(rule.slice(0, -1))
+          : pathname === rule,
+      )
+      expect(isCovered, pathname).toBe(true)
+    }
+  })
+
+  it('redirects exactly the former app URLs, in one hop and without wildcards', () => {
+    const rules = redirects
+      .trim()
+      .split('\n')
+      .map((line) => line.split(/\s+/))
+    const expected = Object.entries(LEGACY_APP_ROUTES).flatMap(([from, to]) => [
+      [from, to, '302'],
+      [`${from}/`, to, '302'],
+    ])
+
+    expect(rules).toEqual(expected)
+    const sources = new Set(rules.map(([from]) => from))
+    for (const [from, to] of rules) {
+      expect(from).not.toMatch(/[*:]/)
+      expect(sources.has(to)).toBe(false)
+      expect(Object.values(appRoutes)).toContain(to)
+    }
   })
 
   it('answers unknown paths with a 404 and leaves the search files as static assets', () => {

@@ -55,7 +55,7 @@ describe('Spotify connection failures on the landing page', () => {
     ).toHaveAttribute('href', '/spotify-access')
     expect(
       screen.getByRole('link', { name: 'Continue without Spotify' }),
-    ).toHaveAttribute('href', '/app')
+    ).toHaveAttribute('href', '/create')
   })
 
   it.each([

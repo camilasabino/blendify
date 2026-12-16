@@ -49,7 +49,7 @@ describe('auth bootstrap', () => {
       'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: null }),
     })
 
-    renderApp('/app/mix', { strict: true })
+    renderApp('/create/mix', { strict: true })
 
     expect(
       await screen.findByRole('heading', { name: 'Create your mix' }),
@@ -70,7 +70,7 @@ describe('Landing', () => {
 
     expect(
       await screen.findByRole('link', { name: 'Continue without Spotify' }),
-    ).toHaveAttribute('href', '/app')
+    ).toHaveAttribute('href', '/create')
     expect(screen.queryByText(/Try Melofuse/i)).toBeNull()
     expect(
       screen.getAllByRole('button', { name: 'Connect Spotify' }).length,
@@ -121,7 +121,7 @@ describe('Guest routing', () => {
   })
 
   it('opens Mix without Spotify', async () => {
-    renderApp('/app/mix')
+    renderApp('/create/mix')
 
     expect(
       await screen.findByRole('heading', { name: 'Create your mix' }),
@@ -129,7 +129,7 @@ describe('Guest routing', () => {
   })
 
   it('opens Discover without Spotify with Guest generation copy', async () => {
-    renderApp('/app/discover')
+    renderApp('/create/discover')
 
     expect(
       await screen.findByRole('heading', {
@@ -143,8 +143,8 @@ describe('Guest routing', () => {
     expect(screen.queryByText('Add a cover image')).toBeNull()
   })
 
-  it('opens the app home at /app instead of redirecting to Mix', async () => {
-    renderApp('/app')
+  it('opens the app home at /create instead of redirecting to Mix', async () => {
+    renderApp('/create')
 
     expect(
       await screen.findByRole('heading', {
@@ -152,12 +152,12 @@ describe('Guest routing', () => {
         name: 'What do you want to create?',
       }),
     ).toBeVisible()
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
   })
 
   it.each([
-    ['/app/library', 'Connect Spotify to use your Library.'],
-    ['/app/stats', 'Connect Spotify to see your stats.'],
+    ['/library', 'Connect Spotify to use your Library.'],
+    ['/stats', 'Connect Spotify to see your stats.'],
   ])('sends %s to the app home with a Spotify notice', async (route, notice) => {
     const user = userEvent.setup()
     renderApp(route)
@@ -167,7 +167,7 @@ describe('Guest routing', () => {
         name: 'What do you want to create?',
       }),
     ).toBeVisible()
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
     const status = screen.getByText(notice).closest('[role="status"]')
     expect(status).not.toBeNull()
     expect(
@@ -181,7 +181,7 @@ describe('Guest routing', () => {
   })
 
   it('shows Mix, Discover, Create with AI, and Connect Spotify only', async () => {
-    renderApp('/app/mix')
+    renderApp('/create/mix')
     await screen.findByRole('heading', { name: 'Create your mix' })
 
     expect(linkLabels(mainNav())).toEqual(['Create'])
@@ -196,21 +196,21 @@ describe('Guest routing', () => {
   })
 
   it('opens Create with AI without a Spotify session', async () => {
-    renderApp('/app/ai')
+    renderApp('/create/ai')
 
     expect(
       await screen.findByRole('heading', { name: 'Describe the playlist you want' }),
     ).toBeVisible()
-    expect(screen.getByTestId('location')).toHaveTextContent('/app/ai')
+    expect(screen.getByTestId('location')).toHaveTextContent('/create/ai')
   })
 
   it('starts the existing OAuth flow from Connect Spotify', async () => {
     const user = userEvent.setup()
-    const location = { href: 'http://localhost/app/mix' }
+    const location = { href: 'http://localhost/create/mix' }
     vi.spyOn(window, 'location', 'get').mockReturnValue(
       location as unknown as Location,
     )
-    renderApp('/app/mix')
+    renderApp('/create/mix')
 
     await user.click(
       await screen.findByRole('button', { name: 'Connect Spotify' }),
@@ -223,7 +223,7 @@ describe('Guest routing', () => {
 describe('account deletion', () => {
   async function openConfirmation(
     routes: Parameters<typeof stubApi>[0] = {},
-    route = '/app/library',
+    route = '/library',
   ) {
     const user = userEvent.setup()
     const { calls } = stubApi(routes)
@@ -244,7 +244,7 @@ describe('account deletion', () => {
   it('offers the action only while authenticated', async () => {
     setAuthState(null)
     stubApi({})
-    renderApp('/app/mix')
+    renderApp('/create/mix')
 
     await screen.findByRole('button', { name: 'Connect Spotify' })
     expect(
@@ -298,7 +298,7 @@ describe('account deletion', () => {
     expect(deleteCalls[0].method).toBe('DELETE')
     expect(deleteCalls[0].body).toBeUndefined()
     await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/),
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/),
     )
     expect(screen.queryByText('Connect Spotify to use your Library.')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Library' })).toBeNull()
@@ -327,7 +327,7 @@ describe('account deletion', () => {
     expect(
       screen.queryByRole('button', { name: 'Disconnect and delete' }),
     ).toBeNull()
-    expect(screen.getByTestId('location')).toHaveTextContent('/app/library')
+    expect(screen.getByTestId('location')).toHaveTextContent('/library')
     expect(calls.filter((call) => call.url === '/api/account')).toHaveLength(1)
   })
 
@@ -398,7 +398,7 @@ describe('account deletion', () => {
     expect(
       screen.getByRole('button', { name: 'Account menu: Camila' }),
     ).toBeVisible()
-    expect(screen.getByTestId('location')).toHaveTextContent('/app/library')
+    expect(screen.getByTestId('location')).toHaveTextContent('/library')
   })
 })
 
@@ -409,7 +409,7 @@ describe('Spotify Mode routing', () => {
 
   it('shows the full authenticated navigation', async () => {
     stubApi({})
-    renderApp('/app/mix')
+    renderApp('/create/mix')
     await screen.findByRole('heading', { name: 'Create your mix' })
 
     expect(linkLabels(mainNav())).toEqual(['Create', 'Library'])
@@ -425,7 +425,7 @@ describe('Spotify Mode routing', () => {
 
   it('keeps the Spotify Discover copy', async () => {
     stubApi({})
-    renderApp('/app/discover')
+    renderApp('/create/discover')
 
     expect(
       await screen.findByRole('heading', { name: 'Your recipe' }),
@@ -436,8 +436,8 @@ describe('Spotify Mode routing', () => {
   })
 
   it.each([
-    ['/app/library', 'Your Library'],
-    ['/app/stats', 'Your stats'],
+    ['/library', 'Your Library'],
+    ['/stats', 'Your stats'],
   ])('opens %s', async (route, heading) => {
     stubApi({})
     renderApp(route)
@@ -447,12 +447,12 @@ describe('Spotify Mode routing', () => {
   })
 
   it.each([
-    '/app',
-    '/app/library',
-    '/app/stats',
-    '/app/mix',
-    '/app/discover',
-    '/app/ai',
+    '/create',
+    '/library',
+    '/stats',
+    '/create/mix',
+    '/create/discover',
+    '/create/ai',
   ])('logs out from %s into the Guest app home', async (route) => {
     const user = userEvent.setup()
     const { calls } = stubApi({
@@ -472,7 +472,7 @@ describe('Spotify Mode routing', () => {
         name: 'What do you want to create?',
       }),
     ).toBeVisible()
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
     expect(
       screen.queryByRole('button', { name: 'Account menu: Camila' }),
     ).toBeNull()
@@ -511,7 +511,7 @@ describe('Spotify Mode routing', () => {
         jsonResponse({ user: null, spotifyAccess: true, terms: ACCEPTED_TERMS }),
       'POST /api/auth/logout': () => jsonResponse({ ok: true }),
     })
-    renderApp('/app/ai')
+    renderApp('/create/ai')
 
     await user.click(
       await screen.findByRole('button', { name: 'Account menu: Camila' }),
@@ -533,7 +533,7 @@ describe('Spotify Mode routing', () => {
         jsonResponse({ user: null, spotifyAccess: true, terms: ACCEPTED_TERMS }),
       'POST /api/auth/logout': () => jsonResponse({ ok: true }),
     })
-    const { queryClient } = renderApp('/app/mix')
+    const { queryClient } = renderApp('/create/mix')
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
@@ -546,7 +546,7 @@ describe('Spotify Mode routing', () => {
     )
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
 
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
     await screen.findByRole('heading', { name: 'What do you want to create?' })
 
     // The generation resolves after logout already completed; its result
@@ -555,7 +555,7 @@ describe('Spotify Mode routing', () => {
     pending.close()
     await Promise.resolve()
 
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
     expect(
       screen.queryByRole('button', { name: 'Account menu: Camila' }),
     ).toBeNull()

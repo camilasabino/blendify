@@ -102,7 +102,7 @@ test.describe('Library experience', () => {
       requests.push(`${request.method()} ${request.url()}`)
     })
 
-    await page.goto('/app/library')
+    await page.goto('/library')
     const pageHeader = page
       .locator('#main-content header')
       .filter({ has: page.getByRole('heading', { level: 1, name: 'Your Library' }) })
@@ -122,7 +122,7 @@ test.describe('Library experience', () => {
       page.getByText('House Band · Alternate Take — Bill Evans'),
     ).toBeVisible()
     await row.getByRole('link', { name: 'Reuse recipe for A song outward' }).click()
-    await expect(page).toHaveURL(/\/app\/discover\?reuse=track-1/)
+    await expect(page).toHaveURL(/\/create\/discover\?reuse=track-1/)
     await expect(page.getByRole('button', { name: 'Generate preview' })).toBeVisible()
 
     const providerCalls = requests.filter((url) =>
@@ -146,7 +146,7 @@ test.describe('Library experience', () => {
         },
       }),
     )
-    await page.goto('/app/library')
+    await page.goto('/library')
     await page.getByRole('button', { name: 'Check availability' }).click()
     const status = page.locator('p[role="status"]')
     await expect(status).toContainText('Some publications couldn’t be confirmed')
@@ -169,7 +169,7 @@ test.describe('Library experience', () => {
         json: { playlists: [], total: 0, limit: 10, offset: 0 },
       }),
     )
-    await page.goto('/app/library')
+    await page.goto('/library')
     await expect(page.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Start mixing' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Check availability' })).toHaveCount(0)
@@ -189,7 +189,7 @@ test.describe('Home still reads saved creations locally', () => {
     await page.route('**/api/playlists/*/cover', (route) =>
       route.fulfill({ status: 200, contentType: 'image/jpeg', body: TINY_JPEG }),
     )
-    await page.goto('/app')
+    await page.goto('/create')
     await expect(page.getByRole('region', { name: 'Recently saved' })).toBeVisible()
     await expect(page.getByText('Evening room')).toBeVisible()
     await expect(page.getByText('Late jazz')).toBeVisible()
@@ -208,7 +208,7 @@ test.describe('Library at 320 px', () => {
       }),
     )
     await page.route('**/api/playlists/*/cover', (route) => route.fulfill({ status: 404 }))
-    await page.goto('/app/library')
+    await page.goto('/library')
     await expect(page.getByRole('heading', { name: 'Evening room' })).toBeVisible()
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -57,7 +57,7 @@ const CLARIFICATION_SESSION: AiSessionDto = {
 }
 
 function renderPage() {
-  return renderWithProviders(<AiPlaylistPage />, { route: '/app/ai' })
+  return renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
 }
 
 function promptField() {

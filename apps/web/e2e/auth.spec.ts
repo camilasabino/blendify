@@ -15,7 +15,7 @@ test.describe('Authenticated shell', () => {
   test('shows Spotify-connected navigation and account menu', async ({
     page,
   }) => {
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
 
     await expect(
       page.getByRole('heading', { name: 'Create your mix' }),
@@ -46,11 +46,11 @@ test.describe('Logout', () => {
   test('returns to the Guest app home and drops authenticated navigation', async ({
     page,
   }) => {
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
     await page.getByRole('button', { name: 'Account menu: Camila' }).click()
     await page.getByRole('menuitem', { name: 'Log out' }).click()
 
-    await expect(page).toHaveURL(/\/app$/)
+    await expect(page).toHaveURL(/\/create$/)
     await expect(
       page.getByRole('heading', { name: 'What do you want to create?' }),
     ).toBeVisible()
@@ -73,7 +73,7 @@ test.describe('Logout', () => {
       }
     })
 
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
     await page
       .getByRole('group', { name: 'Artists or genres' })
       .getByText('Genres', { exact: true })
@@ -85,7 +85,7 @@ test.describe('Logout', () => {
     await page.getByRole('button', { name: 'Account menu: Camila' }).click()
     await page.getByRole('menuitem', { name: 'Log out' }).click()
 
-    await expect(page).toHaveURL(/\/app$/)
+    await expect(page).toHaveURL(/\/create$/)
     await expect(
       page.getByRole('heading', { name: 'What do you want to create?' }),
     ).toBeVisible()

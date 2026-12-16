@@ -255,7 +255,7 @@ function scenes({ browser, terms }) {
     await scene.page.route(`${API}/ai/sessions/${AI_REVIEW_SESSION_ID}`, (r) =>
       r.fulfill({ json: aiState(kind) }),
     )
-    await scene.page.goto(`${ORIGIN}/app/ai?lang=en`)
+    await scene.page.goto(`${ORIGIN}/create/ai?lang=en`)
     return scene
   }
   const finishPreview = async (page) => {
@@ -289,7 +289,7 @@ function scenes({ browser, terms }) {
           tracks: tracks(30, seeds),
           coverArtwork: { imageUrl: cover(0), spotifyUrl: 'https://open.spotify.com/album/syn-album-0' },
         })
-        await page.goto(`${ORIGIN}/app/mix?lang=en`)
+        await page.goto(`${ORIGIN}/create/mix?lang=en`)
         for (const artist of seeds) {
           await page.getByRole('combobox').fill(artist.name)
           await page.getByRole('option', { name: artist.name }).click()
@@ -309,7 +309,7 @@ function scenes({ browser, terms }) {
           tracks: tracks(30, ARTISTS.slice(2, 7)),
           coverArtwork: { imageUrl: cover(3), spotifyUrl: 'https://open.spotify.com/album/syn-album-3' },
         })
-        await page.goto(`${ORIGIN}/app/mix?lang=en`)
+        await page.goto(`${ORIGIN}/create/mix?lang=en`)
         await page.getByRole('group', { name: 'Artists or genres' }).getByText('Genres', { exact: true }).click()
         for (const genre of genres) {
           await page.getByRole('button', { name: genre.name, exact: true }).click()
@@ -331,7 +331,7 @@ function scenes({ browser, terms }) {
             tracks(25, ARTISTS.slice(0, 5)),
           ),
         )
-        await page.goto(`${ORIGIN}/app/discover?lang=en`)
+        await page.goto(`${ORIGIN}/create/discover?lang=en`)
         await page.getByRole('combobox').fill('echo')
         await page.getByRole('option', { name: artist.name }).click()
         await finishPreview(page)
@@ -358,7 +358,7 @@ function scenes({ browser, terms }) {
             tracks(25, ARTISTS.slice(0, 5)),
           ),
         )
-        await page.goto(`${ORIGIN}/app/discover?lang=en`)
+        await page.goto(`${ORIGIN}/create/discover?lang=en`)
         await page.getByRole('radio', { name: 'Song', exact: true }).check({ force: true })
         await page.getByRole('combobox').fill('glass')
         await page.getByRole('option', { name: new RegExp(song.name) }).first().click()
@@ -368,7 +368,7 @@ function scenes({ browser, terms }) {
     'create-home': {
       open: () => openApp(DESKTOP),
       async prepare(page) {
-        await page.goto(`${ORIGIN}/app?lang=en`)
+        await page.goto(`${ORIGIN}/create?lang=en`)
         await page.getByRole('heading', { level: 1 }).waitFor()
         await page.getByRole('link', { name: /Mix/i }).first().waitFor()
       },
@@ -421,7 +421,7 @@ function scenes({ browser, terms }) {
             },
           }),
         )
-        await page.goto(`${ORIGIN}/app/mix?lang=en`)
+        await page.goto(`${ORIGIN}/create/mix?lang=en`)
         for (const artist of seeds) {
           await page.getByRole('combobox').fill(artist.name)
           await page.getByRole('option', { name: artist.name }).click()
@@ -464,7 +464,7 @@ function scenes({ browser, terms }) {
         await page.route(/\/api\/playlists(\?.*)?$/, (r) =>
           r.fulfill({ json: { playlists, total: playlists.length, limit: 10, offset: 0 } }),
         )
-        await page.goto(`${ORIGIN}/app/library?lang=en`)
+        await page.goto(`${ORIGIN}/library?lang=en`)
         await page.getByText('Late night synthwave').first().waitFor()
       },
     },
@@ -499,7 +499,7 @@ function scenes({ browser, terms }) {
             },
           }),
         )
-        await page.goto(`${ORIGIN}/app/stats?lang=en`)
+        await page.goto(`${ORIGIN}/stats?lang=en`)
         await page.getByText(topArtists[0].name).first().waitFor()
       },
     },

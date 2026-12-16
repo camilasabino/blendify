@@ -46,7 +46,7 @@ function renderItem(
         onAskConfirm={vi.fn()}
       />
     </ul>,
-    { route: "/app/library" },
+    { route: "/library" },
   );
   return { ...view, ...api };
 }
@@ -135,7 +135,7 @@ describe("LibraryItem publication availability", () => {
           onAskConfirm={vi.fn()}
         />
       </ul>,
-      { route: "/app/library" },
+      { route: "/library" },
     );
 
     expect(screen.getByText(AVAILABILITY_COPY.absent)).toBeVisible();
@@ -279,7 +279,7 @@ describe("LibraryItem playlist link-back", () => {
           onAskConfirm={vi.fn()}
         />
       </ul>,
-      { route: "/app/library" },
+      { route: "/library" },
     );
 
     expect(container.querySelector("button a")).toBeNull();
@@ -295,7 +295,7 @@ describe("LibraryItem recipe actions", () => {
     ).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: /Reuse recipe for/ })).toHaveAttribute(
       "href",
-      "/app/mix?reuse=playlist-1",
+      "/create/mix?reuse=playlist-1",
     );
     expect(screen.getByText("Checked Sep 25")).toBeVisible();
   });
@@ -305,7 +305,7 @@ describe("LibraryItem recipe actions", () => {
 
     expect(screen.getByRole("link", { name: /Reuse recipe for/ })).toHaveAttribute(
       "href",
-      "/app/discover?reuse=playlist-1",
+      "/create/discover?reuse=playlist-1",
     );
   });
 

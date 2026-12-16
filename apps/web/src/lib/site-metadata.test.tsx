@@ -43,8 +43,8 @@ describe('public route metadata', () => {
   it('indexes only the landing page, privacy policy and terms', () => {
     expect(INDEXABLE_PATHS).toEqual(['/', '/privacy', '/terms'])
     expect(isIndexablePath('/spotify-access')).toBe(false)
-    expect(isIndexablePath('/app')).toBe(false)
-    expect(isIndexablePath('/app/mix')).toBe(false)
+    expect(isIndexablePath('/create')).toBe(false)
+    expect(isIndexablePath('/create/mix')).toBe(false)
     expect(isIndexablePath('/privacy/')).toBe(false)
     expect(isIndexablePath('/apple-touch-icon.png')).toBe(false)
   })
@@ -81,7 +81,7 @@ describe('public route metadata', () => {
     expect(structuredData()).toEqual(webApplicationStructuredData('en'))
 
     document.title = 'Library · Melofuse'
-    applyRouteMetadata('/app/library', 'pt')
+    applyRouteMetadata('/library', 'pt')
 
     expect(document.title).toBe('Library · Melofuse')
     expect(document.documentElement.lang).toBe('pt-BR')
@@ -152,7 +152,7 @@ describe('route changes do not leave search metadata behind', () => {
         <Routes>
           <Route path="/" element={<h1>Landing</h1>} />
           <Route path="/privacy" element={<Titled title="Privacy Policy" />} />
-          <Route path="/app" element={<Titled title="Home" />} />
+          <Route path="/create" element={<Titled title="Home" />} />
         </Routes>
         <Navigation />
       </MemoryRouter>,
@@ -194,7 +194,7 @@ function Navigation() {
   const navigate = useNavigate()
   return (
     <>
-      <button type="button" onClick={() => navigate('/app')}>
+      <button type="button" onClick={() => navigate('/create')}>
         to-app
       </button>
       <button type="button" onClick={() => navigate('/')}>

@@ -46,7 +46,7 @@ async function generateJazz(page: Page, url: string, result: unknown, submit: st
     generationProgress,
     { type: 'result', playlist: result },
   ])
-  await page.goto('/app/mix')
+  await page.goto('/create/mix')
   await page
     .getByRole('group', { name: 'Artists or genres' })
     .getByText('Genres', { exact: true })
@@ -275,7 +275,7 @@ test.describe('Preview curation · Create with AI', () => {
     await restoreAi(page, initial)
     const tracks =
       initial.execution?.status === 'generated' ? initial.execution.playlist.tracks : []
-    await page.goto('/app/ai')
+    await page.goto('/create/ai')
     await expect(page.getByRole('heading', { name: 'Melofuse · Mix · Radiohead + Interpol' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Edit songs' }).click()

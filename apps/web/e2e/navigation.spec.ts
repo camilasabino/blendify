@@ -20,7 +20,7 @@ test.describe('Header at 320 px', () => {
     test(`keeps Create and Library readable in ${lang}`, async ({ page }) => {
       await mockAuthenticatedSession(page)
       await mockEmptyLibrary(page)
-      await page.goto(`/app?lang=${lang}`)
+      await page.goto(`/create?lang=${lang}`)
 
       const nav = page.getByRole('navigation').first()
       const links = nav.getByRole('link')
@@ -47,7 +47,7 @@ test.describe('Header at 320 px', () => {
 
   test('keeps the Guest header inside the viewport', async ({ page }) => {
     await mockGuestSession(page)
-    await page.goto('/app')
+    await page.goto('/create')
 
     await expect(page.getByRole('navigation').first().getByRole('link')).toHaveText(['Create'])
     await expect(page.getByRole('button', { name: 'Connect Spotify' }).first()).toBeVisible()
@@ -64,7 +64,7 @@ test.describe('Header on desktop', () => {
   test('shows the brand wordmark next to the primary destinations', async ({ page }) => {
     await mockAuthenticatedSession(page)
     await mockEmptyLibrary(page)
-    await page.goto('/app')
+    await page.goto('/create')
 
     await expect(page.getByRole('link', { name: 'Melofuse home' })).toContainText('Melofuse')
   })
@@ -76,7 +76,7 @@ test.describe('Navigation by keyboard', () => {
   }) => {
     await mockAuthenticatedSession(page)
     await mockEmptyLibrary(page)
-    await page.goto('/app')
+    await page.goto('/create')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
     const stops: string[] = []
@@ -106,7 +106,7 @@ test.describe('Navigation by keyboard', () => {
   test('shows Playlists and Stats inside Library and marks the current one', async ({ page }) => {
     await mockAuthenticatedSession(page)
     await mockEmptyLibrary(page)
-    await page.goto('/app/library')
+    await page.goto('/library')
 
     const sections = page.getByRole('navigation', { name: 'Library sections' })
     await expect(sections.getByRole('link')).toHaveText(['Playlists', 'Stats'])

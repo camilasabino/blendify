@@ -187,7 +187,7 @@ describe("Spotify Mix generation across navigation", () => {
   it("stays visible in the shell, finishes once, and is restored when returning to Mix", async () => {
     const user = userEvent.setup();
     const { calls, streams } = stubSpotifyApi();
-    const { queryClient } = renderApp("/app/mix");
+    const { queryClient } = renderApp("/create/mix");
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
 
     await startJazzMix(user);
@@ -203,7 +203,7 @@ describe("Spotify Mix generation across navigation", () => {
     expect(within(region).getByText(/42%/)).toBeVisible();
     expect(
       within(region).getByRole("link", { name: "View progress" }),
-    ).toHaveAttribute("href", "/app/mix");
+    ).toHaveAttribute("href", "/create/mix");
     expect(generationCalls(calls)).toHaveLength(1);
 
     streams[0].push({ type: "result", playlist: jazzPreview() });
@@ -219,7 +219,7 @@ describe("Spotify Mix generation across navigation", () => {
     await user.click(
       within(statusRegion()).getByRole("link", { name: "View preview" }),
     );
-    expect(screen.getByTestId("location")).toHaveTextContent("/app/mix");
+    expect(screen.getByTestId("location")).toHaveTextContent("/create/mix");
     expect(
       await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
@@ -243,7 +243,7 @@ describe("Spotify Mix generation across navigation", () => {
   it("restores progress and blocks a second submit when returning before completion", async () => {
     const user = userEvent.setup();
     const { calls, streams } = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     await startJazzMix(user);
     streams[0].push(matchingProgress);
@@ -269,7 +269,7 @@ describe("Spotify Mix generation across navigation", () => {
   it("shows a failure raised after navigating away and retries from the stored request", async () => {
     const user = userEvent.setup();
     const { calls, streams } = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     await startJazzMix(user);
     await goTo(user, "Library");
@@ -306,7 +306,7 @@ describe("Spotify Mix generation across navigation", () => {
   it("announces a terminal outcome once and does not replay it on remount", async () => {
     const user = userEvent.setup();
     const { streams } = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     await startJazzMix(user);
     await goTo(user, "Library");
@@ -334,7 +334,7 @@ describe("Spotify generation lifecycle boundaries", () => {
   it("keeps the same single run under React StrictMode double mounting", async () => {
     const user = userEvent.setup();
     const { calls, streams } = stubSpotifyApi();
-    renderApp("/app/mix", { strict: true });
+    renderApp("/create/mix", { strict: true });
 
     await startJazzMix(user);
     await goTo(user, "Library");
@@ -358,7 +358,7 @@ describe("Spotify generation lifecycle boundaries", () => {
     const { streams } = stubSpotifyApi({
       "DELETE /api/account": () => jsonResponse({ ok: true }),
     });
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     await startJazzMix(user);
     await goTo(user, "Library");
@@ -398,7 +398,7 @@ describe("Spotify generation lifecycle boundaries", () => {
         }),
       "POST /api/auth/logout": () => jsonResponse({ ok: true }),
     });
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     await startJazzMix(user);
     await goTo(user, "Discover");
@@ -423,7 +423,7 @@ describe("Spotify Discover generation across navigation", () => {
   it("stays visible in the shell and its result is restored on Discover", async () => {
     const user = userEvent.setup();
     const { calls, streams } = stubSpotifyApi();
-    const { queryClient } = renderApp("/app/discover");
+    const { queryClient } = renderApp("/create/discover");
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
 
     await startSadeDiscover(user);
@@ -435,7 +435,7 @@ describe("Spotify Discover generation across navigation", () => {
     ).toBeVisible();
     expect(
       within(statusRegion()).getByRole("link", { name: "View progress" }),
-    ).toHaveAttribute("href", "/app/discover");
+    ).toHaveAttribute("href", "/create/discover");
 
     streams[0].push({ type: "result", playlist: spotifyDiscoverPreview });
     streams[0].close();
@@ -456,7 +456,7 @@ describe("Spotify Discover generation across navigation", () => {
   it("does not let another feature start or abort a run that is already active", async () => {
     const user = userEvent.setup();
     const { calls, streams } = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     await startJazzMix(user);
     await goTo(user, "Discover");
@@ -512,17 +512,17 @@ describe("Guest generation across navigation", () => {
   it("asks before leaving an active generation and keeps it when the listener stays", async () => {
     const user = userEvent.setup();
     const { streams } = stubGuestApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await startGuestJazzMix(user);
 
     await goTo(user, "Discover");
 
     expect(leaveDialog()).toBeVisible();
-    expect(screen.getByTestId("location")).toHaveTextContent("/app/mix");
+    expect(screen.getByTestId("location")).toHaveTextContent("/create/mix");
     await user.click(screen.getByRole("button", { name: "Stay on this page" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByTestId("location")).toHaveTextContent("/app/mix");
+    expect(screen.getByTestId("location")).toHaveTextContent("/create/mix");
     expect(screen.getByText("Generating your playlist")).toBeInTheDocument();
     expect(streams[0].signal?.aborted).toBe(false);
   });
@@ -530,14 +530,14 @@ describe("Guest generation across navigation", () => {
   it("stops the generation only after the listener confirms leaving", async () => {
     const user = userEvent.setup();
     const { streams } = stubGuestApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await startGuestJazzMix(user);
 
     await goTo(user, "Discover");
     await user.click(screen.getByRole("button", { name: "Leave" }));
 
     await waitFor(() =>
-      expect(screen.getByTestId("location")).toHaveTextContent("/app/discover"),
+      expect(screen.getByTestId("location")).toHaveTextContent("/create/discover"),
     );
     expect(
       screen.queryByRole("region", { name: "Playlist creation" }),
@@ -560,15 +560,15 @@ describe("Guest generation across navigation", () => {
         <App />
         <LocationProbe />
       </>,
-      { route: "/app" },
+      { route: "/create" },
     );
-    await act(() => router.navigate("/app/mix"));
+    await act(() => router.navigate("/create/mix"));
     await startGuestJazzMix(user);
 
     await act(() => router.navigate(-1));
 
     expect(leaveDialog()).toBeVisible();
-    expect(screen.getByTestId("location")).toHaveTextContent("/app/mix");
+    expect(screen.getByTestId("location")).toHaveTextContent("/create/mix");
     await user.click(screen.getByRole("button", { name: "Stay on this page" }));
     expect(streams[0].signal?.aborted).toBe(false);
   });
@@ -576,7 +576,7 @@ describe("Guest generation across navigation", () => {
   it("keeps a finished result across in-app navigation without asking or generating again", async () => {
     const user = userEvent.setup();
     const { streams, calls } = stubGuestApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await startGuestJazzMix(user);
     streams[0].push({ type: "result", playlist: guestJazzPlaylist });
     streams[0].close();
@@ -584,7 +584,7 @@ describe("Guest generation across navigation", () => {
 
     await goTo(user, "Discover");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByTestId("location")).toHaveTextContent("/app/discover");
+    expect(screen.getByTestId("location")).toHaveTextContent("/create/discover");
     expect(
       screen.queryByRole("region", { name: "Playlist creation" }),
     ).toBeNull();
@@ -602,13 +602,13 @@ describe("Guest generation across navigation", () => {
     setAuthState(testUser);
     const user = userEvent.setup();
     stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await startJazzMix(user);
 
     await goTo(user, "Library");
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByTestId("location")).toHaveTextContent("/app/library");
+    expect(screen.getByTestId("location")).toHaveTextContent("/library");
   });
 });
 
@@ -649,7 +649,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     const user = userEvent.setup();
     const save = deferred();
     const api = stubSpotifyApi({ [SAVE_ROUTE]: () => save.promise });
-    const { queryClient } = renderApp("/app/mix");
+    const { queryClient } = renderApp("/create/mix");
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     await reachMixPreview(user, api);
 
@@ -681,7 +681,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     const user = userEvent.setup();
     const save = deferred();
     const api = stubSpotifyApi({ [SAVE_ROUTE]: () => save.promise });
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await reachMixPreview(user, api);
     await user.click(screen.getByRole("button", { name: "Save to Spotify" }));
 
@@ -706,7 +706,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("stores only a reference to the preview, never its tracks or any credential", async () => {
     const user = userEvent.setup();
     const api = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await reachMixPreview(user, api);
 
     const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null");
@@ -727,7 +727,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("restores an unsaved preview after a reload with its title draft, then saves it once", async () => {
     const user = userEvent.setup();
     const first = stubSpotifyApi();
-    const view = renderApp("/app/mix");
+    const view = renderApp("/create/mix");
     await reachMixPreview(user, first);
     await user.click(screen.getByRole("button", { name: "Edit title" }));
     const input = screen.getByRole("textbox", { name: "Playlist title" });
@@ -748,7 +748,7 @@ describe("Spotify preview save across navigation and reloads", () => {
       [STATE_ROUTE]: () => jsonResponse(previewState(null)),
       [SAVE_ROUTE]: () => jsonResponse(previewState(publishedDestination)),
     });
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     expect(
       await screen.findByRole("heading", { name: "After reload" }),
@@ -764,7 +764,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("reconciles a publication that was running when the page reloaded without posting again", async () => {
     const user = userEvent.setup();
     const first = stubSpotifyApi();
-    const view = renderApp("/app/mix");
+    const view = renderApp("/create/mix");
     await reachMixPreview(user, first);
     view.unmount();
     usePlaylistRunStore.getState().discard();
@@ -780,7 +780,7 @@ describe("Spotify preview save across navigation and reloads", () => {
         );
       },
     });
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     expect(
       (
@@ -804,7 +804,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("shows the retained outcome after a reload even though the preview content expired", async () => {
     const user = userEvent.setup();
     const first = stubSpotifyApi();
-    const view = renderApp("/app/mix");
+    const view = renderApp("/create/mix");
     await reachMixPreview(user, first);
     view.unmount();
     usePlaylistRunStore.getState().discard();
@@ -813,7 +813,7 @@ describe("Spotify preview save across navigation and reloads", () => {
       [STATE_ROUTE]: () =>
         jsonResponse(previewState(publishedDestination, { playlist: null })),
     });
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     expect(
       await screen.findByRole("heading", { name: "Saved to Spotify" }),
@@ -827,7 +827,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("warns that a save may have happened when a reload finds the preview gone after a recorded attempt", async () => {
     const user = userEvent.setup();
     const first = stubSpotifyApi();
-    const view = renderApp("/app/mix");
+    const view = renderApp("/create/mix");
     await reachMixPreview(user, first);
     view.unmount();
     usePlaylistRunStore.getState().discard();
@@ -847,7 +847,7 @@ describe("Spotify preview save across navigation and reloads", () => {
           404,
         ),
     });
-    renderApp("/app/mix");
+    renderApp("/create/mix");
 
     expect(
       await screen.findByRole("heading", {
@@ -871,7 +871,7 @@ describe("Spotify preview save across navigation and reloads", () => {
         }),
       "POST /api/auth/logout": () => jsonResponse({ ok: true }),
     });
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await reachMixPreview(user, api);
 
     await user.click(
@@ -887,7 +887,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("asks before another feature replaces an unsaved preview and keeps it when cancelled", async () => {
     const user = userEvent.setup();
     const api = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await reachMixPreview(user, api);
 
     await goTo(user, "Discover");
@@ -914,7 +914,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("replaces the unsaved preview once the other feature is confirmed", async () => {
     const user = userEvent.setup();
     const api = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await reachMixPreview(user, api);
 
     await goTo(user, "Discover");
@@ -935,7 +935,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("does not ask when navigating between pages with an unsaved preview", async () => {
     const user = userEvent.setup();
     const api = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await reachMixPreview(user, api);
 
     await goTo(user, "Library");
@@ -949,7 +949,7 @@ describe("Spotify preview save across navigation and reloads", () => {
   it("keeps the previous preview when a same-feature regeneration fails", async () => {
     const user = userEvent.setup();
     const api = stubSpotifyApi();
-    renderApp("/app/mix");
+    renderApp("/create/mix");
     await reachMixPreview(user, api);
 
     await user.click(

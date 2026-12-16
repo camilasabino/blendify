@@ -14,7 +14,7 @@ afterEach(() => {
 
 function renderShell() {
   stubApi({})
-  return renderWithProviders(<App />, { route: '/app/mix' })
+  return renderWithProviders(<App />, { route: '/create/mix' })
 }
 
 describe('reconnect notice', () => {

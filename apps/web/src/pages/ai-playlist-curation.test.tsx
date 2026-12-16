@@ -71,7 +71,7 @@ function storeSession(removedPositions: number[] = [], curatedResult: string | n
 
 async function renderGenerated(routes: Parameters<typeof stubApi>[0]) {
   const api = stubApi(routes)
-  const view = renderWithProviders(<AiPlaylistPage />, { route: '/app/ai' })
+  const view = renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
   await screen.findByRole('heading', { name: SUGGESTED_TITLE })
   return { ...api, view }
 }
@@ -255,7 +255,7 @@ describe('Create with AI preview curation', () => {
     expect(stored).not.toContain('Song 3')
     expect(stored).not.toContain('track-3')
 
-    renderWithProviders(<AiPlaylistPage />, { route: '/app/ai' })
+    renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
     await screen.findByRole('heading', { name: SUGGESTED_TITLE })
     expect(screen.queryByText('Song 3')).toBeNull()
     expect(screen.getByText('3 songs · 9 min')).toBeVisible()

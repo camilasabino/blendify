@@ -23,7 +23,7 @@ const mixSpec = {
 } as never
 
 function renderHome() {
-  return renderWithProviders(<AppHomePage />, { route: '/app' })
+  return renderWithProviders(<AppHomePage />, { route: '/create' })
 }
 
 function stubLibrary(playlists: unknown[] = []) {
@@ -71,18 +71,18 @@ describe('Create home', () => {
         }),
       ).toBeVisible()
       expect(methodLinks('Ways to create')).toEqual([
-        '/app/mix',
-        '/app/discover',
-        '/app/ai',
+        '/create/mix',
+        '/create/discover',
+        '/create/ai',
       ])
       expect(
         screen.getByRole('link', { name: /Combine artists or genres/ }),
-      ).toHaveAttribute('href', '/app/mix')
+      ).toHaveAttribute('href', '/create/mix')
       expect(
         screen.getByRole('link', {
           name: /Describe the playlist you have in mind/,
         }),
-      ).toHaveAttribute('href', '/app/ai')
+      ).toHaveAttribute('href', '/create/ai')
     })
 
     it('presents each method with its symbol, title and description only', () => {
@@ -144,9 +144,9 @@ describe('Create home', () => {
       renderHome()
 
       expect(methodLinks('Ways to create')).toEqual([
-        '/app/mix',
-        '/app/discover',
-        '/app/ai',
+        '/create/mix',
+        '/create/discover',
+        '/create/ai',
       ])
       expect(screen.queryByText('Also in Melofuse')).toBeNull()
       expect(screen.queryByRole('link', { name: /Stats/ })).toBeNull()
@@ -174,7 +174,7 @@ describe('Create home', () => {
       expect(within(section).getByText('Evening mix')).toBeVisible()
       expect(
         within(section).getByRole('link', { name: 'View Library' }),
-      ).toHaveAttribute('href', '/app/library')
+      ).toHaveAttribute('href', '/library')
       expect(calls.map((call) => call.url)).toEqual([
         '/api/playlists?limit=3&offset=0',
       ])
@@ -283,7 +283,7 @@ describe('Create home', () => {
       ).toBeVisible()
       expect(
         within(resume).getByRole('link', { name: 'Continue' }),
-      ).toHaveAttribute('href', '/app/ai')
+      ).toHaveAttribute('href', '/create/ai')
     })
 
     it('hides an acknowledged Create with AI preview notice without clearing the draft', async () => {
@@ -354,7 +354,7 @@ describe('Create home', () => {
       expect(within(resume).getByText('Creating your Mix')).toBeVisible()
       expect(
         within(resume).getByRole('link', { name: 'View progress' }),
-      ).toHaveAttribute('href', '/app/mix')
+      ).toHaveAttribute('href', '/create/mix')
       expect(within(resume).queryByRole('button', { name: 'Close' })).toBeNull()
     })
 

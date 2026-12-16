@@ -15,7 +15,7 @@ test.describe('Guest bootstrap and shell', () => {
       .getByRole('link', { name: 'Continue without Spotify' })
       .click()
 
-    await expect(page).toHaveURL(/\/app$/)
+    await expect(page).toHaveURL(/\/create$/)
     await expect(
       page.getByRole('heading', {
         level: 1,
@@ -28,7 +28,7 @@ test.describe('Guest bootstrap and shell', () => {
   })
 
   test('loads as Guest with Guest-only navigation', async ({ page }) => {
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
 
     await expect(
       page.getByRole('heading', { name: 'Create your mix' }),
@@ -59,7 +59,7 @@ test.describe('Guest bootstrap and shell', () => {
   test('starts a pushed page at the top and restores the scroll position on back', async ({
     page,
   }) => {
-    await page.goto('/app/mix')
+    await page.goto('/create/mix')
     await expect(
       page.getByRole('heading', { name: 'Create your mix' }),
     ).toBeVisible()
@@ -77,7 +77,7 @@ test.describe('Guest bootstrap and shell', () => {
 
     await goTo(page, 'Discover')
 
-    await expect(page).toHaveURL(/\/app\/discover$/)
+    await expect(page).toHaveURL(/\/create\/discover$/)
     await expect(
       page.getByRole('heading', { name: 'Start with one artist or song' }),
     ).toBeVisible()
@@ -97,12 +97,12 @@ test.describe('Guest bootstrap and shell', () => {
   test('sends a direct visit to a protected route back to the app home with a Spotify notice', async ({
     page,
   }) => {
-    await page.goto('/app/library')
+    await page.goto('/library')
 
     await expect(
       page.getByRole('heading', { name: 'What do you want to create?' }),
     ).toBeVisible()
-    await expect(page).toHaveURL(/\/app$/)
+    await expect(page).toHaveURL(/\/create$/)
 
     const notice = page
       .getByRole('status')
@@ -140,7 +140,7 @@ test.describe('Spotify connection failure feedback', () => {
     ).toBeVisible()
     await expect(
       page.getByRole('link', { name: 'Continue without Spotify' }),
-    ).toHaveAttribute('href', '/app')
+    ).toHaveAttribute('href', '/create')
     await expect(page).toHaveURL(/\/$/)
 
     await notice.getByRole('link', { name: 'More information' }).click()
@@ -157,7 +157,7 @@ test.describe('Spotify connection failure feedback', () => {
 
     await page.getByRole('link', { name: 'Continue in Melofuse' }).click()
 
-    await expect(page).toHaveURL(/\/app$/)
+    await expect(page).toHaveURL(/\/create$/)
     await expect(
       page.getByRole('heading', { name: 'What do you want to create?' }),
     ).toBeVisible()

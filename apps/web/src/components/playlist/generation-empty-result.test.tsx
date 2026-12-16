@@ -89,7 +89,7 @@ describe('empty playlist generation', () => {
       'POST /api/generate/discover': () => ndjsonResponse(emptySelection),
     })
     const user = userEvent.setup()
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'Radiohead')
     await selectOption(user, /Radiohead/)
@@ -108,7 +108,7 @@ describe('empty playlist generation', () => {
       'POST /api/generate/discover': () => ndjsonResponse(emptySelection),
     })
     const user = userEvent.setup()
-    renderWithProviders(<DiscoverPlaylistForm />, { route: '/app/discover' })
+    renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     await user.click(screen.getByRole('radio', { name: 'Song' }))
     await user.type(screen.getByRole('combobox', { name: 'Song' }), 'stay')

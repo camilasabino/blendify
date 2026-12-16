@@ -64,7 +64,7 @@ function artistGeneration(): Extract<PlaylistGeneration, { kind: 'artist_mix' }>
   }
 }
 
-function renderMix(route = '/app/mix?reuse=playlist-1') {
+function renderMix(route = '/create/mix?reuse=playlist-1') {
   setAuthState(testUser)
   return renderWithProviders(<MixPlaylistForm />, { route })
 }
@@ -142,10 +142,10 @@ describe('recipe reuse forms', () => {
           ),
         ),
     })
-    const { router } = renderMix('/app/mix?reuse=one')
+    const { router } = renderMix('/create/mix?reuse=one')
 
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
-    await router.navigate('/app/mix?reuse=two')
+    await router.navigate('/create/mix?reuse=two')
 
     expect(await screen.findByRole('button', { name: 'Remove Portishead' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Remove Sade' })).not.toBeInTheDocument()
@@ -189,11 +189,11 @@ describe('recipe reuse forms', () => {
     })
     setAuthState(testUser)
     const { router } = renderWithProviders(<RecipeSurfaces />, {
-      route: '/app/mix?reuse=playlist-2',
+      route: '/create/mix?reuse=playlist-2',
     })
 
     expect((await screen.findAllByText('Smooth Operator')).length).toBeGreaterThan(0)
-    expect(router.state.location.pathname).toBe('/app/discover')
+    expect(router.state.location.pathname).toBe('/create/discover')
     expect(router.state.location.search).toBe('?reuse=playlist-2')
     expect(screen.queryByRole('radio', { name: 'Artists' })).not.toBeInTheDocument()
   })
@@ -298,7 +298,7 @@ describe('recipe reuse forms', () => {
           400,
         ),
     })
-    renderMix('/app/mix?reuse=missing')
+    renderMix('/create/mix?reuse=missing')
 
     expect(await screen.findByText('This recipe isn’t available.')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Generate preview' })).not.toBeInTheDocument()
@@ -391,7 +391,7 @@ describe('recipe reuse forms', () => {
 
 function RecipeSurfaces() {
   const location = useLocation()
-  if (location.pathname.startsWith('/app/discover')) {
+  if (location.pathname.startsWith('/create/discover')) {
     return <DiscoverPlaylistForm />
   }
   return <MixPlaylistForm />

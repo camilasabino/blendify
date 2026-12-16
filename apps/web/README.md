@@ -9,43 +9,49 @@ Product overview and setup: [root README](../../README.md). Deployment:
 
 ## Routes
 
-`/` is the public landing (how to get in) and `/app` is the application home
+`/` is the public landing (how to get in) and `/create` is the application home
 (what to do). They are different responsibilities: the landing is the
-acquisition surface and `/app` is the product home.
+acquisition surface and `/create` is the product home.
 
 The API decides who can create playlists: `GET /api/auth/me` returns
-`spotifyAccess`. When it is `false`, navigation stays in place: `/app` keeps its
+`spotifyAccess`. When it is `false`, navigation stays in place: `/create` keeps its
 options and explains access, every screen under it shows an access notice, and any stored Guest result or AI session is cleared. A
 `SPOTIFY_ACCESS_RESTRICTED` response re-reads the session, so an open tab
 catches up. This is presentation only; the API enforces access.
 
 | Route | Screen | Availability |
 |---|---|---|
-| `/` | Landing | Everyone; a valid Spotify session is sent to `/app` |
+| `/` | Landing | Everyone; a valid Spotify session is sent to `/create` |
 | `/terms` | Terms of Use | Everyone |
 | `/privacy` | Privacy policy | Everyone |
 | `/spotify-access` | Why a Spotify account cannot connect | Everyone; opening it does not start Spotify login |
-| `/app` | App Home (Mix, Discover, Create with AI) | Everyone; explains access without `spotifyAccess` |
-| `/app/mix`, `/app/discover` | Mix and Discover | Callers with `spotifyAccess` |
-| `/app/ai` | Create with AI | Callers with `spotifyAccess`, behind the feature flag below |
-| `/app/library`, `/app/stats` | Library and Stats | Spotify only; Guests are redirected to `/app` with a notice |
+| `/create` | App Home (Mix, Discover, Create with AI) | Everyone; explains access without `spotifyAccess` |
+| `/create/mix`, `/create/discover` | Mix and Discover | Callers with `spotifyAccess` |
+| `/create/ai` | Create with AI | Callers with `spotifyAccess`, behind the feature flag below |
+| `/library`, `/stats` | Library and Stats | Spotify only; Guests are redirected to `/create` with a notice |
+
+The former `/app` URLs of these six app routes redirect to them, keeping the
+query string: `public/_redirects` on the hosted app and
+`src/lib/legacy-app-routes.ts` in the client router. Other paths under `/app`
+are unknown. The API's post-login redirect still targets `/app` and relies on
+this to reach `/create` (see the deployment guide).
 
 Routes live in `src/App.tsx` and are lazy-loaded. Access is derived from the
 current session in `src/lib/capabilities.ts` (`guest` or `spotify` mode, plus
 `spotifyAccess`).
 
-`/app` is also where the app converges: the App Shell logo links to it, a
+`/create` is also where the app converges: the App Shell logo links to it, a
 successful Spotify callback lands there by default, and logout and account
 deletion both end there in Guest Mode.
 
 ## Entering and leaving Spotify Mode
 
-A login started from the landing page ends on `/app`. A connection or
+A login started from the landing page ends on `/create`. A connection or
 reconnection started from a Guest-capable route inside the app comes back to
 that route: `src/lib/app-return-target.ts` remembers it in `sessionStorage`
 and `src/components/layout/app-shell.tsx` consumes it when the callback lands
-on `/app`. The target is one-shot, expires after 15 minutes, and is only ever
-one of `/app/mix`, `/app/discover` or `/app/ai` (the last one only while the
+on `/create`. The target is one-shot, expires after 15 minutes, and is only ever
+one of `/create/mix`, `/create/discover` or `/create/ai` (the last one only while the
 Create with AI flag is on) — absolute URLs, `//host`, query strings, fragments
 and Spotify-only routes are refused, and a failed attempt drops any pending
 target so it cannot redirect a later login. Create with AI uses the same
@@ -53,7 +59,7 @@ mechanism: its session stays in `sessionStorage`, nothing is published
 automatically, and Save is available again after the reconnect.
 
 Logout moves from Spotify Mode to Guest Mode rather than leaving the product:
-it cancels auth-bound work, clears user-scoped queries and ends on `/app`.
+it cancels auth-bound work, clears user-scoped queries and ends on `/create`.
 Successful account deletion ends there too.
 
 ## Guest and Spotify capabilities
@@ -86,7 +92,7 @@ publication is still available.
 
 ## Create with AI
 
-`VITE_AI_CREATION_ENABLED` decides whether `/app/ai` and its navigation item
+`VITE_AI_CREATION_ENABLED` decides whether `/create/ai` and its navigation item
 exist: `true` shows them, any other non-empty value hides them, and an unset
 value follows the build mode (on in development, off in production builds).
 Production deploys set it to `true`. It is a build-time value, not a runtime
