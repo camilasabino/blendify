@@ -408,9 +408,16 @@ export function MixPlaylistForm() {
         }
         return Array.from(map.values())
       })
-      setPasteList('')
-      setPasteOpen(false)
       form.clearErrors('root')
+      const unresolved = data.unresolved ?? []
+      setPasteList(unresolved.join('\n'))
+      if (unresolved.length > 0) {
+        setResolveError(
+          t('create.resolveUnresolved', { names: unresolved.join(', ') }),
+        )
+        return
+      }
+      setPasteOpen(false)
     },
     onError: (error) => {
       setResolveError(

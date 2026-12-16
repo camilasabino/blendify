@@ -523,6 +523,131 @@ describe('MixPlaylistForm validation errors', () => {
   })
 })
 
+describe('MixPlaylistForm pasted artist list', () => {
+  const sade = { id: 'sade', name: 'Sade', imageUrl: null }
+  const prince = { id: 'prince', name: 'Prince', imageUrl: null }
+
+  afterEach(() => {
+    act(() => useLocaleStore.getState().setLocale('en'))
+  })
+
+  function renderWithResponses(
+    ...responses: { artists: (typeof sade)[]; unresolved: string[] }[]
+  ) {
+    setAuthState(null)
+    const api = stubApi({
+      'GET /api/genres': () => jsonResponse({ genres: [] }),
+      'GET /api/artists/similar': () =>
+        jsonResponse({ artists: [], hasMore: false, source: 'lastfm' }),
+      'POST /api/artists/resolve': () => jsonResponse(responses.shift()),
+      'POST /api/generate/mix': () =>
+        ndjsonResponse(progress, { type: 'result', playlist: guestPlaylist }),
+    })
+    renderWithProviders(<MixPlaylistForm />)
+    return api
+  }
+
+  async function pasteAndResolve(text: string, locale: 'en' | 'es' | 'pt' = 'en') {
+    const user = userEvent.setup()
+    const copy = messages[locale]
+    await user.click(screen.getByRole('button', { name: copy['create.paste'] }))
+    const field = screen.getByRole('textbox', { name: copy['create.paste'] })
+    await user.click(field)
+    await user.paste(text)
+    await user.click(screen.getByRole('button', { name: copy['create.resolve'] }))
+    return { user, field }
+  }
+
+  it('adds the resolved artists and keeps only the unresolved names, named in the error', async () => {
+    renderWithResponses({ artists: [sade], unresolved: ['Prnce', 'Кино'] })
+
+    const { field } = await pasteAndResolve('Sade\nPrnce\nКино')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We couldn’t find: Prnce, Кино. Check the names and try again.',
+    )
+    expect(field).toHaveValue('Prnce\nКино')
+    expect(field).toBeVisible()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(
+      screen.getByRole('link', { name: 'Open Sade in Spotify' }),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps every name when none resolves', async () => {
+    renderWithResponses({ artists: [], unresolved: ['Sdae', 'Prnce'] })
+
+    const { field } = await pasteAndResolve('Sdae\nPrnce')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We couldn’t find: Sdae, Prnce. Check the names and try again.',
+    )
+    expect(field).toHaveValue('Sdae\nPrnce')
+  })
+
+  it('clears the list and closes it when every name resolves', async () => {
+    renderWithResponses({ artists: [sade, prince], unresolved: [] })
+
+    const { field } = await pasteAndResolve('Sade\nPrince')
+
+    await vi.waitFor(() => expect(field).toHaveValue(''))
+    expect(field).not.toBeVisible()
+    expect(screen.queryByRole('alert', { hidden: true })).toBeNull()
+  })
+
+  it('retries with only the corrected names and clears the error', async () => {
+    const { calls } = renderWithResponses(
+      { artists: [sade], unresolved: ['Prnce'] },
+      { artists: [prince], unresolved: [] },
+    )
+
+    const { user, field } = await pasteAndResolve('Sade\nPrnce')
+    await vi.waitFor(() => expect(field).toHaveValue('Prnce'))
+    await user.clear(field)
+    await user.type(field, 'Prince')
+    await user.click(screen.getByRole('button', { name: 'Add artists' }))
+
+    await vi.waitFor(() => expect(field).toHaveValue(''))
+    expect(
+      calls
+        .filter((call) => call.url.endsWith('/api/artists/resolve'))
+        .map((call) => call.body),
+    ).toEqual([{ names: ['Sade', 'Prnce'] }, { names: ['Prince'] }])
+    expect(screen.queryByText(/couldn’t find/)).toBeNull()
+  })
+
+  it('does not block generating with the artists that did resolve', async () => {
+    const { calls } = renderWithResponses({
+      artists: [sade],
+      unresolved: ['Prnce'],
+    })
+
+    const { user, field } = await pasteAndResolve('Sade\nPrnce')
+    await vi.waitFor(() => expect(field).toHaveValue('Prnce'))
+    await user.click(
+      screen.getByRole('button', { name: messages.en['create.generateGuest'] }),
+    )
+
+    await vi.waitFor(() =>
+      expect(
+        calls.find((call) => call.url.endsWith('/api/generate/mix'))?.body,
+      ).toMatchObject({ kind: 'artist_mix', artistIds: ['sade'] }),
+    )
+  })
+
+  it.each([
+    ['es', 'No encontramos: Prnce. Revisa los nombres e intenta de nuevo.'],
+    ['pt', 'Não encontramos: Prnce. Confira os nomes e tente novamente.'],
+  ] as const)('names the unresolved artists in %s', async (locale, message) => {
+    renderWithResponses({ artists: [sade], unresolved: ['Prnce'] })
+    act(() => useLocaleStore.getState().setLocale(locale))
+
+    await pasteAndResolve('Sade\nPrnce', locale)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  })
+})
+
 describe('MixPlaylistForm generation modes', () => {
   it('generates through the Guest endpoint without publication fields', async () => {
     setAuthState(null)

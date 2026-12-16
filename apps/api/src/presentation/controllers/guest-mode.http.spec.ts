@@ -219,7 +219,9 @@ function createWorld() {
       exploreSimilar: jest.fn(() =>
         Promise.resolve({ artists: [], hasMore: false, source: 'lastfm' }),
       ),
-      resolveNames: jest.fn(() => Promise.resolve([])),
+      resolveNames: jest.fn(() =>
+        Promise.resolve({ artists: [], unresolved: [] }),
+      ),
     },
     searchTracks: { execute: jest.fn(() => Promise.resolve([])) },
     library: { execute: jest.fn() },
@@ -500,7 +502,7 @@ describe('Guest Mode HTTP boundary', () => {
         .post('/api/artists/resolve')
         .set('Origin', FRONTEND)
         .send({ names: ['Sade'] })
-        .expect(201);
+        .expect(201, { artists: [], unresolved: [] });
 
       expect(world.searchArtists.resolveNames).toHaveBeenCalledWith(['Sade']);
     });

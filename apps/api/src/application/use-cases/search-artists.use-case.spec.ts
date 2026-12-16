@@ -52,6 +52,52 @@ describe('SearchArtistsUseCase', () => {
     expect(forMarket).toHaveBeenCalledWith('AR');
   });
 
+  it('reports every name when none has a valid match', async () => {
+    searchArtists
+      .mockResolvedValueOnce([makeArtist('a1', 'Unrelated')])
+      .mockResolvedValueOnce([]);
+
+    await expect(useCase.resolveNames(['Кино', ' Sdae '])).resolves.toEqual({
+      artists: [],
+      unresolved: ['Кино', 'Sdae'],
+    });
+  });
+
+  it('does not report a name that resolves to an already resolved artist', async () => {
+    searchArtists.mockResolvedValue([makeArtist('a1', 'Sade')]);
+
+    await expect(useCase.resolveNames(['Sade', 'sade'])).resolves.toEqual({
+      artists: [{ id: 'a1', name: 'Sade', imageUrl: null }],
+      unresolved: [],
+    });
+  });
+
+  it('leaves out and reports a name when no search result is a valid match', async () => {
+    searchArtists
+      .mockResolvedValueOnce([
+        makeArtist('a1', 'Алиса'),
+        makeArtist('a2', 'Unrelated'),
+      ])
+      .mockResolvedValueOnce([makeArtist('a3', 'Sade')]);
+
+    await expect(useCase.resolveNames(['Кино', 'Sade'])).resolves.toEqual({
+      artists: [{ id: 'a3', name: 'Sade', imageUrl: null }],
+      unresolved: ['Кино'],
+    });
+  });
+
+  it('returns search suggestions for manual selection without name matching', async () => {
+    searchArtists.mockResolvedValue([
+      makeArtist('a1', 'Алиса'),
+      makeArtist('a2', 'Unrelated'),
+    ]);
+
+    await expect(useCase.execute({ query: 'Кино' })).resolves.toEqual([
+      { id: 'a1', name: 'Алиса', imageUrl: null },
+      { id: 'a2', name: 'Unrelated', imageUrl: null },
+    ]);
+  });
+
   it('resolves names to unique best Spotify matches', async () => {
     searchArtists
       .mockResolvedValueOnce([makeArtist('a1', 'Sade')])
@@ -60,10 +106,13 @@ describe('SearchArtistsUseCase', () => {
 
     await expect(
       useCase.resolveNames([' Sade ', '', 'Sade', 'Prince'], 'BR'),
-    ).resolves.toEqual([
-      { id: 'a1', name: 'Sade', imageUrl: null },
-      { id: 'a2', name: 'Prince', imageUrl: null },
-    ]);
+    ).resolves.toEqual({
+      artists: [
+        { id: 'a1', name: 'Sade', imageUrl: null },
+        { id: 'a2', name: 'Prince', imageUrl: null },
+      ],
+      unresolved: [],
+    });
     expect(forMarket).toHaveBeenCalledWith('BR');
   });
 

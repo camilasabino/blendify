@@ -60,9 +60,15 @@ function stripKeywordMentions(title: string): string {
   return result;
 }
 
+const ACCENTS_NOT_ON_A_NON_LATIN_LETTER =
+  /(?<!(?!\p{Script=Latin})\p{L}[̀-ͯ]*)[̀-ͯ]+/gu;
+const UNCASED_TITLE_CHARACTER = /(?![\u02b0-\u02ff])[\p{L}\p{N}\p{Mn}\p{Mc}]/u;
+
 function keepLettersNumbersSpaces(title: string): string {
   let cleaned = '';
-  for (const ch of title) {
+  for (const ch of title
+    .replace(ACCENTS_NOT_ON_A_NON_LATIN_LETTER, ' ')
+    .normalize('NFC')) {
     const code = ch.codePointAt(0) ?? 0;
     const isSpace = ch === ' ' || ch === '\t' || ch === '\n';
     const isDigit = code >= 48 && code <= 57;
@@ -72,11 +78,16 @@ function keepLettersNumbersSpaces(title: string): string {
       !isAsciiLetter &&
       !isDigit &&
       !isSpace &&
-      ch.toLowerCase() !== ch.toUpperCase();
+      (ch.toLowerCase() !== ch.toUpperCase() ||
+        UNCASED_TITLE_CHARACTER.test(ch));
     cleaned +=
       isSpace || isDigit || isAsciiLetter || isUnicodeLetter ? ch : ' ';
   }
   return collapseWhitespace(cleaned);
+}
+
+function literalTitleKey(title: string): string {
+  return title.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 }
 
 export class TrackNormalizer {
@@ -87,6 +98,6 @@ export class TrackNormalizer {
     result = stripKeywordMentions(result);
     result = stripBracketedGroups(result);
     result = stripTrailingDashSuffix(result);
-    return keepLettersNumbersSpaces(result);
+    return keepLettersNumbersSpaces(result) || literalTitleKey(title);
   }
 }

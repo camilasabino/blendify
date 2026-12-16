@@ -655,12 +655,7 @@ export class GenerateDiscoverPlaylistUseCase {
       return resolved;
     }
 
-    if (hits[0]) {
-      return hits[0];
-    }
-
-    // Last resort: rebuild from client snapshot when search is thin.
-    if (snapshot.uri?.startsWith('spotify:track:')) {
+    if (snapshot.uri === `spotify:track:${trackId}`) {
       return Track.create({
         id: TrackId.create(trackId),
         name: snapshot.name,

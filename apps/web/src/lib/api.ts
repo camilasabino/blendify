@@ -400,7 +400,7 @@ export const api = {
   },
 
   resolveArtists: (names: string[]) =>
-    request<{ artists: Artist[] }>("/api/artists/resolve", {
+    request<{ artists: Artist[]; unresolved?: string[] }>("/api/artists/resolve", {
       method: "POST",
       body: { names },
     }),

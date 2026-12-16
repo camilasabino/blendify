@@ -71,13 +71,25 @@ export function formatShortDate(
   }).format(date)
 }
 
+const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u
+const FOLDABLE_ACCENTS =
+  /(?<!\p{Script=Cyrillic}[\u0300-\u036f]*)[\u0300-\u036f]+/gu
+const VARIATION_SELECTORS = /\p{Variation_Selector}+/gu
+const WORD_SEPARATORS = /(?:[^\p{L}\p{N}\p{Mn}\p{Mc}]|[\u02b0-\u02ff])+/gu
+const SYMBOL_KEY_IGNORED = /[\s\p{M}\p{Cf}]+/gu
+
 export function normalizeArtistName(name: string): string {
-  return name
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+  const decomposed = name.normalize('NFKD').toLowerCase()
+  if (!LETTER_OR_NUMBER.test(decomposed)) {
+    return decomposed.replace(SYMBOL_KEY_IGNORED, '')
+  }
+
+  return decomposed
+    .replace(FOLDABLE_ACCENTS, '')
+    .replace(VARIATION_SELECTORS, '')
     .replaceAll('&', 'and')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .normalize('NFC')
+    .replace(WORD_SEPARATORS, ' ')
     .trim()
 }
 

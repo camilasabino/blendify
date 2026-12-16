@@ -73,8 +73,7 @@ export class ArtistsController {
   async resolve(
     @Body(new ZodValidationPipe(ResolveArtistsSchema))
     body: z.output<typeof ResolveArtistsSchema>,
-  ): Promise<{ artists: unknown[] }> {
-    const artists = await this.search.resolveNames(body.names ?? []);
-    return { artists };
+  ): Promise<{ artists: unknown[]; unresolved: string[] }> {
+    return this.search.resolveNames(body.names ?? []);
   }
 }

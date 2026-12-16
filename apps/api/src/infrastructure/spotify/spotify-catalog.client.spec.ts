@@ -744,6 +744,51 @@ describe('SpotifyCatalogClient.resolveTrack cache', () => {
     expect(second?.artistId.getValue()).toBe('sade');
   });
 
+  it.each([
+    [
+      'a wrong match',
+      {
+        track: {
+          id: 'wrong',
+          name: '群青',
+          artistId: 'yoasobi',
+          artistName: 'YOASOBI',
+          durationMs: 1000,
+          popularity: null,
+          uri: 'spotify:track:wrong',
+        },
+      },
+    ],
+    ['a no-match', { track: null }],
+  ])(
+    'does not reuse %s cached by the previous matching rules',
+    async (_label, stale) => {
+      const { api, raw } = createApi({
+        tracks: {
+          items: [
+            {
+              id: 'right',
+              name: 'Idol',
+              duration_ms: 1000,
+              uri: 'spotify:track:right',
+              artists: [{ id: 'yoasobi', name: 'YOASOBI' }],
+            },
+          ],
+        },
+      });
+      const { cache, store } = createCache();
+      const staleKey = `spotify:resolve-track-v2:AR:${encodeURIComponent('yoasobi\u0000idol')}:`;
+      await cache.setJson(staleKey, stale, 60_000);
+      const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
+
+      const resolved = await client.resolveTrack('YOASOBI', 'Idol');
+
+      expect(resolved?.id.getValue()).toBe('right');
+      expect(raw).toHaveBeenCalledTimes(1);
+      expect(store.has(staleKey)).toBe(true);
+    },
+  );
+
   it('does not call Spotify twice for a repeated confirmed no-match', async () => {
     const { api, raw } = createApi({ tracks: { items: [] } });
     const { cache } = createCache();
