@@ -5,7 +5,7 @@ import {
   type PopularityMode,
   type SelectionFilters,
   type TrackOrderMode,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import {
   SeedArtwork,
   SeedTitle,

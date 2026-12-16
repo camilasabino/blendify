@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { AiSessionDestinationDto } from '@blendify/contracts'
+import type { AiSessionDestinationDto } from '@melofuse/contracts'
 import {
   jsonResponse,
   renderWithProviders,
@@ -36,7 +36,7 @@ vi.mock('@/lib/persist-to-library-preference', () => ({
 const SESSION_ROUTE = `GET /api/ai/sessions/${AI_SESSION_ID}`
 const PUBLISH_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/publish`
 const TRANSFER_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/transfer`
-const SUGGESTED_TITLE = 'Blendify · Mix · Radiohead + Interpol'
+const SUGGESTED_TITLE = 'Melofuse · Mix · Radiohead + Interpol'
 const SPOTIFY_URL = 'https://open.spotify.com/playlist/p1'
 const SOUNDIIZ_URL = 'https://soundiiz.com/go/import-playlist/abcdefghijklmnop'
 
@@ -432,7 +432,7 @@ describe('Create with AI Spotify destination', () => {
     ).toBeNull()
     expect(
       screen.getByText(
-        'Blendify will create a private playlist with this title in your Spotify account and add it to your Library.',
+        'Melofuse will create a private playlist with this title in your Spotify account and add it to your Library.',
       ),
     ).toBeVisible()
     await user.click(publishButton())
@@ -506,7 +506,7 @@ describe('Create with AI Spotify destination', () => {
 
     expect(
       screen.getByText(
-        'Blendify will create a private playlist with this title in your Spotify account.',
+        'Melofuse will create a private playlist with this title in your Spotify account.',
       ),
     ).toBeVisible()
     await user.click(publishButton())
@@ -524,7 +524,7 @@ describe('Create with AI Spotify destination', () => {
 
   it.each([
     ['revoked Spotify authorization', 'SPOTIFY_REAUTH_REQUIRED'],
-    ['expired Blendify session', 'UNAUTHORIZED'],
+    ['expired Melofuse session', 'UNAUTHORIZED'],
   ])(
     'offers to reconnect Spotify instead of retrying after a %s, keeping the preview',
     async (_label, code) => {
@@ -552,10 +552,10 @@ describe('Create with AI Spotify destination', () => {
       await user.keyboard('{Enter}')
 
       expect(loginUrl).toHaveBeenCalledTimes(1)
-      expect(sessionStorage.getItem('blendify.appReturnTo')).toContain(
+      expect(sessionStorage.getItem('melofuse.appReturnTo')).toContain(
         '/app/ai',
       )
-      expect(sessionStorage.getItem('blendify.aiSession')).not.toBeNull()
+      expect(sessionStorage.getItem('melofuse.aiSession')).not.toBeNull()
       expect(destinationCalls(calls)).toHaveLength(1)
     },
   )
@@ -618,7 +618,7 @@ describe('Create with AI Spotify destination', () => {
     await user.click(publishButton())
 
     const message = await screen.findByText(
-      'Spotify is temporarily limiting requests from Blendify and asked to wait about 45 seconds before trying again.',
+      'Spotify is temporarily limiting requests from Melofuse and asked to wait about 45 seconds before trying again.',
     )
     expect(message).toHaveAttribute('role', 'alert')
     expect(
@@ -644,7 +644,7 @@ describe('Create with AI Spotify destination', () => {
     expect(
       await screen.findByRole('textbox', { name: 'Playlist request' }),
     ).toBeVisible()
-    expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
   })
 
   it('restores a published playlist without publishing again', async () => {

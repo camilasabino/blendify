@@ -6,7 +6,7 @@ import type {
   AiGenerationUnmetConstraint,
   AiRefinementClarificationReason,
   PlaylistKind,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { AiRefinementStrategy } from '@/domain/ai/ai-refinement-candidate';
 import type { AiPendingRefinement } from '@/domain/ai/ai-session';
 import { AiSessionError } from '@/domain/errors/ai-session.error';

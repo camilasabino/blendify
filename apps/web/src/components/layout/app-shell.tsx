@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { ApiError } from '@/lib/api'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
-import { BlendifyLogo } from '@/components/brand/blendify-mark'
+import { MelofuseLogo } from '@/components/brand/melofuse-mark'
 import { PrimaryNav } from '@/components/layout/primary-nav'
 import { SectionNav } from '@/components/layout/section-nav'
 import { AccountMenu } from '@/components/layout/account-menu'
@@ -175,7 +175,7 @@ export function AppShell() {
               focusRing,
             )}
           >
-            <BlendifyLogo decorative wordmarkClassName="max-[419px]:sr-only" />
+            <MelofuseLogo decorative wordmarkClassName="max-[419px]:sr-only" />
           </Link>
 
           <PrimaryNav sections={sections} />

@@ -5,7 +5,7 @@ import type { AiIntent } from '@/domain/ai/ai-intent';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
-import { PopularityMode } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
 import { createWorld } from './generation-world.testing';
 
 function idOf(value: string): string {

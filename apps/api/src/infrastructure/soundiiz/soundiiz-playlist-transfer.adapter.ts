@@ -10,7 +10,7 @@ import type { TransferPlaylist } from '@/domain/transfer/transfer-playlist';
 import { createOutboundHttp } from '@/infrastructure/http/outbound-http.logging';
 
 export const SOUNDIIZ_IMPORT_URL = 'https://soundiiz.com/go/import-playlist';
-export const SOUNDIIZ_SOURCE_NAME = 'Blendify';
+export const SOUNDIIZ_SOURCE_NAME = 'Melofuse';
 export const SOUNDIIZ_TIMEOUT_MS = 10_000;
 export const SOUNDIIZ_MAX_LINK_LIFETIME_MS = 48 * 60 * 60 * 1000;
 const SOUNDIIZ_HOSTNAME = 'soundiiz.com';
@@ -47,7 +47,7 @@ export class SoundiizPlaylistTransferAdapter implements PlaylistTransferGateway 
       maxRedirects: 0,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'Blendify/1.0 (https://github.com/camilasabino/blendify)',
+        'User-Agent': 'Melofuse/1.0 (https://github.com/camilasabino/blendify)',
       },
     });
   }

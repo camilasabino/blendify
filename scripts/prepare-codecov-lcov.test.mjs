@@ -24,7 +24,7 @@ describe('rewriteLcov', () => {
 
   test('strips a runner-absolute path down to the repository', () => {
     const raw =
-      'SF:/home/runner/work/blendify/blendify/apps/ai/app/main.py\nend_of_record\n';
+      'SF:/home/runner/work/melofuse/melofuse/apps/ai/app/main.py\nend_of_record\n';
 
     assert.equal(
       rewriteLcov(raw, 'apps/ai'),

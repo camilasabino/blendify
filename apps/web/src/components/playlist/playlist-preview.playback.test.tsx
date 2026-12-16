@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { TrackDto } from '@blendify/contracts'
+import type { TrackDto } from '@melofuse/contracts'
 import { api, ApiError } from '@/lib/api'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 

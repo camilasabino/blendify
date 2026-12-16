@@ -2,7 +2,7 @@ import { hkdfSync } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { MAX_TRACKS, TRANSFER_TOKEN_MAX_LENGTH } from '@blendify/contracts';
+import { MAX_TRACKS, TRANSFER_TOKEN_MAX_LENGTH } from '@melofuse/contracts';
 import { z } from 'zod';
 import type { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import { TransferError } from '@/domain/errors/transfer.error';
@@ -12,9 +12,9 @@ import {
 } from '@/domain/transfer/transfer-playlist';
 
 export const TRANSFER_TOKEN_TTL_SECONDS = 60 * 60;
-export const TRANSFER_TOKEN_AUDIENCE = 'blendify:playlist-transfer';
-export const TRANSFER_TOKEN_ISSUER = 'blendify';
-const TRANSFER_TOKEN_KEY_INFO = 'blendify:playlist-transfer-token:v1';
+export const TRANSFER_TOKEN_AUDIENCE = 'melofuse:playlist-transfer';
+export const TRANSFER_TOKEN_ISSUER = 'melofuse';
+const TRANSFER_TOKEN_KEY_INFO = 'melofuse:playlist-transfer-token:v1';
 const TRANSFER_TOKEN_VERSION = 1;
 
 const TransferPlaylistSchema = z

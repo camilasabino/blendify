@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { ListChecks, Minus, RefreshCw, Trash2, X } from "lucide-react";
-import type { PlaylistSummary } from "@blendify/contracts";
+import type { PlaylistSummary } from "@melofuse/contracts";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LibraryItem } from "@/components/playlist/library-item";
 import {
@@ -141,7 +141,7 @@ function LibrarySelectionBar({
             onClick={() =>
               onAskConfirm(
                 toBulkPending({
-                  action: "remove_from_blendify",
+                  action: "remove_from_melofuse",
                   playlists: selectedPlaylists,
                 }),
               )

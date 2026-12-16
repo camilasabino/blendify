@@ -1,5 +1,5 @@
 import type { Page, Request } from '@playwright/test'
-import type { AiSessionStateDto } from '@blendify/contracts'
+import type { AiSessionStateDto } from '@melofuse/contracts'
 import { expect, test } from './fixtures/test'
 import {
   mockAuthenticatedSession,
@@ -83,7 +83,7 @@ async function generateLive(page: Page) {
   stream.release()
   await expect(
     page.getByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     }),
   ).toBeVisible()
 }
@@ -133,7 +133,7 @@ test.describe('Create with AI destinations', () => {
     await expect(link).toHaveAttribute('target', '_blank')
     expect(requests).toHaveLength(1)
     expect(requests[0].postDataJSON()).toEqual({
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
       trackSelection: expect.any(Array),
     })
     expect(requests[0].postDataJSON().trackSelection).toHaveLength(20)
@@ -255,7 +255,7 @@ test.describe('Create with AI destinations', () => {
     ).toBeEnabled()
     await expect(
       page.getByRole('heading', {
-        name: 'Blendify · Mix · Radiohead + Interpol',
+        name: 'Melofuse · Mix · Radiohead + Interpol',
       }),
     ).toBeVisible()
     expect(requests).toHaveLength(1)

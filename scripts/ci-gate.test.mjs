@@ -234,7 +234,7 @@ describe('workflow wiring', () => {
     const expected = [
       [
         'test-contracts',
-        /npm run test:cov -w @blendify\/contracts/,
+        /npm run test:cov -w @melofuse\/contracts/,
         'packages/contracts/coverage/coverage-summary.json',
         'packages/contracts/coverage/**',
         /name: coverage-contracts/,
@@ -277,7 +277,7 @@ describe('workflow wiring', () => {
       assert.match(block, /if-no-files-found:\s*error/, job);
       assert.doesNotMatch(block, /if:\s*success\(\)\s*\|\|\s*failure\(\)/, job);
       assert.doesNotMatch(block, /if:\s*always\(\)/, job);
-      assert.doesNotMatch(block, /npm test -w @blendify\/contracts/);
+      assert.doesNotMatch(block, /npm test -w @melofuse\/contracts/);
       assert.doesNotMatch(block, /npm run test:api(?![\w:-])/);
       assert.doesNotMatch(block, /npm run test:web(?![\w:-])/);
       assert.doesNotMatch(block, /uv run pytest/);

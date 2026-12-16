@@ -4,7 +4,7 @@ import { PreviewExpiry } from '@/components/playlist/preview-expiry'
 import { PreviewRecipe } from '@/components/playlist/preview-recipe'
 import { PreviewStage } from '@/components/playlist/preview-stage'
 import { StatusBadge } from '@/components/ui/feedback'
-import type { SpotifyPreviewPlaylistDto } from '@blendify/contracts'
+import type { SpotifyPreviewPlaylistDto } from '@melofuse/contracts'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import {
   FillStatusMessages,

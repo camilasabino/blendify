@@ -1,4 +1,4 @@
-import type { SpotifyFailureDetails } from '@blendify/contracts';
+import type { SpotifyFailureDetails } from '@melofuse/contracts';
 
 export class ProviderOutcomeUnknownError extends Error {
   readonly code = 'SPOTIFY_OUTCOME_UNKNOWN';

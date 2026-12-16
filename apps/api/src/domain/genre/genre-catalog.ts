@@ -3,7 +3,7 @@ import {
   GENRE_LABELS,
   genreLookupKey,
   type GenreLabelLocale,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import genreSearchAliases from './data/genre-search-aliases.json';
 import musicBrainzGenres from './data/musicbrainz-genres.json';
 import { formatGenreDisplayName } from './genre-display-name';

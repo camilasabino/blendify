@@ -1,4 +1,4 @@
-import type { AiGenerationUnmetConstraint } from '@blendify/contracts'
+import type { AiGenerationUnmetConstraint } from '@melofuse/contracts'
 import { useT } from '@/i18n/use-t'
 import { unmetConstraintView } from './ai-generation-copy'
 

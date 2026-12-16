@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import { Pencil } from 'lucide-react'
-import type { AiClarification as AiClarificationDto } from '@blendify/contracts'
+import type { AiClarification as AiClarificationDto } from '@melofuse/contracts'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'

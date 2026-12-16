@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import type { PlaylistGeneration } from '@blendify/contracts';
+import type { PlaylistGeneration } from '@melofuse/contracts';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
@@ -52,8 +52,8 @@ function makeTrack(index: number, name = `Song ${index}`): Track {
 
 function makePlaylist(tracks: Track[] = [makeTrack(1), makeTrack(2)]) {
   return GeneratedPlaylist.create({
-    name: 'Blendify · Mix · Sade',
-    description: 'Made with Blendify from Sade.',
+    name: 'Melofuse · Mix · Sade',
+    description: 'Made with Melofuse from Sade.',
     generation,
     seeds: [{ type: 'artist', id: 'sade', name: 'Sade' }],
     tracks,
@@ -108,8 +108,8 @@ describe('PlaylistTransferTokens', () => {
       new Date(NOW.getTime() + TRANSFER_TOKEN_TTL_SECONDS * 1000),
     );
     expect(service.verify(offer!.token)).toEqual({
-      title: 'Blendify · Mix · Sade',
-      description: 'Made with Blendify from Sade.',
+      title: 'Melofuse · Mix · Sade',
+      description: 'Made with Melofuse from Sade.',
       tracks: [
         {
           title: 'Song 1',
@@ -246,7 +246,7 @@ describe('PlaylistTransferTokens', () => {
 
     const wrongAudience = signer.sign(
       { v: 1, pl: decodePayload(offer.token).pl },
-      { audience: 'blendify:session' },
+      { audience: 'melofuse:session' },
     );
     const wrongShape = signer.sign({
       v: 1,

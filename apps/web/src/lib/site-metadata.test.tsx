@@ -51,10 +51,10 @@ describe('public route metadata', () => {
 
   it.each(LOCALES)('uses the legal document title for %s', (locale) => {
     applyRouteMetadata('/privacy', locale)
-    expect(document.title).toBe(`${PRIVACY_POLICY[locale].title} · Blendify`)
+    expect(document.title).toBe(`${PRIVACY_POLICY[locale].title} · Melofuse`)
 
     applyRouteMetadata('/terms', locale)
-    expect(document.title).toBe(`${TERMS_OF_USE[locale].title} · Blendify`)
+    expect(document.title).toBe(`${TERMS_OF_USE[locale].title} · Melofuse`)
   })
 
   it('publishes landing metadata and removes it again after a private route', () => {
@@ -68,7 +68,7 @@ describe('public route metadata', () => {
     expect(meta('name', 'robots')).toBe(ROBOTS_INDEXABLE)
     expect(canonical()).toBe(canonicalUrl('/'))
     expect(meta('property', 'og:type')).toBe('website')
-    expect(meta('property', 'og:site_name')).toBe('Blendify')
+    expect(meta('property', 'og:site_name')).toBe('Melofuse')
     expect(meta('property', 'og:title')).toBe(DOCUMENT_TITLE.en)
     expect(meta('property', 'og:url')).toBe(`${SITE_ORIGIN}/`)
     expect(meta('name', 'twitter:card')).toBe('summary_large_image')
@@ -80,10 +80,10 @@ describe('public route metadata', () => {
     expect(meta('name', 'twitter:image:alt')).toBe(SOCIAL_IMAGE_ALT)
     expect(structuredData()).toEqual(webApplicationStructuredData('en'))
 
-    document.title = 'Library · Blendify'
+    document.title = 'Library · Melofuse'
     applyRouteMetadata('/app/library', 'pt')
 
-    expect(document.title).toBe('Library · Blendify')
+    expect(document.title).toBe('Library · Melofuse')
     expect(document.documentElement.lang).toBe('pt-BR')
     expect(meta('name', 'robots')).toBe(ROBOTS_PRIVATE)
     expect(canonical()).toBeNull()
@@ -158,7 +158,7 @@ describe('route changes do not leave search metadata behind', () => {
       </MemoryRouter>,
     )
 
-    expect(document.title).toBe('Privacy Policy · Blendify')
+    expect(document.title).toBe('Privacy Policy · Melofuse')
     expect(meta('name', 'robots')).toBe(ROBOTS_INDEXABLE)
     expect(canonical()).toBe(`${SITE_ORIGIN}/privacy`)
     expect(meta('property', 'og:url')).toBe(`${SITE_ORIGIN}/privacy`)
@@ -167,7 +167,7 @@ describe('route changes do not leave search metadata behind', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'to-app' }))
 
-    expect(document.title).toBe('Home · Blendify')
+    expect(document.title).toBe('Home · Melofuse')
     expect(meta('name', 'robots')).toBe(ROBOTS_PRIVATE)
     expect(canonical()).toBeNull()
     expect(meta('property', 'og:url')).toBeNull()

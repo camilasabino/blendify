@@ -2,7 +2,7 @@ import {
   AI_GENERATION_FAILURE_CATEGORIES,
   AI_MOOD_NOT_APPLIED_REASONS,
   type AiGenerationUnmetConstraint,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { LOCALES, messages, type Locale, type MessageKey } from '@/i18n/messages'
 import { MOOD_NOT_APPLIED_REASON_KEYS } from './ai-copy'
 import { generationFailureView, unmetConstraintView } from './ai-generation-copy'
@@ -76,7 +76,7 @@ describe('generationFailureView', () => {
       t,
     )
 
-    expect(view.message).toBe('Blendify couldn’t find “Teardrop” on Spotify.')
+    expect(view.message).toBe('Melofuse couldn’t find “Teardrop” on Spotify.')
     expect(view.recovery).toBe('edit')
   })
 

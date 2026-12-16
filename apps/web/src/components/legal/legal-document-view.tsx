@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BlendifyMark } from '@/components/brand/blendify-mark'
+import { MelofuseMark } from '@/components/brand/melofuse-mark'
 import { Footer } from '@/components/layout/footer'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -45,7 +45,7 @@ export function LegalDocumentView({
             focusRing,
           )}
         >
-          <BlendifyMark />
+          <MelofuseMark cut="master" />
         </Link>
         <LanguageSwitcher />
       </header>

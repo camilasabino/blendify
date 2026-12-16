@@ -2,7 +2,7 @@ import type {
   PlaylistGeneration,
   PlaylistKind,
   PlaylistSeedDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { Track } from '@/domain/track/track.entity';
 import { PlaylistName } from '@/domain/value-objects/playlist-name.vo';

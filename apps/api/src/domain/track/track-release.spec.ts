@@ -1,4 +1,4 @@
-import type { ReleaseRange } from '@blendify/contracts';
+import type { ReleaseRange } from '@melofuse/contracts';
 import {
   isWithinReleaseRange,
   trackMatchesReleaseRange,

@@ -12,7 +12,7 @@ import type {
   PlaybackDeviceDto,
   StartPlaybackRequest,
   TrackDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { api, ApiError } from '@/lib/api'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'

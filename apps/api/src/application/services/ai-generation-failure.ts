@@ -2,7 +2,7 @@ import {
   MAX_ARTISTS,
   SpotifyWaitSourceSchema,
   type SpotifyWaitSource,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { AiGenerationFailure } from '@/domain/ai/ai-session';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';

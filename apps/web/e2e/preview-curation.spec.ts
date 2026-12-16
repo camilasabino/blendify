@@ -1,5 +1,5 @@
 import type { Page, Request } from '@playwright/test'
-import type { AiSessionStateDto, TrackOccurrence } from '@blendify/contracts'
+import type { AiSessionStateDto, TrackOccurrence } from '@melofuse/contracts'
 import { expect, test } from './fixtures/test'
 import {
   mockAuthenticatedSession,
@@ -54,7 +54,7 @@ async function generateJazz(page: Page, url: string, result: unknown, submit: st
   await page.getByRole('button', { name: /Jazz/ }).click()
   await page.getByRole('button', { name: submit }).click()
   stream.release()
-  await expect(page.getByRole('heading', { name: 'Blendify · Mix · Jazz' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' })).toBeVisible()
 }
 
 function removeButton(page: Page, track: string) {
@@ -236,7 +236,7 @@ test.describe('Preview curation · Create with AI', () => {
   async function restoreAi(page: Page, initial: AiSessionStateDto) {
     let current = initial
     await page.addInitScript({
-      content: `sessionStorage.getItem('blendify.aiSession') || sessionStorage.setItem('blendify.aiSession', ${JSON.stringify(
+      content: `sessionStorage.getItem('melofuse.aiSession') || sessionStorage.setItem('melofuse.aiSession', ${JSON.stringify(
         JSON.stringify({
           sessionId: AI_REVIEW_SESSION_ID,
           accessKey: AI_REVIEW_ACCESS_KEY,
@@ -276,7 +276,7 @@ test.describe('Preview curation · Create with AI', () => {
     const tracks =
       initial.execution?.status === 'generated' ? initial.execution.playlist.tracks : []
     await page.goto('/app/ai')
-    await expect(page.getByRole('heading', { name: 'Blendify · Mix · Radiohead + Interpol' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Melofuse · Mix · Radiohead + Interpol' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Edit songs' }).click()
     await removeButton(page, tracks[1].name).click()

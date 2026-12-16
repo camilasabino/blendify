@@ -1,4 +1,4 @@
-import type { SpotifyFailureDetails } from '@blendify/contracts';
+import type { SpotifyFailureDetails } from '@melofuse/contracts';
 
 export type SpotifyProviderErrorCode =
   | 'SPOTIFY_UNAVAILABLE'
@@ -7,7 +7,7 @@ export type SpotifyProviderErrorCode =
 
 const MESSAGES: Record<SpotifyProviderErrorCode, string> = {
   SPOTIFY_UNAVAILABLE:
-    'Blendify could not communicate properly with Spotify. Try again.',
+    'Melofuse could not communicate properly with Spotify. Try again.',
   SPOTIFY_PERMISSION_DENIED: 'Spotify did not allow this action.',
   SPOTIFY_REQUEST_REJECTED: 'Spotify could not process this request.',
 };

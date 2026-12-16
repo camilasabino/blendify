@@ -1,3 +1,5 @@
+import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
+
 export type PlaylistCoverKind = 'mix' | 'discover'
 
 export type PlaylistCoverInput = {
@@ -223,12 +225,16 @@ function paintBrandMark(
   palette: CoverPalette,
 ): void {
   const display = '"Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif'
+  const isotype = melofuseIsotypeCuts.small
+  const isotypeH = 18
+  const isotypeW = (isotypeH * isotype.width) / isotype.height
   const padX = 14
-  ctx.font = `800 18px ${display}`
-  const label = 'BLENDIFY'
+  const gap = 8
+  ctx.font = `700 20px ${display}`
+  const label = 'Melofuse'
   const textW = ctx.measureText(label).width
-  const chipW = textW + padX * 2
-  const chipH = 36
+  const chipW = padX * 2 + isotypeW + gap + textW
+  const chipH = 38
   const margin = 28
   const x = COVER_SIZE - margin - chipW
   const y = margin
@@ -238,10 +244,17 @@ function paintBrandMark(
   ctx.lineWidth = 3
   ctx.stroke()
 
+  ctx.save()
+  ctx.translate(x + padX, y + (chipH - isotypeH) / 2)
+  ctx.scale(isotypeH / isotype.height, isotypeH / isotype.height)
+  ctx.fillStyle = palette.mark
+  ctx.fill(new Path2D(isotype.path))
+  ctx.restore()
+
   ctx.fillStyle = palette.mark
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  ctx.fillText(label, x + padX, y + chipH / 2 + 1)
+  ctx.fillText(label, x + padX + isotypeW + gap, y + chipH / 2 + 1)
 }
 
 function paintBottomBar(
@@ -302,7 +315,7 @@ function roundRect(
 }
 
 function stripBrandPrefix(title: string): string {
-  return title.replace(/^Blendify\s*[·•\-–—|:]\s*/i, '').trim()
+  return title.replace(/^Melofuse\s*[·•\-–—|:]\s*/i, '').trim()
 }
 
 function wrapText(

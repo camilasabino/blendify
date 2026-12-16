@@ -3,7 +3,7 @@ import {
   type PlaylistKind,
   type SelectionFilters,
   type TrackOrderMode,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import {
   ORDER_OPTIONS,
   selectionFilterLabels,

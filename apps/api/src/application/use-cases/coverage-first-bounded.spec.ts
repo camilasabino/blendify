@@ -1,4 +1,4 @@
-import { PopularityMode } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
 import { Artist } from '@/domain/artist/artist.entity';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';

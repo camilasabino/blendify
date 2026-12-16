@@ -17,7 +17,7 @@ import {
   BulkLibraryRequestSchema,
   PlaylistLibraryQuerySchema,
   type PlaylistLibraryQuery,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { z } from 'zod';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { ListLibraryPlaylistsUseCase } from '@/application/use-cases/list-library-playlists.use-case';
@@ -50,7 +50,7 @@ export class PlaylistsController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'List saved Blendify playlists' })
+  @ApiOperation({ summary: 'List saved Melofuse playlists' })
   list(
     @CurrentUser() user: User,
     @Query(new ZodValidationPipe(PlaylistLibraryQuerySchema))
@@ -85,7 +85,7 @@ export class PlaylistsController {
   @Header('Content-Type', 'image/jpeg')
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'private, no-store')
-  @ApiOperation({ summary: 'Original Blendify cover for a saved playlist' })
+  @ApiOperation({ summary: 'Original Melofuse cover for a saved playlist' })
   async getCover(
     @CurrentUser() user: User,
     @Param('id') id: string,
@@ -120,7 +120,7 @@ export class PlaylistsController {
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Remove a saved creation from Blendify' })
+  @ApiOperation({ summary: 'Remove a saved creation from Melofuse' })
   async deletePlaylist(@CurrentUser() user: User, @Param('id') id: string) {
     await this.remove.execute(user.id, id);
     return { ok: true as const };

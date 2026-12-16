@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { TERMS_VERSION } from '@blendify/contracts';
+import { TERMS_VERSION } from '@melofuse/contracts';
 import { RecordTermsAcceptanceUseCase } from '@/application/use-cases/record-terms-acceptance.use-case';
 import { TermsAgreement } from '@/domain/terms/terms-agreement';
 import { TermsAcceptanceCookie } from '@/infrastructure/auth/terms-acceptance-cookie';

@@ -39,7 +39,7 @@ export const PLAYLIST_AVAILABILITY = [
   "unknown",
 ] as const;
 export const BULK_LIBRARY_ACTIONS = [
-  "remove_from_blendify",
+  "remove_from_melofuse",
   "remove_from_spotify",
 ] as const;
 export const AVAILABILITY_ERROR_CATEGORIES = [
@@ -653,7 +653,7 @@ export const SPOTIFY_FAILURE_CATEGORIES = [
 ] as const;
 export const SpotifyFailureCategorySchema = z.enum(SPOTIFY_FAILURE_CATEGORIES);
 
-export const SPOTIFY_WAIT_SOURCES = ["spotify", "blendify"] as const;
+export const SPOTIFY_WAIT_SOURCES = ["spotify", "melofuse"] as const;
 export const SpotifyWaitSourceSchema = z.enum(SPOTIFY_WAIT_SOURCES);
 
 export const SpotifyFailureDetailsSchema = z.object({

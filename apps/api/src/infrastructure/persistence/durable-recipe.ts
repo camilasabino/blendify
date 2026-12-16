@@ -2,7 +2,7 @@ import type {
   PlaylistGeneration,
   PlaylistSeedDto,
   TrackSeedDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 
 type NamedSeed = { id: string; name: string };
 

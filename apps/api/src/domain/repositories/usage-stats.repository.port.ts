@@ -1,4 +1,4 @@
-import type { UserUsageStats } from '@blendify/contracts';
+import type { UserUsageStats } from '@melofuse/contracts';
 
 export const USAGE_STATS_REPOSITORY = 'USAGE_STATS_REPOSITORY' as const;
 
@@ -10,7 +10,7 @@ export type SeedUsageInput = {
   name: string;
 };
 
-export type { RankedSeedUsage } from '@blendify/contracts';
+export type { RankedSeedUsage } from '@melofuse/contracts';
 export type UserUsageStatsSnapshot = UserUsageStats;
 
 export interface UsageStatsRepositoryPort {

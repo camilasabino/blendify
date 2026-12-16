@@ -6,7 +6,7 @@ import {
   type PlaylistSeedDto,
   type PopularityMode as PopularityModeValue,
   type ReleaseRange,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import {
   CATALOG_MATCH_SEARCH_LIMIT,
   CATALOG_PROVIDER_FACTORY,

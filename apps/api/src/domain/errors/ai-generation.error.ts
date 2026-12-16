@@ -1,4 +1,4 @@
-import type { AiSeedType } from '@blendify/contracts';
+import type { AiSeedType } from '@melofuse/contracts';
 
 export type AiGenerationErrorCode = 'AI_SEED_NOT_FOUND';
 

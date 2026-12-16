@@ -1,7 +1,7 @@
 import {
   ReleaseDatePrecisionSchema,
   type ReleaseDatePrecision,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 
 export interface SpotifyAlbumRelease {
   release_date?: string | null;

@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { ApiErrorResponse, GenerationProgress } from '@blendify/contracts'
+import type { ApiErrorResponse, GenerationProgress } from '@melofuse/contracts'
 import {
   ApiError,
   interruptedGenerationError,

@@ -1,4 +1,4 @@
-import { MUSIC_REGIONS } from '@blendify/contracts';
+import { MUSIC_REGIONS } from '@melofuse/contracts';
 import musicRegionAliases from './data/music-region-aliases.json';
 import {
   resolveMusicRegion,

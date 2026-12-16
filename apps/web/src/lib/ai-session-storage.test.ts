@@ -28,7 +28,7 @@ describe('ai session storage', () => {
       removedPositions: [],
       curatedResult: null,
     })
-    expect(sessionStorage.getItem('blendify.aiSession')).not.toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).not.toBeNull()
 
     clearStoredAiSession()
     expect(readStoredAiSession()).toBeNull()
@@ -36,7 +36,7 @@ describe('ai session storage', () => {
 
   it('reads a session stored before songs could be removed', () => {
     sessionStorage.setItem(
-      'blendify.aiSession',
+      'melofuse.aiSession',
       JSON.stringify({ sessionId: 'a', accessKey: 'k', prompt: 'b', playlistTitle: null }),
     )
 
@@ -51,10 +51,10 @@ describe('ai session storage', () => {
   })
 
   it('ignores malformed stored values', () => {
-    sessionStorage.setItem('blendify.aiSession', '{"sessionId":42}')
+    sessionStorage.setItem('melofuse.aiSession', '{"sessionId":42}')
     expect(readStoredAiSession()).toBeNull()
 
-    sessionStorage.setItem('blendify.aiSession', 'not json')
+    sessionStorage.setItem('melofuse.aiSession', 'not json')
     expect(readStoredAiSession()).toBeNull()
   })
 

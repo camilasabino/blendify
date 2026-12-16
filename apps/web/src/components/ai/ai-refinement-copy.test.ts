@@ -2,7 +2,7 @@ import {
   AI_REFINEMENT_CLARIFICATION_REASONS,
   type AiIntentChangeDto,
   type AiRefinementClarificationDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { genreLabel } from '@/components/genres/genre-labels'
 import { LOCALES, messages, type Locale, type MessageKey } from '@/i18n/messages'
 import { ApiError } from '@/lib/api-error'
@@ -161,7 +161,7 @@ describe('English refinement copy', () => {
         t,
       ),
     ).toBe(
-      'Blendify needs more detail to make this change. Give an exact number of songs or minutes, or name what to add, remove or keep.',
+      'Melofuse needs more detail to make this change. Give an exact number of songs or minutes, or name what to add, remove or keep.',
     )
     expect(
       refinementClarificationMessage(
@@ -174,7 +174,7 @@ describe('English refinement copy', () => {
         t,
       ),
     ).toBe(
-      'Blendify can’t make these changes yet: “no more than two songs per artist”. Try a different refinement.',
+      'Melofuse can’t make these changes yet: “no more than two songs per artist”. Try a different refinement.',
     )
     for (const reason of ['not_a_playlist_request', 'mixed_seed_types', 'unsupported_ordering'] as const) {
       const message = refinementClarificationMessage(clarification(reason), t)

@@ -4,7 +4,7 @@ import {
   type PlaylistTransferDto,
   type SpotifyDestinationDto,
   type TrackSelection,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import {
   UNCURATED,
   trackSelectionOf,

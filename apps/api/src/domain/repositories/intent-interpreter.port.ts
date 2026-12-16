@@ -1,7 +1,7 @@
 import type {
   InterpretIntentRequest,
   InterpretIntentResponse,
-} from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts/ai-service';
 
 export const INTENT_INTERPRETER = 'INTENT_INTERPRETER' as const;
 

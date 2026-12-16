@@ -67,7 +67,7 @@ describe('PublicationQuotaAdapter', () => {
       0,
     );
     expect(hit).toHaveBeenLastCalledWith(
-      'blendify:rl:publish:u:user-1',
+      'melofuse:rl:publish:u:user-1',
       600_000,
     );
     await expect(quota.consume('user-2')).resolves.toBeUndefined();

@@ -11,9 +11,9 @@ import {
   type GeneratedPlaylistDto,
   type PlaylistTransferDto,
   type TrackOccurrence,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 
-const STORAGE_KEY = 'blendify.guestResult'
+const STORAGE_KEY = 'melofuse.guestResult'
 const STORAGE_VERSION = 1
 
 const StoredResultBaseSchema = z.object({

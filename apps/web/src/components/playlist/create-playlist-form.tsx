@@ -19,7 +19,7 @@ import {
   supportedSelectionFilters,
   type PopularityMode,
   type SelectionFilters,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useGenreMixPlaylistName } from '@/components/playlist/genre-mix-playlist-name'
 import { GenerationResultPanel } from '@/components/playlist/generation-result-panel'

@@ -4,8 +4,8 @@ import {
   type AiClarificationReason,
   type AiSeedType,
   type PlaylistKind,
-} from '@blendify/contracts';
-import type { IntentClarification } from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts';
+import type { IntentClarification } from '@melofuse/contracts/ai-service';
 import { normalizeArtistName } from '@/domain/artist/artist-name-match';
 import { MAX_ARTISTS, MAX_GENRES, MAX_TRACKS } from '@/domain/constants';
 import { constraintCapability } from './ai-capability-matrix';

@@ -1,7 +1,7 @@
 import type {
   SpotifyThrottleDetails,
   SpotifyWaitSource,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 
 export function formatSpotifyWaitLabel(

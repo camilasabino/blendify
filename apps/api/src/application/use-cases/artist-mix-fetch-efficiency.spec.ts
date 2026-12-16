@@ -1,4 +1,4 @@
-import { PopularityMode } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
 import type { Track } from '@/domain/track/track.entity';
 import {
   artistSnapshot,

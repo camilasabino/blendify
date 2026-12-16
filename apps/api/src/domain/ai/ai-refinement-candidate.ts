@@ -1,4 +1,4 @@
-import type { TrackOrderMode } from '@blendify/contracts';
+import type { TrackOrderMode } from '@melofuse/contracts';
 import { normalizeArtistName } from '@/domain/artist/artist-name-match';
 import { MAX_TRACKS } from '@/domain/constants';
 import { moodGenreIds } from '@/domain/genre/mood-genres';

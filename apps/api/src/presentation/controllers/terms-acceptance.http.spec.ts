@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@blendify/contracts';
+import { TERMS_VERSION } from '@melofuse/contracts';
 import { Controller, Get, Logger, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -184,7 +184,7 @@ async function sessionCookie(sub: string): Promise<string> {
     { sub, spotifyId: `spotify-${sub}` },
     { expiresIn: 3600 },
   );
-  return `blendify_session=${token}`;
+  return `melofuse_session=${token}`;
 }
 
 describe('Terms of Use acceptance', () => {
@@ -262,9 +262,9 @@ describe('Terms of Use acceptance', () => {
       });
 
       for (const cookie of [
-        'blendify_terms=not-a-token',
-        `blendify_terms=${foreign}`,
-        `blendify_terms=${TERMS_VERSION}`,
+        'melofuse_terms=not-a-token',
+        `melofuse_terms=${foreign}`,
+        `melofuse_terms=${TERMS_VERSION}`,
       ]) {
         await call('get', '/api/probe', cookie).expect(403);
       }
@@ -279,7 +279,7 @@ describe('Terms of Use acceptance', () => {
       const me = await call(
         'get',
         '/api/auth/me',
-        `blendify_session=${token}`,
+        `melofuse_session=${token}`,
       ).expect(200);
 
       expect(me.body).toMatchObject({ user: null });
@@ -392,7 +392,7 @@ describe('Terms of Use acceptance', () => {
         .expect(201);
 
       const [cookie] = setCookies(response);
-      expect(cookie).toMatch(/^blendify_terms=/);
+      expect(cookie).toMatch(/^melofuse_terms=/);
       expect(cookie).toContain('HttpOnly');
       expect(cookie).toContain('Secure');
       expect(cookie).not.toMatch(/Max-Age|Expires/);
@@ -428,7 +428,7 @@ describe('Terms of Use acceptance', () => {
       });
       expect(
         setCookies(response).some((cookie) =>
-          cookie.startsWith('blendify_terms=;'),
+          cookie.startsWith('melofuse_terms=;'),
         ),
       ).toBe(true);
     });
@@ -443,7 +443,7 @@ describe('Terms of Use acceptance', () => {
       expect(world.users.recordTermsAcceptance).not.toHaveBeenCalled();
       expect(
         setCookies(response).some((cookie) =>
-          cookie.startsWith('blendify_session='),
+          cookie.startsWith('melofuse_session='),
         ),
       ).toBe(true);
     });

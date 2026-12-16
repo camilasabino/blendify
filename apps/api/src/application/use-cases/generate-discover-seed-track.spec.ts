@@ -1,4 +1,4 @@
-import { PopularityMode } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
 import { createWorld, makeTrack } from './generation-world.testing';
 
 const SELECTED = makeTrack('Sade', 'Smooth Operator');

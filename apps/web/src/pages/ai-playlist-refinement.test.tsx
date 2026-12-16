@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { AiRefinementDto } from '@blendify/contracts'
+import type { AiRefinementDto } from '@melofuse/contracts'
 import {
   jsonResponse,
   renderWithProviders,
@@ -26,7 +26,7 @@ const SESSION_ROUTE = `GET /api/ai/sessions/${AI_SESSION_ID}`
 const REFINE_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/refinements`
 const APPLY_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/refinements/${AI_REFINEMENT_ID}/apply`
 const DISMISS_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/refinements/${AI_REFINEMENT_ID}/dismiss`
-const SUGGESTED_TITLE = 'Blendify · Mix · Radiohead + Interpol'
+const SUGGESTED_TITLE = 'Melofuse · Mix · Radiohead + Interpol'
 
 function refinementResult(refinement: AiRefinementDto) {
   return jsonResponse({
@@ -384,13 +384,13 @@ describe('Create with AI refinement', () => {
     const apply = calls.find((call) => call.url.endsWith('/apply'))
     expect(apply).toMatchObject({ method: 'POST', body: undefined })
     expect(
-      JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+      JSON.parse(sessionStorage.getItem('melofuse.aiSession') ?? '{}'),
     ).toMatchObject({
       playlistTitle: 'Night run',
     })
     expect(
       Object.keys(
-        JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+        JSON.parse(sessionStorage.getItem('melofuse.aiSession') ?? '{}'),
       ).sort(),
     ).toEqual([
       'accessKey',
@@ -400,7 +400,7 @@ describe('Create with AI refinement', () => {
       'removedPositions',
       'sessionId',
     ])
-    expect(sessionStorage.getItem('blendify.aiHomeNotice')).not.toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiHomeNotice')).not.toBeNull()
     const sessionRequests = fetchMock.mock.calls.filter(([url]) =>
       String(url).includes('/api/ai/sessions/'),
     )
@@ -499,7 +499,7 @@ describe('Create with AI refinement', () => {
 
     expect(
       await screen.findByText(
-        'That proposal is no longer current. Blendify loaded the latest version of your playlist.',
+        'That proposal is no longer current. Melofuse loaded the latest version of your playlist.',
       ),
     ).toBeInTheDocument()
     await waitFor(() => expect(reads).toBe(2))
@@ -631,7 +631,7 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Your playlist and settings already match that request, so Blendify didn’t change anything.',
+        'Your playlist and settings already match that request, so Melofuse didn’t change anything.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
@@ -659,7 +659,7 @@ describe('Create with AI refinement', () => {
       .closest('section') as HTMLElement
     expect(
       within(review).getByText(
-        'No songs would change. Apply to save these settings, and Blendify will follow them in your next changes.',
+        'No songs would change. Apply to save these settings, and Melofuse will follow them in your next changes.',
       ),
     ).toBeInTheDocument()
     expect(within(review).getByText('Avoiding artists')).toBeInTheDocument()
@@ -729,7 +729,7 @@ describe('Create with AI refinement', () => {
       .closest('div') as HTMLElement
     expect(notApplied).toHaveTextContent('Mood: Energetic')
     expect(notApplied).toHaveTextContent('You specified a genre.')
-    expect(review.textContent).not.toMatch(/Blendify will follow them|couldn’t/)
+    expect(review.textContent).not.toMatch(/Melofuse will follow them|couldn’t/)
   })
 
   it('does not present a proposal that changes songs as settings-only', async () => {
@@ -765,7 +765,7 @@ describe('Create with AI refinement', () => {
     )
 
     expect(
-      screen.getByText(/Blendify can’t reliably exclude songs by genre yet/),
+      screen.getByText(/Melofuse can’t reliably exclude songs by genre yet/),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
   })
@@ -893,7 +893,7 @@ describe('Create with AI refinement', () => {
     expect(
       screen.queryByRole('heading', { name: 'Proposed changes' }),
     ).toBeNull()
-    expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
     expect(calls.filter((call) => call.url.endsWith('/apply'))).toHaveLength(1)
     expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(
       0,
@@ -915,7 +915,7 @@ describe('Create with AI refinement', () => {
     expect(
       screen.queryByRole('heading', { name: 'Proposed changes' }),
     ).toBeNull()
-    expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
     expect(refinementCalls(calls)).toHaveLength(0)
   })
 })

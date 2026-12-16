@@ -24,7 +24,7 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
   });
 
   it('deletes a key only for the owner that set it', async () => {
-    const key = `blendify:test:${randomUUID()}`;
+    const key = `melofuse:test:${randomUUID()}`;
 
     await expect(cache.setIfAbsent(key, 'owner-a', 5_000)).resolves.toBe(true);
     await expect(cache.setIfAbsent(key, 'owner-b', 5_000)).resolves.toBe(false);
@@ -39,7 +39,7 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
   it('purges every key registered for an owner and nothing else', async () => {
     const owner = randomUUID();
     const other = randomUUID();
-    const prefix = `blendify:test:${randomUUID()}`;
+    const prefix = `melofuse:test:${randomUUID()}`;
     await cache.setJson(`${prefix}:a`, 1, 60_000, { owner });
     await cache.setIfAbsent(`${prefix}:lock`, 'x', 60_000, { owner });
     await cache.setJson(`${prefix}:other`, 2, 60_000, { owner: other });
@@ -57,7 +57,7 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
 
   it('purges owners with more keys than one deletion chunk', async () => {
     const owner = randomUUID();
-    const prefix = `blendify:test:${randomUUID()}`;
+    const prefix = `melofuse:test:${randomUUID()}`;
     const keys = Array.from(
       { length: 1_200 },
       (_, index) => `${prefix}:${index}`,
@@ -73,7 +73,7 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
   });
 
   it('lets a new owner acquire after the lease expires, safe from the old owner', async () => {
-    const key = `blendify:test:${randomUUID()}`;
+    const key = `melofuse:test:${randomUUID()}`;
 
     await cache.setIfAbsent(key, 'owner-a', 50);
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -85,7 +85,7 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
   });
 
   it('renews a key only for its owner', async () => {
-    const key = `blendify:test:${randomUUID()}`;
+    const key = `melofuse:test:${randomUUID()}`;
 
     await cache.setIfAbsent(key, 'owner-a', 200);
     await expect(cache.renewIfValue(key, 'owner-b', 5_000)).resolves.toBe(
@@ -102,7 +102,7 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
   });
 
   it('replaces a JSON document only while nested fields match', async () => {
-    const key = `blendify:test:${randomUUID()}`;
+    const key = `melofuse:test:${randomUUID()}`;
     const expected = {
       'execution.status': 'generating',
       'execution.attemptId': 'attempt-a',
@@ -142,7 +142,7 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
   });
 
   it('deletes a JSON document only while nested fields match', async () => {
-    const key = `blendify:test:${randomUUID()}`;
+    const key = `melofuse:test:${randomUUID()}`;
     const expected = {
       'destination.status': 'publishing',
       'destination.attemptId': 'attempt-a',
@@ -171,7 +171,7 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
 
   it('lets exactly one of many concurrent coordinated claims win', async () => {
     const strict = new RedisCacheService(connection, 'fail-closed');
-    const key = `blendify:test:${randomUUID()}`;
+    const key = `melofuse:test:${randomUUID()}`;
 
     const results = await Promise.all(
       Array.from({ length: 20 }, (_, index) =>
@@ -194,7 +194,7 @@ describeWithRedis(
       } as unknown as ConfigService);
       await connection.onModuleInit();
       const strict = new RedisCacheService(connection, 'fail-closed');
-      const key = `blendify:test:${randomUUID()}`;
+      const key = `melofuse:test:${randomUUID()}`;
       await expect(
         strict.setIfAbsent(key, 'owner-a', 5_000, { coordination: true }),
       ).resolves.toBe(true);

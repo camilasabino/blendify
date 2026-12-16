@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-const SESSION_ID_DOMAIN = 'blendify:ai:session-id';
+const SESSION_ID_DOMAIN = 'melofuse:ai:session-id';
 const SESSION_ID_LENGTH = 22;
 
 export const AI_SESSION_KEY_HEADER = 'X-Ai-Session-Key';

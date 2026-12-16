@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Takes a logical backup of the Blendify database and writes its manifest.
+# Takes a logical backup of the Melofuse database and writes its manifest.
 #
 #   railway run -s postgres -- env PGHOST=127.0.0.1 PGPORT=55432 \
-#     apps/api/scripts/backup/backup-database.sh --output-dir "$HOME/Backups/blendify"
+#     apps/api/scripts/backup/backup-database.sh --output-dir "$HOME/Backups/melofuse"
 #
 # Connection settings come from the standard PG* environment variables, never
 # from arguments. See docs/deployment.md, section 26.
@@ -31,7 +31,7 @@ done
 mkdir -p "$OUTPUT_DIR"
 chmod 700 "$OUTPUT_DIR"
 
-BASE="blendify-$(date -u +%Y%m%dT%H%M%SZ)"
+BASE="melofuse-$(date -u +%Y%m%dT%H%M%SZ)"
 PARTIAL="$OUTPUT_DIR/.$BASE.dump.partial"
 ARCHIVE="$OUTPUT_DIR/$BASE.dump"
 MANIFEST="$OUTPUT_DIR/$BASE.manifest.json"

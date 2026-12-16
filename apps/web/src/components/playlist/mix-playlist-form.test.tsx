@@ -53,7 +53,7 @@ async function generateJazzMix(submitLabel: string) {
   await user.click(screen.getByRole('radio', { name: 'Genres' }))
   await user.click(await screen.findByRole('button', { name: /Jazz/ }))
   await user.click(screen.getByRole('button', { name: submitLabel }))
-  return screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+  return screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 }
 
 function refineFields(): HTMLElement {
@@ -124,7 +124,7 @@ describe('MixPlaylistForm genre region', () => {
     })
     expect(generationCalls(calls)[0].body).toMatchObject({
       kind: 'genre_mix',
-      name: 'Blendify · Mezcla · Balada coreana · Brasil',
+      name: 'Melofuse · Mezcla · Balada coreana · Brasil',
       genreIds: ['korean ballad'],
       filters: { region: 'brazilian' },
     })
@@ -250,7 +250,7 @@ describe('MixPlaylistForm genre region', () => {
     const [request] = generationCalls(calls)
     expect(request.body).toMatchObject({
       kind: 'genre_mix',
-      name: 'Blendify · Mix · Rock · Argentina',
+      name: 'Melofuse · Mix · Rock · Argentina',
       filters: {
         region: 'argentina',
         femaleVocals: true,
@@ -308,7 +308,7 @@ describe('MixPlaylistForm genre region', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Advanced' }))
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     await user.click(
       screen.getByRole('button', { name: 'Try different settings' }),

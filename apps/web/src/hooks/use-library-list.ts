@@ -4,7 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { BulkLibraryAction } from "@blendify/contracts";
+import type { BulkLibraryAction } from "@melofuse/contracts";
 import { api } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";

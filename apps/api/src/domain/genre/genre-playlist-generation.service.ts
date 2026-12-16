@@ -2,7 +2,7 @@ import { Track } from '@/domain/track/track.entity';
 import { TrackDeduplicationService } from '@/domain/services/track-deduplication.service';
 import { DuplicateTrackSpecification } from '@/domain/services/specifications/duplicate-track.specification';
 import { createOrderingStrategy } from '@/domain/services/strategies/track-ordering.strategy';
-import type { TrackOrderMode } from '@blendify/contracts';
+import type { TrackOrderMode } from '@melofuse/contracts';
 import { MAX_TRACKS } from '@/domain/constants';
 import { GENRE_MIX_MAX_TRACKS_PER_ARTIST } from '@/domain/genre/genre-generation.constants';
 

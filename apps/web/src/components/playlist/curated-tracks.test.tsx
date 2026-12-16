@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { TrackDto } from '@blendify/contracts'
+import type { TrackDto } from '@melofuse/contracts'
 import { CuratedTracks, type TrackEditing } from '@/components/playlist/curated-tracks'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { useLocaleStore } from '@/i18n/use-locale'

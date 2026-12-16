@@ -1,7 +1,7 @@
 # AI-assisted development: data handling
 
 Scope: Claude Code, Cursor and any MCP integration (Playwright, Chrome
-DevTools, Railway) used to develop Blendify. This is separate from the runtime
+DevTools, Railway) used to develop Melofuse. This is separate from the runtime
 Create with AI boundary in [`ai-data-handling.md`](ai-data-handling.md), which
 is unchanged.
 
@@ -79,7 +79,7 @@ at its default so failing commands prompt instead of breaking.
 Excluded from Git (`.gitignore`), Claude Code (`deny`) and Cursor
 (`.cursorignore`): real env files (`.env.example` templates stay readable),
 private keys and credentials, database dumps and backups, logs and
-`.blendify/`, `.playwright-mcp/`, Playwright reports, traces and
+`.melofuse/`, `.playwright-mcp/`, Playwright reports, traces and
 `test-results/`, HAR files, browser storage state, provider response
 recordings that contain tokens, and `.cursor/mcp.json` when it holds tokens.
 
@@ -125,7 +125,7 @@ responses (Playwright `page.route`), fresh isolated browser contexts with no
 stored authentication, synthetic screenshots and traces.
 
 Allowed with **explicit owner authorization for the task**: driving the hosted
-or production Blendify UI in a browser where the owner has completed Spotify
+or production Melofuse UI in a browser where the owner has completed Spotify
 login for their allowlisted demo account; generating real previews; saving
 demo playlists the owner approved; capturing Product Tour screenshots.
 

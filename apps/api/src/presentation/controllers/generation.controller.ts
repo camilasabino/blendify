@@ -4,7 +4,7 @@ import {
   GenerateDiscoverRequestSchema,
   GenerateMixRequestSchema,
   type GeneratedPlaylistDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { Request, Response } from 'express';
 import { OptionalJwtAuthGuard } from '@/infrastructure/auth/optional-jwt-auth.guard';
 import {

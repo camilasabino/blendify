@@ -142,7 +142,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
       baseURL: 'https://ws.audioscrobbler.com/2.0/',
       timeout: LASTFM_HTTP_TIMEOUT_MS,
       headers: {
-        'User-Agent': 'Blendify/1.0 (https://github.com/camilasabino/blendify)',
+        'User-Agent': 'Melofuse/1.0 (https://github.com/camilasabino/blendify)',
       },
     });
   }
@@ -497,7 +497,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
   }
 
   private key(kind: string, suffix: string): string {
-    return `blendify:lastfm:${kind}:${suffix}`;
+    return `melofuse:lastfm:${kind}:${suffix}`;
   }
 
   private async withCache<T>(

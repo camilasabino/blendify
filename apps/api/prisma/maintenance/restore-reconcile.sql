@@ -4,9 +4,9 @@
 -- coverage_started_at, migrations.
 SET LOCAL search_path TO public;
 
-SELECT set_config('blendify.restore.lineage_id', :'lineage_id', true) AS a,
-       set_config('blendify.restore.coverage_started_at', :'coverage_started_at', true) AS b,
-       set_config('blendify.restore.migrations', :'migrations', true) AS c
+SELECT set_config('melofuse.restore.lineage_id', :'lineage_id', true) AS a,
+       set_config('melofuse.restore.coverage_started_at', :'coverage_started_at', true) AS b,
+       set_config('melofuse.restore.migrations', :'migrations', true) AS c
 \gset guc_
 
 DO $schema$
@@ -17,16 +17,16 @@ DECLARE
 BEGIN
   SELECT array_agg(migration_name ORDER BY migration_name) INTO restored_migrations
   FROM public._prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL;
-  IF restored_migrations IS DISTINCT FROM string_to_array(current_setting('blendify.restore.migrations'), ',') THEN
+  IF restored_migrations IS DISTINCT FROM string_to_array(current_setting('melofuse.restore.migrations'), ',') THEN
     RAISE EXCEPTION 'restore refused: the archive schema does not match its manifest';
   END IF;
 
   SELECT * INTO restored_coverage FROM public.deletion_ledger_coverage;
   SELECT * INTO preserved FROM pg_temp.restore_preserved_coverage;
   IF restored_coverage IS NULL
-     OR restored_coverage."lineageId"::text <> current_setting('blendify.restore.lineage_id')
+     OR restored_coverage."lineageId"::text <> current_setting('melofuse.restore.lineage_id')
      OR restored_coverage."lineageId" <> preserved."lineageId"
-     OR to_char(restored_coverage."startedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') <> current_setting('blendify.restore.coverage_started_at') THEN
+     OR to_char(restored_coverage."startedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') <> current_setting('melofuse.restore.coverage_started_at') THEN
     RAISE EXCEPTION 'restore refused: the archive coverage does not match its manifest or the live ledger';
   END IF;
 END

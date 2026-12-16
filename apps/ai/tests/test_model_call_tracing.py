@@ -177,13 +177,13 @@ def test_interpretation_exports_the_use_case_and_inference_hierarchy(settings: S
     assert len(telemetry.spans) == 3
     assert use_case.parent is not None and use_case.parent.span_id == server.context.span_id
     assert inference.parent is not None and inference.parent.span_id == use_case.context.span_id
-    assert use_case.name == "blendify.ai.interpret"
+    assert use_case.name == "melofuse.ai.interpret"
     assert _attributes(use_case) == {
-        "blendify.ai.operation": "intent_interpretation",
-        "blendify.ai.prompt.version": INTENT_PROMPT_VERSION,
-        "blendify.request_id": REQUEST_ID,
-        "blendify.ai.result": "completed",
-        "blendify.ai.outcome": "interpreted",
+        "melofuse.ai.operation": "intent_interpretation",
+        "melofuse.ai.prompt.version": INTENT_PROMPT_VERSION,
+        "melofuse.request_id": REQUEST_ID,
+        "melofuse.ai.result": "completed",
+        "melofuse.ai.outcome": "interpreted",
     }
     assert inference.name == INVOCATION_SPAN_NAME
     assert _attributes(inference) == {
@@ -193,10 +193,10 @@ def test_interpretation_exports_the_use_case_and_inference_hierarchy(settings: S
         "gen_ai.response.model": FAKE_MODEL,
         "gen_ai.usage.input_tokens": FAKE_USAGE.input_tokens,
         "gen_ai.usage.output_tokens": FAKE_USAGE.output_tokens,
-        "blendify.ai.operation": "intent_interpretation",
-        "blendify.ai.prompt.version": INTENT_PROMPT_VERSION,
-        "blendify.ai.attempt": 1,
-        "blendify.ai.result": "ok",
+        "melofuse.ai.operation": "intent_interpretation",
+        "melofuse.ai.prompt.version": INTENT_PROMPT_VERSION,
+        "melofuse.ai.attempt": 1,
+        "melofuse.ai.result": "ok",
     }
     for span in telemetry.spans:
         assert span.status.status_code is StatusCode.UNSET
@@ -213,13 +213,13 @@ def test_refinement_exports_its_own_use_case_and_inference_hierarchy(settings: S
     inference = telemetry.only(SpanKind.CLIENT)
     assert response.status_code == 200
     assert server.name == f"POST {REFINEMENT_ROUTE}"
-    assert use_case.name == "blendify.ai.refine"
+    assert use_case.name == "melofuse.ai.refine"
     assert use_case.parent is not None and use_case.parent.span_id == server.context.span_id
     assert inference.parent is not None and inference.parent.span_id == use_case.context.span_id
-    assert _attributes(use_case)["blendify.ai.operation"] == "refinement_interpretation"
-    assert _attributes(use_case)["blendify.ai.prompt.version"] == REFINEMENT_PROMPT_VERSION
-    assert _attributes(inference)["blendify.ai.prompt.version"] == REFINEMENT_PROMPT_VERSION
-    assert _attributes(inference)["blendify.ai.result"] == "ok"
+    assert _attributes(use_case)["melofuse.ai.operation"] == "refinement_interpretation"
+    assert _attributes(use_case)["melofuse.ai.prompt.version"] == REFINEMENT_PROMPT_VERSION
+    assert _attributes(inference)["melofuse.ai.prompt.version"] == REFINEMENT_PROMPT_VERSION
+    assert _attributes(inference)["melofuse.ai.result"] == "ok"
     _assert_private(telemetry)
 
 
@@ -234,7 +234,7 @@ def test_needs_clarification_is_a_successful_outcome_not_an_error(settings: Sett
 
     use_case = telemetry.only(SpanKind.INTERNAL)
     assert response.status_code == 200
-    assert _attributes(use_case)["blendify.ai.outcome"] == "needs_clarification"
+    assert _attributes(use_case)["melofuse.ai.outcome"] == "needs_clarification"
     assert use_case.status.status_code is StatusCode.UNSET
 
 
@@ -253,19 +253,19 @@ def test_recovered_retry_keeps_the_failed_attempt_visible(
     use_case = telemetry.only(SpanKind.INTERNAL)
     assert response.status_code == 200
     assert len(provider.requests) == 2 == untraced_calls
-    assert _attributes(first)["blendify.ai.attempt"] == 1
-    assert _attributes(first)["blendify.ai.result"] == "invalid_output"
+    assert _attributes(first)["melofuse.ai.attempt"] == 1
+    assert _attributes(first)["melofuse.ai.result"] == "invalid_output"
     assert _attributes(first)["error.type"] == "invalid_output"
-    assert _attributes(first)["blendify.ai.validation_error_count"] >= 1  # type: ignore[operator]
+    assert _attributes(first)["melofuse.ai.validation_error_count"] >= 1  # type: ignore[operator]
     assert _attributes(first)["gen_ai.usage.input_tokens"] == FAKE_USAGE.input_tokens
     assert first.status.status_code is StatusCode.ERROR
-    assert _attributes(second)["blendify.ai.attempt"] == 2
-    assert _attributes(second)["blendify.ai.result"] == "ok"
+    assert _attributes(second)["melofuse.ai.attempt"] == 2
+    assert _attributes(second)["melofuse.ai.result"] == "ok"
     assert "error.type" not in _attributes(second)
     assert second.status.status_code is StatusCode.UNSET
     for attempt in (first, second):
         assert attempt.parent is not None and attempt.parent.span_id == use_case.context.span_id
-    assert _attributes(use_case)["blendify.ai.result"] == "completed"
+    assert _attributes(use_case)["melofuse.ai.result"] == "completed"
     assert use_case.status.status_code is StatusCode.UNSET
     trace_id = format_trace_id(use_case.context.trace_id)
     request_events = [
@@ -294,10 +294,10 @@ def test_exhausted_retries_fail_the_use_case_with_a_safe_code(settings: Settings
     for attempt in attempts:
         assert attempt.status.status_code is StatusCode.ERROR
         assert _attributes(attempt)["error.type"] == "invalid_output"
-    assert _attributes(use_case)["blendify.ai.result"] == "failed"
-    assert _attributes(use_case)["blendify.ai.error_code"] == "INVALID_MODEL_OUTPUT"
+    assert _attributes(use_case)["melofuse.ai.result"] == "failed"
+    assert _attributes(use_case)["melofuse.ai.error_code"] == "INVALID_MODEL_OUTPUT"
     assert _attributes(use_case)["error.type"] == "INVALID_MODEL_OUTPUT"
-    assert "blendify.ai.outcome" not in _attributes(use_case)
+    assert "melofuse.ai.outcome" not in _attributes(use_case)
     assert use_case.status.status_code is StatusCode.ERROR
     _assert_private(telemetry)
 
@@ -324,12 +324,12 @@ def test_provider_failures_are_classified_without_exception_details(
     assert response.status_code == status_code
     assert len(provider.requests) == 1
     assert inference.status.status_code is StatusCode.ERROR
-    assert _attributes(inference)["blendify.ai.result"] == result
+    assert _attributes(inference)["melofuse.ai.result"] == result
     assert _attributes(inference)["error.type"] == result
     for missing in ("gen_ai.response.model", "gen_ai.usage.input_tokens"):
         assert missing not in _attributes(inference)
     assert use_case.status.status_code is StatusCode.ERROR
-    assert _attributes(use_case)["blendify.ai.error_code"] == error_code
+    assert _attributes(use_case)["melofuse.ai.error_code"] == error_code
     assert _attributes(use_case)["error.type"] == error_code
     _assert_private(telemetry)
 
@@ -365,7 +365,7 @@ def test_unexpected_provider_exceptions_close_spans_with_a_generic_error_type(
         span = telemetry.only(kind)
         assert span.status.status_code is StatusCode.ERROR
         assert _attributes(span)["error.type"] == "_OTHER"
-        assert "blendify.ai.result" not in _attributes(span)
+        assert "melofuse.ai.result" not in _attributes(span)
     _assert_private(telemetry)
 
 
@@ -417,7 +417,7 @@ def test_disabled_provider_records_the_use_case_without_a_fictional_inference(
     use_case = telemetry.only(SpanKind.INTERNAL)
     assert response.status_code == 503
     assert telemetry.of_kind(SpanKind.CLIENT) == []
-    assert _attributes(use_case)["blendify.ai.error_code"] == "MODEL_UNAVAILABLE"
+    assert _attributes(use_case)["melofuse.ai.error_code"] == "MODEL_UNAVAILABLE"
     assert use_case.status.status_code is StatusCode.ERROR
 
 
@@ -494,7 +494,7 @@ def test_openai_adapter_spans_follow_the_gen_ai_conventions(
     assert _attributes(inference)["gen_ai.provider.name"] == "openai"
     assert _attributes(inference)["gen_ai.operation.name"] == "chat"
     assert _attributes(inference)["gen_ai.request.model"] == MODEL
-    assert _attributes(inference)["blendify.ai.result"] == expected_result
+    assert _attributes(inference)["melofuse.ai.result"] == expected_result
     if expected_result == "ok":
         assert _attributes(inference)["gen_ai.response.model"] == f"{MODEL}-2026-09-01"
     else:

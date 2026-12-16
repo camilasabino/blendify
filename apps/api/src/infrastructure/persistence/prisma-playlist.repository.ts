@@ -4,7 +4,7 @@ import {
   PlaylistGenerationSchema,
   PlaylistSeedSchema,
   type PlaylistSeedDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { Playlist } from '@/domain/playlist/playlist.entity';
 import { PlaylistName } from '@/domain/value-objects/playlist-name.vo';
 import {

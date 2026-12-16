@@ -19,7 +19,7 @@ import {
   SearchX,
   Trash2,
 } from "lucide-react";
-import type { PlaylistSummary } from "@blendify/contracts";
+import type { PlaylistSummary } from "@melofuse/contracts";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import {
   canOpenPublication,

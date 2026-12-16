@@ -12,7 +12,7 @@ import {
   type CacheWriteOptions,
 } from '@/infrastructure/cache/redis-cache.service';
 
-const PREVIEW_KEY_PREFIX = 'blendify:preview:spotify:v1';
+const PREVIEW_KEY_PREFIX = 'melofuse:preview:spotify:v1';
 const DESTINATION_KEY_SUFFIX = 'destination';
 const CLAIM_KEY_SUFFIX = 'claim';
 const COORDINATED: CacheWriteOptions = { coordination: true };

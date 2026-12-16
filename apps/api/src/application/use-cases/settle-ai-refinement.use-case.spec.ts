@@ -38,8 +38,8 @@ const INTENT_B: AiIntent = { ...INTENT_A, popularity: 'rarities' };
 function result(trackIds: string[]): AiGenerationResult {
   return {
     playlist: {
-      name: 'Blendify · Radiohead',
-      description: 'Made with Blendify.',
+      name: 'Melofuse · Radiohead',
+      description: 'Made with Melofuse.',
       seeds: [{ type: 'artist', id: 'radiohead-id', name: 'Radiohead' }],
       tracks: trackIds.map((id) => ({
         id,

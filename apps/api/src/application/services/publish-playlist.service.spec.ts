@@ -1,4 +1,4 @@
-import { PopularityMode, TrackOrderMode } from '@blendify/contracts';
+import { PopularityMode, TrackOrderMode } from '@melofuse/contracts';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import { createSpotifyQuotaError } from '@/infrastructure/spotify/spotify-quota-error';

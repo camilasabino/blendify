@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import type {
   GenerationProgress,
   SpotifyPreviewDto,
-} from "@blendify/contracts";
+} from "@melofuse/contracts";
 import { GenerationResultPanel } from "./generation-result-panel";
 import { GenerationSubmitBar } from "./generation-form-shared";
 import {
@@ -71,7 +71,7 @@ function progressPanel(progress: GenerationProgress): PanelProps {
 }
 
 const guesterPlaylist = {
-  name: "Blendify · Mix · Guster",
+  name: "Melofuse · Mix · Guster",
   description: "",
   seeds: [{ type: "artist", id: "artist-1", name: "Guster" }],
   tracks: Array.from({ length: 10 }, (_, index) => ({
@@ -131,7 +131,7 @@ describe("GenerationResultPanel", () => {
     });
 
     expect(
-      screen.getByRole("heading", { name: "Blendify · Mix · Guster" }),
+      screen.getByRole("heading", { name: "Melofuse · Mix · Guster" }),
     ).toBeVisible();
     expect(screen.getByText("Preview · not saved yet")).toBeVisible();
     expect(screen.getByText("10 songs · 40 min")).toBeVisible();
@@ -144,7 +144,7 @@ describe("GenerationResultPanel", () => {
     expect(screen.queryByRole("link", { name: /Open in Spotify/ })).toBeNull();
   });
 
-  it("tells people they can browse Blendify while a Spotify preview generates, without promising a save", () => {
+  it("tells people they can browse Melofuse while a Spotify preview generates, without promising a save", () => {
     renderPanel({ isGenerating: true, requestStarted: true });
 
     expect(
@@ -159,7 +159,7 @@ describe("GenerationResultPanel", () => {
     const { props } = renderPanel({
       failure: {
         message:
-          "Spotify is temporarily limiting requests from Blendify. Try again later.",
+          "Spotify is temporarily limiting requests from Melofuse. Try again later.",
         recovery: "retry",
         explainsSpotifyLimit: true,
       },
@@ -388,7 +388,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
     });
 
     expect(
-      screen.getByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      screen.getByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
     expect(screen.getByText(/Found 6 of 10 songs/)).toBeVisible();
     expect(screen.queryByText("Finding songs")).toBeNull();
@@ -402,7 +402,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
     renderGuest();
 
     expect(
-      screen.getByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      screen.getByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
     expect(screen.getByText("Jazz, blended.")).toBeVisible();
     expect(screen.getByText("1 song · 9 min")).toBeVisible();

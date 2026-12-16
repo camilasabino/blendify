@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import type { Control, FieldValues, Path } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
 import { ChevronDown, SlidersHorizontal, type LucideIcon } from 'lucide-react'
-import type { PopularityMode, TrackOrderMode } from '@blendify/contracts'
+import type { PopularityMode, TrackOrderMode } from '@melofuse/contracts'
 import {
   ORDER_OPTIONS,
   POPULARITY_OPTIONS,

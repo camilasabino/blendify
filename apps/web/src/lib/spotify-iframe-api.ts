@@ -45,8 +45,8 @@ type SpotifyEmbedKind = 'track' | 'playlist'
 
 type SpotifyIFrameWindow = Window & {
   onSpotifyIframeApiReady?: (api: SpotifyIFrameAPI) => void
-  __blendifySpotifyIFrameAPI?: SpotifyIFrameAPI
-  __blendifySpotifyIFrameAPIPromise?: Promise<SpotifyIFrameAPI>
+  __melofuseSpotifyIFrameAPI?: SpotifyIFrameAPI
+  __melofuseSpotifyIFrameAPIPromise?: Promise<SpotifyIFrameAPI>
 }
 
 export function trackEmbedEntity(trackId: string): string {
@@ -84,14 +84,14 @@ export function loadSpotifyIFrameAPI(
   }
 
   const win = window as SpotifyIFrameWindow
-  if (win.__blendifySpotifyIFrameAPI) {
-    return Promise.resolve(win.__blendifySpotifyIFrameAPI)
+  if (win.__melofuseSpotifyIFrameAPI) {
+    return Promise.resolve(win.__melofuseSpotifyIFrameAPI)
   }
-  if (win.__blendifySpotifyIFrameAPIPromise) {
-    return win.__blendifySpotifyIFrameAPIPromise
+  if (win.__melofuseSpotifyIFrameAPIPromise) {
+    return win.__melofuseSpotifyIFrameAPIPromise
   }
 
-  win.__blendifySpotifyIFrameAPIPromise = new Promise<SpotifyIFrameAPI>(
+  win.__melofuseSpotifyIFrameAPIPromise = new Promise<SpotifyIFrameAPI>(
     (resolve, reject) => {
       let settled = false
 
@@ -100,7 +100,7 @@ export function loadSpotifyIFrameAPI(
           return
         }
         settled = true
-        win.__blendifySpotifyIFrameAPI = api
+        win.__melofuseSpotifyIFrameAPI = api
         resolve(api)
       }
 
@@ -109,7 +109,7 @@ export function loadSpotifyIFrameAPI(
           return
         }
         settled = true
-        win.__blendifySpotifyIFrameAPIPromise = undefined
+        win.__melofuseSpotifyIFrameAPIPromise = undefined
         reject(error)
       }
 
@@ -138,7 +138,7 @@ export function loadSpotifyIFrameAPI(
     },
   )
 
-  return win.__blendifySpotifyIFrameAPIPromise
+  return win.__melofuseSpotifyIFrameAPIPromise
 }
 
 export function resetSpotifyIFrameAPIForTests() {
@@ -146,7 +146,7 @@ export function resetSpotifyIFrameAPIForTests() {
     return
   }
   const win = window as SpotifyIFrameWindow
-  delete win.__blendifySpotifyIFrameAPI
-  delete win.__blendifySpotifyIFrameAPIPromise
+  delete win.__melofuseSpotifyIFrameAPI
+  delete win.__melofuseSpotifyIFrameAPIPromise
   delete win.onSpotifyIframeApiReady
 }

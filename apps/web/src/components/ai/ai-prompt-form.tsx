@@ -1,5 +1,5 @@
 import { useId, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
-import { AI_PROMPT_MAX_LENGTH } from '@blendify/contracts'
+import { AI_PROMPT_MAX_LENGTH } from '@melofuse/contracts'
 import { GenerationProgressBar } from '@/components/playlist/generation-result-panel'
 import { Button } from '@/components/ui/button'
 import { SelectableChip } from '@/components/ui/chip'

@@ -1,5 +1,5 @@
 import type { Logger } from '@nestjs/common';
-import type { MusicRegion } from '@blendify/contracts';
+import type { MusicRegion } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { artistTagsMatchGenre } from '@/domain/genre/artist-genre-tags';
 import { musicRegionTag } from '@/domain/region/artist-region-tags';

@@ -1,5 +1,5 @@
 {
-  "name": "@blendify/web",
+  "name": "@melofuse/web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -16,7 +16,7 @@
     "visual:ai": "playwright test -c playwright.visual.config.ts e2e/ai-visual-review.visual.ts"
   },
   "dependencies": {
-    "@blendify/contracts": "^0.0.0",
+    "@melofuse/contracts": "^0.0.0",
     "@hookform/resolvers": "^5.5.7",
     "@tanstack/react-query": "^5.101.4",
     "class-variance-authority": "^0.7.1",

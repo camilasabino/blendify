@@ -1,4 +1,4 @@
-import type { RefinementInterpretation } from '@blendify/contracts/ai-service';
+import type { RefinementInterpretation } from '@melofuse/contracts/ai-service';
 import type { AiIntent } from './ai-intent';
 import {
   EMPTY_AI_PRESERVATION,
@@ -162,7 +162,7 @@ describe('evaluateRefinement', () => {
     });
   });
 
-  it('never partially applies a refinement that needs an ordering Blendify cannot execute', () => {
+  it('never partially applies a refinement that needs an ordering Melofuse cannot execute', () => {
     const result = evaluate(
       interpreted(
         { popularity: { operation: 'set', value: 'rarities' } },

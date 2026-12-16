@@ -18,7 +18,7 @@ import {
   postLoginRedirectUrl,
   type AuthCallbackError,
 } from '@/presentation/http/auth-callback-outcome';
-import type { AuthSession, OkResponse } from '@blendify/contracts';
+import type { AuthSession, OkResponse } from '@melofuse/contracts';
 import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
 import { TermsExempt } from '@/presentation/guards/terms-acceptance.guard';
 import { stackFrames } from '@/presentation/filters/global-exception.filter';

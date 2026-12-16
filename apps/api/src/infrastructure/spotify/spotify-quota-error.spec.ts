@@ -28,17 +28,17 @@ describe('createSpotifyQuotaError', () => {
     expect(error.message).toContain('30s');
   });
 
-  it('does not put a Blendify estimate in the public message', () => {
+  it('does not put a Melofuse estimate in the public message', () => {
     const error = createSpotifyQuotaError({
       retryAfterSeconds: 20,
-      retryAfterSource: 'blendify',
+      retryAfterSource: 'melofuse',
       reason: null,
     });
     expect(error.message).not.toMatch(/\d/);
     expect(error.message).toContain('Try again later');
     expect(error.details).toMatchObject({
       retryAfterSeconds: 20,
-      retryAfterSource: 'blendify',
+      retryAfterSource: 'melofuse',
     });
   });
 

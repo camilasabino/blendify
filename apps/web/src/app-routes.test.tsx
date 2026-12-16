@@ -71,17 +71,17 @@ describe('Landing', () => {
     expect(
       await screen.findByRole('link', { name: 'Continue without Spotify' }),
     ).toHaveAttribute('href', '/app')
-    expect(screen.queryByText(/Try Blendify/i)).toBeNull()
+    expect(screen.queryByText(/Try Melofuse/i)).toBeNull()
     expect(
       screen.getAllByRole('button', { name: 'Connect Spotify' }).length,
     ).toBeGreaterThan(0)
   })
 
-  it('keeps the Blendify logo pointing at the landing page itself', async () => {
+  it('keeps the Melofuse logo pointing at the landing page itself', async () => {
     renderApp('/')
 
     await screen.findByRole('link', { name: 'Continue without Spotify' })
-    expect(screen.getByRole('link', { name: 'Blendify' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Melofuse' })).toHaveAttribute(
       'href',
       '/',
     )
@@ -107,10 +107,10 @@ describe('Privacy Policy', () => {
     expect(
       screen.getByRole('link', { name: 'Manage apps connected to Spotify' }),
     ).toHaveAttribute('href', 'https://www.spotify.com/account/apps/')
-    expect(screen.getByText(/blendify_session/)).toBeVisible()
+    expect(screen.getByText(/melofuse_session/)).toBeVisible()
     expect(
-      screen.getByRole('link', { name: 'Email privacy@blendifymusic.com' }),
-    ).toHaveAttribute('href', 'mailto:privacy@blendifymusic.com')
+      screen.getByRole('link', { name: 'Email privacy@melofuse.app' }),
+    ).toHaveAttribute('href', 'mailto:privacy@melofuse.app')
   })
 })
 
@@ -236,7 +236,7 @@ describe('account deletion', () => {
         name: 'Disconnect Spotify and delete account…',
       }))
     await screen.findByRole('heading', {
-      name: 'Disconnect Spotify and delete your Blendify account?',
+      name: 'Disconnect Spotify and delete your Melofuse account?',
     })
     return { user, calls }
   }
@@ -263,7 +263,7 @@ describe('account deletion', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(
-      screen.queryByRole('heading', { name: 'Disconnect Spotify and delete your Blendify account?' }),
+      screen.queryByRole('heading', { name: 'Disconnect Spotify and delete your Melofuse account?' }),
     ).not.toBeInTheDocument()
     expect(calls.filter((call) => call.url === '/api/account')).toHaveLength(0)
     expect(
@@ -494,7 +494,7 @@ describe('Spotify Mode routing', () => {
   it('forgets the Create with AI session on logout', async () => {
     const user = userEvent.setup()
     sessionStorage.setItem(
-      'blendify.aiSession',
+      'melofuse.aiSession',
       JSON.stringify({
         sessionId: 'session-id',
         accessKey: 'access-key',
@@ -519,7 +519,7 @@ describe('Spotify Mode routing', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
 
     await screen.findByRole('heading', { name: 'What do you want to create?' })
-    expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
   })
 
   it('aborts an in-flight generation on logout and ignores its late result', async () => {

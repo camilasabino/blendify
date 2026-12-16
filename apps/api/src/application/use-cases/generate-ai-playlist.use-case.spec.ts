@@ -97,7 +97,7 @@ function track(id: string, artist: string, minutes = 4): Track {
 
 function generated(tracks: Track[]): GeneratedPlaylist {
   return GeneratedPlaylist.create({
-    name: 'Blendify · Radiohead · Interpol',
+    name: 'Melofuse · Radiohead · Interpol',
     generation: {
       version: 2,
       exclusions: { artists: [], tracks: [] },
@@ -1001,7 +1001,7 @@ describe('GenerateAiPlaylistUseCase', () => {
     );
     world.generator.execute.mockResolvedValueOnce(
       GeneratedPlaylist.create({
-        name: 'Blendify · Discover · Radiohead',
+        name: 'Melofuse · Discover · Radiohead',
         generation: {
           version: 2,
           exclusions: { artists: [], tracks: [] },

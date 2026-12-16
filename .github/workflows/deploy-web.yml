@@ -17,6 +17,7 @@ jobs:
   deploy:
     name: deploy
     if: >
+      vars.MELOFUSE_WEB_DEPLOY_ENABLED == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main'
@@ -38,13 +39,13 @@ jobs:
 
       - run: npm run build:web
         env:
-          VITE_API_URL: https://api.blendifymusic.com
+          VITE_API_URL: https://api.melofuse.app
           VITE_AI_CREATION_ENABLED: 'true'
 
       - name: Deploy to Cloudflare Workers
         run: npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MELOFUSE_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Smoke test production
@@ -53,7 +54,7 @@ jobs:
             --retry 5 \
             --retry-delay 3 \
             --retry-connrefused \
-            https://blendifymusic.com)
+            https://melofuse.app)
 
           if [ "$status" != "200" ]; then
             echo "Unexpected response status: $status" >&2

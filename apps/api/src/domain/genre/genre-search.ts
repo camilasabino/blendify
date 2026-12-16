@@ -1,4 +1,4 @@
-import { foldedGenreLookupKey } from '@blendify/contracts';
+import { foldedGenreLookupKey } from '@melofuse/contracts';
 import { boundedEditDistance } from './bounded-edit-distance';
 import {
   findInflectedGenres,

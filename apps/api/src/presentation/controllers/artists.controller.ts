@@ -8,7 +8,7 @@ import {
   MAX_ARTISTS,
   SearchQuerySchema,
   type SearchQuery,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { RateLimit } from '@/presentation/request-limits/rate-limit.guard';
 import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
 

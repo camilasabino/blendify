@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import {
   emptySelectionFilters,
   type GeneratedPlaylistDto,
-} from "@blendify/contracts";
+} from "@melofuse/contracts";
 import App from "@/App";
 import { guestJazzPlaylist } from "@/test/playlist-fixtures";
 import {
@@ -20,12 +20,12 @@ import {
 } from "@/test/app-harness";
 import { usePlaylistRunStore } from "@/stores/playlist-run-store";
 
-const STORAGE_KEY = "blendify.guestResult";
+const STORAGE_KEY = "melofuse.guestResult";
 const SOUNDIIZ_URL = "https://soundiiz.com/go/import-playlist/abcdefghijklmnop";
 
 const jazzRequest = {
   kind: "genre_mix",
-  name: "Blendify · Mix · Jazz",
+  name: "Melofuse · Mix · Jazz",
   description: "Jazz, blended.",
   genreIds: ["jazz"],
   filters: {},
@@ -41,7 +41,7 @@ const playlistWithTransfer: GeneratedPlaylistDto = {
 
 const discoverPlaylist: GeneratedPlaylistDto = {
   ...guestJazzPlaylist,
-  name: "Blendify · Discover · Sade",
+  name: "Melofuse · Discover · Sade",
   generation: {
     version: 2,
     exclusions: { artists: [], tracks: [] },
@@ -172,7 +172,7 @@ describe("Guest result persistence", () => {
     reload("/app/mix");
 
     expect(
-      await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
     expect(screen.getByText("Playlist generated")).toBeVisible();
     expect(
@@ -190,7 +190,7 @@ describe("Guest result persistence", () => {
         kind: "discover_artist",
         artistId: "artist-1",
         artist: { id: "artist-1", name: "Sade", imageUrl: null },
-        name: "Blendify · Discover · Sade",
+        name: "Melofuse · Discover · Sade",
         description: "",
         targetTrackCount: 30,
         popularity: "balanced",
@@ -206,14 +206,14 @@ describe("Guest result persistence", () => {
       await screen.findByRole("button", { name: "Generate playlist" }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("heading", { name: "Blendify · Discover · Sade" }),
+      screen.queryByRole("heading", { name: "Melofuse · Discover · Sade" }),
     ).toBeNull();
     mix.unmount();
 
     renderWithProviders(<App />, { route: "/app/discover" });
     expect(
       await screen.findByRole("heading", {
-        name: "Blendify · Discover · Sade",
+        name: "Melofuse · Discover · Sade",
       }),
     ).toBeVisible();
   });
@@ -289,7 +289,7 @@ describe("Guest result persistence", () => {
       await screen.findByRole("button", { name: "Generate preview" }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      screen.queryByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeNull();
     await waitFor(() => expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull());
   });
@@ -354,7 +354,7 @@ describe("Guest leave protection", () => {
 
     streams[0].push({ type: "result", playlist: playlistWithTransfer });
     streams[0].close();
-    await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" });
+    await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
 
     expect(sessionStorage.getItem(STORAGE_KEY)).not.toBeNull();
     expect(warnsBeforeUnload()).toBe(false);
@@ -436,7 +436,7 @@ describe("Guest leave protection", () => {
     storeGuestResult(storedMixResult());
 
     renderWithProviders(<App />, { route: "/app/mix" });
-    await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" });
+    await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
 
     expect(warnsBeforeUnload()).toBe(false);
   });

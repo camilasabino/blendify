@@ -4,7 +4,7 @@ import { isLocale, type Locale } from './messages'
 
 export { DOCUMENT_TITLE }
 
-const STORAGE_KEY = 'blendify.locale'
+const STORAGE_KEY = 'melofuse.locale'
 
 const LOCALE_QUERY_PARAM = 'lang'
 

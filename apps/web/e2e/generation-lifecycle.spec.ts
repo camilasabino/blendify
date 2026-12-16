@@ -52,14 +52,14 @@ test.describe('Spotify generation across navigation', () => {
     await status.getByRole('link', { name: 'View preview' }).click()
     await expect(page).toHaveURL(/\/app\/mix$/)
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
     await expect(status).toHaveCount(0)
 
     await goTo(page, 'Stats')
     await goTo(page, 'Mix')
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
     await expect(status).toHaveCount(0)
     expect(generationRequests).toHaveLength(1)

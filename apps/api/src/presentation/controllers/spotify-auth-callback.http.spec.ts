@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@blendify/contracts';
+import { TERMS_VERSION } from '@melofuse/contracts';
 import { Logger, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -129,7 +129,7 @@ function setCookies(response: request.Response): string[] {
 
 function sessionCookie(response: request.Response): string | undefined {
   return setCookies(response).find((cookie) =>
-    cookie.startsWith('blendify_session='),
+    cookie.startsWith('melofuse_session='),
   );
 }
 

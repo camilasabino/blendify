@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
-import type { PlaylistSummary } from "@blendify/contracts";
+import type { PlaylistSummary } from "@melofuse/contracts";
 import { libraryKindKey } from "@/components/playlist/library-list-helpers";
 import { SavedPlaylistCover } from "@/components/playlist/saved-playlist-cover";
 import { useT } from "@/i18n/use-t";

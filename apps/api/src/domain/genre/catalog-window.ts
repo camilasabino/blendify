@@ -1,7 +1,7 @@
 import {
   PopularityMode,
   type PopularityMode as PopularityModeValue,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 
 export type CatalogTrackRef = {
   artistName: string;

@@ -1,8 +1,8 @@
-import { MAX_TRACKS } from '@blendify/contracts'
+import { MAX_TRACKS } from '@melofuse/contracts'
 import { z } from 'zod'
 
-const STORAGE_KEY = 'blendify.aiSession'
-const HOME_NOTICE_STORAGE_KEY = 'blendify.aiHomeNotice'
+const STORAGE_KEY = 'melofuse.aiSession'
+const HOME_NOTICE_STORAGE_KEY = 'melofuse.aiHomeNotice'
 
 export type AiHomeNoticeKind = 'progress' | 'continue' | 'preview'
 

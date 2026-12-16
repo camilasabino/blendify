@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   emptyRecipeConstraints,
   supportedSelectionFilters,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { z } from 'zod';
 import {
   CATALOG_MATCH_SEARCH_LIMIT,

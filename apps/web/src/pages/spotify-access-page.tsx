@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { BlendifyMark } from '@/components/brand/blendify-mark'
+import { MelofuseMark } from '@/components/brand/melofuse-mark'
 import { Footer } from '@/components/layout/footer'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { buttonVariants } from '@/components/ui/button'
@@ -28,7 +28,7 @@ export function SpotifyAccessPage() {
             focusRing,
           )}
         >
-          <BlendifyMark />
+          <MelofuseMark cut="master" />
         </Link>
         <LanguageSwitcher />
       </header>

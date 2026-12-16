@@ -17,6 +17,8 @@ export function LandingHeroArt() {
           bands={tracks.map((track) => seeds[track.seed].tint)}
           ringStep={4.2}
           label="brand"
+          lineArt
+          spinning
           className="absolute -right-[40%] top-0 w-full"
         />
         <ol className="z-10 col-start-1 row-start-1 m-0 flex w-[80%] list-none flex-col gap-2 self-end p-0 sm:w-[70%]">
@@ -26,22 +28,24 @@ export function LandingHeroArt() {
               <li
                 key={track.title}
                 className={cn(
-                  'flex w-[88%] items-center sm:w-[86%] gap-3 rounded-card border border-divider bg-panel px-3.5 py-2.5 shadow-panel',
+                  'group flex w-[88%] sm:w-[86%]',
                   LANE_OFFSET_CLASS[track.seed],
                 )}
               >
-                <span
-                  className="h-7 w-0.75 shrink-0 rounded-full"
-                  style={{ backgroundColor: seed.tint }}
-                />
-                <span className="min-w-0 leading-tight">
-                  <span className="block type-control font-semibold text-ink">
-                    {track.title}
+                <div className="flex w-full min-w-0 items-center gap-3 rounded-card border border-divider bg-panel px-3.5 py-2.5 shadow-panel transition-[translate,background-color] duration-(--duration-slow) ease-standard group-hover:bg-raised motion-safe:group-hover:translate-x-1.5">
+                  <span
+                    className="h-7 w-0.75 shrink-0 rounded-full"
+                    style={{ backgroundColor: seed.tint }}
+                  />
+                  <span className="min-w-0 leading-tight">
+                    <span className="block type-control font-semibold text-ink">
+                      {track.title}
+                    </span>
+                    <span className="block text-caption text-ink-secondary">
+                      {seed.name}
+                    </span>
                   </span>
-                  <span className="block text-caption text-ink-secondary">
-                    {seed.name}
-                  </span>
-                </span>
+                </div>
               </li>
             )
           })}

@@ -5,7 +5,7 @@ import {
   supportsAnySelectionFilter,
   type PlaylistKind,
   type SelectionFilters,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { RegionSelect } from '@/components/genres/region-select'
 import { FilterSelect } from '@/components/playlist/filter-select'
 import {

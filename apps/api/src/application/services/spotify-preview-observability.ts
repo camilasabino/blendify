@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { PlaylistKind } from '@blendify/contracts';
+import type { PlaylistKind } from '@melofuse/contracts';
 import { PreviewError } from '@/domain/errors/preview.error';
 import { isConfirmedRejection } from '@/domain/publication/spotify-destination';
 import type { PublicationOutcomeEvent } from './spotify-publication.runner';

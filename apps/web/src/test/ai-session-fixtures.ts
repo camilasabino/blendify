@@ -9,7 +9,7 @@ import type {
   AiSessionDto,
   AiSessionStateDto,
   TrackDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 
 export const AI_SESSION_ID = 'session-id'
 export const AI_ACCESS_KEY = 'access-key'
@@ -81,8 +81,8 @@ export function aiGeneration(
     status: 'generated',
     intent: overrides.intent ?? aiIntent,
     playlist: {
-      name: 'Blendify · Mix · Radiohead + Interpol',
-      description: 'Made with Blendify from Radiohead and Interpol.',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
+      description: 'Made with Melofuse from Radiohead and Interpol.',
       seeds: [
         { type: 'artist', id: 'artist-radiohead', name: 'Radiohead' },
         { type: 'artist', id: 'artist-interpol', name: 'Interpol' },
@@ -139,7 +139,7 @@ export function failedAiSessionState(
 
 export function storeAiSession(prompt = AI_PROMPT, playlistTitle: string | null = null) {
   sessionStorage.setItem(
-    'blendify.aiSession',
+    'melofuse.aiSession',
     JSON.stringify({
       sessionId: AI_SESSION_ID,
       accessKey: AI_ACCESS_KEY,

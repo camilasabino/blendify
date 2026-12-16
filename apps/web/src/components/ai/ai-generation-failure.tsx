@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import { Pencil, RotateCcw } from 'lucide-react'
-import type { AiGenerationFailureDto, PlaylistKind } from '@blendify/contracts'
+import type { AiGenerationFailureDto, PlaylistKind } from '@melofuse/contracts'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'

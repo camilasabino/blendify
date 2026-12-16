@@ -42,7 +42,7 @@ export function tracksPerSeedForDiscoverTarget(
 
 export function buildDiscoverPlaylistName(seedName: string): string {
   const seed = seedName.trim() || 'Discover';
-  return truncate(`Blendify · Discover · ${seed}`);
+  return truncate(`Melofuse · Discover · ${seed}`);
 }
 
 export function buildDiscoverPlaylistDescription(input: {
@@ -54,11 +54,11 @@ export function buildDiscoverPlaylistDescription(input: {
   if (input.seedType === 'track') {
     const artist = input.artistName?.trim();
     const core = artist
-      ? `Around “${seed}” by ${artist}. Made with Blendify.`
-      : `Around “${seed}”. Made with Blendify.`;
+      ? `Around “${seed}” by ${artist}. Made with Melofuse.`
+      : `Around “${seed}”. Made with Melofuse.`;
     return truncate(core, 300);
   }
-  return truncate(`In the orbit of ${seed}. Made with Blendify.`, 300);
+  return truncate(`In the orbit of ${seed}. Made with Melofuse.`, 300);
 }
 
 function truncate(value: string, max = 100): string {

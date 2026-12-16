@@ -1,4 +1,4 @@
-import { AI_UNSUPPORTED_CONSTRAINT_CATEGORIES } from '@blendify/contracts';
+import { AI_UNSUPPORTED_CONSTRAINT_CATEGORIES } from '@melofuse/contracts';
 import { constraintCapability } from './ai-capability-matrix';
 
 describe('constraintCapability', () => {

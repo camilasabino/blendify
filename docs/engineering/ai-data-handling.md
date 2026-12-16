@@ -47,7 +47,7 @@ versions), never what the user wrote or which music was involved.
 | | songs removed from the preview | no | only the kept `positions` of a publication or a prepared transfer | positions and a result hash (`sessionStorage`) | no | no | only the saved track count and duration, if saved to Library |
 | AI-safe structured state | `PlaylistIntent`, `IntentPatch`, preservation, unsupported constraints (may quote user text), clarification | yes (refinement context) | yes | no | no | derived only: `intentKind`, `clarificationReason`, counts | no |
 | Provider-backed content | resolved artists/tracks, IDs, ISRC, URLs, artwork, durations, generated playlist, diff, Spotify playlist link, Soundiiz link | never | yes (execution result, pending candidate, destination) | rendered in the tab; not stored | no | derived only: `trackCount`, `candidateTrackCount`, `addedCount`, `removedCount`, `movedCount` | only if published and saved to Library |
-| Credentials and secrets | `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, Spotify access/refresh tokens, `blendify_session` cookie, JWT, AI session access key | never | the access key is hashed into the Redis key, never stored as a value | the access key (`sessionStorage`, `accessKey`); sent only in the `X-Ai-Session-Key` header | no | no | Spotify tokens only (existing auth) |
+| Credentials and secrets | `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, Spotify access/refresh tokens, `melofuse_session` cookie, JWT, AI session access key | never | the access key is hashed into the Redis key, never stored as a value | the access key (`sessionStorage`, `accessKey`); sent only in the `X-Ai-Session-Key` header | no | no | Spotify tokens only (existing auth) |
 | Public session identifier | `sessionId` in `/api/ai/sessions/:sessionId` | never | not stored (derived from the access key on each request) | yes (`sessionStorage`, `sessionId`) | no | no | no |
 | Safe operational metadata | operation, result, typed error code, durations, prompt version, model, provider, request/token counts, booleans | n/a | n/a | n/a | yes | yes | no |
 
@@ -60,7 +60,7 @@ Notes:
   rounds TTLs up to whole seconds; reads also reject records past
   `expiresAt`. If Redis is unreachable, the cache falls back to process memory
   with the same expiry.
-- `sessionStorage` key `blendify.aiSession` holds exactly `{sessionId,
+- `sessionStorage` key `melofuse.aiSession` holds exactly `{sessionId,
   accessKey, prompt, playlistTitle, removedPositions, curatedResult}`
   (`apps/web/src/lib/ai-session-storage.ts`). `removedPositions` are the
   1-based positions of songs the listener removed and `curatedResult` is an
@@ -152,7 +152,7 @@ process lifetime.
   enabled and a valid trace context is active; otherwise the keys are absent.
   `spanId` is the model span for `ai.model_request` and the use-case span for
   `ai.model_call`. Exported spans carry only allowlisted metadata: HTTP
-  method, route and status, the validated `blendify.request_id`, and the same
+  method, route and status, the validated `melofuse.request_id`, and the same
   bounded fields as these events (operation, prompt version, attempt, result,
   outcome, error code, validation error count, provider, requested and
   response model, per-request token counts) plus `error.type`. Never prompts,

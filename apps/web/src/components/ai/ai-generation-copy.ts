@@ -2,7 +2,7 @@ import type {
   AiGenerationFailureDto,
   AiGenerationUnmetConstraint,
   PlaylistKind,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import type { MessageKey } from '@/i18n/messages'
 import {
   ApiError,

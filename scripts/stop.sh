@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop Blendify processes recorded for this worktree (and optionally Docker infra).
+# Stop Melofuse processes recorded for this worktree (and optionally Docker infra).
 # Usage:
 #   ./scripts/stop.sh
 #   ./scripts/stop.sh --infra   # also docker compose down
@@ -31,7 +31,7 @@ ai_had=false
 [[ -f "$WEB_PID_FILE" ]] && web_had=true
 [[ -f "$AI_PID_FILE" ]] && ai_had=true
 
-echo "==> Stopping Blendify app"
+echo "==> Stopping Melofuse app"
 if ! stop_recorded_processes; then
   echo "✗ Could not stop every recorded process. Listeners that do not belong to this worktree were left running."
   exit 1

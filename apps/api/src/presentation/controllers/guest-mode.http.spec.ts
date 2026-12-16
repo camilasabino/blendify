@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@blendify/contracts';
+import { TERMS_VERSION } from '@melofuse/contracts';
 import { Logger, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -13,7 +13,7 @@ import {
   GeneratedPlaylistStreamEventSchema,
   PlaylistTransferSchema,
   type GeneratedPlaylistStreamEvent,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { GenreCatalogService } from '@/application/services/genre-catalog.service';
 import { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
 import { GetPlaylistCoverUseCase } from '@/application/use-cases/get-playlist-cover.use-case';
@@ -543,7 +543,7 @@ describe('Guest Mode HTTP boundary', () => {
       {
         method: 'post',
         path: '/api/playlists/bulk',
-        body: { action: 'remove_from_blendify', playlistIds: ['playlist-1'] },
+        body: { action: 'remove_from_melofuse', playlistIds: ['playlist-1'] },
       },
       { method: 'get', path: '/api/stats' },
       { method: 'delete', path: '/api/stats' },
@@ -1104,8 +1104,8 @@ describe('Guest Mode HTTP boundary', () => {
     function issueToken(): string {
       const offer = app.get(PlaylistTransferTokens).issue(
         GeneratedPlaylist.create({
-          name: 'Blendify · Mix · Sade',
-          description: 'Made with Blendify from Sade.',
+          name: 'Melofuse · Mix · Sade',
+          description: 'Made with Melofuse from Sade.',
           generation: {
             version: 2,
             exclusions: { artists: [], tracks: [] },

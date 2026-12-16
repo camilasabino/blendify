@@ -187,7 +187,7 @@
       }
     },
     {
-      "name": "intent with a playlist kind Blendify cannot execute",
+      "name": "intent with a playlist kind Melofuse cannot execute",
       "schema": "InterpretIntentResponse",
       "valid": false,
       "payload": {
@@ -1355,7 +1355,7 @@
       }
     },
     {
-      "name": "refinement patch with a capability Blendify cannot execute",
+      "name": "refinement patch with a capability Melofuse cannot execute",
       "schema": "PlanRefinementResponse",
       "valid": false,
       "payload": {

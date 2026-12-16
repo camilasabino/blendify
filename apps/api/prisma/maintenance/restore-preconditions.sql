@@ -4,28 +4,28 @@
 -- Variables: target_database, backup_started_at, lineage_id, migrations,
 -- max_backup_age_days, check_sessions (on in the early run, off inside the
 -- transaction: the locks, not session counting, are what stops a late writer).
-SELECT set_config('blendify.restore.target_database', :'target_database', true) AS a,
-       set_config('blendify.restore.backup_started_at', :'backup_started_at', true) AS b,
-       set_config('blendify.restore.lineage_id', :'lineage_id', true) AS c,
-       set_config('blendify.restore.migrations', :'migrations', true) AS d,
-       set_config('blendify.restore.max_age_days', :'max_backup_age_days', true) AS e,
-       set_config('blendify.restore.check_sessions', :'check_sessions', true) AS f
+SELECT set_config('melofuse.restore.target_database', :'target_database', true) AS a,
+       set_config('melofuse.restore.backup_started_at', :'backup_started_at', true) AS b,
+       set_config('melofuse.restore.lineage_id', :'lineage_id', true) AS c,
+       set_config('melofuse.restore.migrations', :'migrations', true) AS d,
+       set_config('melofuse.restore.max_age_days', :'max_backup_age_days', true) AS e,
+       set_config('melofuse.restore.check_sessions', :'check_sessions', true) AS f
 \gset guc_
 
 DO $preconditions$
 DECLARE
-  started timestamp := timezone('utc', current_setting('blendify.restore.backup_started_at')::timestamptz);
-  max_age interval := make_interval(days => current_setting('blendify.restore.max_age_days')::int);
+  started timestamp := timezone('utc', current_setting('melofuse.restore.backup_started_at')::timestamptz);
+  max_age interval := make_interval(days => current_setting('melofuse.restore.max_age_days')::int);
   now_utc timestamp := timezone('utc', clock_timestamp());
-  backup_migrations text[] := string_to_array(current_setting('blendify.restore.migrations'), ',');
+  backup_migrations text[] := string_to_array(current_setting('melofuse.restore.migrations'), ',');
   live_migrations text[];
   coverage record;
 BEGIN
-  IF current_database() <> current_setting('blendify.restore.target_database') THEN
+  IF current_database() <> current_setting('melofuse.restore.target_database') THEN
     RAISE EXCEPTION 'restore refused: connected to %, not to the requested target database', current_database();
   END IF;
 
-  IF current_setting('blendify.restore.check_sessions') = 'on' AND EXISTS (
+  IF current_setting('melofuse.restore.check_sessions') = 'on' AND EXISTS (
     SELECT 1 FROM pg_stat_activity
     WHERE datname = current_database() AND pid <> pg_backend_pid() AND backend_type = 'client backend'
   ) THEN
@@ -36,7 +36,7 @@ BEGIN
     RAISE EXCEPTION 'restore refused: the backup is dated in the future relative to the database clock';
   END IF;
   IF now_utc - started > max_age THEN
-    RAISE EXCEPTION 'restore refused: the backup is older than % days', current_setting('blendify.restore.max_age_days');
+    RAISE EXCEPTION 'restore refused: the backup is older than % days', current_setting('melofuse.restore.max_age_days');
   END IF;
 
   IF to_regclass('public.account_deletions') IS NULL
@@ -59,7 +59,7 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'restore refused: the live deletion ledger has no coverage record';
   END IF;
-  IF coverage."lineageId"::text <> current_setting('blendify.restore.lineage_id') THEN
+  IF coverage."lineageId"::text <> current_setting('melofuse.restore.lineage_id') THEN
     RAISE EXCEPTION 'restore refused: the backup belongs to a different deletion ledger than this database';
   END IF;
   IF coverage."startedAt" > started THEN

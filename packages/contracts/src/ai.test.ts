@@ -313,8 +313,8 @@ const GENERATION = {
   status: "generated",
   intent: { ...READY_SESSION.intent, targetDurationMinutes: 60, mood: "calm" },
   playlist: {
-    name: "Blendify · Radiohead · Interpol",
-    description: "Made with Blendify.",
+    name: "Melofuse · Radiohead · Interpol",
+    description: "Made with Melofuse.",
     seeds: [{ type: "artist", id: "artist-1", name: "Radiohead" }],
     tracks: [
       {
@@ -992,7 +992,7 @@ describe("AiGenerationFailureSchema wait origin", () => {
     seedNotFound: null,
   };
 
-  it.each(["spotify", "blendify", null, undefined])(
+  it.each(["spotify", "melofuse", null, undefined])(
     "accepts a wait origin of %s",
     (retryAfterSource) => {
       expect(

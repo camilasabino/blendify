@@ -2,7 +2,7 @@ import type {
   AiIntentChangeDto,
   AiRefinementTrackDiffDto,
   SelectionFilters,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { sameReleaseRange } from '@/domain/selection-filters/track-selection-filters';
 import { resolveAiGenreSeeds } from './ai-genre-seeds';
 import type { AiIntent, AiTrackReference } from './ai-intent';

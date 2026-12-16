@@ -87,7 +87,7 @@ test.describe('M9 remediation', () => {
     await page.getByRole('button', { name: 'Jazz' }).click()
     await page.getByRole('button', { name: 'Generate playlist' }).click()
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
 
     const layout = await page.evaluate(() => {
@@ -131,7 +131,7 @@ test.describe('M9 remediation', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(
       page.getByRole('heading', {
-        name: 'Disconnect Spotify and delete your Blendify account?',
+        name: 'Disconnect Spotify and delete your Melofuse account?',
       }),
     ).toHaveCount(0)
 
@@ -139,7 +139,7 @@ test.describe('M9 remediation', () => {
     await page.getByRole('menuitem', { name: /Disconnect Spotify/ }).click()
     await expect(
       page.getByRole('dialog', {
-        name: 'Disconnect Spotify and delete your Blendify account?',
+        name: 'Disconnect Spotify and delete your Melofuse account?',
       }),
     ).toBeVisible()
     await page.keyboard.press('Escape')

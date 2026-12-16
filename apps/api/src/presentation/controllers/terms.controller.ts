@@ -5,7 +5,7 @@ import {
   AcceptTermsRequestSchema,
   type AcceptTermsRequest,
   type TermsStatus,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { RecordTermsAcceptanceUseCase } from '@/application/use-cases/record-terms-acceptance.use-case';
 import { TermsVersionMismatchError } from '@/domain/errors/terms-acceptance.errors';
 import type { User } from '@/domain/user/user.entity';

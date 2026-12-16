@@ -111,7 +111,7 @@ def test_exported_spans_carry_resource_metadata(settings: Settings) -> None:
     (span,) = exporter.get_finished_spans()
     assert span.name == "resource.check"
     assert dict(span.resource.attributes) == {
-        "service.name": "blendify-ai",
+        "service.name": "melofuse-ai",
         "service.version": "2026.10.1",
         "deployment.environment.name": "production",
     }
@@ -125,7 +125,7 @@ def test_resource_metadata_omits_unknown_version_and_honors_environment_override
         exporter,
         {
             **ENABLED,
-            "OTEL_SERVICE_NAME": "blendify-ai-preview",
+            "OTEL_SERVICE_NAME": "melofuse-ai-preview",
             "OTEL_RESOURCE_ATTRIBUTES": "deployment.environment.name=preview",
         },
     )
@@ -135,7 +135,7 @@ def test_resource_metadata_omits_unknown_version_and_honors_environment_override
 
     (span,) = exporter.get_finished_spans()
     assert dict(span.resource.attributes) == {
-        "service.name": "blendify-ai-preview",
+        "service.name": "melofuse-ai-preview",
         "deployment.environment.name": "preview",
     }
 
@@ -213,7 +213,7 @@ def test_otlp_exports_to_the_explicit_local_destination(
     assert export.headers["content-type"] == "application/x-protobuf"
     (resource_spans,) = ExportTraceServiceRequest.FromString(export.body).resource_spans
     resource = {item.key: item.value.string_value for item in resource_spans.resource.attributes}
-    assert resource["service.name"] == "blendify-ai"
+    assert resource["service.name"] == "melofuse-ai"
     assert [span.name for scope in resource_spans.scope_spans for span in scope.spans] == [
         "otlp.check"
     ]

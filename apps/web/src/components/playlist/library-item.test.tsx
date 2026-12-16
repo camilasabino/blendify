@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { PlaylistAvailability, PlaylistSummary } from "@blendify/contracts";
+import type { PlaylistAvailability, PlaylistSummary } from "@melofuse/contracts";
 import { LibraryItem } from "@/components/playlist/library-item";
 import {
   jsonResponse,
@@ -62,7 +62,7 @@ describe("LibraryItem cover", () => {
     ).toBeNull();
   });
 
-  it("shows the stored Blendify cover, not a Spotify image", () => {
+  it("shows the stored Melofuse cover, not a Spotify image", () => {
     const { container } = renderItem(summary(true));
     const src = playlistCoverUrl("playlist-1");
 
@@ -157,7 +157,7 @@ describe("LibraryItem publication actions", () => {
         screen.getByRole("menuitem", { name: "Remove from Spotify" }),
       ).toBeVisible();
       expect(
-        screen.getByRole("menuitem", { name: "Remove from Blendify" }),
+        screen.getByRole("menuitem", { name: "Remove from Melofuse" }),
       ).toBeVisible();
       if (state === "unknown") {
         expect(screen.getByText(AVAILABILITY_COPY.unknown)).toBeVisible();
@@ -183,7 +183,7 @@ describe("LibraryItem publication actions", () => {
       screen.getByRole("menuitem", { name: "Remove from Spotify" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("menuitem", { name: "Remove from Blendify" }),
+      screen.getByRole("menuitem", { name: "Remove from Melofuse" }),
     ).toBeVisible();
   });
 
@@ -201,7 +201,7 @@ describe("LibraryItem publication actions", () => {
         screen.queryByRole("menuitem", { name: "Remove from Spotify" }),
       ).toBeNull();
       expect(
-        screen.getByRole("menuitem", { name: "Remove from Blendify" }),
+        screen.getByRole("menuitem", { name: "Remove from Melofuse" }),
       ).toBeVisible();
     },
   );

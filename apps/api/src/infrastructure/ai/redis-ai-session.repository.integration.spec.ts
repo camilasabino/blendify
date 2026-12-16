@@ -45,7 +45,7 @@ const TRACK = {
 };
 const RESULT = {
   playlist: {
-    name: 'Blendify · Mix · Radiohead',
+    name: 'Melofuse · Mix · Radiohead',
     description: '',
     seeds: [
       {
@@ -329,7 +329,7 @@ describeWithRedis(
         if (!client) {
           throw new Error('Redis is not ready');
         }
-        return client.pttl(`blendify:ai:session:${digest}`);
+        return client.pttl(`melofuse:ai:session:${digest}`);
       }
 
       function candidateOf(stored: AiSession) {

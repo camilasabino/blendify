@@ -19,7 +19,7 @@ const PRISMA_CLI = require.resolve('prisma/build/index.js');
 const TERMS = '20261212000000_terms_acceptance';
 
 function migrationsCopy(include: (name: string) => boolean) {
-  const directory = mkdtempSync(join(tmpdir(), 'blendify-terms-migrations-'));
+  const directory = mkdtempSync(join(tmpdir(), 'melofuse-terms-migrations-'));
   const add = (path: string) =>
     cpSync(join(PRISMA, path), join(directory, path), { recursive: true });
   add('schema.prisma');

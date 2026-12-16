@@ -5,7 +5,7 @@ import type {
   AiRefinementCandidateDto,
   AiSessionCreatedDto,
   AiSessionDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import {
   clarificationOptionId,
   type AiClarificationOption,

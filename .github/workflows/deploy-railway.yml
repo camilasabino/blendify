@@ -20,7 +20,7 @@ jobs:
   deploy:
     name: deploy ${{ matrix.service }}
     if: >-
-      vars.RAILWAY_DEPLOY_ENABLED == 'true' &&
+      vars.MELOFUSE_RAILWAY_DEPLOY_ENABLED == 'true' &&
       (
         (
           github.event_name == 'workflow_run' &&
@@ -58,7 +58,7 @@ jobs:
       - name: Guard the candidate
         run: node scripts/railway-deploy.mjs guard
         env:
-          RAILWAY_DEPLOY_ENABLED: ${{ vars.RAILWAY_DEPLOY_ENABLED }}
+          RAILWAY_DEPLOY_ENABLED: ${{ vars.MELOFUSE_RAILWAY_DEPLOY_ENABLED }}
           RAILWAY_SERVICE: ${{ matrix.service }}
           CANDIDATE_SHA: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.sha || github.event.workflow_run.head_sha }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -67,13 +67,13 @@ jobs:
       - name: Reconcile the service
         run: node scripts/railway-deploy.mjs deploy
         env:
-          RAILWAY_DEPLOY_ENABLED: ${{ vars.RAILWAY_DEPLOY_ENABLED }}
+          RAILWAY_DEPLOY_ENABLED: ${{ vars.MELOFUSE_RAILWAY_DEPLOY_ENABLED }}
           RAILWAY_SERVICE: ${{ matrix.service }}
           CANDIDATE_SHA: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.sha || github.event.workflow_run.head_sha }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
-          RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
-          RAILWAY_API_SERVICE_ID: ${{ vars.RAILWAY_API_SERVICE_ID }}
-          RAILWAY_AI_SERVICE_ID: ${{ vars.RAILWAY_AI_SERVICE_ID }}
+          RAILWAY_TOKEN: ${{ secrets.MELOFUSE_RAILWAY_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ vars.MELOFUSE_RAILWAY_PROJECT_ID }}
+          RAILWAY_ENVIRONMENT_ID: ${{ vars.MELOFUSE_RAILWAY_ENVIRONMENT_ID }}
+          RAILWAY_API_SERVICE_ID: ${{ vars.MELOFUSE_RAILWAY_API_SERVICE_ID }}
+          RAILWAY_AI_SERVICE_ID: ${{ vars.MELOFUSE_RAILWAY_AI_SERVICE_ID }}

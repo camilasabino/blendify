@@ -1,7 +1,7 @@
 [project]
-name = "blendify-ai"
+name = "melofuse-ai"
 version = "0.1.0"
-description = "Blendify internal AI service: interprets user-authored playlist requests into typed intent"
+description = "Melofuse internal AI service: interprets user-authored playlist requests into typed intent"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi>=0.141.1",

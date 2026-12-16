@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   emptyRecipeConstraints,
   GenreMixRequestSchema,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import {
   CATALOG_PROVIDER_FACTORY,
   type CatalogProviderFactoryPort,

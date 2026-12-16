@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import type { PlaylistDetail, PlaylistGeneration } from '@blendify/contracts'
+import type { PlaylistDetail, PlaylistGeneration } from '@melofuse/contracts'
 import { LibraryRecipePanel } from '@/components/playlist/library-recipe-panel'
 import {
   jsonResponse,

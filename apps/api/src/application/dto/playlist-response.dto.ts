@@ -5,7 +5,7 @@ import type {
   PlaylistPublication,
   PlaylistSummary,
   TrackDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import { Playlist } from '@/domain/playlist/playlist.entity';
 import { Track } from '@/domain/track/track.entity';

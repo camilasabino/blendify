@@ -10,10 +10,10 @@ import {
   type CacheWriteOptions,
 } from '@/infrastructure/cache/redis-cache.service';
 
-const AI_SESSION_KEY_PREFIX = 'blendify:ai:session';
-const AI_GENERATION_LOCK_KEY_PREFIX = 'blendify:ai:generation-lock';
-const AI_DESTINATION_CLAIM_KEY_PREFIX = 'blendify:ai:destination-claim';
-const AI_REFINEMENT_LOCK_KEY_PREFIX = 'blendify:ai:refinement-lock';
+const AI_SESSION_KEY_PREFIX = 'melofuse:ai:session';
+const AI_GENERATION_LOCK_KEY_PREFIX = 'melofuse:ai:generation-lock';
+const AI_DESTINATION_CLAIM_KEY_PREFIX = 'melofuse:ai:destination-claim';
+const AI_REFINEMENT_LOCK_KEY_PREFIX = 'melofuse:ai:refinement-lock';
 const PUBLICATION_COORDINATION: CacheWriteOptions = { coordination: true };
 
 @Injectable()

@@ -40,7 +40,7 @@ describe('PRIVACY_POLICY', () => {
   it.each(LOCALES)('names every stored cookie and external service (%s)', (locale) => {
     const text = JSON.stringify(PRIVACY_POLICY[locale])
     for (const term of [
-      'blendify_session',
+      'melofuse_session',
       'oauth_state',
       'Spotify',
       'Last.fm',
@@ -53,7 +53,7 @@ describe('PRIVACY_POLICY', () => {
       'Langfuse',
       'MusicBrainz',
       'open.spotify.com',
-      'blendify_terms',
+      'melofuse_terms',
     ]) {
       expect(text).toContain(term)
     }
@@ -115,9 +115,9 @@ describe('PRIVACY_POLICY reconciliation with the application', () => {
     expect(text).not.toMatch(
       /(elimine|exclua|deletes) (the|la|a) (account|cuenta|conta) (tras|após|after)/i,
     )
-    expect(text).not.toMatch(/or until Blendify deletes the account/)
-    expect(text).not.toMatch(/hasta que Blendify elimine la cuenta/)
-    expect(text).not.toMatch(/até o Blendify excluir a conta/)
+    expect(text).not.toMatch(/or until Melofuse deletes the account/)
+    expect(text).not.toMatch(/hasta que Melofuse elimine la cuenta/)
+    expect(text).not.toMatch(/até o Melofuse excluir a conta/)
   })
 
   it.each(LOCALES)('describes the 7-day deletion marker and the 5-day backup limit (%s)', (locale) => {
@@ -138,7 +138,7 @@ describe('PRIVACY_POLICY reconciliation with the application', () => {
     expect(JSON.stringify(PRIVACY_POLICY[locale].sections)).toContain('{email}')
   })
 
-  it.each(LOCALES)('states that Blendify is not affiliated with Spotify (%s)', (locale) => {
+  it.each(LOCALES)('states that Melofuse is not affiliated with Spotify (%s)', (locale) => {
     expect(JSON.stringify(PRIVACY_POLICY[locale].sections)).toMatch(
       /not affiliated|no está afiliado|não é afiliado/,
     )

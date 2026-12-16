@@ -4,8 +4,8 @@ import { JwtService } from '@nestjs/jwt';
 import type { CookieOptions, Request, Response } from 'express';
 import { createHmac } from 'node:crypto';
 
-const COOKIE_NAME = 'blendify_terms';
-const COOKIE_PURPOSE = 'blendify:terms-acceptance';
+const COOKIE_NAME = 'melofuse_terms';
+const COOKIE_PURPOSE = 'melofuse:terms-acceptance';
 const ACCEPTANCE_TTL_SECONDS = 24 * 60 * 60;
 
 export interface PendingTermsAcceptance {

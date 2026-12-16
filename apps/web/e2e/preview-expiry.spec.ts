@@ -213,7 +213,7 @@ test.describe('Create with AI preview expiry', () => {
   async function openSessionExpiringIn(page: Page, minutes: number) {
     await mockEmptyLibrary(page)
     await page.addInitScript(
-      (stored) => sessionStorage.setItem('blendify.aiSession', stored),
+      (stored) => sessionStorage.setItem('melofuse.aiSession', stored),
       JSON.stringify({
         sessionId: AI_REVIEW_SESSION_ID,
         accessKey: AI_REVIEW_ACCESS_KEY,

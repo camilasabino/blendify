@@ -17,9 +17,9 @@ describe('RedisCacheService memory fallback', () => {
     } as unknown as ConfigService;
     const cache = new RedisCacheService(new RedisConnection(config));
 
-    await cache.setJson('blendify:test:key', { ok: true }, 60_000);
+    await cache.setJson('melofuse:test:key', { ok: true }, 60_000);
     await expect(
-      cache.getJson<{ ok: boolean }>('blendify:test:key'),
+      cache.getJson<{ ok: boolean }>('melofuse:test:key'),
     ).resolves.toEqual({ ok: true });
   });
 
@@ -31,11 +31,11 @@ describe('RedisCacheService memory fallback', () => {
     const memory = (cache as unknown as { memory: Map<string, unknown> })
       .memory;
 
-    await cache.setJson('blendify:test:short', { name: 'Sade' }, 30_000);
-    await cache.setJson('blendify:test:long', { name: 'Sade' }, 120_000);
+    await cache.setJson('melofuse:test:short', { name: 'Sade' }, 30_000);
+    await cache.setJson('melofuse:test:long', { name: 'Sade' }, 120_000);
     jest.advanceTimersByTime(60_000);
 
-    expect([...memory.keys()]).toEqual(['blendify:test:long']);
+    expect([...memory.keys()]).toEqual(['melofuse:test:long']);
 
     jest.advanceTimersByTime(60_000);
 
@@ -51,20 +51,20 @@ describe('RedisCacheService memory fallback', () => {
     const cache = new RedisCacheService(new RedisConnection(config));
 
     await expect(
-      cache.setIfAbsent('blendify:test:lock', 'owner-a', 60_000),
+      cache.setIfAbsent('melofuse:test:lock', 'owner-a', 60_000),
     ).resolves.toBe(true);
     await expect(
-      cache.setIfAbsent('blendify:test:lock', 'owner-b', 60_000),
+      cache.setIfAbsent('melofuse:test:lock', 'owner-b', 60_000),
     ).resolves.toBe(false);
-    await expect(cache.exists('blendify:test:lock')).resolves.toBe(true);
+    await expect(cache.exists('melofuse:test:lock')).resolves.toBe(true);
 
-    await cache.deleteIfValue('blendify:test:lock', 'owner-b');
-    await expect(cache.exists('blendify:test:lock')).resolves.toBe(true);
+    await cache.deleteIfValue('melofuse:test:lock', 'owner-b');
+    await expect(cache.exists('melofuse:test:lock')).resolves.toBe(true);
 
-    await cache.deleteIfValue('blendify:test:lock', 'owner-a');
-    await expect(cache.exists('blendify:test:lock')).resolves.toBe(false);
+    await cache.deleteIfValue('melofuse:test:lock', 'owner-a');
+    await expect(cache.exists('melofuse:test:lock')).resolves.toBe(false);
     await expect(
-      cache.setIfAbsent('blendify:test:lock', 'owner-b', 60_000),
+      cache.setIfAbsent('melofuse:test:lock', 'owner-b', 60_000),
     ).resolves.toBe(true);
   });
 
@@ -75,21 +75,21 @@ describe('RedisCacheService memory fallback', () => {
         get: () => 'redis://127.0.0.1:1',
       } as unknown as ConfigService;
       const cache = new RedisCacheService(new RedisConnection(config));
-      await cache.setIfAbsent('blendify:test:lease', 'owner-a', 1_000);
+      await cache.setIfAbsent('melofuse:test:lease', 'owner-a', 1_000);
 
       await expect(
-        cache.renewIfValue('blendify:test:lease', 'owner-b', 5_000),
+        cache.renewIfValue('melofuse:test:lease', 'owner-b', 5_000),
       ).resolves.toBe(false);
       await expect(
-        cache.renewIfValue('blendify:test:lease', 'owner-a', 5_000),
+        cache.renewIfValue('melofuse:test:lease', 'owner-a', 5_000),
       ).resolves.toBe(true);
       jest.advanceTimersByTime(2_000);
 
-      await expect(cache.exists('blendify:test:lease')).resolves.toBe(true);
+      await expect(cache.exists('melofuse:test:lease')).resolves.toBe(true);
       jest.advanceTimersByTime(4_000);
-      await expect(cache.exists('blendify:test:lease')).resolves.toBe(false);
+      await expect(cache.exists('melofuse:test:lease')).resolves.toBe(false);
       await expect(
-        cache.renewIfValue('blendify:test:lease', 'owner-a', 5_000),
+        cache.renewIfValue('melofuse:test:lease', 'owner-a', 5_000),
       ).resolves.toBe(false);
     } finally {
       jest.useRealTimers();
@@ -106,41 +106,41 @@ describe('RedisCacheService memory fallback', () => {
       'execution.attemptId': 'attempt-a',
     };
     await cache.setJson(
-      'blendify:test:session',
+      'melofuse:test:session',
       { execution: { status: 'generating', attemptId: 'attempt-b' } },
       60_000,
     );
 
     await expect(
       cache.setJsonIfFields(
-        'blendify:test:session',
+        'melofuse:test:session',
         { execution: { status: 'generated' } },
         60_000,
         expected,
       ),
     ).resolves.toBe(false);
-    await expect(cache.getJson('blendify:test:session')).resolves.toEqual({
+    await expect(cache.getJson('melofuse:test:session')).resolves.toEqual({
       execution: { status: 'generating', attemptId: 'attempt-b' },
     });
 
     await cache.setJson(
-      'blendify:test:session',
+      'melofuse:test:session',
       { execution: { status: 'generating', attemptId: 'attempt-a' } },
       60_000,
     );
     await expect(
       cache.setJsonIfFields(
-        'blendify:test:session',
+        'melofuse:test:session',
         { execution: { status: 'generated' } },
         60_000,
         expected,
       ),
     ).resolves.toBe(true);
-    await expect(cache.getJson('blendify:test:session')).resolves.toEqual({
+    await expect(cache.getJson('melofuse:test:session')).resolves.toEqual({
       execution: { status: 'generated' },
     });
     await expect(
-      cache.setJsonIfFields('blendify:test:missing', {}, 60_000, expected),
+      cache.setJsonIfFields('melofuse:test:missing', {}, 60_000, expected),
     ).resolves.toBe(false);
   });
 
@@ -154,31 +154,31 @@ describe('RedisCacheService memory fallback', () => {
       'destination.attemptId': 'attempt-a',
     };
     await cache.setJson(
-      'blendify:test:destination',
+      'melofuse:test:destination',
       { destination: { status: 'publishing', attemptId: 'attempt-b' } },
       60_000,
     );
 
     await expect(
-      cache.deleteIfFields('blendify:test:destination', expected),
+      cache.deleteIfFields('melofuse:test:destination', expected),
     ).resolves.toBe(false);
     await expect(
-      cache.getJson('blendify:test:destination'),
+      cache.getJson('melofuse:test:destination'),
     ).resolves.not.toBeNull();
 
     await cache.setJson(
-      'blendify:test:destination',
+      'melofuse:test:destination',
       { destination: { status: 'publishing', attemptId: 'attempt-a' } },
       60_000,
     );
     await expect(
-      cache.deleteIfFields('blendify:test:destination', expected),
+      cache.deleteIfFields('melofuse:test:destination', expected),
     ).resolves.toBe(true);
     await expect(
-      cache.getJson('blendify:test:destination'),
+      cache.getJson('melofuse:test:destination'),
     ).resolves.toBeNull();
     await expect(
-      cache.deleteIfFields('blendify:test:destination', expected),
+      cache.deleteIfFields('melofuse:test:destination', expected),
     ).resolves.toBe(false);
   });
 
@@ -189,11 +189,11 @@ describe('RedisCacheService memory fallback', () => {
         get: () => 'redis://127.0.0.1:1',
       } as unknown as ConfigService;
       const cache = new RedisCacheService(new RedisConnection(config));
-      await cache.setJson('blendify:test:expiring', { status: 'x' }, 1_000);
+      await cache.setJson('melofuse:test:expiring', { status: 'x' }, 1_000);
       jest.advanceTimersByTime(1_001);
 
       await expect(
-        cache.deleteIfFields('blendify:test:expiring', { status: 'x' }),
+        cache.deleteIfFields('melofuse:test:expiring', { status: 'x' }),
       ).resolves.toBe(false);
     } finally {
       jest.useRealTimers();
@@ -448,8 +448,8 @@ describe('RedisCacheService coordination writes', () => {
   it('keeps best-effort caching on its memory fallback under the fail-closed policy', async () => {
     const cache = unavailable('fail-closed');
 
-    await cache.setJson('blendify:test:catalog', { ok: true }, 60_000);
-    await expect(cache.getJson('blendify:test:catalog')).resolves.toEqual({
+    await cache.setJson('melofuse:test:catalog', { ok: true }, 60_000);
+    await expect(cache.getJson('melofuse:test:catalog')).resolves.toEqual({
       ok: true,
     });
   });
@@ -530,28 +530,28 @@ describe('RedisCacheService owner purge in memory', () => {
 
   it('removes only the entries registered for that owner', async () => {
     const cache = create();
-    await cache.setJson('blendify:test:a', 1, 60_000, { owner: 'user-1' });
-    await cache.setJson('blendify:test:b', 2, 60_000, { owner: 'user-1' });
-    await cache.setJson('blendify:test:c', 3, 60_000, { owner: 'user-2' });
-    await cache.setJson('blendify:test:shared', 4, 60_000);
+    await cache.setJson('melofuse:test:a', 1, 60_000, { owner: 'user-1' });
+    await cache.setJson('melofuse:test:b', 2, 60_000, { owner: 'user-1' });
+    await cache.setJson('melofuse:test:c', 3, 60_000, { owner: 'user-2' });
+    await cache.setJson('melofuse:test:shared', 4, 60_000);
 
     await cache.purgeOwner('user-1');
 
-    await expect(cache.getJson('blendify:test:a')).resolves.toBeNull();
-    await expect(cache.getJson('blendify:test:b')).resolves.toBeNull();
-    await expect(cache.getJson('blendify:test:c')).resolves.toBe(3);
-    await expect(cache.getJson('blendify:test:shared')).resolves.toBe(4);
+    await expect(cache.getJson('melofuse:test:a')).resolves.toBeNull();
+    await expect(cache.getJson('melofuse:test:b')).resolves.toBeNull();
+    await expect(cache.getJson('melofuse:test:c')).resolves.toBe(3);
+    await expect(cache.getJson('melofuse:test:shared')).resolves.toBe(4);
   });
 
   it('removes owned locks and leaves nothing to reacquire', async () => {
     const cache = create();
-    await cache.setIfAbsent('blendify:test:lock', 'x', 60_000, {
+    await cache.setIfAbsent('melofuse:test:lock', 'x', 60_000, {
       owner: 'user-1',
     });
 
     await cache.purgeOwner('user-1');
 
-    await expect(cache.exists('blendify:test:lock')).resolves.toBe(false);
+    await expect(cache.exists('melofuse:test:lock')).resolves.toBe(false);
   });
 
   it('is a no-op for an owner with nothing cached', async () => {
@@ -561,7 +561,7 @@ describe('RedisCacheService owner purge in memory', () => {
   it('forgets owner bookkeeping once the entries expire', async () => {
     jest.useFakeTimers();
     const cache = create();
-    await cache.setJson('blendify:test:a', 1, 30_000, { owner: 'user-1' });
+    await cache.setJson('melofuse:test:a', 1, 30_000, { owner: 'user-1' });
     const owners = (cache as unknown as { memoryOwners: Map<string, unknown> })
       .memoryOwners;
 
@@ -582,7 +582,7 @@ describe('RedisCacheService log hygiene', () => {
     ).logger;
     const warn = jest.spyOn(logger, 'warn').mockImplementation();
 
-    await cache.setJson('blendify:preview:user-secret-id:abc', 1, 1_000);
+    await cache.setJson('melofuse:preview:user-secret-id:abc', 1, 1_000);
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).not.toContain('user-secret-id');

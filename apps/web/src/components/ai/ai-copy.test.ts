@@ -1,4 +1,4 @@
-import { AI_CLARIFICATION_REASONS, type AiClarification } from '@blendify/contracts'
+import { AI_CLARIFICATION_REASONS, type AiClarification } from '@melofuse/contracts'
 import { LOCALES, messages, type Locale, type MessageKey } from '@/i18n/messages'
 import { ApiError } from '@/lib/api-error'
 import {
@@ -170,7 +170,7 @@ describe('Create with AI temporary limit copy', () => {
     expect(aiRateLimitMessage(rateLimited({ retryAfterSeconds }), t)).toBe(message)
   })
 
-  it('recognizes only Blendify request limits', () => {
+  it('recognizes only Melofuse request limits', () => {
     expect(isAiRateLimited(rateLimited())).toBe(true)
     expect(isAiRateLimited(apiError(429, 'AI_RATE_LIMITED'))).toBe(false)
     expect(isAiRateLimited(apiError(429, 'SPOTIFY_RATE_LIMITED'))).toBe(false)

@@ -1,24 +1,23 @@
-# Shared local infrastructure for every Blendify Git worktree.
-# Project name is fixed (`blendify`) so directory basename never creates a
+# Shared local infrastructure for every Melofuse Git worktree.
+# Project name is fixed (`melofuse`) so directory basename never creates a
 # second Compose project. Volume `name:` pins the existing Docker volumes.
-name: blendify
+name: melofuse
 
 services:
   postgres:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: blendify
-      POSTGRES_PASSWORD: blendify
-      POSTGRES_DB: blendify
+      POSTGRES_USER: melofuse
+      POSTGRES_PASSWORD: melofuse
+      POSTGRES_DB: melofuse
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       # PG 18 stores the cluster at /var/lib/postgresql/18/docker.
-      # blendify_pg18_data is a new volume so the PG 16 blendify_pg_data volume is not reused.
-      - blendify_pg18_data:/var/lib/postgresql
+      - melofuse_pg18_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U blendify -d blendify"]
+      test: ["CMD-SHELL", "pg_isready -U melofuse -d melofuse"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,7 +30,7 @@ services:
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
-      - blendify_redis_data:/data
+      - melofuse_redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -39,7 +38,7 @@ services:
       retries: 10
 
 volumes:
-  blendify_pg18_data:
-    name: blendify_blendify_pg18_data
-  blendify_redis_data:
-    name: blendify_blendify_redis_data
+  melofuse_pg18_data:
+    name: melofuse_melofuse_pg18_data
+  melofuse_redis_data:
+    name: melofuse_melofuse_redis_data

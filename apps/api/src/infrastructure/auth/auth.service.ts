@@ -18,7 +18,7 @@ export interface SessionPayload {
   spotifyId: string;
 }
 
-const COOKIE_NAME = 'blendify_session';
+const COOKIE_NAME = 'melofuse_session';
 const OAUTH_STATE_COOKIE = 'oauth_state';
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;

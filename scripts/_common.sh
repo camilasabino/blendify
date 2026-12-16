@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Shared helpers for Blendify lifecycle scripts.
+# Shared helpers for Melofuse lifecycle scripts.
 # ROOT follows this file's worktree. Recorded processes are stopped only when
 # their start time and working directory still match this tree. Zombies count
 # as gone: kill -0 succeeds for them, which is what left Vite locks behind.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-RUNTIME_DIR="$ROOT/.blendify"
+RUNTIME_DIR="$ROOT/.melofuse"
 LOG_DIR="$RUNTIME_DIR/logs"
 PID_DIR="$RUNTIME_DIR/pids"
 API_PID_FILE="$PID_DIR/api.pid"
@@ -20,19 +20,19 @@ POSTGRES_TIMEOUT_SECONDS="${POSTGRES_TIMEOUT_SECONDS:-20}"
 REDIS_TIMEOUT_SECONDS="${REDIS_TIMEOUT_SECONDS:-20}"
 VITE_LOCK_DIR="$ROOT/apps/web/node_modules/.vite/lock"
 # Fixed Compose project for every worktree. Matches top-level `name:` in docker-compose.yml.
-BLENDIFY_COMPOSE_PROJECT="blendify"
-BLENDIFY_PG_VOLUME="blendify_blendify_pg18_data"
-BLENDIFY_REDIS_VOLUME="blendify_blendify_redis_data"
-BLENDIFY_LEGACY_PG_CONTAINER="blendify-postgres"
-BLENDIFY_LEGACY_REDIS_CONTAINER="blendify-redis"
+MELOFUSE_COMPOSE_PROJECT="melofuse"
+MELOFUSE_PG_VOLUME="melofuse_melofuse_pg18_data"
+MELOFUSE_REDIS_VOLUME="melofuse_melofuse_redis_data"
+MELOFUSE_LEGACY_PG_CONTAINER="blendify-postgres"
+MELOFUSE_LEGACY_REDIS_CONTAINER="blendify-redis"
 
 mkdir -p "$LOG_DIR" "$PID_DIR"
 cd "$ROOT"
-_BLENDIFY_TREE_SEEN=" "
+_MELOFUSE_TREE_SEEN=" "
 
 compose() {
   # -p wins over COMPOSE_PROJECT_NAME and directory basename.
-  docker compose -p "$BLENDIFY_COMPOSE_PROJECT" --project-directory "$ROOT" "$@"
+  docker compose -p "$MELOFUSE_COMPOSE_PROJECT" --project-directory "$ROOT" "$@"
 }
 
 trim() {
@@ -150,7 +150,7 @@ kill_tree() {
   local pids=()
   local pid
   local index
-  _BLENDIFY_TREE_SEEN=" "
+  _MELOFUSE_TREE_SEEN=" "
   while IFS= read -r pid; do
     [[ -n "$pid" ]] && pids+=("$pid")
   done < <(tree_pids "$root")
@@ -196,10 +196,10 @@ tree_pids() {
   if [[ "$pid" -le 1 ]]; then
     return 0
   fi
-  case "$_BLENDIFY_TREE_SEEN" in
+  case "$_MELOFUSE_TREE_SEEN" in
     *" $pid "*) return 0 ;;
   esac
-  _BLENDIFY_TREE_SEEN="$_BLENDIFY_TREE_SEEN$pid "
+  _MELOFUSE_TREE_SEEN="$_MELOFUSE_TREE_SEEN$pid "
   if [[ "$pid" -eq $$ || "$pid" -eq "${PPID:-0}" ]]; then
     return 0
   fi
@@ -256,7 +256,7 @@ pid_in_recorded_tree() {
     if [[ "$identity" != "ours" ]]; then
       continue
     fi
-    _BLENDIFY_TREE_SEEN=" "
+    _MELOFUSE_TREE_SEEN=" "
     while IFS= read -r pid; do
       if [[ "$pid" == "$target" ]]; then
         return 0
@@ -298,7 +298,7 @@ stop_pidfile() {
       echo "→ Removed stale $label pid file (pid $pid is $(process_state "$pid"))"
       ;;
     reused)
-      echo "→ $label pid $pid belongs to a different process than the one Blendify started. Leaving it running."
+      echo "→ $label pid $pid belongs to a different process than the one Melofuse started. Leaving it running."
       rm -f "$file"
       ;;
     protected)
@@ -467,7 +467,7 @@ wait_for_postgres() {
 
   deadline=$((SECONDS + timeout))
   while true; do
-    if compose exec -T postgres pg_isready -U blendify -d blendify >/dev/null 2>&1; then
+    if compose exec -T postgres pg_isready -U melofuse -d melofuse >/dev/null 2>&1; then
       echo "✓ Postgres is ready"
       return 0
     fi
@@ -537,15 +537,15 @@ assert_shared_infra_available() {
     return 1
   fi
 
-  for name in "$BLENDIFY_LEGACY_PG_CONTAINER" "$BLENDIFY_LEGACY_REDIS_CONTAINER"; do
+  for name in "$MELOFUSE_LEGACY_PG_CONTAINER" "$MELOFUSE_LEGACY_REDIS_CONTAINER"; do
     if ! container_exists "$name"; then
       continue
     fi
     project="$(container_compose_project "$name")"
-    if [[ "$project" == "$BLENDIFY_COMPOSE_PROJECT" ]]; then
+    if [[ "$project" == "$MELOFUSE_COMPOSE_PROJECT" ]]; then
       continue
     fi
-    echo "✗ Legacy container '$name' blocks the shared Blendify Compose project."
+    echo "✗ Legacy container '$name' blocks the shared Melofuse Compose project."
     describe_legacy_container "$name"
     echo "  It was likely created from another Git worktree before the shared project name."
     echo "  Recovery (does not delete volumes): docker rm -f $name"
@@ -579,11 +579,11 @@ assert_infra_port_reusable() {
   fi
 
   project="$(infra_publisher_project "$port")"
-  if [[ "$project" == "$BLENDIFY_COMPOSE_PROJECT" ]]; then
+  if [[ "$project" == "$MELOFUSE_COMPOSE_PROJECT" ]]; then
     return 0
   fi
 
-  echo "✗ $label port $port is already in use by something other than Compose project $BLENDIFY_COMPOSE_PROJECT."
+  echo "✗ $label port $port is already in use by something other than Compose project $MELOFUSE_COMPOSE_PROJECT."
   if [[ -n "$project" ]]; then
     echo "  Current Compose project on that port → $project"
   fi
@@ -594,9 +594,9 @@ assert_infra_port_reusable() {
 
 ensure_infra_up() {
   assert_shared_infra_available
-  echo "→ Docker infra (Compose project $BLENDIFY_COMPOSE_PROJECT)"
+  echo "→ Docker infra (Compose project $MELOFUSE_COMPOSE_PROJECT)"
   if ! compose up -d; then
-    echo "✗ docker compose up failed for project $BLENDIFY_COMPOSE_PROJECT"
+    echo "✗ docker compose up failed for project $MELOFUSE_COMPOSE_PROJECT"
     return 1
   fi
   wait_for_postgres
@@ -604,27 +604,27 @@ ensure_infra_up() {
 }
 
 stop_infra() {
-  echo "→ Stopping Docker infra (Compose project $BLENDIFY_COMPOSE_PROJECT; volumes kept)"
+  echo "→ Stopping Docker infra (Compose project $MELOFUSE_COMPOSE_PROJECT; volumes kept)"
   compose down
 }
 
 print_infra_status() {
   local pg_state redis_state
-  echo "Compose project: $BLENDIFY_COMPOSE_PROJECT"
+  echo "Compose project: $MELOFUSE_COMPOSE_PROJECT"
   echo "Compose file:    $ROOT/docker-compose.yml"
-  echo "Postgres volume: $BLENDIFY_PG_VOLUME"
-  echo "Redis volume:    $BLENDIFY_REDIS_VOLUME"
+  echo "Postgres volume: $MELOFUSE_PG_VOLUME"
+  echo "Redis volume:    $MELOFUSE_REDIS_VOLUME"
   echo
   compose ps
   echo
-  pg_state="$(docker volume inspect -f '{{.Name}} created={{.CreatedAt}}' "$BLENDIFY_PG_VOLUME" 2>/dev/null || echo "missing")"
-  redis_state="$(docker volume inspect -f '{{.Name}} created={{.CreatedAt}}' "$BLENDIFY_REDIS_VOLUME" 2>/dev/null || echo "missing")"
+  pg_state="$(docker volume inspect -f '{{.Name}} created={{.CreatedAt}}' "$MELOFUSE_PG_VOLUME" 2>/dev/null || echo "missing")"
+  redis_state="$(docker volume inspect -f '{{.Name}} created={{.CreatedAt}}' "$MELOFUSE_REDIS_VOLUME" 2>/dev/null || echo "missing")"
   echo "Volumes:"
   echo "  $pg_state"
   echo "  $redis_state"
 
   local orphan
-  orphan="$(docker volume ls -q | grep -E '^blendify-.+_blendify_(pg18|redis)_data$' || true)"
+  orphan="$(docker volume ls -q | grep -E '^melofuse-.+_melofuse_(pg18|redis)_data$' || true)"
   if [[ -n "$orphan" ]]; then
     echo
     echo "Orphan worktree volumes (not used by the shared project):"
@@ -634,9 +634,9 @@ print_infra_status() {
 }
 
 build_contracts() {
-  echo "→ Building @blendify/contracts"
+  echo "→ Building @melofuse/contracts"
   if ! npm run build:contracts; then
-    echo "✗ Failed to build @blendify/contracts. Aborting before launching services or changing data."
+    echo "✗ Failed to build @melofuse/contracts. Aborting before launching services or changing data."
     return 1
   fi
 }
@@ -685,7 +685,7 @@ bring_up() {
   if [[ "$run_migrate" == true ]]; then
     echo "→ Prisma generate + migrate deploy"
     npm run db:generate
-    npm run prisma:deploy -w @blendify/api
+    npm run prisma:deploy -w @melofuse/api
   fi
 
   launch_service "API" "dev:api" "$API_PID_FILE" "$LOG_DIR/api.log"
@@ -708,7 +708,7 @@ bring_up() {
 print_running() {
   local ai_started="$1"
   echo
-  echo "✓ Blendify is running"
+  echo "✓ Melofuse is running"
   echo "  Web  → http://127.0.0.1:$WEB_PORT"
   echo "  API  → http://127.0.0.1:$API_PORT"
   echo "  Docs → http://127.0.0.1:$API_PORT/api/docs"

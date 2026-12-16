@@ -4,12 +4,12 @@ import type {
   PlaylistKind,
   PopularityMode,
   TrackOrderMode,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type {
   IntentTrackReference,
   PlaylistIntent,
   UnsupportedConstraint,
-} from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts/ai-service';
 
 export type AiIntent = PlaylistIntent;
 export type AiTrackReference = IntentTrackReference;

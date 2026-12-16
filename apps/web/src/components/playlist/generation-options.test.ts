@@ -1,4 +1,4 @@
-import type { PlaylistGeneration } from "@blendify/contracts";
+import type { PlaylistGeneration } from "@melofuse/contracts";
 import { messages, type MessageKey } from "@/i18n/messages";
 import {
   buildRecipeSummary,

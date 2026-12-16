@@ -2,7 +2,7 @@ import { readTrackPopularity } from '@/domain/track/track-popularity';
 import { Track, type TrackArtist } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
-import type { ReleaseDatePrecision } from '@blendify/contracts';
+import type { ReleaseDatePrecision } from '@melofuse/contracts';
 import { readExplicit } from '@/domain/track/track-explicit';
 
 export type CachedTrack = {

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   GenerateDiscoverRequestSchema,
   GenerateMixRequestSchema,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { z } from 'zod';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';

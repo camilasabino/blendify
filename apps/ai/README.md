@@ -1,4 +1,4 @@
-# Blendify AI service
+# Melofuse AI service
 
 Private FastAPI service that interprets user-authored playlist requests for
 Create with AI. It turns text into typed, validated structured output and
@@ -40,11 +40,11 @@ request). `/docs` and `/openapi.json` are disabled when
 ## Contract
 
 The wire contract is owned by
-[`@blendify/contracts/ai-service`](../../packages/contracts/README.md) (Zod).
+[`@melofuse/contracts/ai-service`](../../packages/contracts/README.md) (Zod).
 The Pydantic models in `app/models/` mirror it, and both sides are tested
 against the normalized contract and shared fixtures in
 `packages/contracts/ai-service/`. To change it, edit the Zod schema, update the
-fixtures with `npm test -w @blendify/contracts -- -u`, then update the Pydantic
+fixtures with `npm test -w @melofuse/contracts -- -u`, then update the Pydantic
 models until `npm run test:ai` passes.
 
 ## Configuration
@@ -196,7 +196,7 @@ headers:
 |---|---|
 | `OTEL_SDK_DISABLED` | Application default `true`. Only `true`/`false`. |
 | `OTEL_TRACES_EXPORTER` | `none` (default; spans are created but not exported), `console` (local diagnostics, stdout), or `otlp`. One value. |
-| `OTEL_SERVICE_NAME` | Default `blendify-ai`. |
+| `OTEL_SERVICE_NAME` | Default `melofuse-ai`. |
 | `OTEL_RESOURCE_ATTRIBUTES` | Only `service.version` and `deployment.environment.name` (percent-decoded, at most 255 characters); any other key stops startup. `deployment.environment.name` defaults to `AI_SERVICE_ENV`; `service.version` is omitted unless supplied. |
 | `OTEL_TRACES_SAMPLER` | Only `parentbased_traceidratio` (default). |
 | `OTEL_TRACES_SAMPLER_ARG` | Ratio in [0, 1]; default `1.0`. |
@@ -243,7 +243,7 @@ the whole path only.
 
 The OTel middleware wraps the whole stack, so `RequestCorrelationMiddleware`
 and the error handlers run inside the request span. A valid lowercase UUID
-`X-Request-Id` becomes the `blendify.request_id` span attribute, using the same
+`X-Request-Id` becomes the `melofuse.request_id` span attribute, using the same
 validation as the logs. Valid W3C `traceparent`/`tracestate` continue the
 caller's trace; a missing or malformed header starts a new trace without
 affecting the request. The instrumentation extracts context with the
@@ -269,8 +269,8 @@ tasks is not verified.
 **Use-case and model spans** (`app/observability/model_call_tracing.py`).
 `create_app()` passes the runtime's `TracerProvider` to the interpreter and
 the refinement planner; without one they use a no-op tracer, never the global
-provider. Each operation gets one INTERNAL span, `blendify.ai.interpret` or
-`blendify.ai.refine`, covering `StructuredModelCaller.call` (the output
+provider. Each operation gets one INTERNAL span, `melofuse.ai.interpret` or
+`melofuse.ai.refine`, covering `StructuredModelCaller.call` (the output
 validation and retry loop, the same boundary as the `ai.model_call` event).
 Inside it, each provider invocation (one `generate_intent` call plus the
 validation of its output, the same boundary as an `ai.model_request` event)
@@ -287,8 +287,8 @@ they are written: the model span for `ai.model_request`, the use-case span for
 
 | Span | Attributes |
 |---|---|
-| Use case | `blendify.ai.operation`, `blendify.ai.prompt.version` (the version sent), `blendify.request_id` (when valid), `blendify.ai.result` (`completed`/`failed`), `blendify.ai.outcome` (the result's own bounded outcome), `blendify.ai.error_code` (the service error code). |
-| Model | `gen_ai.provider.name`, `gen_ai.operation.name`, `gen_ai.request.model` (from the adapter), `gen_ai.response.model` (only if the provider reported it), `gen_ai.usage.input_tokens`/`output_tokens` (only if reported, for this invocation alone), `blendify.ai.operation`, `blendify.ai.prompt.version`, `blendify.ai.attempt` (1-based, as in the logs), `blendify.ai.result` (the `ai.model_request` result), `blendify.ai.validation_error_count` (count only). |
+| Use case | `melofuse.ai.operation`, `melofuse.ai.prompt.version` (the version sent), `melofuse.request_id` (when valid), `melofuse.ai.result` (`completed`/`failed`), `melofuse.ai.outcome` (the result's own bounded outcome), `melofuse.ai.error_code` (the service error code). |
+| Model | `gen_ai.provider.name`, `gen_ai.operation.name`, `gen_ai.request.model` (from the adapter), `gen_ai.response.model` (only if the provider reported it), `gen_ai.usage.input_tokens`/`output_tokens` (only if reported, for this invocation alone), `melofuse.ai.operation`, `melofuse.ai.prompt.version`, `melofuse.ai.attempt` (1-based, as in the logs), `melofuse.ai.result` (the `ai.model_request` result), `melofuse.ai.validation_error_count` (count only). |
 
 Usage is never summed onto the use-case or request spans; the aggregate stays
 in `ai.model_call`. A failure sets status `ERROR` and `error.type`: the
@@ -316,7 +316,7 @@ together with a `gen_ai.prompt.name`, which the service does not have.
 **Export allowlist** (`app/observability/span_privacy.py`). Every exporter,
 console included, receives copies of spans that keep only the exact attribute
 names listed there: the HTTP attributes `http.method`, `http.route`,
-`http.status_code`, `http.scheme`, `http.flavor`; `blendify.request_id`; the
+`http.status_code`, `http.scheme`, `http.flavor`; `melofuse.request_id`; the
 use-case and model attributes in the table above; and `error.type`. No
 attribute is allowed by prefix. Span events (including recorded exceptions) are
 dropped, link attributes are removed, and status descriptions are cleared.
@@ -374,20 +374,20 @@ Destination attributes (exact keys; nothing is forwarded by prefix):
 |---|---|---|
 | `langfuse.observation.type` | `generation` for a CLIENT span with `gen_ai.operation.name`; `span` otherwise | Every span |
 | `langfuse.observation.model.name` | `gen_ai.response.model`, else `gen_ai.request.model`; omitted when neither is known | Generations |
-| `langfuse.observation.metadata.operation` | `blendify.ai.operation` | Use case, generation |
-| `langfuse.observation.metadata.prompt_version` | `blendify.ai.prompt.version` | Use case, generation |
+| `langfuse.observation.metadata.operation` | `melofuse.ai.operation` | Use case, generation |
+| `langfuse.observation.metadata.prompt_version` | `melofuse.ai.prompt.version` | Use case, generation |
 | `langfuse.observation.metadata.provider` | `gen_ai.provider.name` | Generation |
-| `langfuse.observation.metadata.attempt` | `blendify.ai.attempt` | Generation |
-| `langfuse.observation.metadata.result` | `blendify.ai.result` | Use case, generation |
-| `langfuse.observation.metadata.outcome` | `blendify.ai.outcome` | Use case |
-| `langfuse.observation.metadata.error_code` | `blendify.ai.error_code` | Use case |
+| `langfuse.observation.metadata.attempt` | `melofuse.ai.attempt` | Generation |
+| `langfuse.observation.metadata.result` | `melofuse.ai.result` | Use case, generation |
+| `langfuse.observation.metadata.outcome` | `melofuse.ai.outcome` | Use case |
+| `langfuse.observation.metadata.error_code` | `melofuse.ai.error_code` | Use case |
 | `langfuse.observation.metadata.error_type` | `error.type` | Failed use case or generation |
 
 Metadata values are strings (integers are converted), copied only when they
 match `[A-Za-z0-9_.:-]{1,64}`; anything else is omitted, never replaced.
 Values are never inferred from a parent or sibling: a failed attempt keeps its
 own `result` and `error_type` under a successful use case. The request span
-gets only its type; `blendify.request_id` stays a plain attribute (correlation,
+gets only its type; `melofuse.request_id` stays a plain attribute (correlation,
 not a dashboard dimension). No user, session, tag, input, output, prompt link,
 usage, cost or environment attribute is added. Langfuse's own mapping is relied
 on for the rest: `gen_ai.usage.input_tokens`/`output_tokens` → usage

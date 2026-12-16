@@ -85,11 +85,21 @@ describe('Create home', () => {
       ).toHaveAttribute('href', '/app/ai')
     })
 
-    it('states the limit of each method', () => {
+    it('presents each method with its symbol, title and description only', () => {
       renderHome()
 
-      expect(screen.getByText('Up to 12 artists or 5 genres')).toBeVisible()
-      expect(screen.getByText('One artist or one song')).toBeVisible()
+      const methods = within(
+        screen.getByRole('list', { name: 'Ways to create' }),
+      ).getAllByRole('link')
+      expect(methods.map((method) => method.textContent)).toEqual([
+        'MixCombine artists or genres into one playlist.',
+        'DiscoverStart with one artist or song and explore related music.',
+        'Create with AIDescribe the playlist you have in mind.',
+      ])
+      for (const method of methods) {
+        expect(method).toHaveClass('group', 'bg-tile', 'hover:bg-tile-hover')
+        expect(method.querySelectorAll('svg g[data-layer]')).toHaveLength(3)
+      }
     })
 
     it('has no eyebrow above the headline', () => {
@@ -138,7 +148,7 @@ describe('Create home', () => {
         '/app/discover',
         '/app/ai',
       ])
-      expect(screen.queryByText('Also in Blendify')).toBeNull()
+      expect(screen.queryByText('Also in Melofuse')).toBeNull()
       expect(screen.queryByRole('link', { name: /Stats/ })).toBeNull()
       expect(
         screen.queryByRole('button', { name: 'Connect Spotify' }),
@@ -388,6 +398,7 @@ describe('Create home', () => {
       const methods = screen.getByRole('list', { name: 'Ways to create' })
       expect(within(methods).getAllByRole('listitem')).toHaveLength(3)
       expect(within(methods).queryByRole('link')).toBeNull()
+      expect(methods.querySelector('.group, .hover\\:bg-tile-hover')).toBeNull()
       expect(
         screen.queryByRole('region', { name: 'Playlist creation' }),
       ).toBeNull()
@@ -410,7 +421,7 @@ describe('Create home', () => {
         screen.getByRole('heading', { level: 1, name: '¿Qué quieres crear?' }),
       ).toBeVisible()
       expect(methodLinks('Formas de crear')).toHaveLength(3)
-      expect(screen.getByText('Hasta 12 artistas o 5 géneros')).toBeVisible()
+      expect(screen.queryByText(/Hasta \d+ artistas/)).toBeNull()
     })
 
     it('asks the question in Brazilian Portuguese', () => {
@@ -426,7 +437,7 @@ describe('Create home', () => {
         }),
       ).toBeVisible()
       expect(methodLinks('Formas de criar')).toHaveLength(3)
-      expect(screen.getByText('Até 12 artistas ou 5 gêneros')).toBeVisible()
+      expect(screen.queryByText(/Até \d+ artistas/)).toBeNull()
     })
   })
 })

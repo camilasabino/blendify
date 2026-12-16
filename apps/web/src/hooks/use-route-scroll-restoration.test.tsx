@@ -166,13 +166,13 @@ describe('useRouteScrollRestoration', () => {
     window.dispatchEvent(new Event('pagehide'))
 
     expect(
-      JSON.parse(sessionStorage.getItem('blendify.scrollPositions') ?? '[]'),
+      JSON.parse(sessionStorage.getItem('melofuse.scrollPositions') ?? '[]'),
     ).toEqual([['default', 320]])
   })
 
   it('restores the position saved before a reload', () => {
     sessionStorage.setItem(
-      'blendify.scrollPositions',
+      'melofuse.scrollPositions',
       JSON.stringify([['default', 750]]),
     )
 

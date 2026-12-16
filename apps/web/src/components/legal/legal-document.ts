@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/messages'
 
-export const PRIVACY_CONTACT_EMAIL = 'privacy@blendifymusic.com'
-export const GENERAL_CONTACT_EMAIL = 'hello@blendifymusic.com'
+export const PRIVACY_CONTACT_EMAIL = 'privacy@melofuse.app'
+export const GENERAL_CONTACT_EMAIL = 'hello@melofuse.app'
 
 const LEGAL_DATE_SEPARATOR: Record<Locale, string> = {
   en: '-',

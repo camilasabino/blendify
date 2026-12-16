@@ -131,7 +131,7 @@ test.describe('Spotify connection failure feedback', () => {
     await page.goto('/?auth_error=access_restricted')
 
     const notice = page.getByRole('status')
-    await expect(notice).toContainText('isn’t enabled to connect with Blendify')
+    await expect(notice).toContainText('isn’t enabled to connect with Melofuse')
     await expect(notice.getByRole('button', { name: 'Connect Spotify' })).toHaveCount(
       0,
     )
@@ -149,13 +149,13 @@ test.describe('Spotify connection failure feedback', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Spotify access' }),
     ).toBeVisible()
-    await expect(page).toHaveTitle('Spotify access · Blendify')
+    await expect(page).toHaveTitle('Spotify access · Melofuse')
     await expect(page.getByRole('button', { name: 'Connect Spotify' })).toHaveCount(
       0,
     )
     expect(spotifyLogin).toEqual([])
 
-    await page.getByRole('link', { name: 'Continue in Blendify' }).click()
+    await page.getByRole('link', { name: 'Continue in Melofuse' }).click()
 
     await expect(page).toHaveURL(/\/app$/)
     await expect(
@@ -183,10 +183,10 @@ test.describe('Spotify connection failure feedback', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Spotify access' }),
     ).toBeInViewport()
-    const continueInBlendify = page.getByRole('link', {
-      name: 'Continue in Blendify',
+    const continueInMelofuse = page.getByRole('link', {
+      name: 'Continue in Melofuse',
     })
-    await continueInBlendify.scrollIntoViewIfNeeded()
-    await expect(continueInBlendify).toBeInViewport()
+    await continueInMelofuse.scrollIntoViewIfNeeded()
+    await expect(continueInMelofuse).toBeInViewport()
   })
 })

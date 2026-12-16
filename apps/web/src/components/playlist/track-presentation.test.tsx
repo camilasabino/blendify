@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { AiRefinementDiffDto, TrackDto } from '@blendify/contracts'
+import type { AiRefinementDiffDto, TrackDto } from '@melofuse/contracts'
 import { AiRefinementDiff } from '@/components/ai/ai-refinement-diff'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'

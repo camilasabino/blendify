@@ -1,4 +1,4 @@
-import type { ApiErrorResponse, GenerationProgress } from '@blendify/contracts';
+import type { ApiErrorResponse, GenerationProgress } from '@melofuse/contracts';
 import type { Request, Response } from 'express';
 import { monotonicProgressReporter } from '@/application/services/generation-progress.tracker';
 import { toApiErrorResponse } from './api-error-response';

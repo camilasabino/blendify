@@ -3,7 +3,7 @@ import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   StartPlaybackRequestSchema,
   type StartPlaybackRequest,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { ControlPlaybackUseCase } from '@/application/use-cases/control-playback.use-case';
 import { User } from '@/domain/user/user.entity';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';

@@ -8,7 +8,7 @@ import {
   publicationAvailabilityNote,
   spotifySelectionNote,
 } from "./library-list-helpers";
-import type { AvailabilityCheckResult } from "@blendify/contracts";
+import type { AvailabilityCheckResult } from "@melofuse/contracts";
 import { en } from "@/i18n/locales/en";
 import type { MessageKey } from "@/i18n/messages";
 import { activePlaylist } from "@/test/playlist-fixtures";
@@ -106,7 +106,7 @@ describe("buildAvailabilitySummary", () => {
         translate,
       ),
     ).toBe(
-      "Spotify is temporarily limiting requests from Blendify and asked to wait about 30 seconds before trying again. 1 confirmed in your Spotify library. The rest kept their previous status.",
+      "Spotify is temporarily limiting requests from Melofuse and asked to wait about 30 seconds before trying again. 1 confirmed in your Spotify library. The rest kept their previous status.",
     );
   });
 
@@ -143,7 +143,7 @@ describe("buildAvailabilitySummary", () => {
         },
         translate,
       ),
-    ).toBe("No publications to check. Saved creations stay in Blendify.");
+    ).toBe("No publications to check. Saved creations stay in Melofuse.");
   });
 });
 
@@ -224,7 +224,7 @@ describe("pendingReferencesRemovedPlaylist", () => {
       pendingReferencesRemovedPlaylist(
         {
           kind: "bulk",
-          action: "remove_from_blendify",
+          action: "remove_from_melofuse",
           playlistIds: ["a", "b"],
           count: 2,
         },
@@ -238,7 +238,7 @@ describe("pendingReferencesRemovedPlaylist", () => {
       pendingReferencesRemovedPlaylist(
         {
           kind: "bulk",
-          action: "remove_from_blendify",
+          action: "remove_from_melofuse",
           playlistIds: ["a", "b"],
           count: 2,
         },

@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import {
   SpotifyPreviewSchema,
   SpotifyPreviewStateSchema,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
 import { PlaylistPublishIncompleteError } from '@/domain/errors/playlist-publish-incomplete.error';

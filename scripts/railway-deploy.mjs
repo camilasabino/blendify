@@ -156,7 +156,7 @@ async function readCi(fetchImpl, env, sha) {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${env.GITHUB_TOKEN}`,
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'blendify-railway-deploy',
+        'User-Agent': 'melofuse-railway-deploy',
       },
     })
   } catch {

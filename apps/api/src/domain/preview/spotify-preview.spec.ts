@@ -12,7 +12,7 @@ import {
   SPOTIFY_PREVIEW_TTL_MS,
   assertOutcomeOutlivesPreview,
 } from './spotify-preview.policy';
-import { SpotifyPreviewIdSchema } from '@blendify/contracts';
+import { SpotifyPreviewIdSchema } from '@melofuse/contracts';
 import { startPublication } from '@/domain/publication/spotify-destination';
 import { previewPlaylist } from '@/application/use-cases/spotify-preview-world.testing';
 

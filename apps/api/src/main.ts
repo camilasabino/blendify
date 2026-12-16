@@ -26,10 +26,10 @@ async function bootstrap() {
 
   if (config.get<string>('NODE_ENV') !== 'production') {
     const swagger = new DocumentBuilder()
-      .setTitle('Blendify API')
+      .setTitle('Melofuse API')
       .setDescription('Build Spotify playlists from your favorite artists')
       .setVersion('1.0')
-      .addCookieAuth('blendify_session')
+      .addCookieAuth('melofuse_session')
       .build();
     SwaggerModule.setup(
       'api/docs',

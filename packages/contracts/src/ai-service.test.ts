@@ -210,7 +210,7 @@ describe('AI provider-content firewall', () => {
     [
       'a generated playlist',
       {
-        name: 'Blendify · Mix',
+        name: 'Melofuse · Mix',
         tracks: [{ id: 'track-1', uri: 'spotify:track:track-1' }],
         coverImageUrl: 'https://i.scdn.co/image/cover',
       },

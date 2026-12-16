@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'blendify.persistToLibrary'
+const STORAGE_KEY = 'melofuse.persistToLibrary'
 
 export function readPersistToLibraryPreference(): boolean {
   try {

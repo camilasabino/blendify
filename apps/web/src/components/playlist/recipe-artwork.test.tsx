@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { PlaylistDetail, PlaylistGeneration } from '@blendify/contracts'
+import type { PlaylistDetail, PlaylistGeneration } from '@melofuse/contracts'
 import { DiscoverPlaylistForm } from '@/components/playlist/discover-playlist-form'
 import { MixPlaylistForm } from '@/components/playlist/mix-playlist-form'
 import {

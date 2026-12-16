@@ -24,8 +24,8 @@ const SHARE_URL =
   'https://soundiiz.com/go/import-playlist/0123456789abcdef0123456789abcdef';
 
 const playlist: TransferPlaylist = {
-  title: 'Blendify · Mix · Daft Punk',
-  description: 'Made with Blendify from Daft Punk.',
+  title: 'Melofuse · Mix · Daft Punk',
+  description: 'Made with Melofuse from Daft Punk.',
   tracks: [
     {
       title: 'Get Lucky',
@@ -98,7 +98,7 @@ describe('SoundiizPlaylistTransferAdapter', () => {
       'Get Lucky',
       'Pharrell Williams',
       'USQX91300105',
-      'Blendify · Mix',
+      'Melofuse · Mix',
       '0123456789abcdef',
       'Missing track title',
     ]) {
@@ -125,9 +125,9 @@ describe('SoundiizPlaylistTransferAdapter', () => {
 
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(mockPost).toHaveBeenCalledWith(SOUNDIIZ_IMPORT_URL, {
-      title: 'Blendify · Mix · Daft Punk',
-      sourceName: 'Blendify',
-      description: 'Made with Blendify from Daft Punk.',
+      title: 'Melofuse · Mix · Daft Punk',
+      sourceName: 'Melofuse',
+      description: 'Made with Melofuse from Daft Punk.',
       tracklist: [
         {
           title: 'Get Lucky',

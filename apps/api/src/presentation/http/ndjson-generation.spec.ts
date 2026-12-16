@@ -1,4 +1,4 @@
-import type { GenerationPhase, GenerationProgress } from '@blendify/contracts';
+import type { GenerationPhase, GenerationProgress } from '@melofuse/contracts';
 import type { Response } from 'express';
 import { writeNdjsonGeneration } from './ndjson-generation';
 

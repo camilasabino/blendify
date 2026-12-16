@@ -51,7 +51,7 @@ return 1
 `;
 
 const MEMORY_SWEEP_INTERVAL_MS = 60 * 1000;
-const OWNER_INDEX_KEY_PREFIX = 'blendify:owner';
+const OWNER_INDEX_KEY_PREFIX = 'melofuse:owner';
 // Longer than the longest TTL of any entry registered under an owner.
 const OWNER_INDEX_TTL_MS = 48 * 60 * 60 * 1000;
 const PURGE_CHUNK_SIZE = 500;

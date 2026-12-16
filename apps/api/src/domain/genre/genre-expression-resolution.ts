@@ -1,4 +1,4 @@
-import { foldedGenreLookupKey, type MusicRegion } from '@blendify/contracts';
+import { foldedGenreLookupKey, type MusicRegion } from '@melofuse/contracts';
 import { MAX_GENRES } from '@/domain/constants';
 import {
   findGenre,

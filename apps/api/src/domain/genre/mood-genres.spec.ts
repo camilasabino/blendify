@@ -1,4 +1,4 @@
-import { AI_MOODS } from '@blendify/contracts';
+import { AI_MOODS } from '@melofuse/contracts';
 import { MAX_GENRES } from '@/domain/constants';
 import { GENRE_CATALOG } from './genre-catalog';
 import moodGenreMap from './data/mood-genre-map.json';

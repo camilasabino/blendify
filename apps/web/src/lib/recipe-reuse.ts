@@ -4,7 +4,7 @@ import type {
   PopularityMode,
   SelectionFilters,
   TrackOrderMode,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import type { Artist, Genre } from '@/lib/api'
 import { DISCOVER_PATH, MIX_PATH } from '@/lib/app-routes'
 

@@ -72,7 +72,7 @@ const RESIDUAL_DATA = [
 ];
 
 function migrationsCopy() {
-  const directory = mkdtempSync(join(tmpdir(), 'blendify-migrations-'));
+  const directory = mkdtempSync(join(tmpdir(), 'melofuse-migrations-'));
   const add = (path: string) =>
     cpSync(join(PRISMA, path), join(directory, path), { recursive: true });
   add('schema.prisma');

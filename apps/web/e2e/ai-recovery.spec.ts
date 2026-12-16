@@ -1,5 +1,5 @@
 import type { Page, Request, Route } from '@playwright/test'
-import type { AiSessionStateDto } from '@blendify/contracts'
+import type { AiSessionStateDto } from '@melofuse/contracts'
 import { expect, test } from './fixtures/test'
 import { mockGuestSession } from './fixtures/api-mocks'
 import {
@@ -13,7 +13,7 @@ import {
 
 const CREATE_URL = '**/api/ai/sessions'
 const SESSION_URL = `**/api/ai/sessions/${AI_REVIEW_SESSION_ID}`
-const TITLE = 'Blendify · Mix · Radiohead + Interpol'
+const TITLE = 'Melofuse · Mix · Radiohead + Interpol'
 const PROVIDER_FAILURE = {
   code: 'CATALOG_UNAVAILABLE',
   category: 'provider_unavailable',
@@ -105,7 +105,7 @@ test.describe('Create with AI failure recovery', () => {
 
     await page.getByRole('button', { name: 'Try again' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Here’s what Blendify understood' })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeFocused()
     await expect(page.getByRole('button', { name: 'Create preview' })).toBeEnabled()
     expect(interpretations.map((request) => request.postDataJSON())).toEqual([
       { prompt: AI_REVIEW_PROMPT },
@@ -147,7 +147,7 @@ test.describe('Create with AI failure recovery', () => {
       'Spotify isn’t responding right now. Try again in a few minutes.',
     )
     await expect(page.getByText('Catalog provider detail')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Here’s what Blendify understood' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Try again' }).click()
 
@@ -169,7 +169,7 @@ test.describe('Create with AI failure recovery', () => {
       curatedResult: null,
     })
     await page.addInitScript({
-      content: `sessionStorage.setItem('blendify.aiSession', ${JSON.stringify(stored)})`,
+      content: `sessionStorage.setItem('melofuse.aiSession', ${JSON.stringify(stored)})`,
     })
     const interpretations = trackRequests(page, 'POST', /\/api\/ai\/sessions$/)
     await page.route(SESSION_URL, (route) =>
@@ -188,12 +188,12 @@ test.describe('Create with AI failure recovery', () => {
     await expect(page.getByRole('textbox', { name: 'Playlist request' })).toHaveValue(
       AI_REVIEW_PROMPT,
     )
-    expect(await page.evaluate(() => sessionStorage.getItem('blendify.aiSession'))).toBeNull()
+    expect(await page.evaluate(() => sessionStorage.getItem('melofuse.aiSession'))).toBeNull()
     expect(interpretations).toHaveLength(0)
 
     await page.getByRole('button', { name: 'Review request' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Here’s what Blendify understood' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeVisible()
     expect(interpretations).toHaveLength(1)
     expect(interpretations[0].postDataJSON()).toEqual({ prompt: AI_REVIEW_PROMPT })
   })

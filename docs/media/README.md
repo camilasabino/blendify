@@ -1,4 +1,4 @@
-# Blendify product media
+# Melofuse product media
 
 Screenshots used in the root `README.md`. Keep this set small, current, and
 free of personal Spotify data. The social preview card lives in
@@ -52,14 +52,14 @@ Shared sizing (real Product Tour and synthetic script):
 These rules apply to the mocked pipeline, not to owner Product Tour captures:
 
 - Never make a real Spotify, Last.fm, Soundiiz, or AI-provider call from the
-  script. Mock Blendify's API at the browser boundary with Playwright's
+  script. Mock Melofuse's API at the browser boundary with Playwright's
   `page.route`, the same technique as `apps/web/e2e/fixtures`, and use
   generic, non-personal data: a user with no display name or avatar,
   representative playlist and stats data, and synthetic tracks. Block every
   request that is not to the local dev server.
 - Create with AI screens reuse the deterministic session fixtures in
   `apps/web/e2e/fixtures/ai-sessions.ts`, the same ones behind
-  `npm run visual:ai -w @blendify/web`, with the artists and prompt overridden
+  `npm run visual:ai -w @melofuse/web`, with the artists and prompt overridden
   by fictional ones. No prompt reaches a model.
 - Use fictional artists, songs and albums, and artwork generated locally
   (SVG gradients served by the mock). Use a user without a real name or
@@ -75,8 +75,8 @@ npm run docs:screenshots -- --only mix-artists,library,playlist-preview
 npm run docs:screenshots -- --out /tmp/check      # render elsewhere, e.g. to verify
 
 # Worktree-safe: reuse an already-running Vite (mocks still isolate /api)
-BLENDIFY_DOCS_SHOTS_ORIGIN=http://127.0.0.1:5177 \
-BLENDIFY_DOCS_SHOTS_USE_EXISTING=1 \
+MELOFUSE_DOCS_SHOTS_ORIGIN=http://127.0.0.1:5177 \
+MELOFUSE_DOCS_SHOTS_USE_EXISTING=1 \
 npm run docs:screenshots
 ```
 
@@ -85,8 +85,8 @@ It needs the repository dependencies (`npm ci`), Chromium for Playwright and
 `cwebp` (`brew install webp`). By default it starts its own Vite instance on
 `http://127.0.0.1:5173` with `VITE_API_URL` pointing at that same origin, and
 refuses to run if the port is already taken, so it can never reach a local API
-or a real one. Set `BLENDIFY_DOCS_SHOTS_ORIGIN` (and optionally
-`BLENDIFY_DOCS_SHOTS_USE_EXISTING=1`) when another worktree already holds 5173.
+or a real one. Set `MELOFUSE_DOCS_SHOTS_ORIGIN` (and optionally
+`MELOFUSE_DOCS_SHOTS_USE_EXISTING=1`) when another worktree already holds 5173.
 No credentials, `.env` files or accounts are involved.
 
 - **Synthetic data only:** fictional artists, songs and albums plus SVG artwork
@@ -132,13 +132,16 @@ cwebp -q 80 screenshot.png -o docs/media/screenshot.webp
 
 ## Social preview
 
-`docs/brand/social-preview.svg` is the editable source and
+`docs/brand/social-preview.svg` is the vector source and
 `docs/brand/social-preview.png` (1280×640, the size GitHub recommends; PNG,
-under 1 MB) is the exported card. It uses the modular Blendify mark, the
-Listening Room charcoal, amber and cream palette, and the Funnel Display and
-Funnel Sans fonts, with no UI screenshot and no third-party logos.
+under 1 MB) is the exported card. It uses the Melofuse master-cut isotype and
+wordmark, the approved tagline, and the Listening Room charcoal, amber and
+cream palette, with no UI screenshot and no third-party logos. All text is
+outlined, so the SVG renders the same without fonts.
 
-To re-export, open the SVG in a browser at 1280×640 with network access (it
-loads Funnel Display and Funnel Sans from Google Fonts) and save a PNG
-screenshot. GitHub does not read the
+Both files come from the approved Melofuse identity kit, which also owns the
+export; do not redraw or re-export them by hand. The isotype and lockup SVGs
+next to them are copies from the same kit.
+
+GitHub does not read the
 file from the repository: upload it under Settings → General → Social preview.

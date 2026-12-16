@@ -44,7 +44,7 @@ describe('toApiErrorResponse', () => {
     });
   });
 
-  it('passes the wait Spotify asked for on an unavailable read without Blendify estimates', () => {
+  it('passes the wait Spotify asked for on an unavailable read without Melofuse estimates', () => {
     const failure = {
       operation: 'searchArtists',
       category: 'upstream_error' as const,

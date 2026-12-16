@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { PlaylistAvailability } from "@blendify/contracts";
+import type { PlaylistAvailability } from "@melofuse/contracts";
 import { LibraryList } from "@/components/playlist/library-list";
 import {
   jsonResponse,
@@ -105,7 +105,7 @@ describe("Library publication availability feedback", () => {
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: /More actions/ }));
     expect(
-      screen.getByRole("menuitem", { name: "Remove from Blendify" }),
+      screen.getByRole("menuitem", { name: "Remove from Melofuse" }),
     ).toBeVisible();
     expect(
       screen.queryByRole("menuitem", { name: "Remove from Spotify" }),

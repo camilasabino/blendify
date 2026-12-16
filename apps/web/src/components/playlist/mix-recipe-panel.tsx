@@ -4,7 +4,7 @@ import {
   type PopularityMode,
   type SelectionFilters,
   type TrackOrderMode,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import {

@@ -1,4 +1,4 @@
-import { PopularityMode, TrackOrderMode } from '@blendify/contracts';
+import { PopularityMode, TrackOrderMode } from '@melofuse/contracts';
 import { GenerateArtistMixSchema } from './generate-artist-mix.dto';
 
 describe('GenerateArtistMixSchema', () => {

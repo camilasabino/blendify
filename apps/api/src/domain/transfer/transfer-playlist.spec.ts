@@ -1,4 +1,4 @@
-import type { PlaylistGeneration } from '@blendify/contracts';
+import type { PlaylistGeneration } from '@melofuse/contracts';
 import { MAX_TRACKS } from '@/domain/constants';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import { Track } from '@/domain/track/track.entity';
@@ -44,7 +44,7 @@ function makeTrack(
 
 function makePlaylist(tracks: Track[], description?: string) {
   return GeneratedPlaylist.create({
-    name: 'Blendify · Mix · Daft Punk',
+    name: 'Melofuse · Mix · Daft Punk',
     description,
     generation,
     seeds: [{ type: 'artist', id: 'daft-punk', name: 'Daft Punk' }],
@@ -56,12 +56,12 @@ describe('toTransferPlaylist', () => {
   it('maps title, description, and a single track', () => {
     const playlist = makePlaylist(
       [makeTrack(1, { isrc: 'usqx91300105' })],
-      'Made with Blendify from Daft Punk.',
+      'Made with Melofuse from Daft Punk.',
     );
 
     expect(toTransferPlaylist(playlist)).toEqual({
-      title: 'Blendify · Mix · Daft Punk',
-      description: 'Made with Blendify from Daft Punk.',
+      title: 'Melofuse · Mix · Daft Punk',
+      description: 'Made with Melofuse from Daft Punk.',
       tracks: [
         { title: 'Song 1', artists: ['Daft Punk'], isrc: 'USQX91300105' },
       ],

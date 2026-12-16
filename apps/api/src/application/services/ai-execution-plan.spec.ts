@@ -1,4 +1,4 @@
-import { emptySelectionFilters } from '@blendify/contracts';
+import { emptySelectionFilters } from '@melofuse/contracts';
 import type { AiIntent } from '@/domain/ai/ai-intent';
 import type { ResolvedAiSeeds } from '@/domain/ai/ai-resolved-seeds';
 import { MAX_TRACKS } from '@/domain/constants';

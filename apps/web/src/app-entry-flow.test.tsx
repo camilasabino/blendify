@@ -17,7 +17,7 @@ import {
   stubApi,
   testUser, ACCEPTED_TERMS } from '@/test/app-harness'
 
-const RETURN_TARGET_KEY = 'blendify.appReturnTo'
+const RETURN_TARGET_KEY = 'melofuse.appReturnTo'
 const AI_SESSION_ROUTE = `GET /api/ai/sessions/${AI_SESSION_ID}`
 
 function LocationProbe() {
@@ -101,7 +101,7 @@ describe('Landing entry', () => {
       ),
     ).toBeVisible()
     expect(
-      screen.getByText('Only enabled Spotify accounts can connect to Blendify.'),
+      screen.getByText('Only enabled Spotify accounts can connect to Melofuse.'),
     ).toBeVisible()
     expect(screen.queryByText(/Connecting Spotify is optional/i)).toBeNull()
     expect(screen.queryByText(/created as private/i)).toBeNull()
@@ -168,7 +168,7 @@ describe('Landing entry', () => {
     })
     renderApp('/')
 
-    await screen.findByRole('heading', { level: 1, name: 'Blend the music you love into new playlists.' })
+    await screen.findByRole('heading', { level: 1, name: 'Fuse the music you love into new playlists.' })
     expect(
       screen.queryByRole('link', { name: 'Continue without Spotify' }),
     ).toBeNull()
@@ -182,14 +182,14 @@ describe('Landing entry', () => {
 })
 
 describe('OAuth feedback on the landing page', () => {
-  it('keeps a failure visible even when a Blendify session is still valid', async () => {
+  it('keeps a failure visible even when a Melofuse session is still valid', async () => {
     const user = userEvent.setup()
     setAuthState(testUser)
     stubApi({})
     renderApp('/?auth_error=access_restricted')
 
     const notice = await screen.findByRole('status')
-    expect(notice).toHaveTextContent(/isn’t enabled to connect with Blendify/i)
+    expect(notice).toHaveTextContent(/isn’t enabled to connect with Melofuse/i)
     expect(
       within(notice).queryByRole('button', { name: 'Connect Spotify' }),
     ).toBeNull()
@@ -198,7 +198,7 @@ describe('OAuth feedback on the landing page', () => {
     ).toHaveAttribute('href', '/spotify-access')
     await waitFor(() => expect(location()).toHaveTextContent(/^\/$/))
     expect(
-      screen.getByRole('link', { name: 'Go to Blendify' }),
+      screen.getByRole('link', { name: 'Go to Melofuse' }),
     ).toHaveAttribute('href', '/app')
     expect(screen.queryByRole('link', { name: 'Learn more' })).toBeNull()
 
@@ -323,7 +323,7 @@ describe('Contextual Spotify connection', () => {
     expect(
       await screen.findByRole('button', { name: 'Save to Spotify' }),
     ).toBeVisible()
-    expect(sessionStorage.getItem('blendify.aiSession')).not.toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).not.toBeNull()
     expect(sessionStorage.getItem(RETURN_TARGET_KEY)).toBeNull()
     expect(calls.filter((call) => call.method === 'POST')).toEqual([])
   })
@@ -342,7 +342,7 @@ describe('App shell logo', () => {
     stubApi({})
     renderApp(route)
 
-    const logo = await screen.findByRole('link', { name: 'Blendify home' })
+    const logo = await screen.findByRole('link', { name: 'Melofuse home' })
     expect(logo).toHaveAttribute('href', '/app')
   })
 })

@@ -1,5 +1,5 @@
 import type { Page, Request, Route } from '@playwright/test'
-import type { AiRefinementDto, AiSessionStateDto } from '@blendify/contracts'
+import type { AiRefinementDto, AiSessionStateDto } from '@melofuse/contracts'
 import { expect, test } from './fixtures/test'
 import { mockAuthenticatedSession, mockGuestSession } from './fixtures/api-mocks'
 import {
@@ -17,7 +17,7 @@ import {
 
 const SESSION_URL = `**/api/ai/sessions/${AI_REVIEW_SESSION_ID}`
 const REFINE_URL = `${SESSION_URL}/refinements`
-const TITLE = 'Blendify · Mix · Radiohead + Interpol'
+const TITLE = 'Melofuse · Mix · Radiohead + Interpol'
 
 type ServerSession = { state: AiSessionStateDto }
 
@@ -41,7 +41,7 @@ async function restore(page: Page, server: ServerSession, title: string | null =
     curatedResult: null,
   })
   await page.addInitScript({
-    content: `sessionStorage.setItem('blendify.aiSession', ${JSON.stringify(stored)})`,
+    content: `sessionStorage.setItem('melofuse.aiSession', ${JSON.stringify(stored)})`,
   })
   await page.route(SESSION_URL, (route) => route.fulfill({ json: server.state }))
 }
@@ -278,7 +278,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
     await expect(
       page.getByText(
-        'No songs would change. Apply to save these settings, and Blendify will follow them in your next changes.',
+        'No songs would change. Apply to save these settings, and Melofuse will follow them in your next changes.',
       ),
     ).toBeVisible()
     await expect(page.getByText('Your current songs stay the same.')).toBeVisible()
@@ -364,7 +364,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'No changes needed' })).toBeFocused()
     await expect(
       page.getByText(
-        'That proposal is no longer current. Blendify loaded the latest version of your playlist.',
+        'That proposal is no longer current. Melofuse loaded the latest version of your playlist.',
       ),
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toHaveCount(0)
@@ -402,7 +402,7 @@ test.describe('Create with AI refinement', () => {
 
     await expect(
       page.getByText(
-        'That proposal is no longer current. Blendify loaded the latest version of your playlist.',
+        'That proposal is no longer current. Melofuse loaded the latest version of your playlist.',
       ),
     ).toBeVisible()
     expect(server.state.refinement?.id).toBe('e2e-refinement-newer')

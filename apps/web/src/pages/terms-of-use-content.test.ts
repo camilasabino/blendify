@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@blendify/contracts'
+import { TERMS_VERSION } from '@melofuse/contracts'
 import { formatLegalDate, type LegalDocument } from '@/components/legal/legal-document'
 import { LOCALES } from '@/i18n/messages'
 import { TERMS_OF_USE, TERMS_OF_USE_EFFECTIVE } from './terms-of-use-content'
@@ -50,7 +50,7 @@ describe('TERMS_OF_USE', () => {
         /derivative works/i,
         /reverse engineer/i,
         /except to the extent that applicable law allows/i,
-        /Blendify, not Spotify, is responsible/i,
+        /Melofuse, not Spotify, is responsible/i,
         /not liable to you/i,
         /third-party beneficiary/i,
       ],
@@ -60,7 +60,7 @@ describe('TERMS_OF_USE', () => {
         /obras derivadas/i,
         /ingeniería inversa/i,
         /salvo en la medida en que la ley aplicable/i,
-        /Blendify, y no Spotify, es responsable/i,
+        /Melofuse, y no Spotify, es responsable/i,
         /Spotify no responde ante ti/i,
         /beneficiario tercero/i,
       ],
@@ -70,7 +70,7 @@ describe('TERMS_OF_USE', () => {
         /obras derivadas/i,
         /engenharia reversa/i,
         /exceto na medida em que a lei aplicável/i,
-        /O Blendify, e não o Spotify, é responsável/i,
+        /O Melofuse, e não o Spotify, é responsável/i,
         /o Spotify não responde perante você/i,
         /beneficiário terceiro/i,
       ],
@@ -83,7 +83,7 @@ describe('TERMS_OF_USE', () => {
       }
     })
 
-    it.each(LOCALES)('does not restrict Blendify’s own source code (%s)', (locale) => {
+    it.each(LOCALES)('does not restrict Melofuse’s own source code (%s)', (locale) => {
       const text = JSON.stringify(TERMS_OF_USE[locale])
       expect(text).toMatch(/source code|código fuente|código-fonte/)
       expect(text).not.toMatch(/open[- ]source|código abierto|código aberto/i)

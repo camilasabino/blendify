@@ -1,5 +1,5 @@
 import { Globe } from 'lucide-react'
-import { MUSIC_REGIONS, type MusicRegion } from '@blendify/contracts'
+import { MUSIC_REGIONS, type MusicRegion } from '@melofuse/contracts'
 import { REGION_LABEL_KEYS } from '@/components/genres/genre-labels'
 import { FilterSelect } from '@/components/playlist/filter-select'
 import type { MessageKey } from '@/i18n/messages'

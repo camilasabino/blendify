@@ -4,7 +4,7 @@ import {
   markAppReturnTarget,
 } from './app-return-target'
 
-const STORAGE_KEY = 'blendify.appReturnTo'
+const STORAGE_KEY = 'melofuse.appReturnTo'
 
 beforeEach(() => {
   sessionStorage.clear()

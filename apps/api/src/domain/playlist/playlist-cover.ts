@@ -8,7 +8,7 @@ const SOF_MARKERS = new Set([
 ]);
 
 // Marker structure only. A well-formed 640×640 JPEG is not evidence that
-// Blendify's canvas drew it.
+// Melofuse's canvas drew it.
 export function playlistCoverBytes(base64: string): Buffer {
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length % 4 !== 0) {
     throw invalidCover();

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Check, ListX, RotateCcw, Undo2, X } from 'lucide-react'
-import type { TrackDto, TrackOccurrence } from '@blendify/contracts'
+import type { TrackDto, TrackOccurrence } from '@melofuse/contracts'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 import { formatSongCount } from '@/lib/song-count'

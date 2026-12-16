@@ -1,4 +1,4 @@
-# Blendify code conventions
+# Melofuse code conventions
 
 This document records the conventions the codebase already follows (and should
 keep following) and the size/smell heuristics used when reviewing changes.
@@ -9,12 +9,12 @@ coding sessions only need the short summary in `CLAUDE.md`.
 
 - `apps/api`, `apps/web`, and `packages/contracts` are separate concerns.
   Nothing in `apps/api` imports from `apps/web` or vice versa; both only
-  depend on `@blendify/contracts`. Keep it that way — this boundary is clean
+  depend on `@melofuse/contracts`. Keep it that way — this boundary is clean
   today, verified by grepping for cross-app imports.
 - `packages/contracts` is the source of truth for shared runtime contracts
   (Zod schemas + inferred types) used at the API/web HTTP boundary, plus the
   API ↔ AI-service wire contract (`ai-service.ts`, exported as
-  `@blendify/contracts/ai-service`). The HTTP contracts are intentionally a
+  `@melofuse/contracts/ai-service`). The HTTP contracts are intentionally a
   single `index.ts` today; split it into per-domain files
   (recipe/requests/playlists/errors/stats/stream) only if it keeps growing —
   Zod inference already makes the current size functionally fine.
@@ -127,7 +127,7 @@ coding sessions only need the short summary in `CLAUDE.md`.
   boundary (`import { Track } from '@/domain/track/track.entity'`, not
   `'../../domain/track/track.entity'`). Same-directory relative imports
   (`./x`) are fine — they describe colocated implementation. Cross-workspace
-  imports still go through the public package name (`@blendify/contracts`)
+  imports still go through the public package name (`@melofuse/contracts`)
   and never reach into another workspace's internals.
   `apps/api` resolves the alias via `tsconfig.json` paths, a
   `moduleNameMapper` entry in Jest, `tsc-alias` rewriting `dist/` after
@@ -136,7 +136,7 @@ coding sessions only need the short summary in `CLAUDE.md`.
   for `nest start`'s own dev/watch output. `apps/web` already resolves it
   through Vite/Vitest's `resolve.alias` and `tsconfig.app.json`.
 - **Import grouping.** Order imports as: framework/external packages, then
-  `@blendify/*` workspace packages, then `@/`-alias application imports, then
+  `@melofuse/*` workspace packages, then `@/`-alias application imports, then
   local relative imports — with a blank line between groups. This is a
   human/code-review convention, not lint-enforced (neither app has an
   import-sorting plugin installed, and one shouldn't be added just for this).
@@ -202,7 +202,7 @@ through` next to an already-obvious empty `catch`), and it has been removed.
 ## Contracts and types
 
 - Prefer inferring TypeScript types from Zod schemas over hand-written
-  duplicates. `@blendify/contracts` is the shared source of truth for
+  duplicates. `@melofuse/contracts` is the shared source of truth for
   request/response/error/stats/recipe shapes.
 - Domain entities/value objects intentionally have their own shape — that is
   not duplication, it's the ports-and-adapters boundary. Aliasing a domain
@@ -272,7 +272,7 @@ inline.
   256 KB cover limit above).
 - *Shared contracts* — only when the constant is genuinely part of the
   API/web wire boundary (e.g. `MAX_ARTISTS`/`MAX_GENRES`/`MAX_TRACKS` in
-  `@blendify/contracts`, re-exported by `domain/constants.ts`). Never move a
+  `@melofuse/contracts`, re-exported by `domain/constants.ts`). Never move a
   backend-only implementation constant into `packages/contracts`.
 
 Do **not** create a generic `constants.ts` dumping ground for unrelated
@@ -304,7 +304,7 @@ abstraction for control flow that's local to one file.
   protect: Guest bootstrap, a full generation flow, the Soundiiz transfer CTA,
   authenticated navigation, logout (including logout during an active
   generation), Spotify OAuth failure feedback, and the Create with AI flows
-  (refinement, destinations, session recovery). It mocks Blendify's own API
+  (refinement, destinations, session recovery). It mocks Melofuse's own API
   at the browser boundary via Playwright routing (`apps/web/e2e/fixtures`) —
   never real Spotify, Last.fm, Soundiiz, or an AI provider — and runs against
   Chromium only. CI runs it as the `e2e` job. Failure artifacts (trace,
@@ -331,7 +331,7 @@ npm run test:cov             # those four, in that order
 ```
 
 `npm test`, `npm run test:api`, `npm run test:web`, `npm run test:ai`, and
-`npm test -w @blendify/contracts` stay available and do not write a report.
+`npm test -w @melofuse/contracts` stay available and do not write a report.
 `npm run test:e2e` stays a separate Playwright run and is not part of these
 reports.
 
@@ -469,4 +469,4 @@ change rather than a blind mechanical fix:
    `DiscoverTrackRequestSchema` each repeat the same `popularity`/`orderMode`
    fields instead of extending `GenerationSettingsSchema`; and
    `SimilarArtistSuggestionDto` (API) /`SimilarArtistSuggestion` (web) are an
-   identical shape defined twice instead of once in `@blendify/contracts`.
+   identical shape defined twice instead of once in `@melofuse/contracts`.

@@ -64,7 +64,7 @@ describe('backup manifest', () => {
   };
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'blendify-manifest-'));
+    dir = mkdtempSync(join(tmpdir(), 'melofuse-manifest-'));
     archive = join(dir, 'a.dump');
     manifest = join(dir, 'a.manifest.json');
     migrations = join(dir, 'migrations');

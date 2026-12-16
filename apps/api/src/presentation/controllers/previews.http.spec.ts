@@ -16,7 +16,7 @@ import {
   SpotifyPreviewStreamEventSchema,
   type SpotifyPreviewDto,
   type SpotifyPreviewStreamEvent,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import { PublishPlaylistService } from '@/application/services/publish-playlist.service';
 import { SpotifyPublicationRunner } from '@/application/services/spotify-publication.runner';

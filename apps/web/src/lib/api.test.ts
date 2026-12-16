@@ -221,10 +221,10 @@ describe("getApiErrorMessage", () => {
     },
   );
 
-  it("labels a Blendify cooldown as an estimate, not a Spotify wait", () => {
+  it("labels a Melofuse cooldown as an estimate, not a Spotify wait", () => {
     const error = spotifyLimitError("SPOTIFY_RATE_LIMITED", {
       retryAfterSeconds: 20,
-      retryAfterSource: "blendify",
+      retryAfterSource: "melofuse",
     });
     expect(getApiErrorMessage(error, t, "create.failed")).toBe(
       "errors.spotifyLimit.estimate:wait=errors.wait.seconds:n=20",

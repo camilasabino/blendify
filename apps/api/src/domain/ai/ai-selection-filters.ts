@@ -2,8 +2,8 @@ import type {
   MusicRegion,
   ReleaseRange,
   SelectionFilters,
-} from '@blendify/contracts';
-import type { IntentReleaseRange } from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts';
+import type { IntentReleaseRange } from '@melofuse/contracts/ai-service';
 import { resolveGenreExpression } from '@/domain/genre/genre-expression-resolution';
 import {
   resolveMusicRegion,

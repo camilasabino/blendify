@@ -1,4 +1,4 @@
-import type { GenerationProgress } from '@blendify/contracts';
+import type { GenerationProgress } from '@melofuse/contracts';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import type { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';

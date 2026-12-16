@@ -133,7 +133,18 @@ describeWithPostgres('Account deletion ledger against Postgres', () => {
         db.sql(
           `BEGIN; SET LOCAL blendify.allow_users_truncate = 'on'; TRUNCATE users CASCADE; ROLLBACK`,
         ),
+      ).toThrow();
+      expect(() =>
+        db.sql(
+          `BEGIN; SET LOCAL melofuse.allow_users_truncate = 'off'; TRUNCATE users CASCADE; ROLLBACK`,
+        ),
+      ).toThrow();
+      expect(() =>
+        db.sql(
+          `BEGIN; SET LOCAL melofuse.allow_users_truncate = 'on'; TRUNCATE users CASCADE; ROLLBACK`,
+        ),
       ).not.toThrow();
+      expect(db.rows(`SELECT 1 FROM users`)).toHaveLength(2);
     });
 
     it('holds a single coverage record', () => {
@@ -153,7 +164,7 @@ describeWithPostgres('Account deletion ledger against Postgres', () => {
 
   describe('activation while the previous release serves', () => {
     function databaseBeforeLedger() {
-      const copy = mkdtempSync(join(tmpdir(), 'blendify-prelude-'));
+      const copy = mkdtempSync(join(tmpdir(), 'melofuse-prelude-'));
       scratch.push(copy);
       cpSync(join(PRISMA_DIR, 'schema.prisma'), join(copy, 'schema.prisma'));
       cpSync(

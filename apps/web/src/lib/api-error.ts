@@ -3,7 +3,7 @@ import {
   ApiErrorResponseSchema,
   SpotifyWaitSourceSchema,
   type SpotifyWaitSource,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 
 type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string
 
@@ -174,7 +174,7 @@ export function formatSpotifyLimitMessage(t: Translate, wait: SpotifyLimitWait):
   if (label && wait.source === 'spotify') {
     return t('errors.spotifyLimit.spotifyWait', { wait: label })
   }
-  if (label && wait.source === 'blendify') {
+  if (label && wait.source === 'melofuse') {
     return t('errors.spotifyLimit.estimate', { wait: label })
   }
   return t('errors.spotifyLimit.unknown')

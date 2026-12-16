@@ -1,4 +1,4 @@
-import { PopularityMode, type MusicRegion } from '@blendify/contracts';
+import { PopularityMode, type MusicRegion } from '@melofuse/contracts';
 import type {
   ArtistTagCandidate,
   SimilarTrackCandidate,

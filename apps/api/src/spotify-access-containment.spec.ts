@@ -6,7 +6,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import cookieParser from 'cookie-parser';
 import type { Server } from 'http';
 import request from 'supertest';
-import { TERMS_VERSION } from '@blendify/contracts';
+import { TERMS_VERSION } from '@melofuse/contracts';
 import { PLAYLIST_REPOSITORY } from '@/domain/repositories/playlist.repository.port';
 import { USAGE_STATS_REPOSITORY } from '@/domain/repositories/usage-stats.repository.port';
 import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
@@ -360,7 +360,7 @@ describe('Spotify public access containment', () => {
       { sub, spotifyId: `spotify-${sub}` },
       { expiresIn },
     );
-    return `blendify_session=${token}`;
+    return `melofuse_session=${token}`;
   }
 
   function registeredRoutes(app: INestApplication): string[] {
@@ -392,7 +392,7 @@ describe('Spotify public access containment', () => {
     ['without a session', () => Promise.resolve(undefined)],
     [
       'with a forged cookie',
-      () => Promise.resolve('blendify_session=not-a-token'),
+      () => Promise.resolve('melofuse_session=not-a-token'),
     ],
     ['with an expired session', () => sessionCookie(AUTHORIZED, -60)],
     ['with a deleted user session', () => sessionCookie('deleted-user')],
@@ -655,7 +655,7 @@ describe('Spotify public access containment', () => {
     ).expect(302);
     const cookie = [login.headers['set-cookie']]
       .flat()
-      .find((value) => value.startsWith('blendify_session='))!
+      .find((value) => value.startsWith('melofuse_session='))!
       .split(';')[0];
 
     await send(app, 'GET /api/artists/search?q=synthetic', { cookie }).expect(

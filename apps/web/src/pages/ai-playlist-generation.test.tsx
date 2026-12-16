@@ -4,7 +4,7 @@ import type {
   AiGenerationFailureDto,
   AiIntentSummary,
   MusicRegion,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { useLocaleStore } from '@/i18n/use-locale'
 import {
   jsonResponse,
@@ -78,7 +78,7 @@ async function reviewRequest(user: ReturnType<typeof userEvent.setup>) {
   await user.type(promptField(), AI_PROMPT)
   await user.click(screen.getByRole('button', { name: 'Review request' }))
   await screen.findByRole('heading', {
-    name: 'Here’s what Blendify understood',
+    name: 'Here’s what Melofuse understood',
   })
 }
 
@@ -147,7 +147,7 @@ describe('Create with AI generation', () => {
     await reviewRequest(user)
 
     const summary = screen
-      .getByRole('heading', { name: 'Here’s what Blendify understood' })
+      .getByRole('heading', { name: 'Here’s what Melofuse understood' })
       .closest('section') as HTMLElement
     expect(
       within(summary).getByRole('button', { name: 'Create preview' }),
@@ -194,7 +194,7 @@ describe('Create with AI generation', () => {
     expect(screen.getAllByText(/Creating/)).toHaveLength(1)
     expect(
       within(
-        screen.getByRole('region', { name: 'Here’s what Blendify understood' }),
+        screen.getByRole('region', { name: 'Here’s what Melofuse understood' }),
       ).getByText('Radiohead · Interpol'),
     ).toBeVisible()
     expect(generateCalls(calls)).toEqual([
@@ -245,7 +245,7 @@ describe('Create with AI generation', () => {
     })
 
     const title = await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
     await waitFor(() => expect(title).toHaveFocus())
     expect(interpretCalls(calls)).toHaveLength(1)
@@ -264,7 +264,7 @@ describe('Create with AI generation', () => {
     await user.click(createButton())
 
     const title = await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
     const result = title.closest('section') as HTMLElement
     expect(within(result).getByText('Playlist preview')).toBeVisible()
@@ -294,7 +294,7 @@ describe('Create with AI generation', () => {
     expect(screen.getByText('Not used')).toBeVisible()
 
     const summary = screen.getByRole('region', {
-      name: 'Here’s what Blendify understood',
+      name: 'Here’s what Melofuse understood',
     })
     expect(
       within(summary).getByText('The request used to create this preview.'),
@@ -307,7 +307,7 @@ describe('Create with AI generation', () => {
       ),
     ).toBeNull()
     expect(
-      screen.queryByText('Blendify will create a preview of your playlist.'),
+      screen.queryByText('Melofuse will create a preview of your playlist.'),
     ).toBeNull()
     expect(
       within(result).getByRole('button', { name: 'Create another' }),
@@ -427,7 +427,7 @@ describe('Create with AI generation', () => {
     await user.click(createButton())
 
     await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
     expect(screen.getByText('20 songs · 1 h')).toBeVisible()
     expect(
@@ -465,7 +465,7 @@ describe('Create with AI generation failures', () => {
     await waitFor(() => expect(heading).toHaveFocus())
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
-      'Blendify couldn’t find “Radiohed” on Spotify.',
+      'Melofuse couldn’t find “Radiohed” on Spotify.',
     )
     expect(
       within(panel).queryByRole('button', { name: 'Try again' }),
@@ -536,7 +536,7 @@ describe('Create with AI generation failures', () => {
 
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
-      'Spotify is temporarily limiting requests from Blendify and asked to wait about 4 hours before trying again.',
+      'Spotify is temporarily limiting requests from Melofuse and asked to wait about 4 hours before trying again.',
     )
     expectNoRawIdentifiers()
 
@@ -558,21 +558,21 @@ describe('Create with AI generation failures', () => {
     expect(
       within(heading.closest('section') as HTMLElement).getByRole('alert'),
     ).toHaveTextContent(
-      'Spotify is temporarily limiting requests from Blendify. Try again later.',
+      'Spotify is temporarily limiting requests from Melofuse. Try again later.',
     )
   })
 
-  it('labels a Blendify cooldown as an estimate', async () => {
+  it('labels a Melofuse cooldown as an estimate', async () => {
     const { heading } = await failGeneration(
       failureError('SPOTIFY_RATE_LIMITED', 'Rate limited', 429, {
         retryAfterSeconds: 20,
-        retryAfterSource: 'blendify',
+        retryAfterSource: 'melofuse',
       }),
       {
         code: 'SPOTIFY_RATE_LIMITED',
         category: 'provider_rate_limited',
         retryAfterSeconds: 20,
-        retryAfterSource: 'blendify',
+        retryAfterSource: 'melofuse',
         seedNotFound: null,
       },
     )
@@ -580,7 +580,7 @@ describe('Create with AI generation failures', () => {
     expect(
       within(heading.closest('section') as HTMLElement).getByRole('alert'),
     ).toHaveTextContent(
-      'Spotify is temporarily limiting requests from Blendify. Blendify estimates about 20 seconds, but it could take longer.',
+      'Spotify is temporarily limiting requests from Melofuse. Melofuse estimates about 20 seconds, but it could take longer.',
     )
   })
 
@@ -611,7 +611,7 @@ describe('Create with AI generation failures', () => {
     expect(
       document.getElementById(hide.getAttribute('aria-controls') ?? ''),
     ).toHaveTextContent(
-      'This affects Blendify’s Spotify integration, not your account.',
+      'This affects Melofuse’s Spotify integration, not your account.',
     )
 
     await user.click(hide)
@@ -681,7 +681,7 @@ describe('Create with AI generation failures', () => {
     ).toBeNull()
   })
 
-  it('keeps the reviewed request when Blendify limits the generate call itself', async () => {
+  it('keeps the reviewed request when Melofuse limits the generate call itself', async () => {
     const user = userEvent.setup()
     stubApi({
       [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201),
@@ -725,7 +725,7 @@ describe('Create with AI generation failures', () => {
     await user.click(createButton())
 
     await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
     expect(screen.queryByRole('alert')).toBeNull()
     expect(document.body.textContent).not.toMatch(/superseded/i)
@@ -741,7 +741,7 @@ describe('Create with AI session restore', () => {
     renderPage()
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Blendify understood',
+      name: 'Here’s what Melofuse understood',
     })
     expect(heading).not.toHaveFocus()
     expect(screen.getByText(`“${AI_PROMPT}”`)).toBeVisible()
@@ -763,7 +763,7 @@ describe('Create with AI session restore', () => {
     renderPage()
 
     await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
     expect(screen.getByText('20 songs · 1 h')).toBeVisible()
     expect(calls.map((call) => call.method)).toEqual(['GET'])
@@ -790,7 +790,7 @@ describe('Create with AI session restore', () => {
     })
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
-      'Blendify couldn’t find “Radiohed” on Spotify.',
+      'Melofuse couldn’t find “Radiohed” on Spotify.',
     )
     expect(
       within(panel).queryByRole('button', { name: 'Try again' }),
@@ -823,7 +823,7 @@ describe('Create with AI session restore', () => {
     )
     expect(promptField()).toHaveValue(AI_PROMPT)
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
-    expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
   })
 
   it('reloads the stored session on Retry after a temporary restore failure', async () => {
@@ -849,7 +849,7 @@ describe('Create with AI session restore', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     const heading = await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
     await waitFor(() => expect(heading).toHaveFocus())
     expect(calls.map((call) => call.method)).toEqual(['GET', 'GET'])
@@ -875,7 +875,7 @@ describe('Create with AI session restore', () => {
     })
 
     await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       `GET /api/ai/sessions/${AI_SESSION_ID}`,
@@ -891,14 +891,14 @@ describe('Create with AI session restore', () => {
     })
     renderPage()
     await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
 
     await user.click(screen.getByRole('button', { name: 'Create another' }))
 
     expect(promptField()).toHaveValue('')
     expect(promptField()).toHaveFocus()
-    expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
     expect(calls).toHaveLength(1)
   })
 
@@ -908,7 +908,7 @@ describe('Create with AI session restore', () => {
     stubApi({ [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()) })
     renderPage()
     await screen.findByRole('heading', {
-      name: 'Blendify · Mix · Radiohead + Interpol',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
     })
 
     await user.click(screen.getByRole('button', { name: 'Edit request' }))
@@ -917,7 +917,7 @@ describe('Create with AI session restore', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'Blendify · Mix · Radiohead + Interpol',
+        name: 'Melofuse · Mix · Radiohead + Interpol',
       }),
     ).toBeVisible()
     await waitFor(() =>
@@ -929,7 +929,7 @@ describe('Create with AI session restore', () => {
 })
 
 describe('Create with AI playlist title', () => {
-  const SUGGESTED = 'Blendify · Mix · Radiohead + Interpol'
+  const SUGGESTED = 'Melofuse · Mix · Radiohead + Interpol'
 
   function genreMixSession(region: MusicRegion | null) {
     const generation = aiGeneration({
@@ -945,7 +945,7 @@ describe('Create with AI playlist title', () => {
       ...generation,
       playlist: {
         ...generation.playlist,
-        name: 'Blendify · Mix · Rock',
+        name: 'Melofuse · Mix · Rock',
         seeds: [{ type: 'genre', id: 'rock', name: 'Rock' }],
       },
     })
@@ -959,24 +959,24 @@ describe('Create with AI playlist title', () => {
     {
       locale: 'en',
       region: 'british',
-      title: 'Blendify · Mix · Rock · United Kingdom',
+      title: 'Melofuse · Mix · Rock · United Kingdom',
     },
     {
       locale: 'es',
       region: 'british',
-      title: 'Blendify · Mezcla · Rock · Reino Unido',
+      title: 'Melofuse · Mezcla · Rock · Reino Unido',
     },
     {
       locale: 'pt',
       region: 'british',
-      title: 'Blendify · Mistura · Rock · Reino Unido',
+      title: 'Melofuse · Mistura · Rock · Reino Unido',
     },
     {
       locale: 'en',
       region: 'argentina',
-      title: 'Blendify · Mix · Rock · Argentina',
+      title: 'Melofuse · Mix · Rock · Argentina',
     },
-    { locale: 'en', region: null, title: 'Blendify · Mix · Rock' },
+    { locale: 'en', region: null, title: 'Melofuse · Mix · Rock' },
   ] as const)(
     'suggests the $locale Genre Mix title for region $region',
     async ({ locale, region, title }) => {
@@ -1037,7 +1037,7 @@ describe('Create with AI playlist title', () => {
       `GET /api/ai/sessions/${AI_SESSION_ID}`,
     ])
     expect(
-      JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+      JSON.parse(sessionStorage.getItem('melofuse.aiSession') ?? '{}'),
     ).toMatchObject({
       sessionId: AI_SESSION_ID,
       playlistTitle: 'Night drive',
@@ -1078,7 +1078,7 @@ describe('Create with AI playlist title', () => {
 
     expect(screen.getByRole('heading', { name: SUGGESTED })).toBeVisible()
     expect(
-      JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+      JSON.parse(sessionStorage.getItem('melofuse.aiSession') ?? '{}'),
     ).toMatchObject({
       playlistTitle: null,
     })
@@ -1119,11 +1119,11 @@ describe('Create with AI playlist title', () => {
     await user.click(screen.getByRole('button', { name: 'Edit request' }))
     await user.click(screen.getByRole('button', { name: 'Review request' }))
     await screen.findByRole('heading', {
-      name: 'Here’s what Blendify understood',
+      name: 'Here’s what Melofuse understood',
     })
 
     expect(
-      JSON.parse(sessionStorage.getItem('blendify.aiSession') ?? '{}'),
+      JSON.parse(sessionStorage.getItem('melofuse.aiSession') ?? '{}'),
     ).toEqual({
       sessionId: 'next-session',
       accessKey: 'next-key',
@@ -1133,7 +1133,7 @@ describe('Create with AI playlist title', () => {
       curatedResult: null,
     })
     expect(
-      JSON.parse(sessionStorage.getItem('blendify.aiHomeNotice') ?? '{}'),
+      JSON.parse(sessionStorage.getItem('melofuse.aiHomeNotice') ?? '{}'),
     ).toEqual({
       sessionId: 'next-session',
       notice: {
@@ -1144,8 +1144,8 @@ describe('Create with AI playlist title', () => {
     })
 
     await user.click(screen.getByRole('button', { name: 'Start over' }))
-    expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
-    expect(sessionStorage.getItem('blendify.aiHomeNotice')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.aiHomeNotice')).toBeNull()
   })
 })
 
@@ -1154,7 +1154,7 @@ describe('Create with AI generation copy', () => {
     {
       locale: 'es',
       create: 'Crear vista previa',
-      hint: 'Blendify creará una vista previa de tu playlist.',
+      hint: 'Melofuse creará una vista previa de tu playlist.',
       eyebrow: 'Vista previa de la playlist',
       unmetTitle: 'Algunas preferencias no se pudieron aplicar del todo',
       context: 'El pedido con el que se creó esta vista previa.',
@@ -1165,7 +1165,7 @@ describe('Create with AI generation copy', () => {
     {
       locale: 'pt',
       create: 'Criar prévia',
-      hint: 'O Blendify vai criar uma prévia da sua playlist.',
+      hint: 'O Melofuse vai criar uma prévia da sua playlist.',
       eyebrow: 'Prévia da playlist',
       unmetTitle: 'Algumas preferências não puderam ser aplicadas por completo',
       context: 'O pedido usado para criar esta prévia.',

@@ -3,7 +3,7 @@ import type {
   SaveToSpotifyRequest,
   SpotifyPreviewPlaylistDto,
   SpotifyPreviewStateDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import {
   UNCURATED,
   curationAt,

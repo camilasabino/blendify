@@ -1,4 +1,4 @@
-import { emptySelectionFilters, type MusicRegion } from '@blendify/contracts';
+import { emptySelectionFilters, type MusicRegion } from '@melofuse/contracts';
 import { Artist } from '@/domain/artist/artist.entity';
 import { findGenre, type CatalogGenre } from '@/domain/genre/genre-catalog';
 import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';

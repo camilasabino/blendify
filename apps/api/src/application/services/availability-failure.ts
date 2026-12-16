@@ -1,4 +1,4 @@
-import type { AvailabilityError } from '@blendify/contracts';
+import type { AvailabilityError } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { InvalidProviderResponseError } from '@/domain/errors/invalid-provider-response.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';

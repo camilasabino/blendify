@@ -1,4 +1,4 @@
-import type { PlaylistDetail } from '@blendify/contracts';
+import type { PlaylistDetail } from '@melofuse/contracts';
 import { EMPTY_AI_PRESERVATION } from '@/domain/ai/ai-intent-patch';
 import {
   AI_SESSION_RECORD_VERSION,
@@ -43,8 +43,8 @@ function generatedSession(
       completedAt: now.toISOString(),
       result: {
         playlist: {
-          name: 'Blendify · Radiohead',
-          description: 'Made with Blendify.',
+          name: 'Melofuse · Radiohead',
+          description: 'Made with Melofuse.',
           seeds: [{ type: 'artist', id: 'radiohead-id', name: 'Radiohead' }],
           tracks: [
             {

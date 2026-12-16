@@ -2,7 +2,7 @@ import type { ReactNode, RefObject } from 'react'
 import {
   supportsSelectionFilter,
   type AiIntentSummary as AiIntentSummaryDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { REGION_LABEL_KEYS, useGenreLabel } from '@/components/genres/genre-labels'
 import { releaseRangeLabel } from '@/components/playlist/release-decades'
 import {

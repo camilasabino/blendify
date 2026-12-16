@@ -28,6 +28,7 @@
       "Read(**/dumps/**)",
       "Read(**/*.log)",
       "Read(**/logs/**)",
+      "Read(**/.melofuse/**)",
       "Read(**/.blendify/**)",
       "Read(apps/ai/evals/results/**)",
       "Read(**/.playwright-mcp/**)",

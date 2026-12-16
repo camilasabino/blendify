@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PlaylistDetail, PlaylistGeneration } from '@blendify/contracts'
+import type { PlaylistDetail, PlaylistGeneration } from '@melofuse/contracts'
 import {
   buildLibraryRecipeItems,
   libraryRecipeSeeds,

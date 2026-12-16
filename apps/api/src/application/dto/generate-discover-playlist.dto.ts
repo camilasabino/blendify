@@ -1,7 +1,7 @@
 import {
   DiscoverArtistRequestSchema,
   DiscoverTrackRequestSchema,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { z } from 'zod';
 
 export const GenerateDiscoverPlaylistSchema = z

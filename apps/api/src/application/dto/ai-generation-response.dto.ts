@@ -4,7 +4,7 @@ import type {
   AiSessionDestinationDto,
   AiSessionExecutionDto,
   AiSessionStateDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { resolvePreservation } from '@/domain/ai/ai-refinement-preservation';
 import {
   currentDestination,

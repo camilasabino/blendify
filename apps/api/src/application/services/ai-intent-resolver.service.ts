@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { AiSeedType } from '@blendify/contracts';
+import type { AiSeedType } from '@melofuse/contracts';
 import {
   normalizeArtistName,
   pickStrictArtistMatch,

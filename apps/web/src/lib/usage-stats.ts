@@ -1,4 +1,4 @@
-import type { UserUsageStats } from '@blendify/contracts'
+import type { UserUsageStats } from '@melofuse/contracts'
 
 export function isUsageStatsEmpty(stats: UserUsageStats): boolean {
   return (

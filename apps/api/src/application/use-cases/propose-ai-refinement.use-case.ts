@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { PositionListPatch } from '@blendify/contracts/ai-service';
+import type { PositionListPatch } from '@melofuse/contracts/ai-service';
 import { ConfigService } from '@nestjs/config';
 import type { AiIntent } from '@/domain/ai/ai-intent';
 import {

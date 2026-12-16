@@ -4,7 +4,7 @@ import {
   type GenerateMixRequest,
   type GeneratedPlaylistDto,
 } from '@/lib/api'
-import type { SpotifyPreviewPlaylistDto } from '@blendify/contracts'
+import type { SpotifyPreviewPlaylistDto } from '@melofuse/contracts'
 import type { AppMode } from '@/lib/capabilities'
 import type { GenerationProgressHandler } from '@/lib/generation-stream'
 

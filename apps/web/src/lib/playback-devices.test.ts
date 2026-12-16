@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PlaybackDeviceDto } from '@blendify/contracts'
+import type { PlaybackDeviceDto } from '@melofuse/contracts'
 import {
   compatiblePlaybackDevices,
   resolvePlaybackDevice,

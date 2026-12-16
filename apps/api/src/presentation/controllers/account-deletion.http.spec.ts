@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@blendify/contracts';
+import { TERMS_VERSION } from '@melofuse/contracts';
 import { Logger, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -300,7 +300,7 @@ describe('DELETE /api/account', () => {
       .expect(200);
 
     const cookies = response.headers['set-cookie'] as unknown as string[];
-    expect(cookies.some((c) => c.startsWith('blendify_session=;'))).toBe(true);
+    expect(cookies.some((c) => c.startsWith('melofuse_session=;'))).toBe(true);
   });
 
   it('stops the previous session from acting as the deleted user', async () => {

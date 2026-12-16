@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import type { PlaylistGeneration } from '@blendify/contracts'
+import type { PlaylistGeneration } from '@melofuse/contracts'
 import { ApiError } from '@/lib/api-error'
 import { api } from '@/lib/api'
 import { DISCOVER_PATH, MIX_PATH } from '@/lib/app-routes'

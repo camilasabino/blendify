@@ -201,7 +201,7 @@ describe("DiscoverPlaylistForm region filter", () => {
         .firstElementChild!,
     );
     await user.click(screen.getByRole("button", { name: "Generate playlist" }));
-    await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" });
+    await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
     expect(screen.getByText(/^Sade · Argentina · /)).toBeInTheDocument();
 
     await user.click(
@@ -318,7 +318,7 @@ describe("DiscoverPlaylistForm region filter", () => {
         .firstElementChild!,
     );
     await user.click(screen.getByRole("button", { name: "Generate playlist" }));
-    await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" });
+    await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
 
     const [post] = calls.filter(
       (call) => call.url === "/api/generate/discover",

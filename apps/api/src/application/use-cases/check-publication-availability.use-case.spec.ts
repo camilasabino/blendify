@@ -1,4 +1,4 @@
-import { PopularityMode, TrackOrderMode } from '@blendify/contracts';
+import { PopularityMode, TrackOrderMode } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { InvalidProviderResponseError } from '@/domain/errors/invalid-provider-response.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';

@@ -3,7 +3,7 @@ import type {
   PlaylistDetail,
   PlaylistPublishStep,
   PlaylistTracksAddedState,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { PlaylistPublishIncompleteError } from '@/domain/errors/playlist-publish-incomplete.error';
 import { isConfirmedRejection } from '@/domain/publication/spotify-destination';
 import {

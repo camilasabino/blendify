@@ -1,6 +1,6 @@
 import { useId, type ReactNode, type RefObject } from 'react'
 import { ArrowUpDown, Check, Pin, Plus, RotateCcw } from 'lucide-react'
-import type { AiRefinementDto, TrackDto } from '@blendify/contracts'
+import type { AiRefinementDto, TrackDto } from '@melofuse/contracts'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import {

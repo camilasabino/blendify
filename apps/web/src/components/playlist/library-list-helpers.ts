@@ -5,7 +5,7 @@ import type {
   PlaylistAvailability,
   PlaylistKind,
   PlaylistSummary,
-} from "@blendify/contracts";
+} from "@melofuse/contracts";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import type { MessageKey } from "@/i18n/messages";
 import { formatSpotifyLimitMessage } from "@/lib/api-error";
@@ -206,7 +206,7 @@ export function buildBulkPartialMessage(
   return t(
     result.action === "remove_from_spotify"
       ? "library.bulkPartialSpotify"
-      : "library.bulkPartialBlendify",
+      : "library.bulkPartialMelofuse",
     { affected: result.affected, failed: result.failed },
   );
 }
