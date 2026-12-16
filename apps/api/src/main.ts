@@ -8,6 +8,7 @@ import { GlobalExceptionFilter } from './presentation/filters/global-exception.f
 import { createBodyParser } from './presentation/http/body-limits';
 import { enableFrontendCors } from './presentation/http/cors';
 import { requestCorrelation } from './presentation/http/request-correlation';
+import { preventSearchIndexing } from './presentation/http/search-indexing';
 import { parseTrustProxy } from './presentation/request-limits/request-limits.config';
 
 async function bootstrap() {
@@ -18,6 +19,7 @@ async function bootstrap() {
 
   app.set('trust proxy', parseTrustProxy(config.get<string>('TRUST_PROXY')));
   app.use(requestCorrelation);
+  app.use(preventSearchIndexing);
   enableFrontendCors(app, config.getOrThrow<string>('FRONTEND_URL'));
   app.use(createBodyParser());
   app.use(cookieParser());
