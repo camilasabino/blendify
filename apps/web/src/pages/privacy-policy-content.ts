@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/messages'
 import type { LegalDocument } from '@/components/legal/legal-document'
 
-export const PRIVACY_POLICY_UPDATED = '2026-12-15'
+export const PRIVACY_POLICY_UPDATED = '2026-12-16'
 
 export const SPOTIFY_APPS_URL = 'https://www.spotify.com/account/apps/'
 export const SPOTIFY_PRIVACY_URL = 'https://www.spotify.com/legal/privacy-policy/'
