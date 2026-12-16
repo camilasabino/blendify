@@ -841,26 +841,43 @@ describe('ProposeAiRefinementUseCase', () => {
 
     await execute(world);
 
-    const logged = log.mock.calls
-      .map(([message]) => String(message))
-      .join('\n');
-    expect(JSON.parse(logged)).toEqual({
-      event: 'ai.operation',
-      requestId: null,
-      operation: 'refinement',
-      result: 'candidate_ready',
-      durationMs: expect.any(Number) as number,
-      candidateTrackCount: expect.any(Number) as number,
-      addedCount: expect.any(Number) as number,
-      removedCount: expect.any(Number) as number,
-      movedCount: expect.any(Number) as number,
-      promptVersion: 'refinement-v1',
-      candidateAttempted: true,
-      candidateStrategy: 'regenerate',
-      refinementAttempt: 1,
-      interpretationMs: expect.any(Number) as number,
-      candidateMs: expect.any(Number) as number,
-    });
+    const lines = log.mock.calls.map(([message]) => String(message));
+    const noProviderActivity = {
+      requests: 0,
+      retries: 0,
+      cacheHits: 0,
+      cacheMisses: 0,
+      errors: {},
+    };
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual([
+      {
+        event: 'generation.metrics',
+        requestId: null,
+        kind: 'ai_refinement',
+        outcome: 'success',
+        durationMs: expect.any(Number) as number,
+        spotify: noProviderActivity,
+        lastfm: noProviderActivity,
+      },
+      {
+        event: 'ai.operation',
+        requestId: null,
+        operation: 'refinement',
+        result: 'candidate_ready',
+        durationMs: expect.any(Number) as number,
+        candidateTrackCount: expect.any(Number) as number,
+        addedCount: expect.any(Number) as number,
+        removedCount: expect.any(Number) as number,
+        movedCount: expect.any(Number) as number,
+        promptVersion: 'refinement-v1',
+        candidateAttempted: true,
+        candidateStrategy: 'regenerate',
+        refinementAttempt: 1,
+        interpretationMs: expect.any(Number) as number,
+        candidateMs: expect.any(Number) as number,
+      },
+    ]);
+    const logged = lines.join('\n');
     expect(logged).not.toContain(REFINEMENT);
     expect(logged).not.toContain('Radiohead');
   });

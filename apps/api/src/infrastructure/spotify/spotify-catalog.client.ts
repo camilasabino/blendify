@@ -1,5 +1,9 @@
 import { Logger } from '@nestjs/common';
 import axios, { type AxiosRequestConfig } from 'axios';
+import {
+  recordCacheLookup,
+  recordProviderRetry,
+} from '@/application/services/generation-metrics';
 import { Artist } from '@/domain/artist/artist.entity';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import {
@@ -91,6 +95,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     const safeLimit = Math.min(Math.max(limit, 1), 10);
     const key = this.cacheKey('search-artists', query, safeLimit);
     const cached = await this.cache?.getJson<CachedArtist[]>(key);
+    recordCacheLookup('spotify', cached);
     if (cached) {
       return cached.map(hydrateArtist);
     }
@@ -133,6 +138,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       offset,
     );
     const cached = await this.cache?.getJson<CachedTrack[]>(key);
+    recordCacheLookup('spotify', cached);
     if (cached) {
       return cached.map(hydrateTrack);
     }
@@ -178,6 +184,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       `${artist}\u0000${title}`,
     )}${expectedArtistId ?? ''}`;
     const cached = await this.cache?.getJson<CachedResolution>(key);
+    recordCacheLookup('spotify', cached);
     if (cached) {
       return cached.track ? hydrateTrack(cached.track) : null;
     }
@@ -351,6 +358,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       this.tokens.invalidate(token);
     }
 
+    recordProviderRetry('spotify');
     const retryToken = await this.acquireToken();
     try {
       return (await this.api.raw<T>(retryToken, config)).data;
@@ -390,7 +398,10 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     }
     return this.cache
       .getJson<CachedArtist>(`spotify:artist:${id}`)
-      .then((artist) => (artist ? hydrateArtist(artist) : null));
+      .then((artist) => {
+        recordCacheLookup('spotify', artist);
+        return artist ? hydrateArtist(artist) : null;
+      });
   }
 
   private getCachedTrack(id: string): Promise<Track | null> {
@@ -399,7 +410,10 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     }
     return this.cache
       .getJson<CachedTrack>(this.trackCacheKey(id))
-      .then((track) => (track ? hydrateTrack(track) : null));
+      .then((track) => {
+        recordCacheLookup('spotify', track);
+        return track ? hydrateTrack(track) : null;
+      });
   }
 
   private trackCacheKey(id: string): string {

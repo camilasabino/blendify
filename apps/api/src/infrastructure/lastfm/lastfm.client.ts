@@ -1,6 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AxiosInstance } from 'axios';
+import {
+  recordCacheLookup,
+  recordProviderError,
+  recordProviderRequest,
+  recordProviderRetry,
+} from '@/application/services/generation-metrics';
 import { currentRequestId } from '@/application/services/request-correlation';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { createOutboundHttp } from '@/infrastructure/http/outbound-http.logging';
@@ -234,6 +240,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
       `${artist.toLowerCase()}|${track.toLowerCase()}|${safeLimit}`,
     );
     const cached = await this.cache.getJson<SimilarTrackCandidate[]>(cacheKey);
+    recordCacheLookup('lastfm', cached);
     if (cached !== null && cached !== undefined) {
       return cached;
     }
@@ -499,6 +506,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
     ttlMs: (value: T) => number,
   ): Promise<T> {
     const cached = await this.cache.getJson<T>(cacheKey);
+    recordCacheLookup('lastfm', cached);
     if (cached !== null && cached !== undefined) {
       return cached;
     }
@@ -557,6 +565,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
     let failure: DiscoveryProviderError | null = null;
 
     for (let attempt = 1; attempt <= LASTFM_MAX_ATTEMPTS; attempt += 1) {
+      recordProviderRequest('lastfm');
       try {
         const response = await this.http.get<T>('', { params });
         const status =
@@ -583,7 +592,11 @@ export class LastFmClient implements DiscoveryCatalogPort {
         });
       }
 
+      recordProviderError('lastfm', failure.category);
       const retrying = failure.retryable && attempt < LASTFM_MAX_ATTEMPTS;
+      if (retrying) {
+        recordProviderRetry('lastfm');
+      }
       this.logFailure(
         failure,
         retrying ? 'lastfm_request_retry' : 'lastfm_request_failed',

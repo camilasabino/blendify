@@ -13,8 +13,6 @@ type RateLimitedConfig = InternalAxiosRequestConfig & {
 
 /** Minimum gap between successful Spotify calls (Dev Mode budget). */
 const MIN_GAP_MS = 400;
-const LOCAL_COOLDOWN_MS = 20_000;
-const MAX_QUEUE_WAIT_MS = 1_500;
 const MAX_PLAUSIBLE_RETRY_AFTER_SECONDS = 48 * 3600;
 const DEFAULT_RETRY_AFTER_SECONDS = 20;
 const HTTP_DATE_PATTERN =
@@ -99,8 +97,20 @@ function synthetic429(
   return error;
 }
 
-function remainingSeconds(until: number): number {
-  return Math.max(1, Math.ceil((until - Date.now()) / 1000));
+function blockedRejection(
+  config: InternalAxiosRequestConfig,
+  logger?: Logger,
+): AxiosError {
+  const seconds = Math.max(
+    1,
+    Math.ceil((quotaBlockedUntil - Date.now()) / 1000),
+  );
+  logger?.warn(`Spotify blocked ${seconds}s — failing fast`);
+  return synthetic429(config, { seconds, source: quotaWaitSource });
+}
+
+export function isLocalSpotifyRejection(error: unknown): boolean {
+  return axios.isAxiosError(error) && localWaits.has(error);
 }
 
 /** True while Spotify has told us to wait (Retry-After window). */
@@ -160,13 +170,7 @@ export function attachSpotifyRateLimit(
 
     // Honor Spotify's Retry-After fully — never probe again until it expires.
     if (isSpotifyQuotaBlocked()) {
-      logger?.warn(
-        `Spotify blocked ${getSpotifyQuotaRetryAfterSeconds()}s — failing fast`,
-      );
-      throw synthetic429(cfg, {
-        seconds: remainingSeconds(quotaBlockedUntil),
-        source: quotaWaitSource,
-      });
+      throw blockedRejection(cfg, logger);
     }
 
     let release!: () => void;
@@ -178,18 +182,12 @@ export function attachSpotifyRateLimit(
     mutex = previous.then(() => gate).catch(() => gate);
     await previous.catch(() => undefined);
 
-    const wait = Math.max(0, nextSlot - Date.now());
-    if (wait > MAX_QUEUE_WAIT_MS) {
+    if (isSpotifyQuotaBlocked()) {
       release();
-      logger?.warn(
-        `Spotify short cooldown ${Math.ceil(wait / 1000)}s — failing fast`,
-      );
-      throw synthetic429(cfg, {
-        seconds: remainingSeconds(nextSlot),
-        source: 'blendify',
-      });
+      throw blockedRejection(cfg, logger);
     }
 
+    const wait = Math.max(0, nextSlot - Date.now());
     if (wait > 0) {
       await sleep(wait);
     }
@@ -212,6 +210,9 @@ export function attachSpotifyRateLimit(
           error instanceof Error ? error : new Error(String(error)),
         );
       }
+      if (isLocalSpotifyRejection(error)) {
+        return Promise.reject(error);
+      }
 
       const cfg = error.config as RateLimitedConfig;
       const status = error.response?.status;
@@ -223,11 +224,10 @@ export function attachSpotifyRateLimit(
         lastQuotaReason = reason;
         quotaWaitSource = provided === null ? 'blendify' : 'spotify';
         quotaBlockedUntil = Date.now() + retrySec * 1000;
-        nextSlot = Date.now() + Math.max(LOCAL_COOLDOWN_MS, retrySec * 1000);
         logger?.warn(
           `Spotify 429 (${reason}) wait=${retrySec}s source=${quotaWaitSource} — no auto-retry`,
         );
-      } else if (error.code !== 'ERR_SPOTIFY_COOLDOWN') {
+      } else {
         nextSlot = Date.now() + MIN_GAP_MS;
       }
 
