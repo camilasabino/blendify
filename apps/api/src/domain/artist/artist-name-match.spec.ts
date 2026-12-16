@@ -29,18 +29,43 @@ describe('pickBestArtistMatch', () => {
     );
   });
 
-  it('falls back to first candidate when nothing matches closely', () => {
-    const candidates = [artist('1', 'Alpha'), artist('2', 'Beta')];
-    expect(pickBestArtistMatch('zzz', candidates)?.id.getValue()).toBe('1');
+  it.each([
+    ['zzz', ['Alpha', 'Beta']],
+    ['Кино', ['Алиса', 'Radiohead']],
+    ['Radiohead', ['Кино', '!!!']],
+    ['!!!', ['Alpha', '???']],
+    ['Cat Stevens', ['Yusuf / Someone Else']],
+  ])('does not pick an arbitrary artist for %s among %j', (query, names) => {
+    const candidates = names.map((name, index) => artist(`${index}`, name));
+    expect(pickBestArtistMatch(query, candidates)).toBeUndefined();
+  });
+
+  it.each([
+    ['Cat Stevens', 'Yusuf / Cat Stevens'],
+    ['Yusuf / Cat Stevens', 'Cat Stevens'],
+    ['아이유 (IU)', 'IU'],
+  ])('keeps the legitimate match of %s with %s', (query, name) => {
+    const candidates = [artist('1', 'Unrelated'), artist('2', name)];
+    expect(pickBestArtistMatch(query, candidates)?.id.getValue()).toBe('2');
+  });
+
+  it('prefers a direct match over an earlier alias match', () => {
+    const candidates = [
+      artist('1', 'Yusuf / Cat Stevens'),
+      artist('2', 'Cat Stevens'),
+    ];
+    expect(pickBestArtistMatch('Cat Stevens', candidates)?.id.getValue()).toBe(
+      '2',
+    );
   });
 
   it('returns undefined when there are no candidates', () => {
     expect(pickBestArtistMatch('anything', [])).toBeUndefined();
   });
 
-  it('falls back to the first candidate when the query normalizes to empty', () => {
+  it('returns undefined when the query is blank', () => {
     const candidates = [artist('1', 'Alpha'), artist('2', 'Beta')];
-    expect(pickBestArtistMatch('!!!', candidates)?.id.getValue()).toBe('1');
+    expect(pickBestArtistMatch('   ', candidates)).toBeUndefined();
   });
 
   it('matches via prefix when no exact match exists', () => {

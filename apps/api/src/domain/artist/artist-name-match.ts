@@ -1,47 +1,89 @@
 import { Artist } from '@/domain/artist/artist.entity';
+import { artistNameVariants } from '@/domain/discovery/similar-track-query';
+
+const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
+const LATIN_LETTER = /\p{Script=Latin}/u;
+const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+const FOLDABLE_ACCENTS =
+  /(?<!\p{Script=Cyrillic}[\u0300-\u036f]*)[\u0300-\u036f]+/gu;
+const VARIATION_SELECTORS = /\p{Variation_Selector}+/gu;
+const WORD_SEPARATORS = /(?:[^\p{L}\p{N}\p{Mn}\p{Mc}]|[\u02b0-\u02ff])+/gu;
+const SYMBOL_KEY_IGNORED = /[\s\p{M}\p{Cf}]+/gu;
 
 export function normalizeArtistName(name: string): string {
-  return name
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+  const decomposed = name.normalize('NFKD').toLowerCase();
+  if (!LETTER_OR_NUMBER.test(decomposed)) {
+    return decomposed.replace(SYMBOL_KEY_IGNORED, '');
+  }
+
+  return decomposed
+    .replace(FOLDABLE_ACCENTS, '')
+    .replace(VARIATION_SELECTORS, '')
     .replaceAll('&', 'and')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .normalize('NFC')
+    .replace(WORD_SEPARATORS, ' ')
     .trim();
+}
+
+export function artistNamesMatch(left: string, right: string): boolean {
+  const leftKey = normalizeArtistName(left);
+  const rightKey = normalizeArtistName(right);
+  if (!leftKey || !rightKey) {
+    return false;
+  }
+
+  return (
+    leftKey === rightKey ||
+    leftKey === latinWords(rightKey) ||
+    latinWords(leftKey) === rightKey
+  );
+}
+
+function latinWords(key: string): string | null {
+  const words = key.split(' ').filter((word) => !NON_LATIN_LETTER.test(word));
+  const latin = words.join(' ');
+  return LATIN_LETTER.test(latin) ? latin : null;
+}
+
+export function areNameKeysPrefixCompatible(
+  left: string,
+  right: string,
+): boolean {
+  if (!LETTER_OR_NUMBER.test(left) || !LETTER_OR_NUMBER.test(right)) {
+    return false;
+  }
+
+  const [shorter, longer] =
+    left.length <= right.length ? [left, right] : [right, left];
+  if (!longer.startsWith(shorter)) {
+    return false;
+  }
+
+  return (
+    !NON_LATIN_LETTER.test(longer) ||
+    longer.length === shorter.length ||
+    longer[shorter.length] === ' '
+  );
 }
 
 export function pickBestArtistMatch(
   query: string,
   candidates: Artist[],
 ): Artist | undefined {
-  if (candidates.length === 0) {
-    return undefined;
-  }
-
-  const q = normalizeArtistName(query);
-  if (!q) {
-    return candidates[0];
-  }
-
-  const exact = candidates.find(
-    (candidate) => normalizeArtistName(candidate.name) === q,
+  return (
+    pickStrictArtistMatch(query, candidates) ??
+    candidates.find((candidate) => shareArtistAlias(query, candidate.name))
   );
-  if (exact) {
-    return exact;
-  }
-
-  const startsWith = candidates.find((candidate) => {
-    const name = normalizeArtistName(candidate.name);
-    return name.startsWith(q) || q.startsWith(name);
-  });
-  if (startsWith) {
-    return startsWith;
-  }
-
-  return candidates[0];
 }
 
-/** Like pickBestArtistMatch, but never falls back to an unrelated first hit. */
+function shareArtistAlias(left: string, right: string): boolean {
+  return artistNameVariants(left).some((leftVariant) =>
+    artistNameVariants(right).some((rightVariant) =>
+      artistNamesMatch(leftVariant, rightVariant),
+    ),
+  );
+}
+
 export function pickStrictArtistMatch(
   query: string,
   candidates: Artist[],
@@ -63,8 +105,7 @@ export function pickStrictArtistMatch(
   }
 
   return candidates.find((candidate) => {
-    const name = normalizeArtistName(candidate.name);
-    return name.startsWith(q) || q.startsWith(name);
+    return areNameKeysPrefixCompatible(normalizeArtistName(candidate.name), q);
   });
 }
 
@@ -85,10 +126,9 @@ export function pickUniqueArtistMatch(
   }
 
   const compatible = distinctArtists(
-    candidates.filter((candidate) => {
-      const name = normalizeArtistName(candidate.name);
-      return name.startsWith(q) || q.startsWith(name);
-    }),
+    candidates.filter((candidate) =>
+      areNameKeysPrefixCompatible(normalizeArtistName(candidate.name), q),
+    ),
   );
   return compatible.length === 1 ? compatible[0] : undefined;
 }

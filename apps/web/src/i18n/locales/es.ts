@@ -135,6 +135,8 @@ export const es: Record<MessageKey, string> = {
   'create.resolve': 'Agregar artistas',
   'create.resolveEmpty': 'Pega al menos un nombre de artista.',
   'create.resolveTooMany': 'Puedes seleccionar hasta {max} artistas.',
+  'create.resolveUnresolved':
+    'No encontramos: {names}. Revisa los nombres e intenta de nuevo.',
   'create.resolveError':
     'No encontramos algunos artistas. Revisa los nombres e intenta de nuevo.',
   'create.tracksPerArtist': 'Canciones por artista',
