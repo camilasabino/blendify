@@ -191,18 +191,26 @@ via a **scoped** Cloudflare Redirect Rule on the zone:
 | Field | Value |
 |---|---|
 | When incoming requests match | `(http.host eq "melofuse.app" and not ssl)` |
-| Target URL (dynamic) | `concat("https://melofuse.app", http.request.uri)` |
+| Target URL (dynamic) | `concat("https://melofuse.app", http.request.uri.path)` |
 | Status | `301` |
 | Preserve query string | enabled |
 
-Keep zone-wide "Always Use HTTPS" **off** and use this scoped rule instead, so
-the DNS-only `api` host is never affected. A read-only check on 2026-12-13
-received `HTTP/1.1 200` from `http://melofuse.app` and no `Location`
-header, so this redirect is still an owner dashboard action if that response
-is current. The Wrangler OAuth credentials only hold
-`zone:read`, so Redirect Rules cannot be created from the CLI; this rule is a
-dashboard action and does not survive `wrangler` deploys touching DNS/zone
-settings.
+The target uses `http.request.uri.path`: `http.request.uri` already contains
+the query string, which "Preserve query string" appends on its own.
+
+Keep zone-wide "Always Use HTTPS" **off** and use this scoped rule instead.
+`api.melofuse.app` is DNS only, so no Cloudflare rule applies to it: Railway's
+edge redirects its plain HTTP requests.
+
+The rule is zone configuration managed in the Cloudflare dashboard. It is not
+part of `wrangler.jsonc`, and the Wrangler OAuth credentials (`zone:read`)
+cannot create or change it. Verify it from outside:
+
+```sh
+curl -sI 'http://melofuse.app/app/discover?a=1&b=two'
+# HTTP/1.1 301 Moved Permanently
+# Location: https://melofuse.app/app/discover?a=1&b=two
+```
 
 `VITE_API_URL` is a **build** variable, not a runtime variable: Vite compiles
 it into the bundle. A production build fails when it is missing, not an
