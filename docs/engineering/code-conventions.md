@@ -374,7 +374,7 @@ only if that preparation succeeds. A failed command does not upload. Fork
 pull requests do not receive the repository token. A failure while preparing
 or uploading the report is logged and does not fail the job. The `e2e` job is unchanged. The aggregate `CI` gate still
 requires the same jobs. The dashboard is
-[Codecov](https://app.codecov.io/gh/camilasabino/blendify).
+[Codecov](https://app.codecov.io/gh/camilasabino/melofuse).
 
 Measured trees, and what is left out:
 

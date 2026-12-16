@@ -153,7 +153,7 @@ function railwayEnv(candidate, overrides = {}) {
     RAILWAY_SERVICE: 'api',
     CANDIDATE_SHA: candidate,
     GITHUB_TOKEN: 'github-token',
-    GITHUB_REPOSITORY: 'camilasabino/blendify',
+    GITHUB_REPOSITORY: 'camilasabino/melofuse',
     RAILWAY_TOKEN: 'project-token-secret',
     RAILWAY_PROJECT_ID: 'project',
     RAILWAY_ENVIRONMENT_ID: 'environment',

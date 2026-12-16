@@ -142,7 +142,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
       baseURL: 'https://ws.audioscrobbler.com/2.0/',
       timeout: LASTFM_HTTP_TIMEOUT_MS,
       headers: {
-        'User-Agent': 'Melofuse/1.0 (https://github.com/camilasabino/blendify)',
+        'User-Agent': 'Melofuse/1.0 (https://github.com/camilasabino/melofuse)',
       },
     });
   }
