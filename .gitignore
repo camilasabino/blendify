@@ -86,3 +86,13 @@ docs/audits/
 docs/compliance/
 docs/private/
 docs/media/_pending/
+
+# Local AI agent instructions and configuration
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.gemini/
+.codex/
+.windsurf/
+.aider*
+.github/copilot-instructions.md
