@@ -11,22 +11,24 @@ from app.prompts.intent_v2 import INTENT_V2_PROMPT_VERSION, INTENT_V2_SYSTEM_PRO
 from app.prompts.intent_v3 import INTENT_V3_PROMPT_VERSION, INTENT_V3_SYSTEM_PROMPT
 from app.prompts.intent_v4 import INTENT_V4_PROMPT_VERSION, INTENT_V4_SYSTEM_PROMPT
 from app.prompts.intent_v5 import INTENT_V5_PROMPT_VERSION, INTENT_V5_SYSTEM_PROMPT
+from app.prompts.intent_v6 import INTENT_V6_PROMPT_VERSION, INTENT_V6_SYSTEM_PROMPT
 
 INTENT_V1_BASELINE_SHA256 = "6f765db08aaf50eee3d7934fccbf8ebcbc132a18ee53d9acd1fd78b3dc4fbcb5"
 INTENT_V2_BASELINE_SHA256 = "274418d1f63e9f9ef65fe99f62af3027dffeece6783f933afe86c786ad3e64c2"
 INTENT_V3_BASELINE_SHA256 = "4a523cd6a58f3ef21e0812fa209e4466289dc768eb682358474ac1bde7d8cf8f"
 INTENT_V4_BASELINE_SHA256 = "6a8789ecde010f09c1a61c52d48a0234291ee40c7fab27083ab5028de6a59e28"
 INTENT_V5_BASELINE_SHA256 = "41b1c37f1c28b2cac7f8d528f7a32ed86c39e322b5f439632660349ac8cfeff9"
+INTENT_V6_BASELINE_SHA256 = "fac12a1655ee133ca08b119505c19e799cce1af8ad01b543d3926cfa36cdca37"
 
 
 def flat(prompt: str) -> str:
     return " ".join(prompt.split())
 
 
-def test_current_prompt_is_intent_v6() -> None:
+def test_current_prompt_is_intent_v7() -> None:
     request = build_intent_model_request("Pop music for an hour")
 
-    assert INTENT_PROMPT_VERSION == "intent-v6"
+    assert INTENT_PROMPT_VERSION == "intent-v7"
     assert request.prompt_version == INTENT_PROMPT_VERSION
     assert request.system_prompt == INTENT_SYSTEM_PROMPT
     assert request.user_prompt == "Pop music for an hour"
@@ -62,6 +64,14 @@ def test_intent_v5_stays_frozen_for_the_accepted_baseline() -> None:
     assert INTENT_V5_PROMPT_VERSION == "intent-v5"
     assert digest == INTENT_V5_BASELINE_SHA256
     assert INTENT_V5_SYSTEM_PROMPT != INTENT_SYSTEM_PROMPT
+
+
+def test_intent_v6_stays_frozen_for_the_accepted_baseline() -> None:
+    digest = hashlib.sha256(INTENT_V6_SYSTEM_PROMPT.encode()).hexdigest()
+
+    assert INTENT_V6_PROMPT_VERSION == "intent-v6"
+    assert digest == INTENT_V6_BASELINE_SHA256
+    assert INTENT_V6_SYSTEM_PROMPT != INTENT_SYSTEM_PROMPT
 
 
 def test_current_prompt_interprets_vocal_release_and_live_filters() -> None:
@@ -100,7 +110,7 @@ def test_current_prompt_restricts_results_by_region_without_listing_aliases() ->
     assert "copied as the user wrote it" in prompt
     assert "canciones parecidas a Creep pero brasileras" in prompt
     assert "10 canciones de Radiohead argentinas" in prompt
-    assert "Blendify decides whether the region can apply" in prompt
+    assert "Melofuse decides whether the region can apply" in prompt
     assert "a place that describes the style stays in the genre" in prompt
     assert "except a region written in filters.region" in prompt
     assert "Last.fm" not in prompt

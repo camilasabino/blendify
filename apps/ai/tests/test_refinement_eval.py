@@ -816,7 +816,7 @@ def test_preflight_states_the_refinement_run_bounds() -> None:
 
     assert plan.request_budget == len(CASES) * MAX_OUTPUT_VALIDATION_ATTEMPTS
     assert "Paid real-model refinement eval" in preflight
-    assert "refinement-v5" in preflight
+    assert "refinement-v6" in preflight
     assert "refinement-eval-v5" in preflight
     assert all(case.request.refinement not in preflight for case in CASES)
 
@@ -834,7 +834,7 @@ async def test_fake_refinement_run_reports_failed_output_only_for_failed_cases()
     passed, failed = report["results"]  # type: ignore[misc]
 
     assert report["suite"] == "refinement"
-    assert report["promptVersion"] == "refinement-v5"
+    assert report["promptVersion"] == "refinement-v6"
     assert report["modelRequests"] == 3
     assert report["casesRequiringRetry"] == ["en-less-mainstream"]
     assert report["passed"] == 1
