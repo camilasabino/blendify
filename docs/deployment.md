@@ -55,7 +55,8 @@ Repository config: `apps/web/wrangler.jsonc`
   `index.html` with 200). Files that exist under `apps/web/public/` are copied
   to the root of `dist/` and served as themselves, so `robots.txt` and
   `sitemap.xml` are not rewritten to `index.html`.
-- `routes: [{ pattern: melofuse.app, custom_domain: true }]`.
+- No `routes`: the custom domain `melofuse.app` is attached to the Worker in the
+  Cloudflare dashboard, and `wrangler deploy` leaves it untouched.
 - `workers_dev: false`, `preview_urls: false`: the custom domain is the only
   public origin, which must match `FRONTEND_URL` exactly.
 
@@ -99,7 +100,7 @@ is uploaded by CI:
   `npm run build:web` with `VITE_API_URL=https://api.melofuse.app` and
   `VITE_AI_CREATION_ENABLED=true`, then
   `npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc` using the
-  `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repository secrets
+  `MELOFUSE_CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable
   (section 8.1), followed by a non-destructive HTTP smoke check against
   `https://melofuse.app`. A `deploy-frontend-production`
   concurrency group (not cancel-in-progress) keeps at most one deploy
@@ -412,8 +413,9 @@ private key material to the repository or to logs.
 
 - Workspace plan: **Hobby**.
 - Workspace usage limits (`railway usage limit status`): soft alert
-  **USD 5**, hard limit **USD 15**, set with
-  `railway usage limit set --target workspace --soft 5 --hard 15`.
+  **USD 7**, hard limit **USD 10** as of 16 December 2026, set with
+  `railway usage limit set --target workspace --soft 7 --hard 10`. The limit is
+  per workspace: every project in it counts against it and stops with it.
 - The hard limit **intentionally stops workloads** when it is reached; raise
   it deliberately before it becomes a production outage.
 - The separate Railway Agent limit is not part of this configuration.
@@ -859,10 +861,10 @@ dashboard variables.
 
 | Name | Kind | Required for | Notes |
 |---|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | Secret | `deploy-web.yml` | Scoped token, **not** account-wide (see below) |
+| `MELOFUSE_CLOUDFLARE_API_TOKEN` | Secret | `deploy-web.yml` | Scoped token, **not** account-wide (see below). Separate from the `CLOUDFLARE_API_TOKEN` that deploys `blendify-web` |
 | `CLOUDFLARE_ACCOUNT_ID` | Repository **variable** (`vars`, not `secrets`) | `deploy-web.yml` | Not a credential — it grants no access by itself, it just tells Wrangler which account to target. Kept out of `wrangler.jsonc` only so the workflow stays copy-pasteable |
 
-Creating `CLOUDFLARE_API_TOKEN` (Cloudflare dashboard → **Manage Account** →
+Creating `MELOFUSE_CLOUDFLARE_API_TOKEN` (Cloudflare dashboard → **Manage Account** →
 **Account API Tokens** → **Create Token** → custom token):
 
 - Scope: **Specified Workers** → select `melofuse-web` only (Cloudflare's
@@ -884,7 +886,7 @@ Creating `CLOUDFLARE_API_TOKEN` (Cloudflare dashboard → **Manage Account** →
   document — that was the pre-granular-authorization model and grants far
   more than this pipeline needs.
 
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are only referenced by the
+`MELOFUSE_CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are only referenced by the
 `deploy` job in `deploy-web.yml`, which never runs for `pull_request` events —
 PR runs only exercise `ci.yml`, which has no access to either.
 
@@ -3506,6 +3508,7 @@ variables and secret, and both deploys are off until their gate is `true`:
 | Railway token (secret) | `RAILWAY_TOKEN` | `MELOFUSE_RAILWAY_TOKEN` |
 | Railway IDs (variables) | `RAILWAY_*_ID` | `MELOFUSE_RAILWAY_*_ID` |
 | Web gate | none, always deploys `blendify-web` | `MELOFUSE_WEB_DEPLOY_ENABLED`, deploys `melofuse-web` |
+| Web token (secret) | `CLOUDFLARE_API_TOKEN`, scoped to `blendify-web` | `MELOFUSE_CLOUDFLARE_API_TOKEN`, scoped to `melofuse-web` |
 
 The user-facing cutover is the redirect of `blendifymusic.com` in step 15.
 
@@ -3521,8 +3524,8 @@ The user-facing cutover is the redirect of `blendifymusic.com` in step 15.
 
 ### 28.2 Do not do before the cutover
 
-- Do not change or delete `RAILWAY_DEPLOY_ENABLED`, `RAILWAY_TOKEN` or any
-  `RAILWAY_*_ID`. Until the merge they deploy the live application, and after
+- Do not change or delete `RAILWAY_DEPLOY_ENABLED`, `RAILWAY_TOKEN`, any
+  `RAILWAY_*_ID` or `CLOUDFLARE_API_TOKEN`. Until the merge they deploy the live application, and after
   it they are what a rollback needs.
 - Do not run `railway config apply` from this code against the Blendify
   project. It would rename the project and change the live `FRONTEND_URL` and
@@ -3542,7 +3545,8 @@ Owner actions are marked **[owner]**.
    configured. Send a message from an external account to each of
    `hello@melofuse.app`, `privacy@melofuse.app` and `security@melofuse.app`
    and confirm that all three arrive. The legal pages and `SECURITY.md` publish
-   them.
+   them. Enable Cloudflare Web Analytics on the zone as well: the Privacy Policy
+   states that it measures the site (section 24.4).
 2. **[owner] Decision: legal versions and dates.** The rename changes only the
    product name, domain and contact addresses in the Terms and the Privacy
    Policy; `TERMS_VERSION` and the effective dates are unchanged. Decide
@@ -3553,7 +3557,10 @@ Owner actions are marked **[owner]**.
    `redis`, `api` and `ai`, configured as in `.railway/railway.ts` but with
    `api` and `ai` sourced from the pull request branch for now. Autodeploy
    off. Set the variables of sections 8 and 19.3, with **new** values for
-   `JWT_SECRET`, `SPOTIFY_TOKEN_ENCRYPTION_KEY` and `AI_SERVICE_TOKEN`.
+   `JWT_SECRET`, `SPOTIFY_TOKEN_ENCRYPTION_KEY` and `AI_SERVICE_TOKEN`. After
+   setting the Redis start command, deploy Redis with its current settings: a
+   plain redeploy reuses the previous ones and leaves `maxmemory` unset. Verify
+   `maxmemory` `268435456` before continuing.
 4. **[owner]** Railway and Cloudflare: custom domain `api.melofuse.app` on the
    new `api` (port 8080); create the `CNAME` and any `TXT` record it shows,
    **DNS only**. Wait for an active certificate.
@@ -3582,25 +3589,28 @@ Owner actions are marked **[owner]**.
    `melofuse_session` cookie on `api.melofuse.app`. A real Create with AI
    request on the new `ai` is a paid call; include it deliberately or skip it.
    Then confirm that `https://blendifymusic.com` still signs in and works.
-9. **[owner]** GitHub repository settings: create the secret
+9. **[owner]** GitHub repository settings: create the secrets
    `MELOFUSE_RAILWAY_TOKEN` (project token for the new project's production
-   environment) and the variables `MELOFUSE_RAILWAY_PROJECT_ID`,
-   `MELOFUSE_RAILWAY_ENVIRONMENT_ID`, `MELOFUSE_RAILWAY_API_SERVICE_ID` and
-   `MELOFUSE_RAILWAY_AI_SERVICE_ID`. Set `MELOFUSE_WEB_DEPLOY_ENABLED=true`.
-   Leave `MELOFUSE_RAILWAY_DEPLOY_ENABLED` unset until step 12. Nothing on
-   `main` reads any of these yet.
+   environment) and `MELOFUSE_CLOUDFLARE_API_TOKEN` (section 8.1.1), and the
+   variables `MELOFUSE_RAILWAY_PROJECT_ID`, `MELOFUSE_RAILWAY_ENVIRONMENT_ID`,
+   `MELOFUSE_RAILWAY_API_SERVICE_ID` and `MELOFUSE_RAILWAY_AI_SERVICE_ID`. Leave
+   both `MELOFUSE_*_DEPLOY_ENABLED` gates unset. Nothing on `main` reads any of
+   these yet.
 
 The pull request can be merged only when steps 1–9 are done and step 8 passed,
 including the check that Blendify is unaffected.
 
 ### 28.4 Phase B: merge and switch
 
-10. Merge to `main`. From this commit on, `main` no longer deploys Blendify.
-    Expect Deploy Web to publish `melofuse-web` and pass its smoke test, and
-    Deploy Railway to be skipped.
-11. **[owner]** Railway: point the new `api` and `ai` at branch `main`, deploy
-    the merged commit to both, and confirm that autodeploy is still off. This
-    step is required before enabling the workflow: it deploys only when the
+10. **[owner]** Once the cutover is authorized, set
+    `MELOFUSE_WEB_DEPLOY_ENABLED=true` and merge to `main`. From this commit on,
+    `main` no longer deploys Blendify. Expect Deploy Web to publish
+    `melofuse-web` and pass its smoke test, and Deploy Railway to be skipped.
+11. **[owner]** Railway: point the new `api` and `ai` at branch `main` (with root
+    directory `apps/ai` on `ai`), deploy the merged commit to both, and confirm
+    that autodeploy is off. Connecting a repository can create a deployment
+    trigger: the query of section 4.9 must return no triggers. This step is
+    required before enabling the workflow: it deploys only when the
     active commit and the candidate share a line of history, and after a
     squash or rebase merge the validated branch commit does not
     (`history-diverged`).
@@ -3647,4 +3657,7 @@ including the check that Blendify is unaffected.
   gates to `false`. To deploy Blendify from `main` again, revert the merge: the
   previous workflows come back and their variables were never changed.
 - **After step 15:** remove the redirect rule first, then as above. Sessions,
-  data and Library entries created on Melofuse are not carried back.
+  data and Library entries created on Melofuse are not carried back. While the
+  rule is a 302 this takes effect at once. After the switch to 301, browsers
+  that cached it keep going to `melofuse.app`, so do not switch until rollback
+  is no longer expected.

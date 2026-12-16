@@ -45,7 +45,7 @@ jobs:
       - name: Deploy to Cloudflare Workers
         run: npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MELOFUSE_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Smoke test production
