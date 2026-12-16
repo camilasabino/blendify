@@ -60,7 +60,7 @@ function yearsOf(
   );
 }
 
-const ARTIST_FETCH_BUDGET = 13;
+const ARTIST_TRACKS_PER_SEED = 10;
 
 describe('selection filters target fulfillment', () => {
   beforeEach(() => {
@@ -289,7 +289,7 @@ describe('selection filters target fulfillment', () => {
       const studio = resolved.filter((title) => !title.endsWith('En Vivo'));
       expect(playlist.tracks).toHaveLength(10);
       expect(resolved.length).toBeLessThan(mixedChart.length);
-      expect(studio).toHaveLength(ARTIST_FETCH_BUDGET);
+      expect(studio).toHaveLength(ARTIST_TRACKS_PER_SEED);
       expect(resolved[resolved.length - 1].endsWith('En Vivo')).toBe(false);
       expect(world.catalog.searchTracks).not.toHaveBeenCalled();
     });
