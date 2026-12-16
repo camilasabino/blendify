@@ -133,7 +133,18 @@ describeWithPostgres('Account deletion ledger against Postgres', () => {
         db.sql(
           `BEGIN; SET LOCAL blendify.allow_users_truncate = 'on'; TRUNCATE users CASCADE; ROLLBACK`,
         ),
+      ).toThrow();
+      expect(() =>
+        db.sql(
+          `BEGIN; SET LOCAL melofuse.allow_users_truncate = 'off'; TRUNCATE users CASCADE; ROLLBACK`,
+        ),
+      ).toThrow();
+      expect(() =>
+        db.sql(
+          `BEGIN; SET LOCAL melofuse.allow_users_truncate = 'on'; TRUNCATE users CASCADE; ROLLBACK`,
+        ),
       ).not.toThrow();
+      expect(db.rows(`SELECT 1 FROM users`)).toHaveLength(2);
     });
 
     it('holds a single coverage record', () => {
