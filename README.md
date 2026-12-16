@@ -58,15 +58,17 @@ in three ways to start:
 
 - **Mix** — blend up to 12 artists, or up to 5 MusicBrainz genres.
 - **Discover** — branch out from one artist or one song.
-- Results can be refined by decade (the release year the catalog reports for each
-  song's version) and by excluding live versions. Genre Mix and Discover results can
-  also be refined to one region (a musical scene) or to female vocals, both identified
-  through Last.fm artist tags; artists you choose yourself are never filtered by them.
 - **Create with AI** — describe the playlist in natural language, review what
   Melofuse understood, then create it.
 
+Results can be refined by decade (the release year the catalog reports for each
+song's version) and by excluding live versions. Genre Mix and Discover results can
+also be refined to one region (a musical scene) or to female vocals, both identified
+through Last.fm artist tags; artists you choose yourself are never filtered by them.
+
 Every generation is a typed, versioned recipe (seeds, result filters,
-popularity preference, order, track budget), so a result can be reproduced and reviewed later.
+popularity preference, order, track budget), so the settings behind a saved
+playlist can be reviewed and reused later.
 
 ### Access, Guest Mode and Spotify Mode
 
@@ -84,7 +86,19 @@ Create with AI and Guest transfer have their own switches. See
 | Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com), when enabled | Explicit save, with the title you edit and an optional Melofuse cover |
 | Library and Stats | No | Yes. Library shows saved creations and does not play them |
 | Remove songs from a preview | Yes, before transferring | Yes, before Save to Spotify |
-| Playback during a generation preview | No | Yes (Spotify Premium): in-page Spotify Embed (“Listen here”) and Spotify Connect (“Play on a device”), including before Save. Published playlists also open in Spotify |
+| Playback during a generation preview | No | Yes, before and without saving (see below) |
+
+In Spotify Mode you can listen to a generated playlist from its preview, before
+deciding whether to save it, in two ways:
+
+- **Listen here** plays songs in the page through the official Spotify Embed.
+  What it plays (full songs or short previews) is decided by Spotify, according
+  to the Spotify session in the browser and the account's plan.
+- **Play on a device** sends playback to a Spotify Connect device. It requires
+  Spotify Premium and a compatible device with Spotify available.
+
+Playback is not offered in Guest Mode or from Library. Saved playlists open in
+Spotify.
 
 ## Create with AI
 
