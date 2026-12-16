@@ -52,6 +52,31 @@ describe('SearchArtistsUseCase', () => {
     expect(forMarket).toHaveBeenCalledWith('AR');
   });
 
+  it('leaves out a name when no search result is a valid match', async () => {
+    searchArtists
+      .mockResolvedValueOnce([
+        makeArtist('a1', 'Алиса'),
+        makeArtist('a2', 'Unrelated'),
+      ])
+      .mockResolvedValueOnce([makeArtist('a3', 'Sade')]);
+
+    await expect(useCase.resolveNames(['Кино', 'Sade'])).resolves.toEqual([
+      { id: 'a3', name: 'Sade', imageUrl: null },
+    ]);
+  });
+
+  it('returns search suggestions for manual selection without name matching', async () => {
+    searchArtists.mockResolvedValue([
+      makeArtist('a1', 'Алиса'),
+      makeArtist('a2', 'Unrelated'),
+    ]);
+
+    await expect(useCase.execute({ query: 'Кино' })).resolves.toEqual([
+      { id: 'a1', name: 'Алиса', imageUrl: null },
+      { id: 'a2', name: 'Unrelated', imageUrl: null },
+    ]);
+  });
+
   it('resolves names to unique best Spotify matches', async () => {
     searchArtists
       .mockResolvedValueOnce([makeArtist('a1', 'Sade')])

@@ -69,6 +69,31 @@ describe('formatDuration', () => {
   })
 })
 
+describe('normalizeArtistName across scripts', () => {
+  it.each([
+    ['Кино', 'Алиса'],
+    ['坂本龍一', '久石譲'],
+    ['새소년', '혁오'],
+    ['!!!', '???'],
+    ['Мой', 'Мои'],
+    ['DJ Кино', 'DJ Алиса'],
+  ])('keeps %s and %s distinct', (left, right) => {
+    expect(normalizeArtistName(left)).not.toBe('')
+    expect(normalizeArtistName(right)).not.toBe('')
+    expect(normalizeArtistName(left)).not.toBe(normalizeArtistName(right))
+  })
+
+  it.each([
+    ['КИНО', 'кино'],
+    ['새소년', '새소년'.normalize('NFD')],
+    ['ｱｲﾄﾞﾙ', 'アイドル'],
+    ['Sigur Rós', 'Sigur Ros'],
+    ['Guns Nʼ Roses', "Guns N' Roses"],
+  ])('treats %s and %s as the same name', (left, right) => {
+    expect(normalizeArtistName(left)).toBe(normalizeArtistName(right))
+  })
+})
+
 describe('normalizeArtistName', () => {
   it('normalizes accents, ampersands, and punctuation', () => {
     expect(normalizeArtistName('Björk & Friends!')).toBe('bjork and friends')

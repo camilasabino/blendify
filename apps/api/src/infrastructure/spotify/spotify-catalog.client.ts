@@ -76,7 +76,7 @@ const ARTIST_CACHE_TTL_MS = 30 * 60 * 1000;
 const RESOLVE_CACHE_TTL_MS = 30 * 60 * 1000;
 const TRACK_CACHE_TTL_MS = 30 * 60 * 1000;
 const SEARCH_TRACKS_CACHE_NAMESPACE = 'search-tracks-v2';
-const RESOLVE_TRACK_CACHE_NAMESPACE = 'resolve-track-v2';
+const RESOLVE_TRACK_CACHE_NAMESPACE = 'resolve-track-v3';
 
 type CachedResolution = { track: CachedTrack | null };
 
