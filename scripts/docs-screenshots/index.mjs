@@ -13,12 +13,12 @@ import {
 } from '../../apps/web/e2e/fixtures/ai-sessions.ts'
 import {
   ARTISTS,
-  EXPIRES_AT,
   GENRES,
   PREVIEW_ID,
   PROGRESS,
   libraryPlaylists,
   ndjson,
+  previewExpiresAt,
   tracks,
 } from './data.mjs'
 import { ORIGIN, blocked, cover, newIsolatedPage } from './isolation.mjs'
@@ -141,7 +141,7 @@ function mockPreview(page, kind, playlist) {
       contentType: 'application/x-ndjson',
       body: ndjson([
         PROGRESS,
-        { type: 'result', playlist: { previewId: PREVIEW_ID, expiresAt: EXPIRES_AT, playlist } },
+        { type: 'result', playlist: { previewId: PREVIEW_ID, expiresAt: previewExpiresAt(), playlist } },
       ]),
     }),
   )
@@ -202,6 +202,7 @@ function aiState(kind) {
           transferAvailable: false,
         })
   const seeds = ARTISTS.slice(0, 2)
+  state.expiresAt = previewExpiresAt()
   state.intent = {
     ...state.intent,
     artists: seeds.map((a) => a.name),

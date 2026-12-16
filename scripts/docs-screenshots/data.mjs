@@ -66,7 +66,8 @@ export const tracks = (count, seedArtists) =>
   Array.from({ length: count }, (_, index) => track(index, seedArtists))
 
 export const PREVIEW_ID = 'AAAAAAAAAAAAAAAAAAAAAA'
-export const EXPIRES_AT = '2099-01-01T00:00:00.000Z'
+const PREVIEW_LIFETIME_MS = 30 * 60 * 1000
+export const previewExpiresAt = () => new Date(Date.now() + PREVIEW_LIFETIME_MS).toISOString()
 export const PROGRESS = {
   type: 'progress',
   phase: 'matching_tracks',
