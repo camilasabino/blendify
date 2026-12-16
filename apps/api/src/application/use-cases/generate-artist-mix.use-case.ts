@@ -113,6 +113,7 @@ type ArtistTrackSource = {
   chartExhausted: boolean;
   fallbackPage?: Track[];
   releaseSpan: ClosedReleaseSpan | null;
+  fetchCeiling: number;
 };
 
 function isPendingArtistId(id: string): boolean {
@@ -377,8 +378,14 @@ export class GenerateArtistMixUseCase {
       artists.length * tracksPerSeed,
       maxTracks ?? MAX_TRACKS,
     );
+    const fetchCeiling = Math.min(
+      MAX_TRACKS,
+      acceptance.releaseSpan
+        ? tracksPerSeed
+        : tracksPerSeed + PER_ARTIST_FETCH_OVER_FETCH,
+    );
     const sources = artists.map((artist) =>
-      this.createArtistSource(artist, acceptance),
+      this.createArtistSource(artist, acceptance, fetchCeiling),
     );
     const reportMatched = () => {
       tracker?.report(
@@ -389,23 +396,36 @@ export class GenerateArtistMixUseCase {
     };
     reportMatched();
 
-    // Small over-fetch first; a seed that runs dry is topped up below.
-    const fetchBudget = Math.min(
-      MAX_TRACKS,
-      acceptance.releaseSpan
-        ? tracksPerSeed
-        : tracksPerSeed + PER_ARTIST_FETCH_OVER_FETCH,
-    );
     for (const source of sources) {
       this.quota.assertAvailable();
       await this.fillArtistSource(
         catalog,
         source,
-        fetchBudget,
+        tracksPerSeed,
         mode,
         reportMatched,
       );
       reportMatched();
+    }
+
+    for (let target = tracksPerSeed + 1; target <= fetchCeiling; target += 1) {
+      for (const [turn, source] of sources.entries()) {
+        if (selectableBeforeTurn(sources, target, turn) >= totalNeeded) {
+          break;
+        }
+        if (source.exhausted || source.pool.size >= target) {
+          continue;
+        }
+        this.quota.assertAvailable();
+        await this.fillArtistSource(
+          catalog,
+          source,
+          target,
+          mode,
+          reportMatched,
+        );
+        reportMatched();
+      }
     }
 
     for (const source of sources) {
@@ -460,11 +480,15 @@ export class GenerateArtistMixUseCase {
     };
     const guarded = bindCatalogWorkBudget(catalog, budget, () => phase.current);
     const sources = artists.map((artist, index) => {
-      const source = this.createArtistSource(artist, {
-        acceptTrack: acceptance.acceptTrack,
-        exhaustChart: false,
-        releaseSpan: acceptance.releaseSpan,
-      });
+      const source = this.createArtistSource(
+        artist,
+        {
+          acceptTrack: acceptance.acceptTrack,
+          exhaustChart: false,
+          releaseSpan: acceptance.releaseSpan,
+        },
+        0,
+      );
       source.pool.growTarget(quotas[index] ?? 0);
       return source;
     });
@@ -744,6 +768,7 @@ export class GenerateArtistMixUseCase {
   private createArtistSource(
     artist: Artist,
     { acceptTrack, exhaustChart, releaseSpan }: ArtistSourceAcceptance,
+    fetchCeiling: number,
   ): ArtistTrackSource {
     return {
       artist,
@@ -759,6 +784,7 @@ export class GenerateArtistMixUseCase {
       exhausted: false,
       chartExhausted: false,
       releaseSpan: releaseSpan ?? null,
+      fetchCeiling,
     };
   }
 
@@ -787,6 +813,7 @@ export class GenerateArtistMixUseCase {
     if (!source.pool.isFull && !source.searched) {
       this.quota.assertAvailable();
       source.searched = true;
+      source.pool.growTarget(source.fetchCeiling);
       await this.appendArtistSearchFallback(catalog, source, onMatched);
     }
 
@@ -884,7 +911,9 @@ export class GenerateArtistMixUseCase {
           artistId: source.artist.id.getValue(),
           maxAttempts: source.exhaustChart
             ? undefined
-            : seedResolveAttemptLimit(source.pool.target) - source.attempted,
+            : seedResolveAttemptLimit(
+                Math.max(source.pool.target, source.fetchCeiling),
+              ) - source.attempted,
           onProgress: () => onMatched?.(),
         },
       );
@@ -953,6 +982,18 @@ function artistYearSearchQuery(
 
 function sumPoolSizes(sources: readonly ArtistTrackSource[]): number {
   return sources.reduce((total, source) => total + source.pool.size, 0);
+}
+
+function selectableBeforeTurn(
+  sources: readonly ArtistTrackSource[],
+  round: number,
+  turn: number,
+): number {
+  return sources.reduce(
+    (total, source, position) =>
+      total + Math.min(source.pool.size, position < turn ? round : round - 1),
+    0,
+  );
 }
 
 function sourceCanGrow(source: ArtistTrackSource): boolean {
