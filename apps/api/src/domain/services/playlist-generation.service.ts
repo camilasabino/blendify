@@ -9,6 +9,7 @@ import {
   createOrderingStrategy,
 } from './strategies/track-ordering.strategy';
 import type { TrackOrderMode } from '@melofuse/contracts';
+import { type RandomSource, systemRandom } from './random-source';
 
 export interface PlaylistGenerationResult {
   tracks: Track[];
@@ -19,6 +20,7 @@ export class PlaylistGenerationService {
   constructor(
     private readonly deduplication: TrackDeduplicationService = new TrackDeduplicationService(),
     private readonly allocationStrategy: AllocationStrategy = new EquitableAllocationStrategy(),
+    private readonly random: RandomSource = systemRandom,
   ) {}
 
   generate(
@@ -83,7 +85,7 @@ export class PlaylistGenerationService {
     orderMode: TrackOrderMode,
     strategy?: TrackOrderingStrategy,
   ): Track[] {
-    const ordering = strategy ?? createOrderingStrategy(orderMode);
+    const ordering = strategy ?? createOrderingStrategy(orderMode, this.random);
     return ordering.order(tracksByArtist);
   }
 }

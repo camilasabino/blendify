@@ -1,12 +1,11 @@
 import {
-  artistNamesMatch,
+  ARTIST_IDENTITY_SEARCH_WINDOW,
   normalizeArtistName,
-  pickUniqueArtistMatch,
+  pickUnambiguousArtist,
 } from '@/domain/artist/artist-name-match';
 import type { Artist } from '@/domain/artist/artist.entity';
 import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';
 
-const ARTIST_IDENTITY_MATCH_WINDOW = 10;
 const JUNK_ARTIST_NAMES = new Set([
   'various artists',
   'various',
@@ -27,16 +26,8 @@ export class CatalogArtistIdentity {
     this.searchLimit = limit;
   }
 
-  async resolveSeedArtist(name: string): Promise<Artist | null> {
-    return pickUniqueArtistMatch(name, await this.candidates(name)) ?? null;
-  }
-
   async resolveCreditedArtist(name: string): Promise<Artist | null> {
-    const sameName = (await this.candidates(name)).filter((artist) =>
-      artistNamesMatch(artist.name, name),
-    );
-    const ids = new Set(sameName.map((artist) => artist.id.getValue()));
-    return ids.size === 1 ? sameName[0] : null;
+    return pickUnambiguousArtist(name, await this.candidates(name)) ?? null;
   }
 
   private candidates(name: string): Promise<Artist[]> {
@@ -63,7 +54,7 @@ export class CatalogArtistIdentity {
   private async search(name: string): Promise<Artist[]> {
     const artists = await this.provider.searchArtists(
       name,
-      ARTIST_IDENTITY_MATCH_WINDOW,
+      ARTIST_IDENTITY_SEARCH_WINDOW,
     );
     return artists.filter((artist) => !isJunkArtist(artist));
   }

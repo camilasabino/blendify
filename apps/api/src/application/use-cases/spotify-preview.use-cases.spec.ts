@@ -278,6 +278,49 @@ describe('Spotify preview use cases', () => {
       ).rejects.toMatchObject({ code: 'PREVIEW_NOT_FOUND' });
     });
 
+    describe('after the live preview has expired and only the outcome is retained', () => {
+      async function savedAndExpired() {
+        const world = createPreviewWorld();
+        const preview = await createPreview(world);
+        await world.save.execute({
+          previewId: preview.previewId,
+          userId: OWNER.id,
+          ...SAVE,
+        });
+        jest.setSystemTime(Date.now() + SPOTIFY_PREVIEW_TTL_MS + 1);
+        return { world, previewId: preview.previewId };
+      }
+
+      it('still returns the outcome to its owner', async () => {
+        const { world, previewId } = await savedAndExpired();
+
+        const state = await world.get.execute({ previewId, userId: OWNER.id });
+
+        expect(state.playlist).toBeNull();
+        expect(state.destination).toMatchObject({
+          status: 'published',
+          spotifyUrl: REMOTE.url,
+        });
+      });
+
+      it('hides it from another user', async () => {
+        const { world, previewId } = await savedAndExpired();
+
+        await expect(
+          world.get.execute({ previewId, userId: 'user-2' }),
+        ).rejects.toMatchObject({ code: 'PREVIEW_NOT_FOUND' });
+      });
+
+      it('does not return it to another user who retries the save', async () => {
+        const { world, previewId } = await savedAndExpired();
+
+        await expect(
+          world.save.execute({ previewId, userId: 'user-2', ...SAVE }),
+        ).rejects.toMatchObject({ code: 'PREVIEW_NOT_FOUND' });
+        expect(world.publish).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('settles an abandoned attempt as interrupted in the view without persisting it', async () => {
       const world = createPreviewWorld();
       const preview = await createPreview(world);

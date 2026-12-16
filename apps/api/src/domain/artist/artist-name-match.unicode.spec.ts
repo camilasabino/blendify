@@ -2,9 +2,8 @@ import { Artist } from '@/domain/artist/artist.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import {
   normalizeArtistName,
-  pickBestArtistMatch,
-  pickStrictArtistMatch,
-  pickUniqueArtistMatch,
+  pickNamedArtist,
+  pickUnambiguousArtist,
 } from './artist-name-match';
 
 function artists(...names: string[]): Artist[] {
@@ -76,20 +75,20 @@ describe('normalizeArtistName across scripts', () => {
   });
 });
 
-describe('pickUniqueArtistMatch across scripts', () => {
+describe('pickUnambiguousArtist across scripts', () => {
   it.each(['Кино', '坂本龍一', 'きゃりーぱみゅぱみゅ', '새소년', '!!!'])(
     'picks the exact match for %s',
     (name) => {
       const candidates = artists('Radiohead', name, 'Björk');
 
-      expect(pickUniqueArtistMatch(name, candidates)?.name).toBe(name);
+      expect(pickUnambiguousArtist(name, candidates)?.name).toBe(name);
     },
   );
 
   it.each(['Кино', '坂本龍一', '새소년', '!!!', 'Sui Generis'])(
     'rejects two homonyms named %s',
     (name) => {
-      expect(pickUniqueArtistMatch(name, artists(name, name))).toBeUndefined();
+      expect(pickUnambiguousArtist(name, artists(name, name))).toBeUndefined();
     },
   );
 
@@ -102,63 +101,39 @@ describe('pickUniqueArtistMatch across scripts', () => {
     ['!', '!!!'],
     ['嵐', '嵐山'],
     ['가', '강산'],
+    ['Björk', 'Björk & Thom Yorke'],
+    ['Кино', 'Кино и Алиса'],
+    ['Кино', 'Киномеханики'],
   ])('does not match %s to %s', (query, candidate) => {
-    expect(pickUniqueArtistMatch(query, artists(candidate))).toBeUndefined();
-  });
-
-  it('keeps the unique prefix rule for Latin names', () => {
-    expect(
-      pickUniqueArtistMatch('Björk', artists('Björk & Thom Yorke'))?.name,
-    ).toBe('Björk & Thom Yorke');
-    expect(
-      pickUniqueArtistMatch('Björk', artists('Björk Trio', 'Björk Orchestra')),
-    ).toBeUndefined();
-  });
-
-  it('applies the prefix rule to other scripts only at a word boundary', () => {
-    expect(pickUniqueArtistMatch('Кино', artists('Кино и Алиса'))?.name).toBe(
-      'Кино и Алиса',
-    );
-    expect(
-      pickUniqueArtistMatch('Кино', artists('Киномеханики')),
-    ).toBeUndefined();
-    expect(
-      pickUniqueArtistMatch('Кино', artists('Кино и Алиса', 'Кино и ДДТ')),
-    ).toBeUndefined();
+    expect(pickUnambiguousArtist(query, artists(candidate))).toBeUndefined();
   });
 
   it('matches a bilingual name to its Latin form when it is the only candidate', () => {
-    expect(pickUniqueArtistMatch('BoA 보아', artists('BoA'))?.name).toBe('BoA');
+    expect(pickUnambiguousArtist('BoA 보아', artists('BoA'))?.name).toBe('BoA');
   });
 });
 
-describe('pickStrictArtistMatch across scripts', () => {
-  it('does not treat a candidate in another script as a prefix of anything', () => {
+describe('pickNamedArtist across scripts', () => {
+  it('does not treat a candidate in another script as a match', () => {
     expect(
-      pickStrictArtistMatch('Radiohead', artists('Кино', '!!!')),
+      pickNamedArtist('Radiohead', artists('Кино', '!!!')),
     ).toBeUndefined();
   });
 
-  it.each(['Кино', '坂本龍一', '새소년', '!!!'])('resolves %s', (name) => {
-    expect(pickStrictArtistMatch(name, artists('Radiohead', name))?.name).toBe(
-      name,
-    );
-  });
-});
-
-describe('pickBestArtistMatch across scripts', () => {
   it.each(['Кино', '坂本龍一', '새소년', '!!!'])(
     'prefers the exact match for %s over the first hit',
     (name) => {
-      expect(pickBestArtistMatch(name, artists('Алиса', name))?.name).toBe(
-        name,
-      );
+      expect(pickNamedArtist(name, artists('Алиса', name))?.name).toBe(name);
     },
   );
 
-  it('prefers a real prefix over an earlier candidate in another script', () => {
-    expect(
-      pickBestArtistMatch('Radiohead', artists('Кино', 'Radiohead Trio'))?.name,
-    ).toBe('Radiohead Trio');
+  it.each([
+    ['Radiohead', 'Radiohead Trio'],
+    ['Björk', 'Björk & Thom Yorke'],
+    ['Кино', 'Кино и Алиса'],
+  ])('does not take %s to be %s', (query, candidate) => {
+    expect(pickNamedArtist(query, artists('Кино', candidate))?.name).not.toBe(
+      candidate,
+    );
   });
 });

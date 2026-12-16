@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  RANDOM_SOURCE,
+  type RandomSource,
+  systemRandom,
+} from '@/domain/services/random-source';
 import {
   emptySelectionFilters,
   type PopularityMode,
@@ -99,6 +104,9 @@ export class GenreTrackCatalogService {
     @Inject(DISCOVERY_CATALOG)
     private readonly discoveryCatalog: DiscoveryCatalogPort,
     @Inject(PROVIDER_QUOTA) private readonly quota: ProviderQuotaPort,
+    @Optional()
+    @Inject(RANDOM_SOURCE)
+    private readonly random: RandomSource = systemRandom,
   ) {}
 
   async resolve(
@@ -274,7 +282,7 @@ export class GenreTrackCatalogService {
       );
       await resolveChartIntoPool(
         provider,
-        new CatalogChartCursor(chart, popularity),
+        new CatalogChartCursor(chart, popularity, this.random),
         pool,
         {
           onProgress: onMatched,
@@ -328,7 +336,7 @@ export class GenreTrackCatalogService {
       sources.push(
         ...charts.map((chart, index) => ({
           artist: added[index],
-          cursor: new CatalogChartCursor(chart, popularity),
+          cursor: new CatalogChartCursor(chart, popularity, this.random),
           accepted: 0,
           exhausted: false,
         })),
@@ -660,7 +668,7 @@ export class GenreTrackCatalogService {
     resolvedCount: number,
   ): Promise<SeedFanoutOutcome<Artist>> {
     try {
-      const match = await identity.resolveSeedArtist(candidateName);
+      const match = await identity.resolveCreditedArtist(candidateName);
       if (!match) {
         return null;
       }

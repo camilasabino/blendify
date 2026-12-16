@@ -73,13 +73,17 @@ describe('Discover by Track seed resolution', () => {
     );
   });
 
-  it('uses a valid match by artist and title when the id is not in the results', async () => {
+  it('does not replace the selected id with another version matching by artist and title', async () => {
     const reissue = makeTrack('Sade', 'Smooth Operator - Remastered');
-    const { execute } = setup({ hits: [UNRELATED], resolved: reissue });
+    const { execute, discovery } = setup({
+      hits: [UNRELATED],
+      resolved: reissue,
+    });
 
-    const playlist = await execute();
-
-    expect(playlist.seeds[0]).toMatchObject({ id: reissue.id.getValue() });
+    await expect(execute()).rejects.toMatchObject({
+      code: 'TRACK_RESOLVE_FAILED',
+    });
+    expect(discovery.getSimilarTracks).not.toHaveBeenCalled();
   });
 
   it.each([

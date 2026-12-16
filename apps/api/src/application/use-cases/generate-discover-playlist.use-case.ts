@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  RANDOM_SOURCE,
+  type RandomSource,
+  systemRandom,
+} from '@/domain/services/random-source';
 import {
   emptyRecipeConstraints,
   supportedSelectionFilters,
@@ -21,15 +26,17 @@ import {
   type SimilarArtistCandidate,
 } from '@/domain/repositories/discovery-catalog.port';
 import {
+  ARTIST_IDENTITY_SEARCH_WINDOW,
   normalizeArtistName,
-  pickStrictArtistMatch,
-  pickUniqueArtistMatch,
+  pickUnambiguousArtist,
 } from '@/domain/artist/artist-name-match';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { readTrackPopularity } from '@/domain/track/track-popularity';
 import { Track } from '@/domain/track/track.entity';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
+import { DuplicateTrackSpecification } from '@/domain/services/specifications/duplicate-track.specification';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
+import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import {
   GeneratedPlaylist,
   pickLinkedCoverArtwork,
@@ -92,8 +99,10 @@ import {
   withTrackSelectionFilters,
 } from '@/domain/selection-filters/track-selection-filters';
 
-const SEED_ARTIST_MATCH_CANDIDATES = 10;
 const DISCOVER_TRACK_PREPARATION_STEPS = 2;
+const HTTP_NOT_FOUND = 404;
+
+const duplicateTrack = new DuplicateTrackSpecification();
 
 type DiscoverInput = z.output<typeof GenerateDiscoverPlaylistSchema>;
 type ArtistDiscoverInput = Extract<DiscoverInput, { kind: 'discover_artist' }>;
@@ -116,6 +125,9 @@ export class GenerateDiscoverPlaylistUseCase {
     @Inject(CATALOG_PROVIDER_FACTORY)
     private readonly catalogs: CatalogProviderFactoryPort,
     @Inject(PROVIDER_QUOTA) private readonly quota: ProviderQuotaPort,
+    @Optional()
+    @Inject(RANDOM_SOURCE)
+    private readonly random: RandomSource = systemRandom,
   ) {}
 
   async execute(
@@ -335,7 +347,7 @@ export class GenerateDiscoverPlaylistUseCase {
     );
 
     const tracksByArtist = groupTracksByArtist(selected);
-    const ordered = createOrderingStrategy(input.orderMode).order(
+    const ordered = createOrderingStrategy(input.orderMode, this.random).order(
       tracksByArtist,
     );
     const tracks = ordered.slice(0, input.targetTrackCount);
@@ -494,9 +506,14 @@ export class GenerateDiscoverPlaylistUseCase {
     reportMatched(0);
     const related = await this.resolveSimilarTracks(
       catalog,
-      orderSimilarTrackCandidates(candidates.related, input.popularity, target),
+      orderSimilarTrackCandidates(
+        candidates.related,
+        input.popularity,
+        target,
+        this.random,
+      ),
       {
-        excludedTrackIds: [seedTrack.id.getValue()],
+        excludedTracks: [seedTrack],
         limit: target,
         maxAttempts: seedResolveAttemptLimit(target),
         onMatched: reportMatched,
@@ -537,12 +554,10 @@ export class GenerateDiscoverPlaylistUseCase {
           candidates.seedArtist,
           input.popularity,
           missing,
+          this.random,
         ),
         {
-          excludedTrackIds: [
-            seedTrack.id.getValue(),
-            ...resolved.map((t) => t.id.getValue()),
-          ],
+          excludedTracks: [seedTrack, ...resolved],
           limit: missing,
           maxAttempts: seedResolveAttemptLimit(missing),
           onMatched: (matched) => reportMatched(relatedTracks.length + matched),
@@ -591,12 +606,14 @@ export class GenerateDiscoverPlaylistUseCase {
     );
     const more = await this.resolveSimilarTracks(
       catalog,
-      orderSimilarTrackCandidates(supplement, input.popularity, missing),
+      orderSimilarTrackCandidates(
+        supplement,
+        input.popularity,
+        missing,
+        this.random,
+      ),
       {
-        excludedTrackIds: [
-          seedTrack.id.getValue(),
-          ...state.resolved.map((t) => t.id.getValue()),
-        ],
+        excludedTracks: [seedTrack, ...state.resolved],
         limit: missing,
         maxAttempts: state.attemptsLeft,
         onMatched: (matched) => state.reportMatched(found + matched),
@@ -625,19 +642,6 @@ export class GenerateDiscoverPlaylistUseCase {
     input: ArtistDiscoverInput,
   ) {
     const artistId = input.artistId;
-    const snapshot = input.artist;
-    if (snapshot?.id === artistId) {
-      const byId = await catalog.getArtistsByIds([artistId]);
-      if (byId[0]) {
-        return byId[0];
-      }
-      const matches = await catalog.searchArtists(snapshot.name, 3);
-      const best = pickStrictArtistMatch(snapshot.name, matches);
-      if (best) {
-        return best;
-      }
-    }
-
     const byId = await catalog.getArtistsByIds([artistId]);
     if (byId[0]) {
       return byId[0];
@@ -666,15 +670,6 @@ export class GenerateDiscoverPlaylistUseCase {
       return byId;
     }
 
-    const resolved = await catalog.resolveTrack(
-      snapshot.artistName,
-      snapshot.name,
-      { artistId: snapshot.artistId },
-    );
-    if (resolved) {
-      return resolved;
-    }
-
     if (snapshot.uri === `spotify:track:${trackId}`) {
       return Track.create({
         id: TrackId.create(trackId),
@@ -688,11 +683,34 @@ export class GenerateDiscoverPlaylistUseCase {
       });
     }
 
+    const selected = await this.findTrackById(catalog, trackId);
+    if (selected?.id.getValue() === trackId) {
+      return selected;
+    }
+
     throw new BusinessRuleError(
       'Seed track could not be resolved on Spotify.',
       'TRACK_RESOLVE_FAILED',
       { id: trackId, name: snapshot.name },
     );
+  }
+
+  private async findTrackById(
+    catalog: CatalogProviderPort,
+    trackId: string,
+  ): Promise<Track | undefined> {
+    try {
+      const [track] = await catalog.getTracksByIds([trackId]);
+      return track;
+    } catch (error) {
+      if (
+        error instanceof SpotifyProviderError &&
+        error.failure.status === HTTP_NOT_FOUND
+      ) {
+        return undefined;
+      }
+      throw error;
+    }
   }
 
   private async resolveSimilarArtists(
@@ -723,9 +741,9 @@ export class GenerateDiscoverPlaylistUseCase {
       const name = candidate.name;
       const matches = await catalog.searchArtists(
         name,
-        SEED_ARTIST_MATCH_CANDIDATES,
+        ARTIST_IDENTITY_SEARCH_WINDOW,
       );
-      const best = pickUniqueArtistMatch(name, matches);
+      const best = pickUnambiguousArtist(name, matches);
       if (!best) {
         continue;
       }
@@ -907,7 +925,7 @@ export class GenerateDiscoverPlaylistUseCase {
     catalog: CatalogProviderPort,
     candidates: SimilarTrackRef[],
     options: {
-      excludedTrackIds: string[];
+      excludedTracks: readonly Track[];
       limit: number;
       maxAttempts: number;
       onMatched?: (matched: number) => void;
@@ -919,7 +937,7 @@ export class GenerateDiscoverPlaylistUseCase {
     },
   ): Promise<{ tracks: Track[]; attempted: number }> {
     const resolved: Track[] = [];
-    const seen = new Set<string>(options.excludedTrackIds);
+    const seen = new Set<string>(options.excludedTracks.flatMap(songKeys));
     const countsTowardLimit = options.countsTowardLimit ?? (() => true);
     let counted = 0;
     let attempted = 0;
@@ -958,11 +976,16 @@ export class GenerateDiscoverPlaylistUseCase {
         options.onMatched?.(counted);
         continue;
       }
-      const id = track.id.getValue();
-      if (seen.has(id) || !(options.acceptTrack?.(track) ?? true)) {
+      const keys = songKeys(track);
+      if (
+        keys.some((key) => seen.has(key)) ||
+        !(options.acceptTrack?.(track) ?? true)
+      ) {
         continue;
       }
-      seen.add(id);
+      for (const key of keys) {
+        seen.add(key);
+      }
       resolved.push(track);
       if (countsTowardLimit(track)) {
         counted += 1;
@@ -972,6 +995,10 @@ export class GenerateDiscoverPlaylistUseCase {
 
     return { tracks: resolved, attempted };
   }
+}
+
+function songKeys(track: Track): string[] {
+  return [`id:${track.id.getValue()}`, `song:${duplicateTrack.keyFor(track)}`];
 }
 
 async function candidateArtistScopeOf(

@@ -135,6 +135,13 @@ function createWorld() {
       Promise.resolve(makeTrack(artistName, trackName)),
     ),
     searchTracks: jest.fn(() => Promise.resolve([])),
+    getTracksByIds: jest.fn((ids: string[]) =>
+      Promise.resolve(
+        ids
+          .filter((id) => id === 'sade--smooth-operator')
+          .map(() => makeTrack('Sade', 'Smooth Operator')),
+      ),
+    ),
     createPlaylist: jest.fn(() =>
       Promise.resolve({
         id: 'spotify-playlist-1',

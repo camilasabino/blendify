@@ -506,6 +506,53 @@ describe('Spotify previews over HTTP', () => {
     });
   });
 
+  describe('a saved outcome that outlived its preview', () => {
+    async function savedAndExpired(): Promise<string> {
+      const preview = await generate();
+      await save(preview.previewId).expect(200);
+      jest.spyOn(world.repository, 'find').mockResolvedValue(null);
+      return preview.previewId;
+    }
+
+    it('is returned to its owner', async () => {
+      const previewId = await savedAndExpired();
+
+      const res = await get(`/api/previews/${previewId}`).expect(200);
+
+      const state = SpotifyPreviewStateSchema.parse(res.body);
+      expect(state.playlist).toBeNull();
+      expect(state.destination).toMatchObject({
+        status: 'published',
+        spotifyUrl: SPOTIFY.url,
+      });
+    });
+
+    it('is indistinguishable from an unknown id for another user', async () => {
+      const previewId = await savedAndExpired();
+
+      const unknown = await get(
+        `/api/previews/${'Z'.repeat(22)}`,
+        'user-2',
+      ).expect(404);
+      const foreign = await get(`/api/previews/${previewId}`, 'user-2').expect(
+        404,
+      );
+
+      expect(foreign.body).toEqual(unknown.body);
+      expect(JSON.stringify(foreign.body)).not.toContain(SPOTIFY.url);
+    });
+
+    it('is not handed to another user who posts a save for it', async () => {
+      const previewId = await savedAndExpired();
+
+      const res = await save(previewId, 'user-2').expect(404);
+
+      expect(bodyOf(res).code).toBe('PREVIEW_NOT_FOUND');
+      expect(JSON.stringify(res.body)).not.toContain(SPOTIFY.url);
+      expect(world.provider.createPlaylist).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('saving a preview', () => {
     it('publishes exactly the stored tracks in order and returns the outcome', async () => {
       const preview = await generate();

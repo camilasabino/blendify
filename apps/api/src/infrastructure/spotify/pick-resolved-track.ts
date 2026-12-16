@@ -1,9 +1,12 @@
 import {
-  areNameKeysPrefixCompatible,
   artistNamesMatch,
   normalizeArtistName,
 } from '@/domain/artist/artist-name-match';
 import type { Track } from '@/domain/track/track.entity';
+import {
+  trackTitlesMatch,
+  trackTitlesMayCollide,
+} from '@/domain/track/track-title-match';
 
 /**
  * Choose the best Spotify search hit for an artist+title resolve.
@@ -38,7 +41,7 @@ export function pickResolvedTrack(
   }
   if (
     options.requireArtistNameMatch !== false &&
-    isSharedByHomonyms(candidates, artistName, wantedTitle)
+    isSharedByHomonyms(candidates, artistName, trackName)
   ) {
     return null;
   }
@@ -48,25 +51,17 @@ export function pickResolvedTrack(
   if (exact) {
     return exact;
   }
-  return (
-    pool.find((track) =>
-      areNameKeysPrefixCompatible(normalizeArtistName(track.name), wantedTitle),
-    ) ?? null
-  );
+  return pool.find((track) => trackTitlesMatch(track.name, trackName)) ?? null;
 }
 
 function isSharedByHomonyms(
   candidates: Track[],
   artistName: string,
-  wantedTitle: string,
+  trackName: string,
 ): boolean {
   const ids = new Set<string>();
   for (const track of candidates) {
-    const title = normalizeArtistName(track.name);
-    if (
-      title !== wantedTitle &&
-      !areNameKeysPrefixCompatible(title, wantedTitle)
-    ) {
+    if (!trackTitlesMayCollide(track.name, trackName)) {
       continue;
     }
     for (const artist of track.artists) {

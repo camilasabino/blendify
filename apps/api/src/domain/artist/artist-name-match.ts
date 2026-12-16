@@ -1,5 +1,5 @@
 import { Artist } from '@/domain/artist/artist.entity';
-import { artistNameVariants } from '@/domain/discovery/similar-track-query';
+import { primaryArtistName } from '@/domain/discovery/similar-track-query';
 
 const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 const LATIN_LETTER = /\p{Script=Latin}/u;
@@ -45,98 +45,58 @@ function latinWords(key: string): string | null {
   return LATIN_LETTER.test(latin) ? latin : null;
 }
 
-export function areNameKeysPrefixCompatible(
-  left: string,
-  right: string,
-): boolean {
-  if (!LETTER_OR_NUMBER.test(left) || !LETTER_OR_NUMBER.test(right)) {
-    return false;
-  }
+export const ARTIST_IDENTITY_SEARCH_WINDOW = 10;
 
-  const [shorter, longer] =
-    left.length <= right.length ? [left, right] : [right, left];
-  if (!longer.startsWith(shorter)) {
-    return false;
+const SLASH_ALIAS_SEPARATOR = ' / ';
+
+/**
+ * For a name the user wrote. Homonyms keep the provider's ranking; a name that
+ * only extends or starts like the query is a different act.
+ */
+export function pickNamedArtist(
+  query: string,
+  candidates: readonly Artist[],
+): Artist | undefined {
+  const key = normalizeArtistName(query);
+  if (!key) {
+    return undefined;
   }
 
   return (
-    !NON_LATIN_LETTER.test(longer) ||
-    longer.length === shorter.length ||
-    longer[shorter.length] === ' '
+    candidates.find(
+      (candidate) => normalizeArtistName(candidate.name) === key,
+    ) ??
+    candidates.find((candidate) => artistNamesMatch(candidate.name, query)) ??
+    candidates.find((candidate) => isArtistAlias(query, candidate.name))
   );
 }
 
-export function pickBestArtistMatch(
+/**
+ * For a name taken from provider evidence, where nobody chose between
+ * homonyms: more than one Spotify artist with the name identifies none.
+ */
+export function pickUnambiguousArtist(
   query: string,
-  candidates: Artist[],
+  candidates: readonly Artist[],
 ): Artist | undefined {
+  const sameName = candidates.filter((candidate) =>
+    artistNamesMatch(candidate.name, query),
+  );
+  const ids = new Set(sameName.map((candidate) => candidate.id.getValue()));
+  return ids.size === 1 ? sameName[0] : undefined;
+}
+
+function isArtistAlias(query: string, candidateName: string): boolean {
   return (
-    pickStrictArtistMatch(query, candidates) ??
-    candidates.find((candidate) => shareArtistAlias(query, candidate.name))
+    [...slashAliases(query), primaryArtistName(query)].some((alias) =>
+      artistNamesMatch(alias, candidateName),
+    ) ||
+    slashAliases(candidateName).some((alias) => artistNamesMatch(alias, query))
   );
 }
 
-function shareArtistAlias(left: string, right: string): boolean {
-  return artistNameVariants(left).some((leftVariant) =>
-    artistNameVariants(right).some((rightVariant) =>
-      artistNamesMatch(leftVariant, rightVariant),
-    ),
-  );
-}
-
-export function pickStrictArtistMatch(
-  query: string,
-  candidates: Artist[],
-): Artist | undefined {
-  if (candidates.length === 0) {
-    return undefined;
-  }
-
-  const q = normalizeArtistName(query);
-  if (!q) {
-    return undefined;
-  }
-
-  const exact = candidates.find(
-    (candidate) => normalizeArtistName(candidate.name) === q,
-  );
-  if (exact) {
-    return exact;
-  }
-
-  return candidates.find((candidate) => {
-    return areNameKeysPrefixCompatible(normalizeArtistName(candidate.name), q);
-  });
-}
-
-export function pickUniqueArtistMatch(
-  query: string,
-  candidates: Artist[],
-): Artist | undefined {
-  const q = normalizeArtistName(query);
-  if (!q) {
-    return undefined;
-  }
-
-  const exact = distinctArtists(
-    candidates.filter((candidate) => normalizeArtistName(candidate.name) === q),
-  );
-  if (exact.length > 0) {
-    return exact.length === 1 ? exact[0] : undefined;
-  }
-
-  const compatible = distinctArtists(
-    candidates.filter((candidate) =>
-      areNameKeysPrefixCompatible(normalizeArtistName(candidate.name), q),
-    ),
-  );
-  return compatible.length === 1 ? compatible[0] : undefined;
-}
-
-function distinctArtists(artists: Artist[]): Artist[] {
-  const byId = new Map<string, Artist>();
-  for (const artist of artists) {
-    byId.set(artist.id.getValue(), byId.get(artist.id.getValue()) ?? artist);
-  }
-  return [...byId.values()];
+function slashAliases(name: string): string[] {
+  return name.includes(SLASH_ALIAS_SEPARATOR)
+    ? name.split(SLASH_ALIAS_SEPARATOR)
+    : [];
 }
