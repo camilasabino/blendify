@@ -186,7 +186,7 @@ describe('GET /api/auth/spotify/callback', () => {
   it('sends a successful login to the application home', async () => {
     const response = await callback({ code: CODE, state: STATE }).expect(302);
 
-    expect(response.headers.location).toBe(`${FRONTEND}/app`);
+    expect(response.headers.location).toBe(`${FRONTEND}/create`);
     expect(sessionCookie(response)).toBeDefined();
     expect(clearsOAuthState(response)).toBe(true);
     expect(users.upsertWithTokens).toHaveBeenCalledTimes(1);
@@ -257,7 +257,7 @@ describe('GET /api/auth/spotify/callback', () => {
       { terms: false },
     ).expect(302);
 
-    expect(response.headers.location).toBe(`${FRONTEND}/app`);
+    expect(response.headers.location).toBe(`${FRONTEND}/create`);
     expect(sessionCookie(response)).toBeDefined();
   });
 
@@ -430,7 +430,7 @@ describe('GET /api/auth/spotify/callback', () => {
 
     const response = await callback({ code: CODE, state: STATE }).expect(302);
 
-    expect(response.headers.location).toBe(`${FRONTEND}/app`);
+    expect(response.headers.location).toBe(`${FRONTEND}/create`);
   });
 
   describe('when access is restricted', () => {
@@ -477,7 +477,7 @@ describe('GET /api/auth/spotify/callback', () => {
 
       const response = await callback({ code: CODE, state: STATE }).expect(302);
 
-      expect(response.headers.location).toBe(`${FRONTEND}/app`);
+      expect(response.headers.location).toBe(`${FRONTEND}/create`);
       expect(sessionCookie(response)).toBeDefined();
       expect(users.upsertWithTokens).not.toHaveBeenCalled();
     });

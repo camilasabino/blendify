@@ -53,7 +53,7 @@ describe('OriginCsrfGuard', () => {
         ctx({
           method: 'DELETE',
           origin: undefined,
-          referer: 'http://localhost:5173/app/library',
+          referer: 'http://localhost:5173/library',
         }),
       ),
     ).toBe(true);

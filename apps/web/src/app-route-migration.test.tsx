@@ -120,7 +120,7 @@ describe('former /app URLs', () => {
   )
 })
 
-describe('OAuth callback from an API that still sends /app', () => {
+describe('OAuth callback from an API rolled back to /app', () => {
   beforeEach(() => {
     setAuthState(testUser)
     stubApi({})

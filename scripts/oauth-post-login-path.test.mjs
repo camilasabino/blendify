@@ -2,10 +2,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-// Web and API deploy and roll back independently, so the post-login path must
-// resolve on the web from before the /app -> /create migration and on the current one.
-const PATH_SERVED_BY_BOTH_WEB_VERSIONS = '/app'
-
 function read(path) {
   return readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 }
@@ -23,15 +19,18 @@ const redirects = read('apps/web/public/_redirects')
   .split('\n')
   .map((line) => line.split(/\s+/))
 
-test('the API sends a completed login to a path the previous web serves', () => {
-  assert.equal(postLoginPath, PATH_SERVED_BY_BOTH_WEB_VERSIONS)
+test('the API sends a completed login to the app home', () => {
+  assert.equal(postLoginPath, '/create')
+  assert.equal(postLoginPath, appHomePath)
 })
 
-test('the current web takes that path to the app home in one temporary redirect', () => {
-  assert.ok(appHomePath)
+test('the web serves that path without a redirect', () => {
+  assert.ok(!redirects.some(([from]) => from === postLoginPath))
+})
+
+test('an API rolled back to the former path still reaches the app home', () => {
   assert.deepEqual(
-    redirects.filter(([from]) => from === postLoginPath),
-    [[postLoginPath, appHomePath, '302']],
+    redirects.filter(([from]) => from === '/app'),
+    [['/app', appHomePath, '302']],
   )
-  assert.ok(!redirects.some(([from]) => from === appHomePath))
 })
