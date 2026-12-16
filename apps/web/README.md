@@ -143,7 +143,7 @@ npm run test:web                # Vitest (jsdom)
 npm run test:cov:web            # Vitest coverage (gitignored apps/web/coverage/)
 npm run lint -w @melofuse/web   # oxlint
 npm run test:e2e                # Playwright (Chromium)
-npm run visual:ai -w @melofuse/web   # Create with AI screenshots for manual review
+npm run visual:ai -w @melofuse/web   # Create with AI screenshots, in visual-review-screens/
 ```
 
 ## Tests
@@ -177,7 +177,7 @@ value looks expired or like a fixture:
   uploads both only after the `e2e` job fails, and keeps them for 7 days)
 - Screenshots and `error-context.md` snapshots when the page is showing a
   token, a callback URL, or an account identifier
-- `.playwright-mcp/` console logs, page snapshots, and screenshots
+- `.playwright-mcp/` console logs and page snapshots
 - Browser DevTools Network, Application (cookies / storage), or a copied
   cURL command
 - `curl -i` / `curl -si` output that includes `Set-Cookie` or `Authorization`

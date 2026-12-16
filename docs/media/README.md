@@ -1,7 +1,7 @@
 # Melofuse product media
 
 Screenshots used in the root `README.md`. Keep this set small, current, and
-free of personal Spotify data. The social preview card lives in
+free of private account data. The social preview card lives in
 [`docs/brand/`](../brand/) and is described at the end of this file.
 
 ```text
@@ -104,15 +104,16 @@ No credentials, `.env` files or accounts are involved.
   above it); `landing.webp` is the flat landing composited into the branded
   frame. Dimensions are listed above.
 
-The script does not log in and does not touch the app's access guards. Do not
-open the generated images in an AI session (see below); review the output by
-eye yourself.
+The script does not log in and does not touch the app's access guards.
 
-Never make a real Spotify, Last.fm, Soundiiz or AI-provider call to produce a
-screenshot, and do not use production or a real account. Replacing a file does
-not remove earlier versions from Git history: previous images remain
-retrievable from past commits, and rewriting history is an owner decision.
-See [`docs/engineering/ai-development.md`](../engineering/ai-development.md).
+These constraints belong to the synthetic script. Real Product Tour captures
+use the hosted app and the owner's demo account, and may be taken and reviewed
+by an agent as described in
+[`docs/engineering/ai-development.md`](../engineering/ai-development.md).
+
+Replacing a file does not remove earlier versions from Git history: previous
+images remain retrievable from past commits, and rewriting history is an owner
+decision.
 
 ## Synthetic hero mockup
 

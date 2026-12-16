@@ -419,8 +419,8 @@ percentage. Locale catalogs, Nest modules, and prompt modules stay included.
 - Production smokes never substitute for missing local regression coverage;
   if a production check finds a functional bug, add the local reproduction and
   regression test first.
-- This does not relax the paid-provider rule: real OpenAI/model/provider calls
-  still need explicit approval for each run.
+- This does not relax the paid-provider rule: see
+  [`ai-development.md`](ai-development.md#needs-specific-authorization).
 
 ## Key smells to keep watching for
 
