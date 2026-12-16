@@ -17,26 +17,26 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/camilasabino/blendify/actions/workflows/ci.yml">
-    <img alt="CI" src="https://github.com/camilasabino/blendify/actions/workflows/ci.yml/badge.svg" />
+  <a href="https://github.com/camilasabino/melofuse/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/camilasabino/melofuse/actions/workflows/ci.yml/badge.svg" />
   </a>
-  <a href="https://app.codecov.io/gh/camilasabino/blendify">
-    <img alt="Global coverage" src="https://codecov.io/gh/camilasabino/blendify/branch/main/graph/badge.svg" />
+  <a href="https://app.codecov.io/gh/camilasabino/melofuse">
+    <img alt="Global coverage" src="https://codecov.io/gh/camilasabino/melofuse/branch/main/graph/badge.svg" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://app.codecov.io/gh/camilasabino/blendify/flags">
-    <img alt="API coverage" src="https://img.shields.io/codecov/c/github/camilasabino/blendify/main?flag=api&label=API" />
+  <a href="https://app.codecov.io/gh/camilasabino/melofuse/flags">
+    <img alt="API coverage" src="https://img.shields.io/codecov/c/github/camilasabino/melofuse/main?flag=api&label=API" />
   </a>
-  <a href="https://app.codecov.io/gh/camilasabino/blendify/flags">
-    <img alt="Web coverage" src="https://img.shields.io/codecov/c/github/camilasabino/blendify/main?flag=web&label=Web" />
+  <a href="https://app.codecov.io/gh/camilasabino/melofuse/flags">
+    <img alt="Web coverage" src="https://img.shields.io/codecov/c/github/camilasabino/melofuse/main?flag=web&label=Web" />
   </a>
-  <a href="https://app.codecov.io/gh/camilasabino/blendify/flags">
-    <img alt="AI coverage" src="https://img.shields.io/codecov/c/github/camilasabino/blendify/main?flag=ai&label=AI" />
+  <a href="https://app.codecov.io/gh/camilasabino/melofuse/flags">
+    <img alt="AI coverage" src="https://img.shields.io/codecov/c/github/camilasabino/melofuse/main?flag=ai&label=AI" />
   </a>
-  <a href="https://app.codecov.io/gh/camilasabino/blendify/flags">
-    <img alt="Contracts coverage" src="https://img.shields.io/codecov/c/github/camilasabino/blendify/main?flag=contracts&label=Contracts" />
+  <a href="https://app.codecov.io/gh/camilasabino/melofuse/flags">
+    <img alt="Contracts coverage" src="https://img.shields.io/codecov/c/github/camilasabino/melofuse/main?flag=contracts&label=Contracts" />
   </a>
 </p>
 
@@ -222,9 +222,7 @@ Compose project (`name: melofuse`) reused by every Git worktree — see
 [Shared local Postgres/Redis](#shared-local-postgresredis). Compose uses volume
 `melofuse_pg18_data` (Docker name `melofuse_melofuse_pg18_data`), mounted at
 `/var/lib/postgresql` because the official PostgreSQL 18 image stores the
-cluster at `/var/lib/postgresql/18/docker`. It does not reuse a PostgreSQL 16
-`blendify_pg_data` volume. Existing local installs:
-[PostgreSQL 16 → 18](#postgresql-16--18-local-data).
+cluster at `/var/lib/postgresql/18/docker`.
 
 Or `npm run start` for a one-command local start (logs in `.melofuse/logs/`).
 That command reuses shared infra, then applies migrations already in the
@@ -289,34 +287,6 @@ this Compose file. They all target the same project. Do not run two app
 stacks on the default ports at once — use `npm run stop` in the other
 worktree first (or change ports only if you also retarget Nest/Vite/CORS).
 
-**Updating an older worktree** (still on a branch without shared Compose):
-
-1. Merge or rebase `main` (or cherry-pick the shared-infra commit) so that
-   worktree has `name: melofuse` in `docker-compose.yml` and `scripts/infra.sh`.
-2. Stop that worktree's app: `npm run stop`.
-3. If old fixed names still exist, remove **containers only** (volumes stay):
-
-   ```bash
-   docker ps -a --filter name=blendify-postgres --filter name=blendify-redis
-   docker rm -f blendify-postgres blendify-redis
-   ```
-
-4. From the updated worktree: `npm run infra:start` (or `npm run start`).
-   Confirm `npm run infra:status` shows Compose project `melofuse` and volumes
-   `melofuse_melofuse_pg18_data` / `melofuse_melofuse_redis_data`.
-
-Do not run `docker compose` from a worktree that still has `container_name:`
-and no top-level `name: melofuse` — that recreates the old per-directory
-project and can conflict on ports 5432/6379.
-
-**Legacy recovery** (name conflicts from older `container_name:` setups):
-
-```bash
-docker rm -f blendify-postgres blendify-redis   # does not delete volumes
-npm run infra:status
-npm run infra:start
-```
-
 If `npm run infra:status` lists leftover volumes named like
 `melofuse-<worktree>_melofuse_pg18_data`, they are unused by the shared
 project. Remove them only when you no longer need that dataset:
@@ -335,82 +305,6 @@ the **shared** Postgres and Redis volumes for every worktree — treat it as
 machine-wide for local Melofuse, not per-branch. Non-interactive shells abort
 unless you pass `npm run reset -- --yes` deliberately. CI keeps using disposable
 GitHub Actions service containers and never touches these Docker volumes.
-
-### Switching from the Blendify local stack
-
-Before the rename the shared Compose project was `blendify`, with volumes
-`blendify_blendify_pg18_data` and `blendify_blendify_redis_data`. Melofuse
-starts from an empty database: nothing is migrated or reused, and both
-projects bind `127.0.0.1:5432` and `127.0.0.1:6379`, so only one can run.
-
-1. Stop the app in every worktree that still runs the Blendify stack:
-   `npm run stop`.
-2. Stop the old containers without deleting their volumes:
-   `docker compose -p blendify stop`.
-3. In `apps/api/.env`, set the local database to the new credentials:
-   `DATABASE_URL=postgresql://melofuse:melofuse@127.0.0.1:5432/melofuse?schema=public`
-   (see `apps/api/.env.example`).
-4. `npm run infra:start`, then `npm run db:migrate` (or `npm run start`).
-5. Delete the old `blendify` containers and volumes only when you no longer
-   need them: `docker compose -p blendify down` keeps volumes;
-   `docker volume rm blendify_blendify_pg18_data blendify_blendify_redis_data`
-   removes the data for good.
-
-The local runtime directory also moved from `.blendify/` to `.melofuse/`;
-an old `.blendify/` directory is ignored and can be deleted.
-
-### PostgreSQL 16 → 18 local data
-
-Compose no longer mounts or starts the PostgreSQL 16 volume
-`blendify_pg_data` (on disk that is usually `blendify_blendify_pg_data`,
-Compose project plus volume name). The 18 image will not start on that
-volume: its `PGDATA` is `/var/lib/postgresql/18/docker`, and mounting leftover
-16 files at the old `/var/lib/postgresql/data` path makes the entrypoint
-refuse to boot. Do not point a 18 container at the old volume, rename it onto
-`melofuse_pg18_data`, or run `docker compose down -v` as the upgrade step
-(`-v` would delete Redis data as well as Postgres).
-
-**Disposable local database** (usual for this repo; local data is synthetic):
-
-```bash
-npm run infra:stop
-npm run infra:start
-npm run db:generate && npm run db:migrate
-```
-
-`npm run reset` also recreates the *shared* Compose volumes after an
-interactive confirmation (`npm run reset -- --yes` for deliberate
-non-interactive use). Neither command removes an unreferenced PostgreSQL 16
-volume.
-Drop it only after you no longer need the 16 cluster:
-
-```bash
-docker volume ls
-docker volume rm blendify_blendify_pg_data   # typical name; confirm in the list
-```
-
-**Keep a local 16 database** (still synthetic/dev data only — never a
-production dump):
-
-1. While the 16 container is still running, dump it with that server's
-   `pg_dump`:
-
-   ```bash
-   docker compose -p melofuse exec -T postgres pg_dump -U melofuse -Fc --no-owner melofuse > melofuse-local.dump
-   ```
-
-2. Stop Compose without deleting volumes: `npm run infra:stop`.
-3. Start this revision: `npm run infra:start`. Wait until `postgres` is
-   healthy (empty 18 cluster on `melofuse_pg18_data`).
-4. Restore with the 18 client inside the new container:
-
-   ```bash
-   docker compose -p melofuse exec -T postgres pg_restore -U melofuse -d melofuse --no-owner --clean --if-exists < melofuse-local.dump
-   ```
-
-If restore reports object errors, fall back to the disposable path and
-re-run Prisma migrations. Prisma migrations are portable across 16 and 18;
-this upgrade does not rewrite them.
 
 ## Commands
 
@@ -450,7 +344,7 @@ coverage command, posts the totals on the job summary, and keeps the artifact
 for 7 days. Setup failures skip those steps; a failing suite still publishes
 a report that was written; a passing suite with no summary fails the job.
 When the coverage command succeeds, CI also uploads that report to
-[Codecov](https://app.codecov.io/gh/camilasabino/blendify). The upload does
+[Codecov](https://app.codecov.io/gh/camilasabino/melofuse). The upload does
 not gate merges. Metrics stay
 per workspace; nothing is averaged, and no percentage is required yet. How to
 read the numbers, and which files are excluded, is in

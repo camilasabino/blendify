@@ -128,10 +128,8 @@ variable, the workflow skips and does not call Railway. Section 4.10 records
 the cutover and the rollback.
 
 "Deploy Web" has its own gate: it runs only when the repository variable
-`MELOFUSE_WEB_DEPLOY_ENABLED` is `true`. Both gates, the Railway project token
-and the Railway IDs use `MELOFUSE_`-prefixed names, so this code never reads
-the variables that deployed Blendify. Section 28 covers the order in which
-they are created and enabled.
+`MELOFUSE_WEB_DEPLOY_ENABLED` is `true`. Both gates, the deploy tokens and the
+Railway IDs use `MELOFUSE_`-prefixed names (section 8.1.1).
 
 **"CI" concurrency on `main` is per-commit, not shared.** PR runs use
 `group: ci-CI-<PR number>` with `cancel-in-progress: true` (a new push to the
@@ -175,7 +173,7 @@ short SHA as the deploy message.
 
 | Setting | Value |
 |---|---|
-| Repository / branch | `camilasabino/blendify` / `main` |
+| Repository / branch | `camilasabino/melofuse` / `main` |
 | Root directory | `/` (repository root, needed for npm workspaces) |
 | Build command | `npm ci && npm run build:web` |
 | Deploy command | `npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc` |
@@ -234,8 +232,8 @@ pinned as a root devDependency) declares:
 |---|---|
 | `postgres` | Railway PostgreSQL database (`postgres()` helper) |
 | `redis` | Railway Redis database (`redis()` helper) |
-| `api` | Source `github("camilasabino/blendify", { branch: "main" })`, repository root as build context; builder `RAILPACK`; build `npm run build:api`; watch patterns `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, excluding `apps/api/README.md` and `packages/contracts/README.md`; pre-deploy `npm run prisma:deploy -w @melofuse/api`; start `npm run start:prod -w @melofuse/api`; health check `/api/health`, timeout 120 s; 1 replica; restart policy omitted (Railway stores the default as `null`; 5 retries); `RAILPACK_NODE_NPM_INSTALL=npm ci`; `PORT=8080`; non-secret variables; `DATABASE_URL`/`REDIS_URL` as typed references to the databases; secrets as `preserve()`; access gates `GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false`, `SPOTIFY_ALLOWED_USER_IDS` as `preserve()` (section 21); AI integration: `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` as `preserve()` |
-| `ai` | Source `github("camilasabino/blendify", { branch: "main", rootDirectory: "apps/ai" })` with no `checkSuites`; builder `RAILPACK`; watch patterns `apps/ai/**`, excluding `apps/ai/README.md`; start `python -m app.server`; health check `/health`; region `sfo` with 1 replica; draining 30 s; non-secret variables `AI_SERVICE_ENV`, `PORT`, `AI_PROVIDER`, `AI_MODEL`; `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, and the telemetry variables of section 19.9 as `preserve()` |
+| `api` | Source `github("camilasabino/melofuse", { branch: "main" })`, repository root as build context; builder `RAILPACK`; build `npm run build:api`; watch patterns `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, excluding `apps/api/README.md` and `packages/contracts/README.md`; pre-deploy `npm run prisma:deploy -w @melofuse/api`; start `npm run start:prod -w @melofuse/api`; health check `/api/health`, timeout 120 s; 1 replica; restart policy omitted (Railway stores the default as `null`; 5 retries); `RAILPACK_NODE_NPM_INSTALL=npm ci`; `PORT=8080`; non-secret variables; `DATABASE_URL`/`REDIS_URL` as typed references to the databases; secrets as `preserve()`; access gates `GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false`, `SPOTIFY_ALLOWED_USER_IDS` as `preserve()` (section 21); AI integration: `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` as `preserve()` |
+| `ai` | Source `github("camilasabino/melofuse", { branch: "main", rootDirectory: "apps/ai" })` with no `checkSuites`; builder `RAILPACK`; watch patterns `apps/ai/**`, excluding `apps/ai/README.md`; start `python -m app.server`; health check `/health`; region `sfo` with 1 replica; draining 30 s; non-secret variables `AI_SERVICE_ENV`, `PORT`, `AI_PROVIDER`, `AI_MODEL`; `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, and the telemetry variables of section 19.9 as `preserve()` |
 
 `PORT=8080` is set explicitly; when adding the custom domain in the
 dashboard, target port 8080 so the domain and the port Nest listens on match.
@@ -347,7 +345,7 @@ the authoring file is out of date; never apply it.
 1. Create an empty Railway project and link the repository:
    `railway init --name melofuse --workspace "<workspace>"` (creates the
    project and links the current directory to its `production` environment).
-   Make sure the Railway GitHub app can access `camilasabino/blendify`, and
+   Make sure the Railway GitHub app can access `camilasabino/melofuse`, and
    that `main` already contains `.railway/railway.ts` and the `build:api`
    script before applying (the created service deploys `main`).
 2. `railway config plan`, review, then `railway config apply`: creates
@@ -432,7 +430,7 @@ private key material to the repository or to logs.
 
 | Service | State |
 |---|---|
-| `api` | Railpack with `npm ci`, Node 22, 1 replica, `PORT=8080`, private connections to PostgreSQL and Redis, custom domain `api.melofuse.app` **ACTIVE** on port 8080 (the generated Railway domain was removed), `/api/health` 200, `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` sealed, `CLIENT_IP_SOURCE=railway-x-forwarded-for`, `GUEST_TRANSFER_ENABLED=true`, `CLIENT_IP_DIAGNOSTICS` not set. The access variables and the transfer value of section 21 are applied by the rollout in section 21.3 |
+| `api` | Railpack with `npm ci`, Node 22, 1 replica, `PORT=8080`, private connections to PostgreSQL and Redis, custom domain `api.melofuse.app` **ACTIVE** on port 8080 (the generated Railway domain was removed), `/api/health` 200, `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` sealed, `CLIENT_IP_SOURCE=railway-x-forwarded-for`, `GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false` (section 21.1), `CLIENT_IP_DIAGNOSTICS` not set |
 | `postgres` | PostgreSQL 18.6, 5 GB volume, private networking only (no public domain, no public TCP proxy), no Railway backups or PITR on Hobby; backups by manual `pg_dump` (section 7) |
 | `ai` | Railpack (Python 3.13, `uv`), root `apps/ai`, 1 replica in `sfo`, draining 30 s, `python -m app.server` on `PORT=8000`, `/health` 200, `AI_SERVICE_ENV=production`, `AI_PROVIDER=openai`, `AI_MODEL=gpt-5.6-luna`, `AI_PROVIDER_API_KEY` and `AI_SERVICE_TOKEN` sealed, private networking only (no public domain, no TCP proxy) |
 | `redis` | 512 MiB container memory limit, `maxmemory` 256 MiB, `noeviction`, RDB and AOF disabled, authenticated, private networking only (no public domain, no public TCP proxy) |
@@ -448,7 +446,7 @@ Wait for CI does not.
 | Field | `api` | `ai` |
 |---|---|---|
 | Provider | `github` | `github` |
-| Repository | `camilasabino/blendify` | `camilasabino/blendify` |
+| Repository | `camilasabino/melofuse` | `camilasabino/melofuse` |
 | Branch | `main` | `main` |
 | Environment | `production` | `production` |
 | Wait for CI (`checkSuites`) | absent | absent |
@@ -738,9 +736,7 @@ environments), append `?family=0` to `REDIS_URL`.
 - Production runs **PostgreSQL 18.6** (Railway `postgres()` helper). Local
   Docker Compose and CI use `postgres:18-alpine`. Compose mounts a dedicated
   `melofuse_pg18_data` volume at `/var/lib/postgresql` (PG 18 `PGDATA` is
-  `/var/lib/postgresql/18/docker`) and does not reuse a PostgreSQL 16
-  `blendify_pg_data` volume. Keep new migrations portable. Existing local
-  16 volumes: root README, [PostgreSQL 16 → 18](../README.md#postgresql-16--18-local-data).
+  `/var/lib/postgresql/18/docker`). Keep new migrations portable.
 - Current state: 5 GB volume, private networking only (no public TCP proxy),
   Railway Hobby plan, no Railway volume backups, PITR unavailable.
 - **Resizing:** in this project, resizing `postgres-volume` from 500 MB to
@@ -869,7 +865,7 @@ dashboard variables.
 
 | Name | Kind | Required for | Notes |
 |---|---|---|---|
-| `MELOFUSE_CLOUDFLARE_API_TOKEN` | Secret | `deploy-web.yml` | Scoped token, **not** account-wide (see below). Separate from the `CLOUDFLARE_API_TOKEN` that deploys `blendify-web` |
+| `MELOFUSE_CLOUDFLARE_API_TOKEN` | Secret | `deploy-web.yml` | Scoped token, **not** account-wide (see below) |
 | `CLOUDFLARE_ACCOUNT_ID` | Repository **variable** (`vars`, not `secrets`) | `deploy-web.yml` | Not a credential — it grants no access by itself, it just tells Wrangler which account to target. Kept out of `wrangler.jsonc` only so the workflow stays copy-pasteable |
 
 Creating `MELOFUSE_CLOUDFLARE_API_TOKEN` (Cloudflare dashboard → **Manage Account** →
@@ -1034,8 +1030,8 @@ so it is scoped to `api.melofuse.app`.
 
 ## 10. Spotify Developer Dashboard
 
-Melofuse uses its own Spotify application, separate from the one Blendify used.
-Section 28.6 covers switching a running deployment to another application.
+Melofuse uses its own Spotify application. Section 28.4 covers switching a
+running deployment to another application.
 
 App settings:
 
@@ -1536,7 +1532,7 @@ browser ──► api (NestJS, public) ──► ai (FastAPI, private) ──►
 | Setting | Value |
 |---|---|
 | Service | `ai`, same Railway project and environment, **no public domain**, no TCP proxy |
-| Source | `github("camilasabino/blendify", { branch: "main", rootDirectory: "apps/ai" })` in `.railway/railway.ts`, with no `checkSuites` (section 4.9). The runtime needs nothing outside `apps/ai` |
+| Source | `github("camilasabino/melofuse", { branch: "main", rootDirectory: "apps/ai" })` in `.railway/railway.ts`, with no `checkSuites` (section 4.9). The runtime needs nothing outside `apps/ai` |
 | Builder | `RAILPACK`: detects `pyproject.toml` + `uv.lock`, Python from `apps/ai/.python-version` (3.13), installs with `uv sync --locked --no-dev` into `/app/.venv` (on `PATH`) |
 | Watch patterns | `apps/ai/**`, `!apps/ai/README.md` |
 | Start | `python -m app.server`: reads `PORT`, binds one socket on `::` with `IPV6_V6ONLY=0` and runs uvicorn with the `app.main:create_app` factory on it. The dual-stack socket is intentional: Railway deployment health checks arrive over IPv4, while the private network may use IPv6. Do not replace it with `uvicorn --host ::`, which asyncio leaves IPv6-only (health checks fail with `service unavailable`), nor with `--host 0.0.0.0`, which drops IPv6. uvicorn handles `SIGTERM` gracefully: it waits up to 25 s (`timeout_graceful_shutdown`, set in `app/server.py`, so only this start command applies it; `npm run dev:ai` does not) for requests in flight, cancels what is left, then runs the application shutdown (section 19.8). No `main.py` exists, so Railpack cannot infer a start command |
@@ -1647,7 +1643,7 @@ Deployment order (dependencies first; each step is its own reviewed change):
 
 1. OpenAI project budget with an enforced monthly hard limit and
    notifications (section 19.5). Done before any production model call.
-2. Service `ai` from `camilasabino/blendify` (`main`) with the
+2. Service `ai` from `camilasabino/melofuse` (`main`) with the
    settings of section 19.2, variables of section 19.3 (secrets sealed,
    entered from stdin or the dashboard, never on a command line) as one staged
    change, and no domain. Confirm the deploy health check passed and that `ai`
@@ -2276,7 +2272,11 @@ Signed out, no session cookie:
 - [ ] `GET /api/artists/search?q=test` and `GET /api/tracks/search?q=test`
       return `401 SPOTIFY_ACCESS_RESTRICTED`.
 - [ ] `POST /api/transfers` with the production `Origin` returns `401`.
-- [ ] `GET /api/health` and `GET /api/genres` return `200`.
+- [ ] `GET /api/health` returns `200`.
+- [ ] `GET /api/genres` returns `403 TERMS_ACCEPTANCE_REQUIRED` with the current
+      Terms version. The route is outside the access tier but not exempt from
+      acceptance (section 24.2), so it answers `200` only with a session that
+      accepted the current Terms or with the `melofuse_terms` cookie.
 - [ ] The landing explains that creating requires an authorized account; `/app`
       keeps its options and explains access; `/app/mix` and `/app/ai` show the
       access notice.
@@ -3368,309 +3368,88 @@ The automated suites
 `backup-manifest.spec.ts`) run the same scripts with `pg_dump`/`pg_restore` replaced
 by stubs; this drill is what exercises the real client tools.
 
-## 27. Domain migration to `blendifymusic.com`
+## 27. Previous domain: `blendifymusic.com`
 
-Previous origins: `https://blendify.camilasabino.dev` (web) and
-`https://api.blendify.camilasabino.dev` (API). Routing is unchanged: the web
-stays a Cloudflare Worker custom domain and the API stays a DNS-only Railway
-custom domain, now `https://blendifymusic.com` and
-`https://api.blendifymusic.com`. The API host is kept because the browser
-calls it with `credentials: 'include'`; it must remain same-site with the web
-origin (section 9). No new Spotify app, scopes or allowlist change.
+Before the rename to Melofuse the product was served at
+`https://blendifymusic.com`. The domain is kept only to redirect visitors and
+search engines to `https://melofuse.app`. It serves no application and no API.
 
-### 27.1 Versioned vs external configuration
+### 27.1 What must stay
 
-| Versioned (this repository) | External (owner action) |
+| Piece | State |
 |---|---|
-| `.railway/railway.ts`: `FRONTEND_URL`, `SPOTIFY_REDIRECT_URI` | Cloudflare: Worker custom domain, DNS, redirect rules, Email Routing |
-| `.github/workflows/ci.yml`, `deploy-web.yml`: `VITE_API_URL`, smoke URL | Railway: custom domain on `api`, live variables (never `railway config apply`) |
-| `.github/dependabot.yml`, [`SECURITY.md`](../SECURITY.md) | GitHub: Private Vulnerability Reporting, Dependabot alerts/security updates, secret scanning / push protection, ruleset required check `CI` |
-| `.env.example` files, `README.md`, this document | Spotify Developer Dashboard: Website, Redirect URIs, privacy URL |
-| Legal contact addresses (`legal-document.ts`) | Mailboxes `hello@`, `privacy@`, `security@` must exist |
+| Registration and Cloudflare zone `blendifymusic.com` | Kept |
+| DNS record for the apex | **Proxied.** A Redirect Rule only runs on traffic that reaches Cloudflare, so the apex needs a proxied record even though no origin answers. A placeholder `AAAA` `@` `100::`, proxied, is enough |
+| Redirect Rule | `(http.host eq "blendifymusic.com")` → dynamic `concat("https://melofuse.app", http.request.uri.path)`, `302`, preserve query string off |
+| Email Routing records (MX, SPF) | Kept |
 
-`FRONTEND_URL` is a single origin: CORS and the origin/CSRF guard accept only
-that one, so the old and new web origins cannot both be active against the same
-API. Coexistence is therefore at the DNS/TLS level (both hostnames resolve and
-serve) until the cutover in step 5.
+The query string is not forwarded, so no OAuth or token parameter crosses
+domains. The status stays `302` until the SEO migration switches it to `301`;
+browsers cache a `301`.
 
-### 27.2 Contacts
+A Worker custom domain owns the DNS record of its hostname. Deleting the Worker,
+or detaching the domain, deletes that record and stops the redirect. If the apex
+is attached to a Worker that is being retired, detach it and create the
+placeholder record first, and delete the Worker only after the check below
+passes.
 
-| Address | Used for |
+### 27.2 Verification
+
+```sh
+curl -sI 'https://blendifymusic.com/terms?x=1'
+# HTTP/2 302
+# location: https://melofuse.app/terms
+```
+
+## 28. Rename to Melofuse
+
+The product was renamed from Blendify to Melofuse on 16 December 2026. Melofuse
+was built as a new set of resources next to Blendify and validated before the
+cutover. No data was migrated: the new database and Redis started empty, and
+every account signed in again and accepted the Terms.
+
+### 28.1 Current resources
+
+| Piece | Resource |
 |---|---|
-| `privacy@blendifymusic.com` | Privacy Policy contact (data requests, deletion) |
-| `hello@blendifymusic.com` | Terms of Use contact and general enquiries |
-| `security@blendifymusic.com` | Security reports (not yet shown in the app) |
+| Repository | `camilasabino/melofuse` |
+| Web | Worker `melofuse-web`, custom domain `melofuse.app` (section 3) |
+| API, AI, PostgreSQL, Redis | Railway project `melofuse` (section 4) |
+| Deploys | GitHub Actions, gated by `MELOFUSE_*_DEPLOY_ENABLED` (sections 3.1 and 4.10) |
+| Spotify | Application `Melofuse` (section 10) |
+| Previous domain | Redirect to `melofuse.app` (section 27) |
 
-All three must be deliverable **before** the web deploy in step 5, because the
-legal pages link to them. The Terms version (`TERMS_VERSION`) and effective
-date are intentionally not changed: only a contact address changed, which the
-Terms treat as a correction that needs no new acceptance. The Privacy Policy
-date already equals the change date.
+### 28.2 Retired Blendify infrastructure
 
-### 27.3 Rollout
-
-Owner actions are marked **[owner]**; the rest can be done by the assistant on request.
-
-1. **[owner]** Cloudflare Email Routing for `blendifymusic.com`: create
-   `hello@`, `privacy@`, `security@` and verify delivery.
-2. **[owner]** Railway → `api` → Networking → add custom domain
-   `api.blendifymusic.com` (port 8080). Create in the `blendifymusic.com` zone
-   every record Railway shows: the `CNAME` (DNS only) **and** any `TXT`
-   verification record (DNS only; Railway may require it before issuing the
-   certificate). Wait until the domain is ACTIVE with a valid certificate.
-   Keep the old custom domain attached.
-3. **[owner]** Spotify Developer Dashboard (same app): **add** Redirect URI
-   `https://api.blendifymusic.com/api/auth/spotify/callback`. Keep the old
-   `https://api.blendify.camilasabino.dev/api/auth/spotify/callback` and
-   `http://127.0.0.1:3000/api/auth/spotify/callback`. Do not change Website
-   or Privacy URL yet.
-4. **[owner]** Cloudflare → Workers → `blendify-web` → Settings → Domains →
-   add `blendifymusic.com`. Keep the old one attached. Check
-   `curl -sI https://api.blendifymusic.com/api/health` → `200` and
-   `curl -sI https://blendifymusic.com` → `200`. The new web origin cannot
-   authenticate yet: the API still accepts only the old origin.
-5. **Cutover order.** `FRONTEND_URL` is a single origin, so the switch is one
-   short window in which the old origin stops working:
-   1. **[owner]** Prepare, without applying, the Railway variable changes
-      `FRONTEND_URL=https://blendifymusic.com` and
-      `SPOTIFY_REDIRECT_URI=https://api.blendifymusic.com/api/auth/spotify/callback`
-      (never `railway config apply`).
-   2. Merge this change to `main`; wait for `deploy-web.yml` to publish the
-      Worker built with `VITE_API_URL=https://api.blendifymusic.com`. Until
-      Railway changes, the new web cannot call the API; the old web (already
-      replaced) cannot either.
-   3. **[owner]** Immediately apply the Railway variables and wait for the
-      `api` deploy to be healthy. Cookies are host-only, so everyone signs in
-      again.
-   4. An OAuth attempt in flight during the window fails (redirect URI or
-      `oauth_state` mismatch); the user retries. OAuth callbacks are never
-      redirected between domains: the callback only exists on
-      `api.blendifymusic.com` after the cutover.
-6. Validate on the new origin (section 13 checklist with the new hosts):
-   landing, `/terms` and `/privacy` mailto links, Spotify sign-in → callback →
-   `/app`, a Mix preview, CORS (`Access-Control-Allow-Origin:
-   https://blendifymusic.com`, none for `https://evil.example`), CSRF
-   rejection, host-only cookie on `api.blendifymusic.com`.
-7. **[owner]** Spotify Dashboard, only after step 6 passes: set Website
-   `https://blendifymusic.com` and Privacy URL
-   `https://blendifymusic.com/privacy`.
-8. **[owner]** Redirect the old web host, first temporary. In the zone that
-   serves `blendify.camilasabino.dev`, create a Redirect Rule:
-   when `http.host eq "blendify.camilasabino.dev"`, dynamic target
-   `concat("https://blendifymusic.com", http.request.uri.path)`, status
-   **302**, **preserve query string off** (query strings are not forwarded by
-   default; no OAuth or token parameter ever crosses domains). If a specific
-   non-sensitive query (for example `?lang=es`) must survive, add it
-   explicitly as a separate rule; do not enable preservation globally. The
-   old host never receives the Spotify callback, which lands on the API host.
-9. **[owner]** After the 302 passes QA (paths such as `/`, `/terms`,
-   `/privacy`, `/app` redirect correctly), change the same rule to **301**.
-10. **[owner]** Remove `api.blendify.camilasabino.dev` from Railway and its
-    Redirect URI from the Spotify Dashboard when you no longer want it;
-    either order is harmless. Final Spotify Redirect URIs:
-    `https://api.blendifymusic.com/api/auth/spotify/callback` and
-    `http://127.0.0.1:3000/api/auth/spotify/callback`.
-
-### 27.4 Rollback
-
-Until step 8 the old domains are untouched, so rollback is configuration only:
-
-1. **[owner]** Railway `api`: restore `FRONTEND_URL` and `SPOTIFY_REDIRECT_URI`
-   to the `blendify.camilasabino.dev` values (the old Redirect URI is still
-   registered).
-2. Revert the repository change and let `deploy-web.yml` redeploy the old
-   `VITE_API_URL`, or redeploy the previous Worker version.
-3. **[owner]** If step 8 was applied, disable the Redirect Rule. A 301 may already be cached by browsers, so keep the order 302 → QA → 301.
-
-Sessions created on the new origin are lost on rollback and users sign in
-again.
-
-### 27.5 Other checks
-
-- No `Content-Security-Policy` or `connect-src` lists a hostname
-  (`apps/web/public/_headers` only sets `frame-ancestors 'none'`).
-- Spotify embeds and previews are host-independent.
-- Canonical, Open Graph, Twitter and JSON-LD metadata, plus `robots.txt`,
-  `sitemap.xml` and `/social-preview.png`, use `https://blendifymusic.com`.
-  The sitemap lists `/`, `/privacy` and `/terms` only. The shared `index.html`
-  has no canonical link. A head script sets the canonical URL and `og:url` for
-  `/`, `/privacy` and `/terms`, and removes the canonical link and
-  WebApplication data on every other path, before the app bundle runs. Title
-  and description for the legal pages still update when that bundle runs.
-  Submit `https://blendifymusic.com/sitemap.xml` in Google Search Console
-  after deploy.
-- The GitHub repository URL (`camilasabino/blendify`) and the author link to
-  `https://camilasabino.dev` in the footer are not part of the domain change.
-
-## 28. Rename to Melofuse (`melofuse.app`)
-
-Melofuse is deployed as a new set of resources next to Blendify: a new Railway
-project, a new Worker (`melofuse-web`) and a new domain. Everything is prepared
-and validated **before** the rename is merged, while Blendify keeps serving
-`blendifymusic.com` untouched. Nothing is migrated: the new database and Redis
-start empty, and every account signs in again and accepts the Terms.
-
-Merging the rename does not cut anything over. Its workflows read their own
-variables and secret, and both deploys are off until their gate is `true`:
-
-| | Blendify (workflows on `main` before the merge) | Melofuse (workflows after the merge) |
-|---|---|---|
-| Railway gate | `RAILWAY_DEPLOY_ENABLED` | `MELOFUSE_RAILWAY_DEPLOY_ENABLED` |
-| Railway token (secret) | `RAILWAY_TOKEN` | `MELOFUSE_RAILWAY_TOKEN` |
-| Railway IDs (variables) | `RAILWAY_*_ID` | `MELOFUSE_RAILWAY_*_ID` |
-| Web gate | none, always deploys `blendify-web` | `MELOFUSE_WEB_DEPLOY_ENABLED`, deploys `melofuse-web` |
-| Web token (secret) | `CLOUDFLARE_API_TOKEN`, scoped to `blendify-web` | `MELOFUSE_CLOUDFLARE_API_TOKEN`, scoped to `melofuse-web` |
-
-The user-facing cutover is the redirect of `blendifymusic.com` in step 15.
-
-### 28.1 Versioned vs external configuration
-
-| Versioned (this repository) | External (owner action) |
+| Resource | Outcome |
 |---|---|
-| `.railway/railway.ts`: project name, `FRONTEND_URL`, `SPOTIFY_REDIRECT_URI` | Railway: new project, its services, variables, project token, custom domain |
-| `apps/web/wrangler.jsonc`: Worker `melofuse-web` | Cloudflare: zone `melofuse.app`, Worker custom domain, Email Routing, redirect rule on `blendifymusic.com` |
-| `ci.yml`, `deploy-web.yml`: `VITE_API_URL`, smoke URL, deploy gates | GitHub: `MELOFUSE_*` variables and secret, repository rename, social preview |
-| SEO metadata, `robots.txt`, `sitemap.xml`, legal contacts | Spotify Developer Dashboard: a new application named Melofuse, and its client ID and secret in Railway and in local `.env` files (section 28.6) |
-| Migration `20261216000000_rename_users_truncate_guard_setting` | Mailboxes `hello@`, `privacy@`, `security@melofuse.app` |
+| Railway project `blendify` (services, databases, volumes, backup) | Deleted on 16 December 2026 |
+| GitHub variables `RAILWAY_*`, secrets `RAILWAY_TOKEN` and `CLOUDFLARE_API_TOKEN`, environment `Blendify / production` | Deleted on 16 December 2026 |
+| `api.blendifymusic.com` and its `_railway-verify` record | Obsolete with the Railway project. To be removed from the zone by the owner (the agent credentials cannot edit DNS) |
+| Worker `blendify-web` | Obsolete. Retired in the order given in section 27.1 |
+| Blendify Spotify application | Obsolete. Deletion is an owner action in the Spotify Developer Dashboard. Playlists saved in Spotify are not affected |
 
-### 28.2 Do not do before the cutover
+There is no rollback to Blendify. Problems in production are fixed forward or
+rolled back within Melofuse (sections 15 and 4.10).
 
-- Do not change or delete `RAILWAY_DEPLOY_ENABLED`, `RAILWAY_TOKEN`, any
-  `RAILWAY_*_ID` or `CLOUDFLARE_API_TOKEN`. Until the merge they deploy the live application, and after
-  it they are what a rollback needs.
-- Do not run `railway config apply` from this code against the Blendify
-  project. It would rename the project and change the live `FRONTEND_URL` and
-  `SPOTIFY_REDIRECT_URI`.
-- Do not deploy a Melofuse commit to the Blendify services, or run its
-  migrations against the Blendify database.
-- Do not create the new Railway resources by duplicating the production
-  environment: that copies production secrets.
-- Do not remove or edit the existing Redirect URIs of the Blendify Spotify
-  application, or add any redirect on `blendifymusic.com`.
+### 28.3 Remaining references to the old name
 
-### 28.3 Phase A: prepare and validate, before the merge
+These are intentional and are not renamed:
 
-Owner actions are marked **[owner]**.
+- Applied Prisma migrations, including the database setting
+  `blendify.allow_users_truncate` that a later migration renames, and the
+  integration test that asserts the old setting no longer works. Editing an
+  applied migration changes its checksum.
+- Versioned AI prompts and their hashes under `apps/ai/app/prompts/`.
+- `.blendify/` in `.gitignore`, `.cursorignore` and `.claude/settings.json`,
+  which keeps the runtime directory of an old checkout ignored and unreadable
+  to agents.
+- This section and section 27.
 
-1. **[owner]** Cloudflare: zone `melofuse.app` active and Email Routing
-   configured. Send a message from an external account to each of
-   `hello@melofuse.app`, `privacy@melofuse.app` and `security@melofuse.app`
-   and confirm that all three arrive. The legal pages and `SECURITY.md` publish
-   them. Enable Cloudflare Web Analytics on the zone as well: the Privacy Policy
-   states that it measures the site (section 24.4).
-2. **[owner] Decision: legal versions and dates.** The rename changes only the
-   product name, domain and contact addresses in the Terms and the Privacy
-   Policy; `TERMS_VERSION` and the effective dates are unchanged. Decide
-   explicitly whether to keep them or publish a new version and date for
-   Melofuse. If they change, commit that to the pull request before step 6 so
-   that the validated build includes it.
-3. **[owner]** Railway: create a separate project `melofuse` with `postgres`,
-   `redis`, `api` and `ai`, configured as in `.railway/railway.ts` but with
-   `api` and `ai` sourced from the pull request branch for now. Autodeploy
-   off. Set the variables of sections 8 and 19.3, with **new** values for
-   `JWT_SECRET`, `SPOTIFY_TOKEN_ENCRYPTION_KEY` and `AI_SERVICE_TOKEN`. After
-   setting the Redis start command, deploy Redis with its current settings: a
-   plain redeploy reuses the previous ones and leaves `maxmemory` unset. Verify
-   `maxmemory` `268435456` before continuing.
-4. **[owner]** Railway and Cloudflare: custom domain `api.melofuse.app` on the
-   new `api` (port 8080); create the `CNAME` and any `TXT` record it shows,
-   **DNS only**. Wait for an active certificate.
-5. **[owner]** Spotify Developer Dashboard, existing Blendify application:
-   **add** Redirect URI `https://api.melofuse.app/api/auth/spotify/callback`.
-   Change nothing else. Melofuse is validated and cut over with the Blendify
-   application and moves to its own in section 28.6. Until that switch, both
-   deployments share one rate budget.
-6. **[owner]** Railway: deploy the head commit of the pull request to the new
-   `api` and `ai`. The pre-deploy command applies every migration to the empty
-   database. Expect `curl -s https://api.melofuse.app/api/health` →
-   `"status":"ok"`.
-7. **[owner]** Cloudflare: from a clean checkout of the same commit, create the
-   Worker by hand and attach `melofuse.app` to it (Workers → `melofuse-web` →
-   Domains). Put Cloudflare Access in front of it if it should not be publicly
-   reachable yet.
+### 28.4 Switching the Spotify application
 
-   ```bash
-   npm ci
-   VITE_API_URL=https://api.melofuse.app VITE_AI_CREATION_ENABLED=true npm run build:web
-   npm exec --no -- wrangler deploy --config apps/web/wrangler.jsonc
-   ```
-
-8. **[owner]** Validate end to end on the new origin with the section 13
-   checklist: landing, favicon and link preview, `/terms` and `/privacy` mail
-   links, Spotify sign-in → callback → `/app`, a Mix preview and save, CORS
-   (`Access-Control-Allow-Origin: https://melofuse.app`), host-only
-   `melofuse_session` cookie on `api.melofuse.app`. A real Create with AI
-   request on the new `ai` is a paid call; include it deliberately or skip it.
-   Then confirm that `https://blendifymusic.com` still signs in and works.
-9. **[owner]** GitHub repository settings: create the secrets
-   `MELOFUSE_RAILWAY_TOKEN` (project token for the new project's production
-   environment) and `MELOFUSE_CLOUDFLARE_API_TOKEN` (section 8.1.1), and the
-   variables `MELOFUSE_RAILWAY_PROJECT_ID`, `MELOFUSE_RAILWAY_ENVIRONMENT_ID`,
-   `MELOFUSE_RAILWAY_API_SERVICE_ID` and `MELOFUSE_RAILWAY_AI_SERVICE_ID`. Leave
-   both `MELOFUSE_*_DEPLOY_ENABLED` gates unset. Nothing on `main` reads any of
-   these yet.
-
-The pull request can be merged only when steps 1–9 are done and step 8 passed,
-including the check that Blendify is unaffected.
-
-### 28.4 Phase B: merge and switch
-
-10. **[owner]** Once the cutover is authorized, set
-    `MELOFUSE_WEB_DEPLOY_ENABLED=true` and merge to `main`. From this commit on,
-    `main` no longer deploys Blendify. Expect Deploy Web to publish
-    `melofuse-web` and pass its smoke test, and Deploy Railway to be skipped.
-11. **[owner]** Railway: point the new `api` and `ai` at branch `main` (with root
-    directory `apps/ai` on `ai`), deploy the merged commit to both, and confirm
-    that autodeploy is off. Connecting a repository can create a deployment
-    trigger: the query of section 4.9 must return no triggers. This step is
-    required before enabling the workflow: it deploys only when the
-    active commit and the candidate share a line of history, and after a
-    squash or rebase merge the validated branch commit does not
-    (`history-diverged`).
-12. **[owner]** Set `MELOFUSE_RAILWAY_DEPLOY_ENABLED=true` and run Deploy
-    Railway manually with the merged SHA. Both services must report
-    `already-active`.
-13. Re-run the health check, a sign-in and a Mix preview on `melofuse.app`.
-    Remove Cloudflare Access if it was added in step 7.
-14. **[owner]** Spotify Developer Dashboard: the existing application cannot be
-    renamed. Create a new application named Melofuse with the settings of
-    section 10, including both Redirect URIs and User Management. Creating it
-    changes nothing in production and does not block step 15: Melofuse keeps
-    the Blendify application until section 28.6.
-15. **[owner] Cutover.** Cloudflare Redirect Rule on
-    `http.host eq "blendifymusic.com"` to
-    `concat("https://melofuse.app", http.request.uri.path)`, **302**, query
-    string not preserved; switch to **301** after QA (same reasoning as section
-    27.3, steps 8–9). The old API host is not redirected: OAuth callbacks never
-    cross domains.
-16. **[owner]** Google Search Console: add `https://melofuse.app` and submit
-    `https://melofuse.app/sitemap.xml`. GitHub → Settings → Social preview:
-    upload `docs/brand/social-preview.png`. Rename the Langfuse project and
-    Codecov slug if you use them.
-
-### 28.5 Phase C: follow-ups (R3 or R4)
-
-17. **[owner]** Retake the Product Tour screenshots in `docs/media/` on
-    Melofuse, with real data, following `docs/media/README.md`. Until then the
-    README shows the previous real captures. Do not replace them with output
-    of `npm run docs:screenshots`.
-18. **[owner]** Rename the GitHub repository and update, in the same change,
-    what still points at `github.com/camilasabino/blendify`: README badges and
-    links, `SECURITY.md`, the footer GitHub link, `.railway/railway.ts` and
-    Railway service sources, the Last.fm, MusicBrainz and Soundiiz `User-Agent` strings,
-    `scripts/railway-deploy.test.mjs` and the Codecov link in the code
-    conventions.
-19. **[owner]** When rollback is no longer needed, section 28.6 has been
-    approved, and as an explicit decision because it deletes data: delete the
-    Blendify Spotify application (its Redirect URIs go with it), the Blendify
-    Railway project, Worker `blendify-web`, and the old `RAILWAY_*` variables
-    and secret. Deleting the application does not delete playlists saved in
-    Spotify.
-
-### 28.6 Switch to the Melofuse Spotify application
-
-Melofuse moves from the Blendify application to a new one by replacing one
-client ID and client secret pair. No code, migration or other variable changes.
+A deployment moves to another Spotify application by replacing one client ID
+and client secret pair. No code, migration or other variable changes.
 
 Where the pair is configured:
 
@@ -3680,7 +3459,6 @@ Where the pair is configured:
 | Local development: `apps/api/.env` of every checkout or worktree that runs the API (the API falls back to a root `.env`; the benchmark harness reads the same file) | Replace both |
 | `.railway/railway.ts` | None: both are `preserve()`, and `SPOTIFY_REDIRECT_URI` and `SPOTIFY_SCOPES` do not change |
 | Web build, service `ai`, GitHub Actions | None: they hold neither value |
-| Railway project of Blendify, service `api` | **Do not change.** It keeps the Blendify application, which a rollback needs |
 
 What is tied to the previous application:
 
@@ -3726,26 +3504,13 @@ Procedure:
 
    These prove the client ID, not the secret. The secret is proven by step 5.
 5. **[owner]** With an allowlisted account: sign in (the consent screen names
-   Melofuse, and a new account accepts the Terms), preview a Mix and a Discover
-   playlist, play a preview with Listen here and with Play on a device, save to
-   Spotify with a cover, and confirm Library. Then Disconnect Spotify and sign in
-   again.
+   the new application, and a new account accepts the Terms), preview a Mix and
+   a Discover playlist, play a preview with Listen here and with Play on a
+   device, save to Spotify with a cover, and confirm Library. Then Disconnect
+   Spotify and sign in again.
 6. **[owner]** Local development: disconnect in the local app, replace both
    values in `apps/api/.env`, restart the API and sign in.
 
-Rollback, while the Blendify application exists: disconnect the accounts
+Rollback, while the previous application exists: disconnect the accounts
 connected through the new application, restore the previous pair in one staged
-change, deploy, and sign in again. After the Blendify application is deleted
-(step 19) there is no rollback to it, for Melofuse or for Blendify.
-
-### 28.7 Rollback
-
-- **Before step 10:** there is nothing to roll back. Blendify was not changed.
-- **Between steps 10 and 15:** Blendify is still serving. Set both `MELOFUSE_*`
-  gates to `false`. To deploy Blendify from `main` again, revert the merge: the
-  previous workflows come back and their variables were never changed.
-- **After step 15:** remove the redirect rule first, then as above. Sessions,
-  data and Library entries created on Melofuse are not carried back. While the
-  rule is a 302 this takes effect at once. After the switch to 301, browsers
-  that cached it keep going to `melofuse.app`, so do not switch until rollback
-  is no longer expected.
+change, deploy, and sign in again.
