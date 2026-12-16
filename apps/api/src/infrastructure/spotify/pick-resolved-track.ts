@@ -36,6 +36,12 @@ export function pickResolvedTrack(
   if (!wantedTitle) {
     return null;
   }
+  if (
+    options.requireArtistNameMatch !== false &&
+    isSharedByHomonyms(candidates, artistName, wantedTitle)
+  ) {
+    return null;
+  }
   const exact = pool.find(
     (track) => normalizeArtistName(track.name) === wantedTitle,
   );
@@ -47,4 +53,27 @@ export function pickResolvedTrack(
       areNameKeysPrefixCompatible(normalizeArtistName(track.name), wantedTitle),
     ) ?? null
   );
+}
+
+function isSharedByHomonyms(
+  candidates: Track[],
+  artistName: string,
+  wantedTitle: string,
+): boolean {
+  const ids = new Set<string>();
+  for (const track of candidates) {
+    const title = normalizeArtistName(track.name);
+    if (
+      title !== wantedTitle &&
+      !areNameKeysPrefixCompatible(title, wantedTitle)
+    ) {
+      continue;
+    }
+    for (const artist of track.artists) {
+      if (artist.id && artistNamesMatch(artist.name, artistName)) {
+        ids.add(artist.id);
+      }
+    }
+  }
+  return ids.size > 1;
 }

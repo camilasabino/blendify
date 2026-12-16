@@ -715,6 +715,28 @@ describe('SpotifyCatalogClient.resolveTrack', () => {
       client.resolveTrack('Duffy', 'Mercy', { artistId: 'duffy-id' }),
     ).resolves.toBeNull();
   });
+  it('resolves a name and title nothing to when Spotify homonyms share it', async () => {
+    const item = (id: string, artistId: string) => ({
+      id,
+      name: 'Hiding Tonight',
+      duration_ms: 200_000,
+      uri: `spotify:track:${id}`,
+      artists: [{ id: artistId, name: 'Alex Turner' }],
+    });
+    const { api } = createApi({
+      tracks: { items: [item('t1', 'turner-am'), item('t2', 'turner-ht')] },
+    });
+    const client = new SpotifyCatalogClient(api, createTokens(), 'GB');
+
+    await expect(
+      client.resolveTrack('Alex Turner', 'Hiding Tonight'),
+    ).resolves.toBeNull();
+    const scoped = await client.resolveTrack('Alex Turner', 'Hiding Tonight', {
+      artistId: 'turner-am',
+    });
+    expect(scoped?.id.getValue()).toBe('t1');
+    expect(scoped?.artistId.getValue()).toBe('turner-am');
+  });
 });
 
 describe('SpotifyCatalogClient.resolveTrack cache', () => {

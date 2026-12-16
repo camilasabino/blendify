@@ -69,6 +69,7 @@ describe('Discover by Track seed resolution', () => {
     expect(resolveTrack).not.toHaveBeenCalledWith(
       SELECTED.artistName,
       SELECTED.name,
+      { artistId: SELECTED.artistId.getValue() },
     );
   });
 
