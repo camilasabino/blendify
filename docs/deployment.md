@@ -337,7 +337,7 @@ the authoring file is out of date; never apply it.
 ### 4.4 First-time setup
 
 1. Create an empty Railway project and link the repository:
-   `railway init --name Melofuse --workspace "<workspace>"` (creates the
+   `railway init --name melofuse --workspace "<workspace>"` (creates the
    project and links the current directory to its `production` environment).
    Make sure the Railway GitHub app can access `camilasabino/blendify`, and
    that `main` already contains `.railway/railway.ts` and the `build:api`
@@ -3553,7 +3553,7 @@ Owner actions are marked **[owner]**.
    explicitly whether to keep them or publish a new version and date for
    Melofuse. If they change, commit that to the pull request before step 6 so
    that the validated build includes it.
-3. **[owner]** Railway: create a separate project `Melofuse` with `postgres`,
+3. **[owner]** Railway: create a separate project `melofuse` with `postgres`,
    `redis`, `api` and `ai`, configured as in `.railway/railway.ts` but with
    `api` and `ai` sourced from the pull request branch for now. Autodeploy
    off. Set the variables of sections 8 and 19.3, with **new** values for

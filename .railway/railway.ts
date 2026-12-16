@@ -105,5 +105,5 @@ export default defineRailway(() => {
     },
   })
 
-  return project('Melofuse', { resources: [db, cache, api, ai] })
+  return project('melofuse', { resources: [db, cache, api, ai] })
 })
