@@ -20,6 +20,17 @@ import {
   type AiSessionAccess,
   type AiSessionState,
 } from "@/lib/api";
+import {
+  UNCURATED,
+  bindCuration,
+  curationAt,
+  curationKeeping,
+  curationKey,
+  removedPositions,
+  resultFingerprint,
+  trackSelectionOf,
+  type TrackCuration,
+} from "@/components/playlist/track-curation";
 import { publishAiPlaylist } from "@/lib/ai-publish";
 import {
   clearStoredAiSession,
@@ -310,6 +321,8 @@ export function useAiSession() {
         accessKey: session.accessKey,
         prompt,
         playlistTitle: null,
+        removedPositions: [],
+        curatedResult: null,
       });
     },
     onError: setComposeError,
@@ -488,6 +501,28 @@ export function useAiSession() {
   });
 
   const session = sessionQuery.data ?? null;
+  const generatedTracks =
+    session?.execution?.status === "generated"
+      ? session.execution.playlist.tracks
+      : null;
+  const [editedCuration, setEditedCuration] = useState<{
+    sessionId: string;
+    curation: TrackCuration;
+  } | null>(null);
+  const storedPositions = stored?.removedPositions;
+  const storedResult = stored?.curatedResult;
+  const curation = useMemo<TrackCuration>(() => {
+    if (!generatedTracks) {
+      return UNCURATED;
+    }
+    if (editedCuration?.sessionId === sessionId) {
+      return bindCuration(generatedTracks, editedCuration.curation);
+    }
+    return storedPositions &&
+      storedResult === resultFingerprint(generatedTracks)
+      ? curationAt(generatedTracks, storedPositions)
+      : UNCURATED;
+  }, [editedCuration, generatedTracks, sessionId, storedPositions, storedResult]);
   const isStreaming = generation.isPending;
   const isWaitingForGeneration =
     (session?.execution?.status === "generating" && !isStreaming) ||
@@ -498,6 +533,32 @@ export function useAiSession() {
       expire(sessionQuery.error, sessionId);
     }
   }, [expire, sessionId, sessionQuery.error]);
+
+  useEffect(() => {
+    if (!generatedTracks || !stored) {
+      return;
+    }
+    setEditedCuration((current) =>
+      current?.sessionId === stored.sessionId && current.curation === curation
+        ? current
+        : { sessionId: stored.sessionId, curation },
+    );
+    const positions = removedPositions(curation);
+    const fingerprint = resultFingerprint(generatedTracks);
+    const isStored =
+      stored.curatedResult === fingerprint &&
+      positions.length === stored.removedPositions.length &&
+      positions.every(
+        (position, index) => position === stored.removedPositions[index],
+      );
+    if (!isStored) {
+      remember({
+        ...stored,
+        removedPositions: positions,
+        curatedResult: fingerprint,
+      });
+    }
+  }, [curation, generatedTracks, remember, stored]);
 
   const { refetch } = sessionQuery;
   useEffect(() => {
@@ -616,7 +677,10 @@ export function useAiSession() {
     if (publication.isPending || !access) {
       return;
     }
-    publication.mutate({ access, input });
+    const trackSelection = generatedTracks
+      ? trackSelectionOf(generatedTracks, curation)
+      : undefined;
+    publication.mutate({ access, input: { ...input, trackSelection } });
   }
 
   function refine(input: CreateAiRefinementRequest) {
@@ -652,7 +716,13 @@ export function useAiSession() {
       throw new ApiError("Create with AI session missing", 404);
     }
     try {
-      const state = await api.transferAiPlaylist(access, { name });
+      const trackSelection = generatedTracks
+        ? trackSelectionOf(generatedTracks, curation)
+        : undefined;
+      const state = await api.transferAiPlaylist(access, {
+        name,
+        trackSelection,
+      });
       queryClient.setQueryData(aiSessionQueryKey(access.sessionId), state);
       if (state.destination?.status !== "transfer_prepared") {
         throw new ApiError("Invalid Create with AI response", 502);
@@ -667,6 +737,20 @@ export function useAiSession() {
         });
       }
       throw error;
+    }
+  }
+
+  const destination = session?.destination ?? null;
+  const publishedCuration =
+    generatedTracks &&
+    (destination?.status === "published" ||
+      destination?.status === "publish_incomplete")
+      ? curationKeeping(generatedTracks, destination.positions)
+      : null;
+
+  function setCuration(next: TrackCuration) {
+    if (stored && next !== curation) {
+      setEditedCuration({ sessionId: stored.sessionId, curation: next });
     }
   }
 
@@ -690,8 +774,16 @@ export function useAiSession() {
   return {
     flow: flowState(),
     submittedPrompt: stored?.prompt ?? "",
-    playlistTitle: stored?.playlistTitle ?? null,
+    playlistTitle:
+      publishedCuration !== null && session?.execution?.status === "generated"
+        ? session.execution.playlist.name
+        : (stored?.playlistTitle ?? null),
     renamePlaylist,
+    curation: publishedCuration ?? curation,
+    savedWithAnotherSelection:
+      publishedCuration !== null &&
+      curationKey(publishedCuration) !== curationKey(curation),
+    setCuration,
     submit,
     choose,
     generate,

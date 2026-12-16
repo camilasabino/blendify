@@ -108,6 +108,7 @@ describe('saving a preview', () => {
       name: 'Evening jazz',
       persistToLibrary: false,
       coverImageBase64: 'cover-data',
+      trackSelection: [{ position: 1, trackId: 'track-1' }],
     })
     expect(savePhase()).toMatchObject({
       phase: 'settled',
@@ -570,6 +571,7 @@ describe('restoring a preview', () => {
     title: 'My edit',
     coverOption: false,
     saveAttempted: false,
+    removedPositions: [],
   }
 
   it('restores an unsaved preview with its title draft and cover option', async () => {

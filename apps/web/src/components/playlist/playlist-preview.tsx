@@ -15,9 +15,11 @@ import type {
 } from '@blendify/contracts'
 import { api, ApiError } from '@/lib/api'
 import { TrackTitle } from '@/components/brand/explicit-badge'
+import type { TrackRowAction } from '@/components/playlist/curated-tracks'
 import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
+import { occurrenceKeys } from '@/components/playlist/track-curation'
 import {
   segmentGroupClass,
   segmentOptionClass,
@@ -45,6 +47,8 @@ import {
 
 type ListenMode = 'here' | 'device'
 
+type PlayIntent = { type: 'all' } | { type: 'track'; track: TrackDto }
+
 const LISTEN_MODES: readonly ListenMode[] = ['here', 'device']
 
 type PlaylistPreviewProps = Readonly<{
@@ -53,6 +57,7 @@ type PlaylistPreviewProps = Readonly<{
   spotifyUrl?: string | null
   className?: string
   mode?: 'full' | 'embed'
+  rowAction?: TrackRowAction
 }>
 
 type Translate = ReturnType<typeof useT>
@@ -196,6 +201,7 @@ function PlaybackTrackList({
   expanded,
   total,
   onToggle,
+  rowAction,
 }: Readonly<{
   deviceListId: string
   tracks: readonly TrackDto[]
@@ -209,7 +215,9 @@ function PlaybackTrackList({
   expanded: boolean
   total: number
   onToggle: () => void
+  rowAction?: TrackRowAction
 }>) {
+  const keys = occurrenceKeys(tracks)
   return (
     <div className="overflow-hidden rounded-card border border-divider bg-card">
       <ol id={deviceListId}>
@@ -218,7 +226,7 @@ function PlaybackTrackList({
           const isPlaying = activeUri === track.uri && isSuccess && !playError
           return (
             <li
-              key={`${track.id}-${trackIndex}`}
+              key={keys[trackIndex]}
               className={cn(
                 'flex items-center border-b border-row-line last:border-b-0',
                 isPlaying && 'bg-accent-soft',
@@ -257,11 +265,17 @@ function PlaybackTrackList({
                     {track.albumName ? ` · ${track.albumName}` : ''}
                   </p>
                 </div>
-                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
+                <span
+                  className={cn(
+                    'shrink-0 text-xs tabular-nums text-ink-muted',
+                    rowAction && 'max-sm:hidden',
+                  )}
+                >
                   {formatDuration(track.durationMs)}
                 </span>
               </button>
               <TrackSpotifyLink track={track} />
+              {rowAction?.(track)}
             </li>
           )
         })}
@@ -384,6 +398,7 @@ export function PlaylistPreview({
   spotifyUrl,
   className,
   mode = 'full',
+  rowAction,
 }: PlaylistPreviewProps) {
   const t = useT()
   const tabsId = useId()
@@ -407,7 +422,7 @@ export function PlaylistPreview({
   const [activeUri, setActiveUri] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
-  const [lastPlay, setLastPlay] = useState<StartPlaybackRequest | null>(null)
+  const [lastIntent, setLastIntent] = useState<PlayIntent | null>(null)
   const [explicitDeviceId, setExplicitDeviceId] = useState<string | null>(null)
 
   const devicesQuery = useQuery({
@@ -439,10 +454,7 @@ export function PlaylistPreview({
   }, [devicesQuery.data?.devices, devicesQuery.isSuccess, explicitDeviceId])
 
   const playMutation = useMutation({
-    mutationFn: async (play: StartPlaybackRequest) => {
-      setLastPlay(play)
-      return api.playOnSpotify(play)
-    },
+    mutationFn: (play: StartPlaybackRequest) => api.playOnSpotify(play),
     onMutate: () => {
       setPlayError(null)
       setStatus(t('preview.playSending'))
@@ -455,6 +467,14 @@ export function PlaylistPreview({
       setPlayError(resolvePlayErrorMessage(error, t))
     },
   })
+
+  if (
+    activeUri &&
+    !playMutation.isPending &&
+    !list.some((track) => track.uri === activeUri)
+  ) {
+    setActiveUri(null)
+  }
 
   if (!hasTracks) {
     return null
@@ -483,6 +503,7 @@ export function PlaylistPreview({
 
   function playPlaylist() {
     setActiveUri(null)
+    setLastIntent({ type: 'all' })
     if (contextUri) {
       startPlay({ contextUri })
       return
@@ -492,6 +513,7 @@ export function PlaylistPreview({
 
   function playTrack(track: TrackDto) {
     setActiveUri(track.uri)
+    setLastIntent({ type: 'track', track })
     if (contextUri) {
       startPlay({ contextUri, offsetUri: track.uri })
       return
@@ -504,14 +526,20 @@ export function PlaylistPreview({
     startPlay({ uris: sequence.map((item) => item.uri) })
   }
 
+  const retryIntent =
+    lastIntent?.type === 'track' && !list.includes(lastIntent.track)
+      ? null
+      : lastIntent
+
   function retryPlay() {
-    if (!lastPlay || !deviceId) {
+    if (!retryIntent) {
       return
     }
-    playMutation.mutate({
-      ...lastPlay,
-      deviceId,
-    })
+    if (retryIntent.type === 'all') {
+      playPlaylist()
+      return
+    }
+    playTrack(retryIntent.track)
   }
 
   function switchMode(next: ListenMode) {
@@ -568,6 +596,7 @@ export function PlaylistPreview({
             tracks={list}
             spotifyId={embedId}
             active={listenMode === 'here' || mode === 'embed'}
+            rowAction={rowAction}
           />
         ) : null}
 
@@ -609,6 +638,7 @@ export function PlaylistPreview({
               expanded={disclosure.expanded}
               total={list.length}
               onToggle={disclosure.toggle}
+              rowAction={rowAction}
             />
           </section>
         ) : null}
@@ -621,7 +651,7 @@ export function PlaylistPreview({
             <p className="text-sm text-warning">{playError}</p>
             <div className="flex flex-wrap gap-2">
               <OpenSpotifyLink href={openSpotifyHref} />
-              {lastPlay && canStartPlayback ? (
+              {retryIntent && canStartPlayback ? (
                 <Button
                   type="button"
                   size="sm"

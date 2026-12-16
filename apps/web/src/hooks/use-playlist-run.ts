@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { PlaylistTransferDto } from '@blendify/contracts'
+import type { TrackCuration } from '@/components/playlist/track-curation'
 import type { GenerationProgress } from '@/lib/api'
 import type { GenerationOutcome } from '@/lib/playlist-generation'
 import {
@@ -12,6 +13,7 @@ import {
   savePlaylistPreview,
 } from '@/lib/spotify-preview-save'
 import {
+  isCurationEditable,
   isRunBusy,
   isSaveInFlight,
   spotifySessionOf,
@@ -40,6 +42,9 @@ export type PlaylistRunView = {
   progress: GenerationProgress | null
   failure: PlaylistRunFailure | null
   preparedTransfer: PlaylistTransferDto | null
+  curation: TrackCuration | null
+  canEditTracks: boolean
+  setCuration: (curation: TrackCuration) => void
   spotifySession: SpotifySession | null
   spotifyActions: SpotifyPreviewActions
   pendingReplacement: PlaylistRunFeature | null
@@ -48,7 +53,7 @@ export type PlaylistRunView = {
   cancelReplacement: () => void
   rerun: () => boolean
   dismiss: () => void
-  attachTransfer: (transfer: PlaylistTransferDto) => void
+  attachTransfer: (transfer: PlaylistTransferDto, preparedFor: TrackCuration) => void
 }
 
 export function usePlaylistRun(feature: PlaylistRunFeature): PlaylistRunView {
@@ -98,6 +103,10 @@ export function usePlaylistRun(feature: PlaylistRunFeature): PlaylistRunView {
     progress: status?.phase === 'active' ? status.progress : null,
     failure: status?.phase === 'failed' ? { error: status.error } : null,
     preparedTransfer: status?.phase === 'succeeded' ? status.transfer : null,
+    curation: status?.phase === 'succeeded' ? status.curation : null,
+    canEditTracks: isCurationEditable(run),
+    setCuration: (curation) =>
+      actOnRun((id) => usePlaylistRunStore.getState().setCuration(id, curation)),
     spotifySession: session,
     spotifyActions: {
       setTitle: (title) =>
@@ -129,9 +138,9 @@ export function usePlaylistRun(feature: PlaylistRunFeature): PlaylistRunView {
         discard()
       }
     },
-    attachTransfer: (transfer) => {
+    attachTransfer: (transfer, preparedFor) => {
       if (run) {
-        usePlaylistRunStore.getState().attachTransfer(run.id, transfer)
+        usePlaylistRunStore.getState().attachTransfer(run.id, transfer, preparedFor)
       }
     },
   }

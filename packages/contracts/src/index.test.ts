@@ -842,10 +842,30 @@ describe("guest generation contracts", () => {
 });
 
 describe("transfer contracts", () => {
-  it("accepts only a transfer token", () => {
+  it("accepts a transfer token and optional kept positions of its result", () => {
     expect(
       CreateTransferRequestSchema.parse({ transferToken: "token" }),
     ).toEqual({ transferToken: "token" });
+    expect(
+      CreateTransferRequestSchema.parse({
+        transferToken: "token",
+        trackPositions: [1, 3],
+      }),
+    ).toEqual({ transferToken: "token", trackPositions: [1, 3] });
+    for (const trackPositions of [[], [0], [1.5], [MAX_TRACKS + 1]]) {
+      expect(
+        CreateTransferRequestSchema.safeParse({
+          transferToken: "token",
+          trackPositions,
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      CreateTransferRequestSchema.safeParse({
+        transferToken: "token",
+        trackSelection: [{ position: 1, trackId: "t1" }],
+      }).success,
+    ).toBe(false);
 
     for (const extra of [
       { tracks: [] },

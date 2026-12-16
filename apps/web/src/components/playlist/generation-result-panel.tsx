@@ -9,7 +9,18 @@ import type {
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
+import {
+  CuratedTracks,
+  type TrackEditing,
+} from '@/components/playlist/curated-tracks'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
+import {
+  UNCURATED,
+  curatedTracks,
+  curationKey,
+  keptPositions,
+  type TrackCuration,
+} from '@/components/playlist/track-curation'
 import { PreviewRecipe } from '@/components/playlist/preview-recipe'
 import { PreviewStage } from '@/components/playlist/preview-stage'
 import { StatusBadge } from '@/components/ui/feedback'
@@ -222,8 +233,8 @@ export function GuestCover({
 function GuestReadyResult({
   titleId,
   readyLabel,
-  outcome,
   playlist,
+  editing,
   requestedTrackCount,
   preparedTransfer,
   onTransferPrepared,
@@ -233,17 +244,20 @@ function GuestReadyResult({
 }: Readonly<{
   titleId: string
   readyLabel: string
-  outcome: GenerationOutcome
   playlist: GeneratedPlaylistDto
+  editing: TrackEditing | null
   requestedTrackCount: number
   preparedTransfer: PlaylistTransferDto | null
-  onTransferPrepared?: (transfer: PlaylistTransferDto) => void
+  onTransferPrepared?: (transfer: PlaylistTransferDto, preparedFor: TrackCuration) => void
   onRegenerate: () => void
   onAdjust: () => void
   onCreateAnother: () => void
 }>) {
   const t = useT()
   const trackCount = playlist.tracks.length
+  const curation = editing?.curation ?? UNCURATED
+  const keptTracks = curatedTracks(playlist.tracks, curation).map(({ track }) => track)
+  const transferPositions = keptPositions(playlist.tracks, curation)
   const { isNearCompleteFill, isShortFill } = useGenerationFill(
     trackCount,
     requestedTrackCount,
@@ -269,7 +283,7 @@ function GuestReadyResult({
                 </p>
               ) : null}
               <p className="text-sm text-ink-secondary">
-                {resultMeta(outcome, t)}
+                {resultMeta(keptTracks, t)}
               </p>
               <FillStatusMessages
                 trackCount={trackCount}
@@ -289,10 +303,13 @@ function GuestReadyResult({
           </p>
           {playlist.transfer ? (
             <TransferAction
-              key={playlist.transfer.token}
+              key={`${playlist.transfer.token}:${curationKey(curation)}`}
               offer={playlist.transfer}
+              trackPositions={
+                curation.removed.length > 0 ? transferPositions : undefined
+              }
               preparedTransfer={preparedTransfer}
-              onPrepared={onTransferPrepared}
+              onPrepared={(transfer) => onTransferPrepared?.(transfer, curation)}
               onRegenerate={onRegenerate}
             />
           ) : null}
@@ -304,7 +321,11 @@ function GuestReadyResult({
       }
       music={
         <>
-          <GeneratedTrackList tracks={playlist.tracks} />
+          <CuratedTracks tracks={playlist.tracks} editing={editing}>
+            {({ tracks, rowAction }) => (
+              <GeneratedTrackList tracks={tracks} rowAction={rowAction} />
+            )}
+          </CuratedTracks>
           <ProviderCredits spotify lastFmHref={LASTFM_URL} />
         </>
       }
@@ -316,10 +337,23 @@ export type SpotifyPanelBinding = Readonly<
   Pick<SpotifyPreviewResultProps, 'session' | 'actions' | 'focusOnArrival'>
 >
 
+function guestAnnouncementMeta(
+  playlist: GeneratedPlaylistDto,
+  editing: TrackEditing | null,
+  t: ReturnType<typeof useT>,
+): string {
+  const kept = curatedTracks(playlist.tracks, editing?.curation ?? UNCURATED)
+  return resultMeta(
+    kept.map(({ track }) => track),
+    t,
+  )
+}
+
 function GuestResultBody({
   titleId,
   readyLabel,
   outcome,
+  editing,
   requestedTrackCount,
   preparedTransfer,
   onTransferPrepared,
@@ -330,9 +364,10 @@ function GuestResultBody({
   titleId: string
   readyLabel: string
   outcome: GenerationOutcome & { mode: 'guest' }
+  editing: TrackEditing | null
   requestedTrackCount: number
   preparedTransfer: PlaylistTransferDto | null
-  onTransferPrepared?: (transfer: PlaylistTransferDto) => void
+  onTransferPrepared?: (transfer: PlaylistTransferDto, preparedFor: TrackCuration) => void
   onRetry: () => void
   onAdjust: () => void
   onCreateAnother: () => void
@@ -341,8 +376,8 @@ function GuestResultBody({
     <GuestReadyResult
       titleId={titleId}
       readyLabel={readyLabel}
-      outcome={outcome}
       playlist={outcome.playlist}
+      editing={editing}
       requestedTrackCount={requestedTrackCount}
       preparedTransfer={preparedTransfer}
       onTransferPrepared={onTransferPrepared}
@@ -365,6 +400,7 @@ export function GenerationResultPanel({
   requestStarted = false,
   preparedTransfer = null,
   onTransferPrepared,
+  editing = null,
   spotify = null,
   copied,
   onCopy,
@@ -382,7 +418,8 @@ export function GenerationResultPanel({
   workingHintKey: MessageKey
   requestStarted?: boolean
   preparedTransfer?: PlaylistTransferDto | null
-  onTransferPrepared?: (transfer: PlaylistTransferDto) => void
+  onTransferPrepared?: (transfer: PlaylistTransferDto, preparedFor: TrackCuration) => void
+  editing?: TrackEditing | null
   spotify?: SpotifyPanelBinding | null
   copied: boolean
   onCopy: (url: string) => void
@@ -417,7 +454,7 @@ export function GenerationResultPanel({
   if (isGenerating) {
     announcement = progressAnnouncement(progress, workingHintKey, t)
   } else if (guestResult) {
-    announcement = `${readyLabel}: ${guestResult.playlist.name}. ${resultMeta(guestResult, t)}`
+    announcement = `${readyLabel}: ${guestResult.playlist.name}. ${guestAnnouncementMeta(guestResult.playlist, editing, t)}`
   }
 
   return (
@@ -437,6 +474,7 @@ export function GenerationResultPanel({
           outcome={spotifyResult}
           session={spotify.session}
           actions={spotify.actions}
+          editing={editing}
           requestedTrackCount={requestedTrackCount}
           focusOnArrival={spotify.focusOnArrival}
           copied={copied}
@@ -471,6 +509,7 @@ export function GenerationResultPanel({
           titleId={titleId}
           readyLabel={readyLabel}
           outcome={guestResult}
+          editing={editing}
           requestedTrackCount={requestedTrackCount}
           preparedTransfer={preparedTransfer}
           onTransferPrepared={onTransferPrepared}

@@ -93,6 +93,9 @@ export function AiPlaylistPage() {
     submittedPrompt,
     playlistTitle,
     renamePlaylist,
+    curation,
+    savedWithAnotherSelection,
+    setCuration,
     submit,
     choose,
     generate,
@@ -341,6 +344,9 @@ export function AiPlaylistPage() {
           mode={mode}
           playlistTitle={playlistTitle}
           onTitleChange={renamePlaylist}
+          curation={curation}
+          savedWithAnotherSelection={savedWithAnotherSelection}
+          onCurationChange={setCuration}
           headingRef={targets.result}
           onStartOver={startOver}
           onPublish={publish}

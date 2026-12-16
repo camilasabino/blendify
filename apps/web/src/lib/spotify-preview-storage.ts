@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   GenerateDiscoverRequestSchema,
   GenerateMixRequestSchema,
+  MAX_TRACKS,
   PLAYLIST_NAME_MAX_LENGTH,
   SpotifyPreviewIdSchema,
   type GenerateDiscoverRequest,
@@ -18,6 +19,10 @@ const StoredReferenceBaseSchema = z.object({
   title: z.string().max(PLAYLIST_NAME_MAX_LENGTH),
   coverOption: z.boolean(),
   saveAttempted: z.boolean(),
+  removedPositions: z
+    .array(z.number().int().min(1).max(MAX_TRACKS))
+    .max(MAX_TRACKS)
+    .default([]),
 })
 
 const StoredSpotifyPreviewSchema = z.discriminatedUnion('feature', [
@@ -38,6 +43,7 @@ export type StoredSpotifyPreview = Readonly<
     title: string
     coverOption: boolean
     saveAttempted: boolean
+    removedPositions: readonly number[]
   } & (
     | { feature: 'mix'; request: GenerateMixRequest }
     | { feature: 'discover'; request: GenerateDiscoverRequest }
@@ -75,6 +81,7 @@ export function readStoredSpotifyPreview(): StoredSpotifyPreview | null {
     title: stored.title,
     coverOption: stored.coverOption,
     saveAttempted: stored.saveAttempted,
+    removedPositions: stored.removedPositions,
   }
   return stored.feature === 'mix'
     ? { ...reference, feature: 'mix', request: stored.request }
@@ -94,6 +101,7 @@ export function writeStoredSpotifyPreview(preview: StoredSpotifyPreview): boolea
         title: preview.title,
         coverOption: preview.coverOption,
         saveAttempted: preview.saveAttempted,
+        removedPositions: preview.removedPositions,
       }),
     )
     return true

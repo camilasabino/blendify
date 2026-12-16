@@ -109,6 +109,16 @@ export class BusinessRuleError extends DomainError {
     );
   }
 
+  static invalidTrackSelection(
+    reason: 'empty' | 'out_of_order' | 'not_in_result',
+  ): BusinessRuleError {
+    return new BusinessRuleError(
+      'The song selection does not match this playlist. Restore the original selection and try again.',
+      'TRACK_SELECTION_INVALID',
+      { reason },
+    );
+  }
+
   static trackBudgetExceeded(
     unit: 'artist' | 'genre',
     max: number,

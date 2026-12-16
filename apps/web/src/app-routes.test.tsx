@@ -500,6 +500,8 @@ describe('Spotify Mode routing', () => {
         accessKey: 'access-key',
         prompt: 'Music like Björk',
         playlistTitle: 'My run',
+        removedPositions: [],
+        curatedResult: null,
       }),
     )
     stubApi({

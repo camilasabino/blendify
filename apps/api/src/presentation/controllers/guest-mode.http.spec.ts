@@ -1222,6 +1222,38 @@ describe('Guest Mode HTTP boundary', () => {
         },
       );
 
+      it('transfers only the kept positions of the signed result', async () => {
+        await transfer({
+          transferToken: issueToken(),
+          trackPositions: [2],
+        }).expect(201);
+
+        expect(world.transferGateway.createTransfer).toHaveBeenCalledWith(
+          expect.objectContaining({
+            tracks: [expect.objectContaining({ title: 'No Ordinary Love' })],
+          }),
+        );
+      });
+
+      it('rejects positions outside the signed result without calling Soundiiz', async () => {
+        const token = issueToken();
+
+        for (const trackPositions of [[3], [2, 1], [1, 1]]) {
+          const response = await transfer({
+            transferToken: token,
+            trackPositions,
+          }).expect(422);
+          expect(response.body).toMatchObject({
+            code: 'TRACK_SELECTION_INVALID',
+          });
+        }
+        await transfer({ transferToken: token, trackPositions: [] }).expect(
+          400,
+        );
+
+        expect(world.transferGateway.createTransfer).not.toHaveBeenCalled();
+      });
+
       it('includes the transfer offer in the NDJSON result event', async () => {
         const response = await request(httpServer())
           .post('/api/generate/mix')

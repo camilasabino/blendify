@@ -44,6 +44,7 @@ versions), never what the user wrote or which music was involved.
 | | refinement text | yes | no (only its interpretation) | no | no | no | no |
 | | artist/track/genre names the user wrote | yes (inside the prompt or AI-safe state) | yes (inside AI-safe state) | via the prompt only | no | no | only if published: Library playlist seeds and usage counters, as for Mix |
 | | edited playlist title | no | no | yes (`sessionStorage`) | no | no | only if saved to Library |
+| | songs removed from the preview | no | only the kept `positions` of a publication or a prepared transfer | positions and a result hash (`sessionStorage`) | no | no | only the saved track count and duration, if saved to Library |
 | AI-safe structured state | `PlaylistIntent`, `IntentPatch`, preservation, unsupported constraints (may quote user text), clarification | yes (refinement context) | yes | no | no | derived only: `intentKind`, `clarificationReason`, counts | no |
 | Provider-backed content | resolved artists/tracks, IDs, ISRC, URLs, artwork, durations, generated playlist, diff, Spotify playlist link, Soundiiz link | never | yes (execution result, pending candidate, destination) | rendered in the tab; not stored | no | derived only: `trackCount`, `candidateTrackCount`, `addedCount`, `removedCount`, `movedCount` | only if published and saved to Library |
 | Credentials and secrets | `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, Spotify access/refresh tokens, `blendify_session` cookie, JWT, AI session access key | never | the access key is hashed into the Redis key, never stored as a value | the access key (`sessionStorage`, `accessKey`); sent only in the `X-Ai-Session-Key` header | no | no | Spotify tokens only (existing auth) |
@@ -60,7 +61,11 @@ Notes:
   `expiresAt`. If Redis is unreachable, the cache falls back to process memory
   with the same expiry.
 - `sessionStorage` key `blendify.aiSession` holds exactly `{sessionId,
-  accessKey, prompt, playlistTitle}` (`apps/web/src/lib/ai-session-storage.ts`). It is
+  accessKey, prompt, playlistTitle, removedPositions, curatedResult}`
+  (`apps/web/src/lib/ai-session-storage.ts`). `removedPositions` are the
+  1-based positions of songs the listener removed and `curatedResult` is an
+  8-character hash of the result version they apply to; neither holds a
+  Spotify identifier, name or URL. It is
   cleared on Start over, logout and session expiry, and dies with the tab.
   Refinement text lives only in React state. No AI data uses `localStorage`.
 - There is no AI table in `prisma/schema.prisma` and no durable prompt or

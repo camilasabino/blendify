@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type RefObject } from 'react'
+import { useId, useMemo, type ReactNode, type RefObject } from 'react'
 import { Clock } from 'lucide-react'
 import type {
   AiIntentSummary,
@@ -6,12 +6,20 @@ import type {
   TrackDto,
 } from '@blendify/contracts'
 import { ProviderCredits } from '@/components/brand/provider-credits'
+import {
+  CuratedTracks,
+  type TrackEditing,
+} from '@/components/playlist/curated-tracks'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { guestArtwork } from '@/components/playlist/generation-result-helpers'
 import { GuestCover } from '@/components/playlist/generation-result-panel'
 import { CreateAnotherButton } from '@/components/playlist/generation-result-parts'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { PreviewStage } from '@/components/playlist/preview-stage'
+import {
+  curatedTracks,
+  totalDurationMs,
+} from '@/components/playlist/track-curation'
 import { StatusBadge } from '@/components/ui/feedback'
 import type { AiGeneratedExecution } from '@/hooks/use-ai-session'
 import { useT } from '@/i18n/use-t'
@@ -31,6 +39,7 @@ type AiGeneratedPlaylistProps = Readonly<{
   onTitleChange: (title: string | null) => void
   isTitleLocked: boolean
   destination: AiSessionDestinationDto | null
+  editing: TrackEditing
   mode: AppMode
   headingRef: RefObject<HTMLHeadingElement | null>
   onStartOver: () => void
@@ -49,6 +58,7 @@ export function AiGeneratedPlaylist({
   onTitleChange,
   isTitleLocked,
   destination,
+  editing,
   mode,
   headingRef,
   onStartOver,
@@ -62,9 +72,18 @@ export function AiGeneratedPlaylist({
   const { playlist } = result
   const artwork = guestArtwork(playlist.coverArtwork)
   const titleId = useId()
+  const kept = useMemo(
+    () => curatedTracks(playlist.tracks, editing.curation),
+    [playlist.tracks, editing.curation],
+  )
+  const isCurated = editing.curation.removed.length > 0
+  const trackCount = isCurated ? kept.length : result.trackCount
+  const durationMs = isCurated
+    ? totalDurationMs(kept.map(({ track }) => track))
+    : result.durationMs
   const meta = [
-    formatSongCount(result.trackCount, t),
-    result.durationMs > 0 ? formatListeningTime(result.durationMs) : null,
+    formatSongCount(trackCount, t),
+    durationMs > 0 ? formatListeningTime(durationMs) : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -80,26 +99,35 @@ export function AiGeneratedPlaylist({
   const published = destination?.status === 'published' ? destination : null
   const canPlayPreview = mode === 'spotify' && !trackAccessory
 
-  let trackList: ReactNode = null
-  if (showTracks) {
-    if (canPlayPreview) {
-      trackList = (
-        <PlaylistPreview
-          mode="full"
-          tracks={playlist.tracks}
-          spotifyId={published?.spotifyId}
-          spotifyUrl={published?.spotifyUrl}
-        />
-      )
-    } else {
-      trackList = (
-        <GeneratedTrackList
-          tracks={playlist.tracks}
-          accessory={trackAccessory}
-        />
-      )
-    }
-  }
+  const originalPositions = new Map(
+    kept.map(({ track, occurrence }) => [track, occurrence.position]),
+  )
+  const accessory = trackAccessory
+    ? (track: TrackDto, position: number) =>
+        trackAccessory(track, originalPositions.get(track) ?? position)
+    : undefined
+
+  const trackList: ReactNode = showTracks ? (
+    <CuratedTracks tracks={playlist.tracks} editing={editing}>
+      {({ tracks, rowAction }) =>
+        canPlayPreview ? (
+          <PlaylistPreview
+            mode="full"
+            tracks={tracks}
+            spotifyId={published?.spotifyId}
+            spotifyUrl={published?.spotifyUrl}
+            rowAction={rowAction}
+          />
+        ) : (
+          <GeneratedTrackList
+            tracks={tracks}
+            accessory={accessory}
+            rowAction={rowAction}
+          />
+        )
+      }
+    </CuratedTracks>
+  ) : null
 
   return (
     <section aria-labelledby={titleId} className="animate-fade-up">

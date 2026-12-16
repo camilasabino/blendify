@@ -2,7 +2,9 @@ import { useId, type ReactNode } from 'react'
 import type { TrackDto } from '@blendify/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { SpotifyLink } from '@/components/brand/spotify-link'
+import type { TrackRowAction } from '@/components/playlist/curated-tracks'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
+import { occurrenceKeys } from '@/components/playlist/track-curation'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
 import { trackSpotifyUrl } from '@/lib/spotify-links'
@@ -37,14 +39,17 @@ export function GeneratedTrackList({
   tracks,
   label,
   accessory,
+  rowAction,
 }: Readonly<{
   tracks: TrackDto[]
   label?: string
   accessory?: (track: TrackDto, position: number) => ReactNode
+  rowAction?: TrackRowAction
 }>) {
   const t = useT()
   const listId = useId()
   const disclosure = useTrackListDisclosure(tracks)
+  const keys = occurrenceKeys(tracks)
 
   if (tracks.length === 0) {
     return null
@@ -55,7 +60,7 @@ export function GeneratedTrackList({
       <ol id={listId} aria-label={label ?? t('guestResult.trackList')}>
         {disclosure.visible.map((track, trackIndex) => (
           <li
-            key={`${track.id}-${trackIndex}`}
+            key={keys[trackIndex]}
             className="flex min-h-15 items-center gap-3 border-b border-row-line px-3 py-2 transition-colors duration-150 last:border-b-0 hover:bg-hover sm:gap-3.5"
           >
             <span className="w-6 shrink-0 text-right text-sm tabular-nums text-ink-muted">
@@ -84,11 +89,12 @@ export function GeneratedTrackList({
             <span
               className={cn(
                 'shrink-0 text-sm tabular-nums text-ink-secondary',
-                accessory && 'max-sm:hidden',
+                (accessory || rowAction) && 'max-sm:hidden',
               )}
             >
               {formatDuration(track.durationMs)}
             </span>
+            {rowAction?.(track)}
           </li>
         ))}
       </ol>

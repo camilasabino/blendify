@@ -618,6 +618,7 @@ describe('MixPlaylistForm generation modes', () => {
       name: 'Late night jazz',
       persistToLibrary: true,
       coverImageBase64: 'cover-data',
+      trackSelection: [{ position: 1, trackId: 'track-1' }],
     })
     expect(renderPlaylistCoverBase64).toHaveBeenCalledWith({
       title: 'Late night jazz',

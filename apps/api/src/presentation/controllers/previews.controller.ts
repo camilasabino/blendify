@@ -106,6 +106,7 @@ export class PreviewsController {
       name: body.name,
       coverImageBase64: body.coverImageBase64,
       persistToLibrary: body.persistToLibrary,
+      trackSelection: body.trackSelection,
     });
   }
 

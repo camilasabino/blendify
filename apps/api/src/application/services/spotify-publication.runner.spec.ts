@@ -205,7 +205,7 @@ function setup() {
   );
   const events: PublicationOutcomeEvent[] = [];
   const diagnostics: string[] = [];
-  const loadPlaylist = jest.fn(() => playlist());
+  const loadPlaylist = jest.fn(() => ({ playlist: playlist() }));
   const request: SpotifyPublicationRequest = {
     userId: USER.id,
     store,

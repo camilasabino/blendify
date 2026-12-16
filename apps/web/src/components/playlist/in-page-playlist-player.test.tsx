@@ -37,6 +37,7 @@ function mockController() {
   const listeners = new Map<string, Set<Listener>>()
   const loadEntity = vi.fn<SpotifyEmbedController['loadEntity']>()
   const play = vi.fn<SpotifyEmbedController['play']>()
+  const pause = vi.fn<SpotifyEmbedController['pause']>()
   const destroy = vi.fn<SpotifyEmbedController['destroy']>()
 
   vi.spyOn(iframeApi, 'loadSpotifyIFrameAPI').mockResolvedValue({
@@ -45,7 +46,7 @@ function mockController() {
         loadEntity,
         loadUri: vi.fn(),
         play,
-        pause: vi.fn(),
+        pause,
         destroy,
         addListener: (event, handler) => {
           const set = listeners.get(event) ?? new Set()
@@ -66,6 +67,7 @@ function mockController() {
   return {
     loadEntity,
     play,
+    pause,
     destroy,
     emit(event: string, data?: Record<string, unknown>) {
       listeners.get(event)?.forEach((listener) => {
@@ -198,6 +200,26 @@ describe('InPagePlaylistPlayer iFrame API', () => {
     })
   })
 
+  it('replaces the loaded song without recreating the embed when it is removed', async () => {
+    const { loadEntity, destroy } = mockController()
+    const user = userEvent.setup()
+    const { rerender } = render(<InPagePlaylistPlayer tracks={tracks} />)
+    await waitFor(() => {
+      expect(iframeApi.loadSpotifyIFrameAPI).toHaveBeenCalledTimes(1)
+    })
+    await user.click(screen.getByRole('button', { name: /Second song/i }))
+    await waitFor(() => {
+      expect(loadEntity).toHaveBeenCalledTimes(1)
+    })
+
+    rerender(<InPagePlaylistPlayer tracks={[tracks[0]]} />)
+
+    expect(screen.queryByRole('button', { name: /Second song/i })).toBeNull()
+    expect(loadEntity).toHaveBeenLastCalledWith(tracks[0].uri)
+    expect(destroy).not.toHaveBeenCalled()
+    expect(iframeApi.loadSpotifyIFrameAPI).toHaveBeenCalledTimes(1)
+  })
+
   it('destroys the controller on unmount', async () => {
     const { destroy } = mockController()
     const { unmount } = render(<InPagePlaylistPlayer tracks={tracks} />)
@@ -206,5 +228,107 @@ describe('InPagePlaylistPlayer iFrame API', () => {
     })
     unmount()
     expect(destroy).toHaveBeenCalled()
+  })
+})
+
+describe('InPagePlaylistPlayer when songs are removed', () => {
+  const third: TrackDto = {
+    ...tracks[1],
+    id: 'track3id0000000000003',
+    name: 'Third song',
+    uri: 'spotify:track:track3id0000000000003',
+  }
+  const all = [...tracks, third]
+  const [first, second] = all
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    iframeApi.resetSpotifyIFrameAPIForTests()
+  })
+
+  async function renderWithSelection(track: TrackDto, state: 'playing' | 'paused') {
+    const controller = mockController()
+    const user = userEvent.setup()
+    const view = render(<InPagePlaylistPlayer tracks={all} />)
+    await act(async () => {})
+
+    await user.click(screen.getByRole('button', { name: new RegExp(track.name) }))
+    await act(async () => {
+      controller.emit('playback_started', { playingURI: track.uri })
+    })
+    if (state === 'paused') {
+      await act(async () => {
+        controller.emit('playback_update', { playingURI: track.uri, isPaused: true })
+      })
+    }
+    controller.loadEntity.mockClear()
+    controller.play.mockClear()
+    controller.pause.mockClear()
+
+    return {
+      ...controller,
+      keep: (kept: TrackDto[]) => {
+        view.rerender(<InPagePlaylistPlayer tracks={kept} />)
+      },
+    }
+  }
+
+  function expectSelected(track: TrackDto) {
+    expect(screen.getByRole('button', { current: true })).toHaveTextContent(track.name)
+  }
+
+  it('continues with the next kept song when the playing song is removed', async () => {
+    const player = await renderWithSelection(second, 'playing')
+
+    player.keep([first, third])
+
+    expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(third.uri)
+    expect(player.play).toHaveBeenCalledTimes(1)
+    expectSelected(third)
+  })
+
+  it('stops and selects a kept song when the playing song has no next one', async () => {
+    const player = await renderWithSelection(third, 'playing')
+
+    player.keep([first, second])
+
+    expect(player.pause).toHaveBeenCalled()
+    expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(second.uri)
+    expect(player.play).not.toHaveBeenCalled()
+    expectSelected(second)
+  })
+
+  it('does not start playback when the removed song was paused', async () => {
+    const player = await renderWithSelection(second, 'paused')
+
+    player.keep([first, third])
+
+    expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(third.uri)
+    expect(player.play).not.toHaveBeenCalled()
+    expectSelected(third)
+  })
+
+  it('does not interrupt playback when another song is removed', async () => {
+    const player = await renderWithSelection(second, 'playing')
+
+    player.keep([second, third])
+
+    expect(player.loadEntity).not.toHaveBeenCalled()
+    expect(player.play).not.toHaveBeenCalled()
+    expect(player.pause).not.toHaveBeenCalled()
+    expectSelected(second)
+  })
+
+  it('does not start the restored song when a removal is undone', async () => {
+    const player = await renderWithSelection(second, 'playing')
+    player.keep([first, third])
+    player.loadEntity.mockClear()
+    player.play.mockClear()
+
+    player.keep(all)
+
+    expect(player.loadEntity).not.toHaveBeenCalled()
+    expect(player.play).not.toHaveBeenCalled()
+    expectSelected(third)
   })
 })

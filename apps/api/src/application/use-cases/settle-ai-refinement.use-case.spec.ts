@@ -420,6 +420,7 @@ describe('Apply and dismiss a pending refinement', () => {
           expiresAt: new Date(Date.now() + 60_000).toISOString(),
           trackCount: 2,
         },
+        positions: [1, 2],
       },
     };
     const world = setup(initial);

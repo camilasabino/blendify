@@ -9,7 +9,12 @@ import {
   type SpotifySaveState,
   type SpotifySession,
 } from '@/stores/playlist-run-store'
-import { jazzPreview, publishedDestination } from '@/test/playlist-fixtures'
+import type { TrackCuration } from '@/components/playlist/track-curation'
+import {
+  jazzPreview,
+  jazzTracks,
+  publishedDestination,
+} from '@/test/playlist-fixtures'
 import { SpotifyPreviewResult } from './spotify-preview-result'
 
 function setup(
@@ -42,6 +47,7 @@ function setup(
             save,
           }}
           actions={actions}
+          editing={null}
           requestedTrackCount={1}
           focusOnArrival={false}
           copied={false}
@@ -57,6 +63,87 @@ function setup(
     container: view.container,
   }
 }
+
+function setupSettled(
+  destination: Extract<SpotifySaveState, { phase: 'settled' }>['destination'],
+  curation: TrackCuration,
+) {
+  useLocaleStore.getState().setLocale('en')
+  const base = jazzPreview()
+  const preview = { ...base, playlist: { ...base.playlist, tracks: jazzTracks } }
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <SpotifyPreviewResult
+          titleId="title"
+          outcome={{ mode: 'spotify', preview }}
+          session={{
+            ...newSpotifySession(preview.playlist.name),
+            save: { phase: 'settled', destination },
+          }}
+          actions={{
+            setTitle: vi.fn(),
+            setCoverOption: vi.fn(),
+            save: vi.fn(),
+            checkStatus: vi.fn(),
+          }}
+          editing={{ curation, canEdit: false, onChange: vi.fn() }}
+          requestedTrackCount={3}
+          focusOnArrival={false}
+          copied={false}
+          onCopy={vi.fn()}
+          onGenerateAgain={vi.fn()}
+          onAdjust={vi.fn()}
+          onCreateAnother={vi.fn()}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  )
+}
+
+describe('SpotifyPreviewResult after a save from another tab', () => {
+  const notice = /already been sent to Spotify with a different selection/
+  const withoutSecond = { removed: [{ position: 2, trackId: 'track-2' }] }
+
+  it('shows the songs that were saved instead of the selection of this tab', () => {
+    setupSettled({ ...publishedDestination, positions: [2] }, withoutSecond)
+
+    expect(screen.getByText(notice)).toBeVisible()
+    expect(screen.getByText('Second Light')).toBeVisible()
+    expect(screen.queryByText('So What')).toBeNull()
+    expect(screen.queryByText('Third Room')).toBeNull()
+  })
+
+  it('shows every song when the other save had no removals', () => {
+    setupSettled(publishedDestination, withoutSecond)
+
+    expect(screen.getByText(notice)).toBeVisible()
+    expect(screen.getByText('Second Light')).toBeVisible()
+  })
+
+  it('shows the selection of an incomplete save', () => {
+    setupSettled(
+      {
+        status: 'publish_incomplete',
+        spotifyUrl: null,
+        reason: 'outcome_unknown',
+        positions: [3],
+      },
+      withoutSecond,
+    )
+
+    expect(screen.getByText(notice)).toBeVisible()
+    expect(screen.getByText('Third Room')).toBeVisible()
+    expect(screen.queryByText('So What')).toBeNull()
+  })
+
+  it('says nothing when the saved selection is the one of this tab', () => {
+    setupSettled({ ...publishedDestination, positions: [1, 3] }, withoutSecond)
+
+    expect(screen.queryByText(notice)).toBeNull()
+    expect(screen.queryByText('Second Light')).toBeNull()
+  })
+})
 
 describe('SpotifyPreviewResult', () => {
   it('shows an unsaved preview with an explicit Save action and no Spotify link', async () => {
@@ -343,6 +430,7 @@ describe('SpotifyPreviewResult', () => {
               save: vi.fn(),
               checkStatus: vi.fn(),
             }}
+            editing={null}
             requestedTrackCount={1}
             focusOnArrival
             copied={false}

@@ -71,6 +71,8 @@ export function useSpotifyEmbedController({
   const controllerRef = useRef<SpotifyEmbedController | null>(null)
   const generationRef = useRef(0)
   const pendingRef = useRef<PendingAttempt | null>(null)
+  const loadedUriRef = useRef<string | null>(null)
+  const playingRef = useRef(false)
   const onConfirmedRef = useRef(onPlaybackConfirmed)
   onConfirmedRef.current = onPlaybackConfirmed
   const statusRef = useRef<EmbedControllerStatus>(
@@ -146,6 +148,9 @@ export function useSpotifyEmbedController({
       if (!trackUri) {
         return
       }
+      if (trackUri === loadedUriRef.current) {
+        playingRef.current = true
+      }
       confirmPlayback(trackUri)
     }
 
@@ -155,6 +160,9 @@ export function useSpotifyEmbedController({
       }
       const data = event?.data
       const trackUri = asTrackUri(data?.playingURI)
+      if (trackUri && trackUri === loadedUriRef.current) {
+        playingRef.current = data?.isPaused !== true
+      }
       if (!trackUri || !isPlayingUpdate(data)) {
         return
       }
@@ -175,6 +183,11 @@ export function useSpotifyEmbedController({
           return
         }
         controllerRef.current = controller
+        const seedUri = trackEmbedEntity(seedTrackId)
+        loadedUriRef.current ??= seedUri
+        if (loadedUriRef.current !== seedUri) {
+          controller.loadEntity(loadedUriRef.current)
+        }
         controller.addListener('ready', () => {
           if (!cancelled) {
             updateStatus('ready')
@@ -193,6 +206,8 @@ export function useSpotifyEmbedController({
 
     return () => {
       cancelled = true
+      loadedUriRef.current = null
+      playingRef.current = false
       generationRef.current += 1
       settlePending('superseded')
       const controller = controllerRef.current
@@ -223,6 +238,8 @@ export function useSpotifyEmbedController({
 
     const generation = ++generationRef.current
     const trackUri = trackEmbedEntity(trackId)
+    loadedUriRef.current = trackUri
+    playingRef.current = false
 
     return new Promise<PlaybackAttemptResult>((resolve) => {
       const attempt: PendingAttempt = {
@@ -262,10 +279,29 @@ export function useSpotifyEmbedController({
     }
   }
 
+  function loadPaused(trackId: string) {
+    generationRef.current += 1
+    settlePending('superseded')
+    loadedUriRef.current = trackEmbedEntity(trackId)
+    playingRef.current = false
+    try {
+      controllerRef.current?.pause()
+      controllerRef.current?.loadEntity(loadedUriRef.current)
+    } catch {
+      return
+    }
+  }
+
+  function isPlaying(): boolean {
+    return playingRef.current || pendingRef.current !== null
+  }
+
   return {
     containerRef,
     status,
     playEntity,
+    loadPaused,
+    isPlaying,
     pause,
   }
 }

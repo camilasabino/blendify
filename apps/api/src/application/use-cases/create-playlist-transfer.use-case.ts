@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { selectPositions } from '@/domain/playlist/track-selection';
 import {
   PLAYLIST_TRANSFER_GATEWAY,
   type PlaylistTransfer,
@@ -14,8 +15,12 @@ export class CreatePlaylistTransferUseCase {
     private readonly gateway: PlaylistTransferGateway,
   ) {}
 
-  execute(transferToken: string): Promise<PlaylistTransfer> {
+  execute(
+    transferToken: string,
+    trackPositions?: number[],
+  ): Promise<PlaylistTransfer> {
     const playlist = this.tokens.verify(transferToken);
-    return this.gateway.createTransfer(playlist);
+    const { tracks } = selectPositions(playlist.tracks, trackPositions);
+    return this.gateway.createTransfer({ ...playlist, tracks });
   }
 }

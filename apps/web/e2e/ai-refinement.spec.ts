@@ -37,6 +37,8 @@ async function restore(page: Page, server: ServerSession, title: string | null =
     accessKey: AI_REVIEW_ACCESS_KEY,
     prompt: AI_REVIEW_PROMPT,
     playlistTitle: title,
+    removedPositions: [],
+    curatedResult: null,
   })
   await page.addInitScript({
     content: `sessionStorage.setItem('blendify.aiSession', ${JSON.stringify(stored)})`,

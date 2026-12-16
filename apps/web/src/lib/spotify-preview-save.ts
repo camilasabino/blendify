@@ -1,8 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type {
   SaveToSpotifyRequest,
+  SpotifyPreviewPlaylistDto,
   SpotifyPreviewStateDto,
 } from '@blendify/contracts'
+import {
+  UNCURATED,
+  curationAt,
+  type TrackCuration,
+} from '@/components/playlist/track-curation'
 import { api } from '@/lib/api'
 import { ApiError, readRetryAfterSeconds } from '@/lib/api-error'
 import { readPersistToLibraryPreference } from '@/lib/persist-to-library-preference'
@@ -13,6 +19,7 @@ import {
   spotifySessionOf,
   usePlaylistRunStore,
   type PlaylistRunSpec,
+  type SaveStart,
   type SettledSpotifyDestination,
   type SpotifySaveState,
 } from '@/stores/playlist-run-store'
@@ -56,8 +63,9 @@ function settle(
   queryClient: QueryClient,
   id: number,
   destination: SettledSpotifyDestination,
+  publishedName: string | undefined,
 ): void {
-  const changed = usePlaylistRunStore.getState().settleSave(id, destination)
+  const changed = usePlaylistRunStore.getState().settleSave(id, destination, publishedName)
   if (changed && destination.status === 'published') {
     invalidateLibraryQueries(queryClient)
   }
@@ -83,7 +91,7 @@ function applyState(
 ): boolean {
   const { destination } = state
   if (destination?.status === 'published' || destination?.status === 'publish_incomplete') {
-    settle(queryClient, id, destination)
+    settle(queryClient, id, destination, state.playlist?.name)
     return true
   }
   return false
@@ -158,12 +166,11 @@ async function reconcile(
 async function buildSaveInput(
   id: number,
   spec: PlaylistRunSpec,
-  rawTitle: string,
-  coverOption: boolean,
+  started: SaveStart,
 ): Promise<SaveToSpotifyRequest> {
-  const title = rawTitle.trim()
+  const title = started.title.trim()
   let coverImageBase64: string | undefined
-  if (coverOption) {
+  if (started.coverOption) {
     try {
       coverImageBase64 = await renderPlaylistCoverBase64({
         title,
@@ -177,6 +184,7 @@ async function buildSaveInput(
     name: title,
     persistToLibrary: readPersistToLibraryPreference(),
     coverImageBase64,
+    trackSelection: started.trackSelection,
   }
 }
 
@@ -212,7 +220,7 @@ export async function savePlaylistPreview(queryClient: QueryClient): Promise<voi
   }
 
   const saveRun = { id: run.id, previewId: started.previewId }
-  const input = await buildSaveInput(run.id, run.spec, started.title, started.coverOption)
+  const input = await buildSaveInput(run.id, run.spec, started)
   if (started.signal.aborted) {
     return
   }
@@ -269,6 +277,13 @@ function unavailableSave(stored: StoredSpotifyPreview): SpotifySaveState {
     : { phase: 'expired', mayHaveSaved: false }
 }
 
+function restoredCuration(
+  playlist: SpotifyPreviewPlaylistDto | null,
+  stored: StoredSpotifyPreview,
+): TrackCuration {
+  return playlist ? curationAt(playlist.tracks, stored.removedPositions) : UNCURATED
+}
+
 export async function restoreSpotifyPreview(
   stored: StoredSpotifyPreview,
   queryClient: QueryClient,
@@ -289,6 +304,7 @@ export async function restoreSpotifyPreview(
         spec,
         { mode: 'spotify', preview: { previewId: stored.previewId, expiresAt: stored.expiresAt, playlist: null } },
         { ...session, hadSaveAttempt: stored.saveAttempted, save: unavailableSave(stored) },
+        restoredCuration(null, stored),
       )
     }
     return
@@ -306,21 +322,33 @@ export async function restoreSpotifyPreview(
     },
   }
   const { destination } = state
+  const curation = restoredCuration(state.playlist, stored)
   if (destination?.status === 'published' || destination?.status === 'publish_incomplete') {
-    usePlaylistRunStore.getState().restoreSpotify(spec, outcome, {
-      ...session,
-      hadSaveAttempt: true,
-      save: { phase: 'settled', destination },
-    })
+    usePlaylistRunStore.getState().restoreSpotify(
+      spec,
+      outcome,
+      {
+        ...session,
+        title: state.playlist?.name ?? session.title,
+        hadSaveAttempt: true,
+        save: { phase: 'settled', destination },
+      },
+      curation,
+    )
     return
   }
 
   const isPublishing = destination?.status === 'publishing'
-  const restored = usePlaylistRunStore.getState().restoreSpotify(spec, outcome, {
-    ...session,
-    hadSaveAttempt: stored.saveAttempted || isPublishing,
-    save: isPublishing ? { phase: 'reconciling', exhausted: false } : { phase: 'idle' },
-  })
+  const restored = usePlaylistRunStore.getState().restoreSpotify(
+    spec,
+    outcome,
+    {
+      ...session,
+      hadSaveAttempt: stored.saveAttempted || isPublishing,
+      save: isPublishing ? { phase: 'reconciling', exhausted: false } : { phase: 'idle' },
+    },
+    curation,
+  )
   if (restored && isPublishing) {
     const run = usePlaylistRunStore.getState().run
     if (run) {

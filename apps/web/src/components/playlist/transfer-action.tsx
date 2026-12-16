@@ -59,18 +59,20 @@ function TransferFailure({
 
 export function TransferAction({
   offer,
+  trackPositions,
   preparedTransfer,
   onPrepared,
   onRegenerate,
 }: Readonly<{
   offer: PlaylistTransferOfferDto
+  trackPositions?: readonly number[]
   preparedTransfer?: PlaylistTransferDto | null
   onPrepared?: (transfer: PlaylistTransferDto) => void
   onRegenerate: () => void
 }>) {
   return (
     <SoundiizTransfer
-      prepare={() => api.createTransfer(offer.token)}
+      prepare={() => api.createTransfer(offer.token, trackPositions)}
       preparedTransfer={preparedTransfer}
       mutationKey={GUEST_TRANSFER_MUTATION_KEY}
       onPrepared={onPrepared}

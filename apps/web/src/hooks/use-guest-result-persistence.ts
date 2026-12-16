@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { bindCuration } from '@/components/playlist/track-curation'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { clearStoredAiSession } from '@/lib/ai-session-storage'
 import {
@@ -21,7 +22,11 @@ function storedResultOf(run: PlaylistRun | null): StoredGuestResult | null {
   if (status.outcome.mode !== 'guest') {
     return null
   }
-  const saved = { playlist: status.outcome.playlist, transfer: status.transfer }
+  const saved = {
+    playlist: status.outcome.playlist,
+    transfer: status.transfer,
+    removedTracks: status.curation.removed,
+  }
   return spec.feature === 'mix'
     ? { ...saved, feature: 'mix', request: spec.request }
     : { ...saved, feature: 'discover', request: spec.request }
@@ -82,6 +87,7 @@ export function useGuestResultPersistence(): { isResultUnsaved: boolean } {
         specOf(stored),
         { mode: 'guest', playlist: stored.playlist },
         stored.transfer,
+        bindCuration(stored.playlist.tracks, { removed: stored.removedTracks }),
       )
     }
   }, [isResolved, mode, canGenerate])

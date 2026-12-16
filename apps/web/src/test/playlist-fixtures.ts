@@ -43,6 +43,23 @@ export const jazzTrack: TrackDto = {
   externalUrl: "https://open.spotify.com/track/track-1",
 };
 
+function jazzVariant(index: number, name: string, durationMs: number): TrackDto {
+  return {
+    ...jazzTrack,
+    id: `track-${index}`,
+    name,
+    durationMs,
+    uri: `spotify:track:track-${index}`,
+    externalUrl: `https://open.spotify.com/track/track-${index}`,
+  };
+}
+
+export const jazzTracks: TrackDto[] = [
+  jazzTrack,
+  jazzVariant(2, "Second Light", 586_000),
+  jazzVariant(3, "Third Room", 337_000),
+];
+
 export const guestJazzPlaylist: GeneratedPlaylistDto = {
   name: "Blendify · Mix · Jazz",
   description: "Jazz, blended.",

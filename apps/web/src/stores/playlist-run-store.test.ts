@@ -1,6 +1,14 @@
-import { guestJazzPlaylist, jazzPreview, publishedDestination } from '@/test/playlist-fixtures'
+import { UNCURATED } from '@/components/playlist/track-curation'
+import {
+  guestJazzPlaylist,
+  jazzPreview,
+  jazzPreviewPlaylist,
+  jazzTracks,
+  publishedDestination,
+} from '@/test/playlist-fixtures'
 import {
   hasUnsavedPreview,
+  isCurationEditable,
   isRunBusy,
   usePlaylistRunStore,
   type PlaylistRunSpec,
@@ -180,14 +188,14 @@ describe('playlist run store', () => {
   })
 
   it('restores a finished Guest run as already seen, only when no run exists', () => {
-    expect(store().restore(guestSpec, guestOutcome, null)).toBe(true)
+    expect(store().restore(guestSpec, guestOutcome, null, UNCURATED)).toBe(true)
     expect(store().run).toMatchObject({
       spec: guestSpec,
       seen: true,
       status: { phase: 'succeeded', outcome: guestOutcome, transfer: null },
     })
 
-    expect(store().restore(discoverSpec, guestOutcome, null)).toBe(false)
+    expect(store().restore(discoverSpec, guestOutcome, null, UNCURATED)).toBe(false)
     expect(store().run?.spec.feature).toBe('mix')
   })
 
@@ -199,14 +207,14 @@ describe('playlist run store', () => {
     }
     const { id } = store().begin(guestSpec)!
 
-    store().attachTransfer(id, transfer)
+    store().attachTransfer(id, transfer, UNCURATED)
     expect(store().run?.status.phase).toBe('active')
 
     store().succeed(id, guestOutcome)
-    store().attachTransfer(id + 1, transfer)
+    store().attachTransfer(id + 1, transfer, UNCURATED)
     expect(store().run?.status).toMatchObject({ transfer: null })
 
-    store().attachTransfer(id, transfer)
+    store().attachTransfer(id, transfer, UNCURATED)
     expect(store().run?.status).toMatchObject({ transfer })
   })
 })
@@ -439,11 +447,116 @@ describe('restoring a Spotify preview', () => {
       hadSaveAttempt: true,
       generationError: null,
       save: { phase: 'reconciling', exhausted: false },
-    })
+    }, UNCURATED)
 
     expect(restored).toBe(true)
     expect(store().run).toMatchObject({ seen: true, spec })
     expect(session()).toMatchObject({ title: 'Restored title', coverOption: false })
-    expect(store().restoreSpotify(discoverSpec, outcome, session()!)).toBe(false)
+    expect(store().restoreSpotify(discoverSpec, outcome, session()!, UNCURATED)).toBe(false)
+  })
+})
+
+describe('preview curation', () => {
+  const curatedPreview = {
+    mode: 'spotify',
+    preview: jazzPreview({ playlist: { ...jazzPreviewPlaylist, tracks: jazzTracks } }),
+  } as const
+  const curatedGuest = {
+    mode: 'guest',
+    playlist: { ...guestJazzPlaylist, tracks: jazzTracks },
+  } as const
+  const withoutSecond = { removed: [{ position: 2, trackId: 'track-2' }] }
+  const transfer = {
+    url: 'https://soundiiz.com/go/import-playlist/abcdefghijklmnop',
+    expiresAt: '2099-01-01T00:00:00.000Z',
+    trackCount: 2,
+  }
+
+  function curation() {
+    const { run } = store()
+    return run?.status.phase === 'succeeded' ? run.status.curation : null
+  }
+
+  it('starts every result uncurated and snapshots the kept songs when a save starts', () => {
+    const { id } = store().begin(spec)!
+    store().succeed(id, curatedPreview)
+    expect(curation()).toBe(UNCURATED)
+
+    store().setCuration(id, withoutSecond)
+    const started = store().beginSave(id)
+
+    expect(started?.trackSelection).toEqual([
+      { position: 1, trackId: 'track-1' },
+      { position: 3, trackId: 'track-3' },
+    ])
+  })
+
+  it('refuses edits while a save is in flight or after it settled', () => {
+    const { id } = store().begin(spec)!
+    store().succeed(id, curatedPreview)
+    store().beginSave(id)
+
+    expect(isCurationEditable(store().run)).toBe(false)
+    store().setCuration(id, withoutSecond)
+    expect(curation()).toBe(UNCURATED)
+
+    store().settleSave(id, publishedDestination)
+    store().setCuration(id, withoutSecond)
+    expect(curation()).toBe(UNCURATED)
+  })
+
+  it('refuses edits once the preview expired', () => {
+    const { id } = store().begin(spec)!
+    store().succeed(id, curatedPreview)
+    store().setCuration(id, withoutSecond)
+    store().expireUnsaved(id)
+
+    expect(isCurationEditable(store().run)).toBe(false)
+    store().setCuration(id, UNCURATED)
+    expect(curation()).toEqual(withoutSecond)
+  })
+
+  it('allows editing again after a confirmed save failure', () => {
+    const { id } = store().begin(spec)!
+    store().succeed(id, curatedPreview)
+    store().beginSave(id)
+    store().failSave(id, new Error('rejected'), null)
+
+    expect(isCurationEditable(store().run)).toBe(true)
+    store().setCuration(id, withoutSecond)
+    expect(curation()).toEqual(withoutSecond)
+  })
+
+  it('drops a prepared Guest transfer when the selection changes', () => {
+    const { id } = store().begin(guestSpec)!
+    store().succeed(id, curatedGuest)
+    store().attachTransfer(id, transfer, UNCURATED)
+    expect(store().run?.status).toMatchObject({ transfer })
+
+    store().setCuration(id, withoutSecond)
+
+    expect(store().run?.status).toMatchObject({ transfer: null, curation: withoutSecond })
+  })
+
+  it('ignores a transfer prepared for a selection that changed meanwhile', () => {
+    const { id } = store().begin(guestSpec)!
+    store().succeed(id, curatedGuest)
+    const preparedFor = curation()!
+
+    store().setCuration(id, withoutSecond)
+    store().attachTransfer(id, transfer, preparedFor)
+
+    expect(store().run?.status).toMatchObject({ transfer: null })
+  })
+
+  it('restores the removals of the previous preview when regeneration fails', () => {
+    const { id } = store().begin(spec)!
+    store().succeed(id, curatedPreview)
+    store().setCuration(id, withoutSecond)
+    const next = store().begin(spec)!
+
+    store().fail(next.id, new Error('provider down'))
+
+    expect(curation()).toEqual(withoutSecond)
   })
 })

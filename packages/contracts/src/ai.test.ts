@@ -471,6 +471,7 @@ describe("AI session state contract", () => {
             expiresAt: "2026-09-28T12:00:00.000Z",
             trackCount: 1,
           },
+          positions: [1],
         },
       },
       {
@@ -631,6 +632,12 @@ describe("AI destination requests", () => {
     expect(TransferAiPlaylistRequestSchema.parse({ name: " Mix " })).toEqual({
       name: "Mix",
     });
+    expect(
+      TransferAiPlaylistRequestSchema.parse({
+        name: "Mix",
+        trackSelection: [{ position: 2, trackId: "t2" }],
+      }),
+    ).toEqual({ name: "Mix", trackSelection: [{ position: 2, trackId: "t2" }] });
   });
 
   it("rejects blank or oversized names and any browser-supplied playlist contents", () => {

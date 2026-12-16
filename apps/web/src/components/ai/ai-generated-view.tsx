@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { CircleCheck, Pin, SlidersHorizontal } from 'lucide-react'
 import type {
   CreateAiRefinementRequest,
@@ -7,6 +14,10 @@ import type {
   TrackDto,
 } from '@blendify/contracts'
 import { PreviewExpiry } from '@/components/playlist/preview-expiry'
+import {
+  keptPositions,
+  type TrackCuration,
+} from '@/components/playlist/track-curation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { useAiRateLimitWait } from '@/hooks/use-ai-rate-limit-wait'
@@ -18,6 +29,7 @@ import type {
   AiRefinementSettlement,
 } from '@/hooks/use-ai-session'
 import { useT } from '@/i18n/use-t'
+import { AiPublishOutcomeUnknownError } from '@/lib/ai-publish'
 import type { AppMode } from '@/lib/capabilities'
 import { AiGeneratedPlaylist } from './ai-generated-playlist'
 import { isAiRateLimited } from './ai-copy'
@@ -35,6 +47,9 @@ type AiGeneratedViewProps = Readonly<{
   mode: AppMode
   playlistTitle: string | null
   onTitleChange: (title: string | null) => void
+  curation: TrackCuration
+  savedWithAnotherSelection: boolean
+  onCurationChange: (curation: TrackCuration) => void
   headingRef: RefObject<HTMLHeadingElement | null>
   onStartOver: () => void
   onPublish: (input: PublishAiPlaylistRequest) => void
@@ -81,6 +96,9 @@ export function AiGeneratedView({
   mode,
   playlistTitle,
   onTitleChange,
+  curation,
+  savedWithAnotherSelection,
+  onCurationChange,
   headingRef,
   onStartOver,
   onPublish,
@@ -125,6 +143,17 @@ export function AiGeneratedView({
   const hasRefinementSurface = isComposing || pendingId !== null
   const hadRefinementSurface = useRef(hasRefinementSurface)
   const { close: closeDraft, open: openDraft, reset: resetDraft } = draft
+  const [isPreparingPublish, setPreparingPublish] = useState(false)
+  const canEditTracks =
+    (flow.destination === null ||
+      flow.destination.status === 'transfer_prepared') &&
+    !flow.isPublishing &&
+    !(flow.publishError instanceof AiPublishOutcomeUnknownError) &&
+    !isPreparingPublish &&
+    !isExpired &&
+    flow.refinement === null &&
+    flow.refinementActivity === null &&
+    !isComposing
 
   useEffect(() => {
     const previous = previousPendingId.current
@@ -246,6 +275,12 @@ export function AiGeneratedView({
       onTitleChange={onTitleChange}
       isTitleLocked={!showsExpiry || isExpired}
       destination={flow.destination}
+      editing={{
+        curation,
+        canEdit: canEditTracks,
+        savedWithAnotherSelection,
+        onChange: onCurationChange,
+      }}
       mode={mode}
       headingRef={headingRef}
       onStartOver={onStartOver}
@@ -257,6 +292,7 @@ export function AiGeneratedView({
           <AiRefinementReview
             refinement={flow.refinement}
             currentTracks={flow.result.playlist.tracks}
+            curation={curation}
             activity={flow.refinementActivity}
             error={
               refinementError
@@ -376,12 +412,15 @@ export function AiGeneratedView({
           intentKind={flow.intent.kind}
           title={playlistTitle?.trim() || suggestedTitle}
           destination={flow.destination}
+          keptPositions={keptPositions(flow.result.playlist.tracks, curation)}
+          totalTracks={flow.result.playlist.tracks.length}
           transferAvailable={flow.result.transferAvailable}
           isPublishing={flow.isPublishing}
           publishError={flow.publishError}
           blockedBy={blockedBy}
           onPublish={onPublish}
           onPrepareTransfer={onPrepareTransfer}
+          onPreparingChange={setPreparingPublish}
         />
       ) : null}
     </AiGeneratedPlaylist>

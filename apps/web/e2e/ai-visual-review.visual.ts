@@ -46,6 +46,8 @@ async function restoreSession(page: Page, sessionState: AiSessionStateDto | null
     accessKey: AI_REVIEW_ACCESS_KEY,
     prompt: AI_REVIEW_PROMPT,
     playlistTitle: null,
+    removedPositions: [],
+    curatedResult: null,
   })
   await page.addInitScript({
     content: `sessionStorage.setItem('blendify.aiSession', ${JSON.stringify(stored)})`,
@@ -318,6 +320,7 @@ test.describe('Create with AI visual review', () => {
         destination: {
           status: 'transfer_prepared',
           transfer: { url: SOUNDIIZ_URL, expiresAt: '2099-01-01T00:00:00.000Z', trackCount: 20 },
+          positions: Array.from({ length: 20 }, (_, index) => index + 1),
         },
       }),
     )

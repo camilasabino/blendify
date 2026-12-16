@@ -715,6 +715,7 @@ describe("Spotify preview save across navigation and reloads", () => {
       "expiresAt",
       "feature",
       "previewId",
+      "removedPositions",
       "request",
       "saveAttempted",
       "title",

@@ -418,6 +418,100 @@ describe('PublishAiPlaylistUseCase', () => {
     });
   });
 
+  describe('with a curated selection', () => {
+    function threeTrackSession(): AiSession {
+      const session = generatedSession();
+      if (session.execution?.status !== 'generated') {
+        throw new Error('Expected a generated session.');
+      }
+      const [first] = session.execution.result.playlist.tracks;
+      const tracks = ['r1', 'r2', 'r3'].map((id, index) => ({
+        ...first,
+        id,
+        name: `Song ${index + 1}`,
+        uri: `spotify:track:${id}`,
+        durationMs: 100_000 * (index + 1),
+      }));
+      return {
+        ...session,
+        execution: {
+          ...session.execution,
+          result: {
+            ...session.execution.result,
+            playlist: { ...session.execution.result.playlist, tracks },
+          },
+        },
+      };
+    }
+
+    it('publishes only the selected occurrences and keeps the recipe', async () => {
+      const world = setup(threeTrackSession());
+      const run = world.useCase.execute({
+        ...COMMAND,
+        trackSelection: [
+          { position: 1, trackId: 'r1' },
+          { position: 3, trackId: 'r3' },
+        ],
+      });
+      await flush();
+      world.pending[0].succeed();
+      await run;
+
+      const { playlist } = world.pending[0].input;
+      expect(playlist.tracks.map((track) => track.uri)).toEqual([
+        'spotify:track:r1',
+        'spotify:track:r3',
+      ]);
+      expect(playlist.totalDurationMs).toBe(400_000);
+      expect(playlist.generation).toMatchObject({
+        kind: 'artist_mix',
+        tracksPerSeed: 1,
+      });
+    });
+
+    it('keeps the first selection when another tab publishes a different one', async () => {
+      const world = setup(threeTrackSession());
+      const first = world.useCase.execute({
+        ...COMMAND,
+        trackSelection: [{ position: 2, trackId: 'r2' }],
+      });
+      await flush();
+      world.pending[0].succeed();
+      await first;
+
+      const second = await world.useCase.execute({
+        ...COMMAND,
+        trackSelection: [
+          { position: 1, trackId: 'r1' },
+          { position: 3, trackId: 'r3' },
+        ],
+      });
+
+      expect(second.session.destination).toMatchObject({
+        status: 'published',
+        positions: [2],
+      });
+      expect(world.stored().destination).toEqual(second.session.destination);
+      expect(world.publish).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a selection that does not match the current result without charging the quota', async () => {
+      const world = setup(threeTrackSession());
+
+      await expect(
+        world.useCase.execute({
+          ...COMMAND,
+          trackSelection: [{ position: 2, trackId: 'r3' }],
+        }),
+      ).rejects.toMatchObject({ code: 'TRACK_SELECTION_INVALID' });
+
+      expect(world.publish).not.toHaveBeenCalled();
+      expect(world.quota.consume).not.toHaveBeenCalled();
+      expect(world.stored().destination).toBeNull();
+      expect(world.claims.size).toBe(0);
+    });
+  });
+
   it('returns a successful publish from the session on replay without calling Spotify', async () => {
     const world = setup(generatedSession());
     const first = world.useCase.execute(COMMAND);

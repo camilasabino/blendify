@@ -20,25 +20,45 @@ type AiPlaylistDestinationProps = Readonly<{
   intentKind: AiIntentSummary['kind']
   title: string
   destination: AiSessionDestinationDto | null
+  keptPositions: readonly number[]
+  totalTracks: number
   transferAvailable: boolean
   isPublishing: boolean
   publishError: unknown
   blockedBy: string | null
   onPublish: (input: PublishAiPlaylistRequest) => void
   onPrepareTransfer: (name: string) => Promise<PlaylistTransferDto>
+  onPreparingChange: (isPreparing: boolean) => void
 }>
+
+function isPreparedFor(
+  positions: readonly number[] | undefined,
+  keptPositions: readonly number[],
+  totalTracks: number,
+): boolean {
+  if (positions === undefined) {
+    return keptPositions.length === totalTracks
+  }
+  return (
+    positions.length === keptPositions.length &&
+    positions.every((position, index) => position === keptPositions[index])
+  )
+}
 
 export function AiPlaylistDestination({
   mode,
   intentKind,
   title,
   destination,
+  keptPositions,
+  totalTracks,
   transferAvailable,
   isPublishing,
   publishError,
   blockedBy,
   onPublish,
   onPrepareTransfer,
+  onPreparingChange,
 }: AiPlaylistDestinationProps) {
   const [publishRequested, setPublishRequested] = useState(false)
 
@@ -55,6 +75,7 @@ export function AiPlaylistDestination({
         isPublishing={isPublishing}
         error={publishError}
         blockedBy={blockedBy}
+        onPreparingChange={onPreparingChange}
         onPublish={(input) => {
           setPublishRequested(true)
           onPublish(input)
@@ -65,10 +86,15 @@ export function AiPlaylistDestination({
   if (!transferAvailable) {
     return null
   }
+  const preparedTransfer =
+    destination && isPreparedFor(destination.positions, keptPositions, totalTracks)
+      ? destination.transfer
+      : null
   return (
     <SoundiizTransfer
+      key={keptPositions.join(',')}
       prepare={() => onPrepareTransfer(title)}
-      preparedTransfer={destination?.transfer ?? null}
+      preparedTransfer={preparedTransfer}
       blockedBy={blockedBy}
     />
   )
@@ -84,6 +110,7 @@ function AiSpotifyPublish({
   isPublishing,
   error,
   blockedBy,
+  onPreparingChange,
   onPublish,
 }: Readonly<{
   intentKind: AiIntentSummary['kind']
@@ -91,6 +118,7 @@ function AiSpotifyPublish({
   isPublishing: boolean
   error: unknown
   blockedBy: string | null
+  onPreparingChange: (isPreparing: boolean) => void
   onPublish: (input: PublishAiPlaylistRequest) => void
 }>) {
   const t = useT()
@@ -112,6 +140,7 @@ function AiSpotifyPublish({
     }
     isRequesting.current = true
     setIsPreparing(true)
+    onPreparingChange(true)
     let coverImageBase64: string | undefined
     try {
       coverImageBase64 = await renderPlaylistCoverBase64({ title, kind: coverKind(intentKind) })
@@ -119,6 +148,7 @@ function AiSpotifyPublish({
       coverImageBase64 = undefined
     }
     setIsPreparing(false)
+    onPreparingChange(false)
     onPublish({ name: title, persistToLibrary, coverImageBase64 })
   }
 

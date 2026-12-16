@@ -538,6 +538,57 @@ describe('Spotify previews over HTTP', () => {
       expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
     });
 
+    it('publishes the curated selection and records its effective metadata in the Library', async () => {
+      const preview = await generate();
+      const { tracks } = preview.playlist;
+      expect(tracks.length).toBeGreaterThan(1);
+      const kept = tracks.slice(1);
+
+      await save(preview.previewId, 'user-1', {
+        trackSelection: kept.map((track, index) => ({
+          position: index + 2,
+          trackId: track.id,
+        })),
+      }).expect(200);
+
+      expect(world.provider.addTracksToPlaylist).toHaveBeenCalledWith(
+        SPOTIFY.id,
+        kept.map((track) => track.uri),
+      );
+      const saved = world.playlists.save.mock.calls[0][0];
+      expect(saved.trackCount).toBe(kept.length);
+      expect(saved.totalDurationMs).toBe(
+        kept.reduce((total, track) => total + track.durationMs, 0),
+      );
+      expect(saved.generation).toEqual(preview.playlist.generation);
+    });
+
+    it('rejects an invalid or foreign selection with 422 and no Spotify writes', async () => {
+      const preview = await generate();
+      const [first] = preview.playlist.tracks;
+
+      const foreign = await save(preview.previewId, 'user-1', {
+        trackSelection: [{ position: 1, trackId: `${first.id}x` }],
+      }).expect(422);
+      await save(preview.previewId, 'user-1', { trackSelection: [] }).expect(
+        400,
+      );
+
+      expect(foreign.body).toMatchObject({ code: 'TRACK_SELECTION_INVALID' });
+      expect(spotifyWrites()).toBe(0);
+    });
+
+    it('answers another user with not found even with a valid selection', async () => {
+      const preview = await generate();
+      const [first] = preview.playlist.tracks;
+
+      await save(preview.previewId, 'user-2', {
+        trackSelection: [{ position: 1, trackId: first.id }],
+      }).expect(404);
+
+      expect(spotifyWrites()).toBe(0);
+    });
+
     it('does not query the catalog or Last.fm while saving', async () => {
       const preview = await generate();
       const calls = () =>

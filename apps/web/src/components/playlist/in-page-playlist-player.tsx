@@ -1,8 +1,17 @@
-import { useCallback, useId, useState } from 'react'
+import {
+  useCallback,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import type { TrackDto } from '@blendify/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
+import type { TrackRowAction } from '@/components/playlist/curated-tracks'
 import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
+import { occurrenceKeys } from '@/components/playlist/track-curation'
 import { useSpotifyEmbedController } from '@/hooks/use-spotify-embed-controller'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
@@ -24,18 +33,23 @@ export function InPagePlaylistPlayer({
   tracks,
   spotifyId = null,
   active = true,
+  rowAction,
 }: Readonly<{
   tracks: TrackDto[]
   spotifyId?: string | null
   active?: boolean
+  rowAction?: TrackRowAction
 }>) {
   const t = useT()
   const list = tracks.filter((track) => track.id && track.name)
-  const [index, setIndex] = useState(0)
+  const keys = occurrenceKeys(list)
+  const [loadedTrack, setLoadedTrack] = useState<TrackDto | null>(list[0] ?? null)
   const [playbackHint, setPlaybackHint] = useState<string | null>(null)
-  const current = list[index] ?? null
+  const current = loadedTrack ?? list[0] ?? null
+  const selectedIndex = current ? list.indexOf(current) : -1
+  const previousList = useRef(list)
   const playlistEmbedId = spotifyId?.trim() || null
-  const seedTrackId = list[0]?.id ?? null
+  const [seedTrackId] = useState<string | null>(list[0]?.id ?? null)
   const listId = useId()
   const disclosure = useTrackListDisclosure(list)
 
@@ -49,13 +63,44 @@ export function InPagePlaylistPlayer({
     onPlaybackConfirmed: clearPlaybackHint,
   })
 
-  async function selectTrack(trackIndex: number) {
-    const track = list[trackIndex]
-    if (!track) {
+  const reconcileLoadedTrack = useEffectEvent(() => {
+    const previous = previousList.current
+    previousList.current = list
+    if (!loadedTrack || list.includes(loadedTrack)) {
       return
     }
 
-    setIndex(trackIndex)
+    const previousIndex = previous.indexOf(loadedTrack)
+    if (previousIndex < 0) {
+      return
+    }
+    if (list.length >= previous.length) {
+      setLoadedTrack(list[previousIndex] ?? list[0] ?? null)
+      return
+    }
+
+    const kept = new Set(list)
+    const next = previous.slice(previousIndex + 1).find((track) => kept.has(track))
+    const replacement =
+      next ?? previous.slice(0, previousIndex).findLast((track) => kept.has(track))
+    if (!replacement) {
+      return
+    }
+    if (next && embed.isPlaying()) {
+      void playTrack(next)
+      return
+    }
+    embed.loadPaused(replacement.id)
+    setLoadedTrack(replacement)
+    setPlaybackHint(null)
+  })
+
+  useLayoutEffect(() => {
+    reconcileLoadedTrack()
+  }, [tracks])
+
+  async function playTrack(track: TrackDto) {
+    setLoadedTrack(track)
     setPlaybackHint(null)
 
     if (!active || embed.status === 'fallback') {
@@ -134,16 +179,16 @@ export function InPagePlaylistPlayer({
       ) : null}
       <ol id={listId} className="border-t border-divider">
         {disclosure.visible.map((track, trackIndex) => {
-          const selected = trackIndex === index
+          const selected = trackIndex === selectedIndex
           return (
             <li
-              key={`${track.id}-${trackIndex}`}
+              key={keys[trackIndex]}
               className={cn('flex items-center gap-1', selected && 'bg-accent-soft')}
             >
               <button
                 type="button"
                 onClick={() => {
-                  void selectTrack(trackIndex)
+                  void playTrack(track)
                 }}
                 aria-current={selected ? 'true' : undefined}
                 className={cn(
@@ -172,11 +217,17 @@ export function InPagePlaylistPlayer({
                     {track.albumName ? ` · ${track.albumName}` : ''}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
+                <span
+                  className={cn(
+                    'shrink-0 text-xs tabular-nums text-ink-muted',
+                    rowAction && 'max-sm:hidden',
+                  )}
+                >
                   {formatDuration(track.durationMs)}
                 </span>
               </button>
               <TrackSpotifyLink track={track} />
+              {rowAction?.(track)}
             </li>
           )
         })}

@@ -16,6 +16,8 @@ const session = {
   accessKey: 'access-1',
   prompt: 'Upbeat songs for a long run',
   playlistTitle: null,
+  removedPositions: [],
+  curatedResult: null,
 }
 
 describe('ai home notice', () => {

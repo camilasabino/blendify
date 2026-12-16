@@ -12,6 +12,7 @@ import {
 import {
   AI_SESSION_ID,
   aiGeneration,
+  aiTracks,
   candidateReadyRefinement,
   generatedAiSessionState,
   pendingAiSessionState,
@@ -19,6 +20,11 @@ import {
 } from '@/test/ai-session-fixtures'
 import { api } from '@/lib/api'
 import { AiPlaylistPage } from './ai-playlist-page'
+
+const WHOLE_SELECTION = aiTracks(20).map((track, index) => ({
+  position: index + 1,
+  trackId: track.id,
+}))
 
 const libraryPreference = vi.hoisted(() => ({ persist: true }))
 
@@ -42,6 +48,15 @@ function stateWith(
     aiGeneration({ transferAvailable }),
     destination,
   )
+}
+
+function publishedAs(name: string, destination: AiSessionDestinationDto) {
+  const state = stateWith(destination)
+  if (state.execution?.status !== 'generated') {
+    return state
+  }
+  const playlist = { ...state.execution.playlist, name }
+  return { ...state, execution: { ...state.execution, playlist } }
 }
 
 function apiError(status: number, code: string, details?: object) {
@@ -271,6 +286,7 @@ describe('Create with AI preview expiry', () => {
           expiresAt: '2099-01-01T00:00:00.000Z',
           trackCount: 20,
         },
+        positions: Array.from({ length: 20 }, (_, index) => index + 1),
       },
     ],
   ])('hides the session countdown once the result is %s', async (_, destination) => {
@@ -312,6 +328,7 @@ describe('Create with AI Guest destination', () => {
             expiresAt: '2099-01-01T00:00:00.000Z',
             trackCount: 20,
           },
+          positions: Array.from({ length: 20 }, (_, index) => index + 1),
         }),
       ),
     )
@@ -326,7 +343,7 @@ describe('Create with AI Guest destination', () => {
       {
         url: `/api/ai/sessions/${AI_SESSION_ID}/transfer`,
         method: 'POST',
-        body: { name: 'Rainy run' },
+        body: { name: 'Rainy run', trackSelection: WHOLE_SELECTION },
       },
     ])
     expect(screen.getByText(/Transfer prepared for 20 songs/)).toBeVisible()
@@ -347,6 +364,7 @@ describe('Create with AI Guest destination', () => {
             expiresAt: '2099-01-01T00:00:00.000Z',
             trackCount: 20,
           },
+          positions: Array.from({ length: 20 }, (_, index) => index + 1),
         }),
       },
     )
@@ -427,7 +445,7 @@ describe('Create with AI Spotify destination', () => {
 
     resolvePublish(
       jsonResponse(
-        stateWith({
+        publishedAs('Late night edit', {
           status: 'published',
           spotifyUrl: SPOTIFY_URL,
           savedToLibrary: true,
@@ -464,6 +482,7 @@ describe('Create with AI Spotify destination', () => {
     expect(publishCalls[0].body).toEqual({
       name: 'Late night edit',
       persistToLibrary: true,
+      trackSelection: WHOLE_SELECTION,
     })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['playlists'] })
   })
@@ -498,6 +517,7 @@ describe('Create with AI Spotify destination', () => {
     expect(destinationCalls(calls)[0].body).toEqual({
       name: SUGGESTED_TITLE,
       persistToLibrary: false,
+      trackSelection: WHOLE_SELECTION,
     })
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['playlists'] })
   })

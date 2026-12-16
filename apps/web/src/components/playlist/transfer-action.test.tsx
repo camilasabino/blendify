@@ -51,7 +51,7 @@ describe('TransferAction', () => {
     const link = await screen.findByRole('link', {
       name: 'Continue on Soundiiz (opens in a new tab)',
     })
-    expect(createTransfer).toHaveBeenCalledWith('signed-token')
+    expect(createTransfer).toHaveBeenCalledWith('signed-token', undefined)
     expect(link).toHaveAttribute('href', soundiizUrl)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')

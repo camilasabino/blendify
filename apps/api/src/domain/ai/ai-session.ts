@@ -69,6 +69,7 @@ export type AiSessionDestination =
       status: 'transfer_prepared';
       preparedAt: string;
       transfer: AiPreparedTransfer;
+      positions?: number[];
     };
 
 export interface AiSessionAiSafeState {
@@ -290,12 +291,17 @@ export function withPublishInterrupted(
 
 export function withTransferPrepared(
   session: AiSession,
-  transfer: AiPreparedTransfer,
+  prepared: { transfer: AiPreparedTransfer; positions?: number[] },
   now: Date,
 ): AiSession {
   return withDestination(
     session,
-    { status: 'transfer_prepared', preparedAt: now.toISOString(), transfer },
+    {
+      status: 'transfer_prepared',
+      preparedAt: now.toISOString(),
+      transfer: prepared.transfer,
+      ...(prepared.positions ? { positions: prepared.positions } : {}),
+    },
     now,
   );
 }

@@ -190,6 +190,7 @@ export class AiSessionsController {
       name: body.name,
       coverImageBase64: body.coverImageBase64,
       persistToLibrary: body.persistToLibrary,
+      trackSelection: body.trackSelection,
     });
     return toAiSessionStateResponse(
       token,
@@ -217,6 +218,7 @@ export class AiSessionsController {
       token: sessionKey,
       userId,
       name: body.name,
+      trackSelection: body.trackSelection,
     });
     return toAiSessionStateResponse(
       token,

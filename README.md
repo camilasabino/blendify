@@ -83,6 +83,7 @@ Create with AI and Guest transfer have their own switches. See
 | Result | Temporary preview | Temporary preview, saved to Spotify as a private playlist only when you choose Save to Spotify |
 | Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com), when enabled | Explicit save, with the title you edit and an optional Blendify cover |
 | Library and Stats | No | Yes. Library shows saved creations and does not play them |
+| Remove songs from a preview | Yes, before transferring | Yes, before Save to Spotify |
 | Playback during a generation preview | No | Yes (Spotify Premium): in-page Spotify Embed (“Listen here”) and Spotify Connect (“Play on a device”), including before Save. Published playlists also open in Spotify |
 
 ## Create with AI

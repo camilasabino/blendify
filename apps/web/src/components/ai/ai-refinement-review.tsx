@@ -3,6 +3,10 @@ import { ArrowUpDown, Check, Pin, Plus, RotateCcw } from 'lucide-react'
 import type { AiRefinementDto, TrackDto } from '@blendify/contracts'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
+import {
+  carriedOverRemovals,
+  type TrackCuration,
+} from '@/components/playlist/track-curation'
 import { Button } from '@/components/ui/button'
 import type { AiRefinementActivity } from '@/hooks/use-ai-session'
 import type { MessageKey } from '@/i18n/messages'
@@ -21,6 +25,7 @@ import { AiUnmetConstraints } from './ai-unmet-constraints'
 type AiRefinementReviewProps = Readonly<{
   refinement: AiRefinementDto
   currentTracks: readonly TrackDto[]
+  curation: TrackCuration
   activity: AiRefinementActivity | null
   error: string | null
   blockedBy: string | null
@@ -115,6 +120,7 @@ function reviewSubtitleKey(
 function CandidateReview({
   refinement,
   currentTracks,
+  curation,
   activity,
   error,
   blockedBy,
@@ -132,6 +138,7 @@ function CandidateReview({
   const kept = new Set(diff.preservedPositions)
   const isBusy = activity !== null || blockedBy !== null
   const songsChange = changesSongs(diff.tracks)
+  const keptRemovals = carriedOverRemovals(tracks, curation)
   const meta = [
     formatSongCount(candidate.trackCount, t),
     candidate.durationMs > 0 ? formatListeningTime(candidate.durationMs) : null,
@@ -216,6 +223,14 @@ function CandidateReview({
             accessory={badgeFor}
           />
         </div>
+      ) : null}
+
+      {keptRemovals > 0 ? (
+        <p className="text-sm leading-relaxed text-ink-secondary">
+          {keptRemovals === 1
+            ? t('ai.refine.review.removalsKeptOne')
+            : t('ai.refine.review.removalsKeptMany', { count: keptRemovals })}
+        </p>
       ) : null}
 
       <ActionError error={error} />

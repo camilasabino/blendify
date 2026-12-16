@@ -480,11 +480,12 @@ export const api = {
 
   createTransfer: async (
     transferToken: string,
+    trackPositions?: readonly number[],
   ): Promise<PlaylistTransferDto> => {
     const parsed = PlaylistTransferSchema.safeParse(
       await request<unknown>("/api/transfers", {
         method: "POST",
-        body: { transferToken },
+        body: trackPositions ? { transferToken, trackPositions } : { transferToken },
       }),
     );
     if (!parsed.success) {
