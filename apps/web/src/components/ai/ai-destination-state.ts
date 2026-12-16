@@ -1,4 +1,4 @@
-import type { AiSessionDestinationDto } from '@blendify/contracts'
+import type { AiSessionDestinationDto } from '@melofuse/contracts'
 
 export type AiSpotifyDestination = Exclude<
   AiSessionDestinationDto,

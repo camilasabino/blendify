@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { TrackDto } from '@blendify/contracts'
+import type { TrackDto } from '@melofuse/contracts'
 import { jazzTrack } from '@/test/playlist-fixtures'
 import {
   UNCURATED,

@@ -8,7 +8,7 @@ import { AuthErrorNotice } from '@/components/layout/auth-error-notice'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
 import { SpotifyAccessLink } from '@/components/layout/spotify-access-link'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
-import { BlendifyLogo } from '@/components/brand/blendify-mark'
+import { MelofuseLogo } from '@/components/brand/melofuse-mark'
 import { LandingHeroArt } from '@/components/landing/landing-hero-art'
 import { CreationMethodArt } from '@/components/home/creation-method-art'
 import { Footer } from '@/components/layout/footer'
@@ -57,7 +57,7 @@ export function LandingPage() {
             focusRing,
           )}
         >
-          <BlendifyLogo />
+          <MelofuseLogo />
         </Link>
         <div className="flex items-center gap-0.5 sm:gap-1">
           <LanguageSwitcher />

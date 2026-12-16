@@ -5,7 +5,7 @@ import type {
   GeneratedPlaylistDto,
   GenerationProgress,
   PlaylistTransferDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'

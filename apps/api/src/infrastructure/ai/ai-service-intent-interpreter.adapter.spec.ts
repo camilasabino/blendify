@@ -5,7 +5,7 @@ import type {
   InterpretIntentResponse,
   PlanRefinementRequest,
   PlanRefinementResponse,
-} from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts/ai-service';
 import {
   AiInterpretationError,
   type AiInterpretationErrorCode,

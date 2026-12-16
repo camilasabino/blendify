@@ -1,4 +1,4 @@
-import type { PlaylistPublishIncompleteDetails } from '@blendify/contracts';
+import type { PlaylistPublishIncompleteDetails } from '@melofuse/contracts';
 
 export class PlaylistPublishIncompleteError extends Error {
   readonly code = 'SPOTIFY_PLAYLIST_INCOMPLETE';
@@ -9,8 +9,8 @@ export class PlaylistPublishIncompleteError extends Error {
   ) {
     super(
       details.failedStep === 'save_to_library'
-        ? 'The playlist was created on Spotify, but Blendify could not save it to the Library.'
-        : 'The playlist was created on Spotify, but Blendify could not finish adding its songs.',
+        ? 'The playlist was created on Spotify, but Melofuse could not save it to the Library.'
+        : 'The playlist was created on Spotify, but Melofuse could not finish adding its songs.',
       options,
     );
     this.name = 'PlaylistPublishIncompleteError';

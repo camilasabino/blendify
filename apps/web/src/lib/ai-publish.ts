@@ -1,4 +1,4 @@
-import type { PublishAiPlaylistRequest } from '@blendify/contracts'
+import type { PublishAiPlaylistRequest } from '@melofuse/contracts'
 import {
   api,
   ApiError,

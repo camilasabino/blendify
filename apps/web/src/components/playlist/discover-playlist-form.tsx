@@ -15,7 +15,7 @@ import {
   emptySelectionFilters,
   supportedSelectionFilters,
   type SelectionFilters,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import {
   DiscoverRecipePanel,
   type DiscoverRecipeSeed,

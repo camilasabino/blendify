@@ -1,4 +1,4 @@
-# @blendify/contracts
+# @melofuse/contracts
 
 Shared Zod schemas and inferred TypeScript types. It is the source of truth
 for the HTTP boundary between `apps/api` and `apps/web` and for the wire
@@ -12,8 +12,8 @@ differ from these DTOs.
 
 | Import | Contents |
 |---|---|
-| `@blendify/contracts` | Request, response, error, playlist recipe, stats, and Create with AI session schemas (`src/index.ts`). |
-| `@blendify/contracts/ai-service` | Wire contract between the API and the AI service (`src/ai-service.ts`). |
+| `@melofuse/contracts` | Request, response, error, playlist recipe, stats, and Create with AI session schemas (`src/index.ts`). |
+| `@melofuse/contracts/ai-service` | Wire contract between the API and the AI service (`src/ai-service.ts`). |
 
 ## AI-service contract
 
@@ -24,7 +24,7 @@ schema) and `ai-service/ai-service.fixtures.json` (shared examples).
 To change the contract:
 
 1. Edit the Zod schema in `src/ai-service.ts`.
-2. Run `npm test -w @blendify/contracts -- -u` to update the normalized files.
+2. Run `npm test -w @melofuse/contracts -- -u` to update the normalized files.
 3. Update the Pydantic models in `apps/ai/app/models/` until `npm run test:ai`
    passes.
 
@@ -35,7 +35,7 @@ fields for provider data. See [`apps/ai/README.md`](../../apps/ai/README.md).
 
 ```bash
 npm run build:contracts          # tsc, emits dist/ (other workspaces consume dist)
-npm test -w @blendify/contracts  # Vitest
+npm test -w @melofuse/contracts  # Vitest
 npm run test:cov:contracts       # Vitest coverage (gitignored coverage/)
 ```
 

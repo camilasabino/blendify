@@ -138,7 +138,7 @@ describe('Mix track-count slider', () => {
     expectBudget('25', '25 songs per artist')
 
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     const request = calls.find((call) => call.url === '/api/generate/mix')
     expect(request?.body).toMatchObject({
@@ -214,7 +214,7 @@ describe('Mix track-count slider', () => {
 
     setSlider('Songs per artist', 20)
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     expect(calls.find((call) => call.method === 'POST' && call.url === '/api/generate/mix')?.body).toMatchObject({
       kind: 'artist_mix',
@@ -249,7 +249,7 @@ describe('Mix track-count slider', () => {
 
     streams[0].push({ type: 'result', playlist: guestJazzPlaylist })
     streams[0].close()
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
     await user.click(screen.getByRole('button', { name: 'Try different settings' }))
     expect(slider('Songs per genre')).toHaveValue('12')
 
@@ -296,14 +296,14 @@ describe('Mix track-count slider', () => {
 
     streams[1].push({ type: 'result', playlist: guestJazzPlaylist })
     streams[1].close()
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
     await user.click(screen.getByRole('button', { name: 'Try different settings' }))
     setSlider('Songs per genre', 4)
 
     expect(
       screen.getByRole('button', { name: /Settings used/ }),
     ).toHaveTextContent('1 song')
-    expect(screen.getByRole('heading', { name: 'Blendify · Mix · Jazz' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Melofuse · Mix · Jazz' })).toBeVisible()
   })
 
   it('sends the same per-source count in Guest and Spotify mode', async () => {
@@ -323,7 +323,7 @@ describe('Mix track-count slider', () => {
     setSlider('Songs per genre', 12)
     await user.click(await screen.findByRole('button', { name: 'Jazz' }))
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
     guest.unmount()
     usePlaylistRunStore.getState().discard()
 
@@ -398,7 +398,7 @@ describe('Discover track-count slider', () => {
     )
     expectBudget('23', 'based on Sade')
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     await user.click(screen.getByRole('button', { name: 'Try different settings' }))
     expect(slider('Playlist size')).toHaveValue('23')
@@ -454,7 +454,7 @@ describe('Discover track-count slider', () => {
     )
     expectBudget('10', 'based on Sade')
     await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     await user.click(screen.getByRole('button', { name: 'Create another' }))
     expect(slider('Playlist size')).toHaveValue('10')

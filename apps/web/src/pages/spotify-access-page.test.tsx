@@ -61,7 +61,7 @@ describe('Spotify access page', () => {
     expect(loginUrl).not.toHaveBeenCalled()
     expect(screen.getByTestId('location')).toHaveTextContent('/spotify-access')
     await waitFor(() =>
-      expect(document.title).toBe('Spotify access · Blendify'),
+      expect(document.title).toBe('Spotify access · Melofuse'),
     )
   })
 
@@ -70,7 +70,7 @@ describe('Spotify access page', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('link', { name: 'Continue in Blendify' }),
+      await screen.findByRole('link', { name: 'Continue in Melofuse' }),
     )
 
     expect(
@@ -79,7 +79,7 @@ describe('Spotify access page', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
   })
 
-  it('stays available when a Blendify session already exists', async () => {
+  it('stays available when a Melofuse session already exists', async () => {
     setAuthState(testUser)
     renderPage()
 
@@ -99,12 +99,12 @@ describe('Spotify access page', () => {
     expect(screen.getByRole('heading', { name: 'Por qué sucede' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Qué puedes hacer' })).toBeVisible()
     expect(
-      screen.getByRole('link', { name: 'Continuar en Blendify' }),
+      screen.getByRole('link', { name: 'Continuar en Melofuse' }),
     ).toHaveAttribute('href', '/app')
     expect(screen.getByText(/se crean como privadas/)).toBeVisible()
     expect(document.body).not.toHaveTextContent(/podés|probá|tenés|empezalo/i)
     await waitFor(() =>
-      expect(document.title).toBe('Acceso a Spotify · Blendify'),
+      expect(document.title).toBe('Acceso a Spotify · Melofuse'),
     )
   })
 
@@ -121,11 +121,11 @@ describe('Spotify access page', () => {
       screen.getByRole('heading', { name: 'O que você pode fazer' }),
     ).toBeVisible()
     expect(
-      screen.getByRole('link', { name: 'Continuar no Blendify' }),
+      screen.getByRole('link', { name: 'Continuar no Melofuse' }),
     ).toHaveAttribute('href', '/app')
     expect(screen.getByText(/criadas como privadas/)).toBeVisible()
     await waitFor(() =>
-      expect(document.title).toBe('Acesso ao Spotify · Blendify'),
+      expect(document.title).toBe('Acesso ao Spotify · Melofuse'),
     )
   })
 })

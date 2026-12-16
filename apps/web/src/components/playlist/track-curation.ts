@@ -2,7 +2,7 @@ import type {
   TrackDto,
   TrackOccurrence,
   TrackSelection,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 
 export type TrackCuration = Readonly<{ removed: readonly TrackOccurrence[] }>
 

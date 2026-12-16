@@ -9,7 +9,7 @@ describe('buildDefaultPlaylistName', () => {
       buildDefaultPlaylistName({
         names: [],
       }),
-    ).toBe('Blendify · Mix');
+    ).toBe('Melofuse · Mix');
   });
 
   it('includes one artist after Mix', () => {
@@ -17,7 +17,7 @@ describe('buildDefaultPlaylistName', () => {
       buildDefaultPlaylistName({
         names: ['Radiohead'],
       }),
-    ).toBe('Blendify · Mix · Radiohead');
+    ).toBe('Melofuse · Mix · Radiohead');
   });
 
   it('joins two names', () => {
@@ -25,7 +25,7 @@ describe('buildDefaultPlaylistName', () => {
       buildDefaultPlaylistName({
         names: ['A', 'B'],
       }),
-    ).toBe('Blendify · Mix · A + B');
+    ).toBe('Melofuse · Mix · A + B');
   });
 
   it('summarizes many names', () => {
@@ -33,22 +33,22 @@ describe('buildDefaultPlaylistName', () => {
       buildDefaultPlaylistName({
         names: ['A', 'B', 'C'],
       }),
-    ).toBe('Blendify · Mix · A + 2');
+    ).toBe('Melofuse · Mix · A + 2');
   });
 
   it('appends the English region name after the seed summary', () => {
     expect(
       buildDefaultPlaylistName({ names: ['Rock'], region: 'argentina' }),
-    ).toBe('Blendify · Mix · Rock · Argentina');
+    ).toBe('Melofuse · Mix · Rock · Argentina');
     expect(
       buildDefaultPlaylistName({ names: ['Rock', 'Pop'], region: 'british' }),
-    ).toBe('Blendify · Mix · Rock + Pop · United Kingdom');
+    ).toBe('Melofuse · Mix · Rock + Pop · United Kingdom');
     expect(
       buildDefaultPlaylistName({
         names: ['Rock', 'Pop', 'Indie'],
         region: 'british',
       }),
-    ).toBe('Blendify · Mix · Rock + 2 · United Kingdom');
+    ).toBe('Melofuse · Mix · Rock + 2 · United Kingdom');
   });
 
   it('keeps the region when a long seed summary is truncated', () => {
@@ -71,16 +71,16 @@ describe('buildDefaultPlaylistName', () => {
 describe('buildDefaultPlaylistDescription', () => {
   it('covers empty, one, two, and many seeds', () => {
     expect(buildDefaultPlaylistDescription({ names: [] })).toBe(
-      'Made with Blendify.',
+      'Made with Melofuse.',
     );
     expect(buildDefaultPlaylistDescription({ names: ['Sade'] })).toBe(
-      'Made with Blendify from Sade.',
+      'Made with Melofuse from Sade.',
     );
     expect(buildDefaultPlaylistDescription({ names: ['A', 'B'] })).toBe(
-      'Made with Blendify from A and B.',
+      'Made with Melofuse from A and B.',
     );
     expect(buildDefaultPlaylistDescription({ names: ['A', 'B', 'C'] })).toBe(
-      'Made with Blendify from A and 2 more.',
+      'Made with Melofuse from A and 2 more.',
     );
   });
 });

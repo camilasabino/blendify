@@ -68,7 +68,7 @@ function resultOf(
   intent: AiIntent,
 ): AiGenerationResult {
   const playlist = GeneratedPlaylist.create({
-    name: 'Blendify · Mix · Ed Sheeran',
+    name: 'Melofuse · Mix · Ed Sheeran',
     generation: {
       version: 2,
       exclusions: { artists: [], tracks: [] },
@@ -105,7 +105,7 @@ function resultOf(
 
 function freshGeneration(generated: readonly Track[]): GeneratedPlaylist {
   return GeneratedPlaylist.create({
-    name: 'Blendify · Mix · Ed Sheeran',
+    name: 'Melofuse · Mix · Ed Sheeran',
     generation: {
       version: 2,
       exclusions: { artists: [], tracks: [] },

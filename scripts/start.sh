@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start Blendify infra + API + Web (+ optional AI service) in the background.
+# Start Melofuse infra + API + Web (+ optional AI service) in the background.
 # Usage:
 #   ./scripts/start.sh
 #   ./scripts/start.sh --no-migrate
@@ -17,11 +17,11 @@ for arg in "$@"; do
     --no-migrate) RUN_MIGRATE=false ;;
     -h|--help)
       echo "Usage: ./scripts/start.sh [--no-migrate]"
-      echo "  Builds @blendify/contracts, starts Docker (Postgres/Redis), migrates, then API + Web."
+      echo "  Builds @melofuse/contracts, starts Docker (Postgres/Redis), migrates, then API + Web."
       echo "  Optional AI service starts when uv is installed and apps/ai/.env exists."
       echo "  API_PORT, WEB_PORT, and AI_PORT (currently $API_PORT, $WEB_PORT, $AI_PORT) only select health checks and port checks."
       echo "  They do not retarget Vite (5173), Nest (PORT in .env), uvicorn (8000), CORS, VITE_API_URL, or SPOTIFY_REDIRECT_URI."
-      echo "  Postgres and Redis are shared across worktrees (Compose project blendify)."
+      echo "  Postgres and Redis are shared across worktrees (Compose project melofuse)."
       echo "  They listen on 127.0.0.1:5432 and 127.0.0.1:6379. Manage with npm run infra:*."
       echo "  Readiness timeout: STARTUP_TIMEOUT_SECONDS (default $STARTUP_TIMEOUT_SECONDS)."
       echo "  Does not stop processes from another worktree. Exits non-zero if startup fails."
@@ -30,6 +30,6 @@ for arg in "$@"; do
   esac
 done
 
-echo "==> Starting Blendify"
+echo "==> Starting Melofuse"
 preflight_startup
 bring_up "$RUN_MIGRATE"

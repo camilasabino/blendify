@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type {
   AvailabilityCheckResult,
   AvailabilityError,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import {
   Playlist,
   type PlaylistAvailability,

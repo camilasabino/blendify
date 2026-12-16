@@ -1,4 +1,4 @@
-import type { AiUnsupportedConstraintCategory } from '@blendify/contracts';
+import type { AiUnsupportedConstraintCategory } from '@melofuse/contracts';
 
 export type AiConstraintCapability =
   'needs_clarification' | 'unsupported' | 'deferred';

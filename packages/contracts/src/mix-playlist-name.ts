@@ -15,7 +15,7 @@ export function buildMixPlaylistName(input: MixPlaylistNameInput): string {
   const format = input.format ?? defaultMixFormat;
 
   if (names.length === 0) {
-    return truncatePlaylistName(input.emptyName ?? 'Blendify · Mix');
+    return truncatePlaylistName(input.emptyName ?? 'Melofuse · Mix');
   }
 
   const summary = mixSeedSummary(names);
@@ -39,7 +39,7 @@ export function buildMixPlaylistName(input: MixPlaylistNameInput): string {
 }
 
 function defaultMixFormat(seeds: string): string {
-  return `Blendify · Mix · ${seeds}`;
+  return `Melofuse · Mix · ${seeds}`;
 }
 
 function mixSeedSummary(names: readonly string[]): string {

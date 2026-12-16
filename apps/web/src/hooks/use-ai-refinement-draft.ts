@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AiCurrentPreservationDto } from '@blendify/contracts'
+import type { AiCurrentPreservationDto } from '@melofuse/contracts'
 
 export type AiPositionChanges = { add: number[]; remove: number[] }
 

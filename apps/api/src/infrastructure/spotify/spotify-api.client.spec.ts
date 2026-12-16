@@ -217,7 +217,7 @@ describe('SpotifyApiClient provider failures', () => {
       ['seconds', '10', 10],
       ['an HTTP date', httpDateIn(30), 30],
     ])(
-      'never sends another read at the Blendify backoff when Retry-After in %s exceeds the budget',
+      'never sends another read at the Melofuse backoff when Retry-After in %s exceeds the budget',
       async (_label, retryAfter, expectedWait) => {
         const { client, calls } = clientFor(
           [
@@ -287,7 +287,7 @@ describe('SpotifyApiClient provider failures', () => {
         .find((line) => line.includes('spotify_read_retry'));
       expect(JSON.parse(retryLog ?? '{}')).toMatchObject({
         delayMs: 500,
-        delaySource: 'blendify',
+        delaySource: 'melofuse',
       });
     });
 
@@ -428,7 +428,7 @@ describe('SpotifyApiClient provider failures', () => {
     ['a date already past', { 'retry-after': 'Wed, 21 Oct 2020 07:28:00 GMT' }],
     ['zero', { 'retry-after': '0' }],
   ])(
-    'labels the wait as a Blendify estimate when Retry-After is %s',
+    'labels the wait as a Melofuse estimate when Retry-After is %s',
     async (_label, headers) => {
       const { client, calls } = clientFor([{ status: 429, headers }]);
 
@@ -445,7 +445,7 @@ describe('SpotifyApiClient provider failures', () => {
           code: 'SPOTIFY_RATE_LIMITED',
           details: {
             retryAfterSeconds: expect.any(Number) as number,
-            retryAfterSource: 'blendify',
+            retryAfterSource: 'melofuse',
           },
         });
       }

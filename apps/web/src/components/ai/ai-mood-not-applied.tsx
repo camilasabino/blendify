@@ -1,4 +1,4 @@
-import type { AiMood, AiMoodNotAppliedReason } from '@blendify/contracts'
+import type { AiMood, AiMoodNotAppliedReason } from '@melofuse/contracts'
 import { useT } from '@/i18n/use-t'
 import { cn } from '@/lib/utils'
 import { MOOD_LABEL_KEYS, MOOD_NOT_APPLIED_REASON_KEYS } from './ai-copy'

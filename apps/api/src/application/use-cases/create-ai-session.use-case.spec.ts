@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { InterpretIntentResponse } from '@blendify/contracts/ai-service';
+import type { InterpretIntentResponse } from '@melofuse/contracts/ai-service';
 import { EMPTY_AI_PRESERVATION } from '@/domain/ai/ai-intent-patch';
 import type { AiSession } from '@/domain/ai/ai-session';
 import { AiInterpretationError } from '@/domain/errors/ai-interpretation.error';

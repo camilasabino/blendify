@@ -71,11 +71,11 @@ describe('QA credential redaction', () => {
         status: 200,
         headers: {
           Authorization: `Bearer ${SENTINEL_AUTHORIZATION}`,
-          Cookie: `blendify_session=${SENTINEL_COOKIE}`,
+          Cookie: `melofuse_session=${SENTINEL_COOKIE}`,
         },
         responseHeaders: {
           'Set-Cookie': [
-            `blendify_session=${SENTINEL_SET_COOKIE}; HttpOnly`,
+            `melofuse_session=${SENTINEL_SET_COOKIE}; HttpOnly`,
             `other=${SENTINEL_COOKIE}`,
           ],
         },
@@ -88,7 +88,7 @@ describe('QA credential redaction', () => {
     expect(body).not.toContain(SENTINEL_AUTHORIZATION)
     expect(body).not.toContain(SENTINEL_COOKIE)
     expect(body).not.toContain(SENTINEL_SET_COOKIE)
-    expect(body).not.toContain('blendify_session')
+    expect(body).not.toContain('melofuse_session')
   })
 
   it('treats sensitive header names without regard to case', () => {
@@ -173,7 +173,7 @@ describe('QA credential redaction', () => {
       {
         method: 'GET',
         url: `https://soundiiz.com/go/import-playlist/${SENTINEL_TRANSFER_SEGMENT}?transferToken=${SENTINEL_TRANSFER_TOKEN}`,
-        headers: [['cookie', `blendify_session=${SENTINEL_COOKIE}`]],
+        headers: [['cookie', `melofuse_session=${SENTINEL_COOKIE}`]],
       },
     ])
     const objects = renderQaDiagnostic([
@@ -220,7 +220,7 @@ describe('QA credential redaction', () => {
 
   it('does not modify the exchange or header objects it reads', () => {
     const headers = { Authorization: `Bearer ${SENTINEL_AUTHORIZATION}` }
-    const responseHeaders = { 'Set-Cookie': `blendify_session=${SENTINEL_COOKIE}` }
+    const responseHeaders = { 'Set-Cookie': `melofuse_session=${SENTINEL_COOKIE}` }
     const exchange = {
       method: 'GET',
       url: `https://127.0.0.1:5173/callback?code=${SENTINEL_OAUTH_CODE}&state=${SENTINEL_OAUTH_STATE}`,
@@ -255,10 +255,10 @@ describe('QA credential redaction', () => {
         headers: {
           'X-Ai-Session-Key': SENTINEL_AI_SESSION_KEY,
           Authorization: `Bearer ${SENTINEL_AUTHORIZATION}`,
-          Cookie: `blendify_session=${SENTINEL_COOKIE}`,
+          Cookie: `melofuse_session=${SENTINEL_COOKIE}`,
         },
         responseHeaders: {
-          'Set-Cookie': `blendify_session=${SENTINEL_SET_COOKIE}`,
+          'Set-Cookie': `melofuse_session=${SENTINEL_SET_COOKIE}`,
           'X-Request-Id': REQUEST_ID,
           Location: `/app?code=${SENTINEL_OAUTH_CODE}`,
         },

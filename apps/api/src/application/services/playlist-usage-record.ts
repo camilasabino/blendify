@@ -1,4 +1,4 @@
-import type { PlaylistGeneration, PlaylistSeedDto } from '@blendify/contracts';
+import type { PlaylistGeneration, PlaylistSeedDto } from '@melofuse/contracts';
 import type { SeedUsageInput } from '@/domain/repositories/usage-stats.repository.port';
 
 export interface UsageRecord {

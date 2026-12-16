@@ -2,7 +2,7 @@ import type { Page, Request, Route } from '@playwright/test'
 import type {
   SpotifyDestinationDto,
   SpotifyPreviewStateDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { expect, test } from './fixtures/test'
 import { goTo } from './fixtures/navigation'
 import {
@@ -23,7 +23,7 @@ const SAVE_URL = `**/api/previews/${PREVIEW_ID}/save`
 const STATE_URL = `**/api/previews/${PREVIEW_ID}`
 const MIX_URL = '**/api/previews/mix'
 const DISCOVER_URL = '**/api/previews/discover'
-const STORAGE_KEY = 'blendify.spotifyPreview'
+const STORAGE_KEY = 'melofuse.spotifyPreview'
 
 function envelope(statusCode: number, code: string, details?: object) {
   return { statusCode, code, message: code, ...(details ? { details } : {}) }
@@ -262,7 +262,7 @@ test.describe('Spotify Mix preview and save', () => {
 
     await saveButton(page).click()
     await expect(page.getByRole('alert')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Blendify · Mix · Jazz' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' })).toBeVisible()
     await saveButton(page).click()
 
     await expect(page.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()

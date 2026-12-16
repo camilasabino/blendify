@@ -1,4 +1,4 @@
-import { AiSessionStateSchema } from '@blendify/contracts';
+import { AiSessionStateSchema } from '@melofuse/contracts';
 import { EMPTY_AI_PRESERVATION } from '@/domain/ai/ai-intent-patch';
 import {
   AI_SESSION_RECORD_VERSION,

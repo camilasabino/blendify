@@ -1,4 +1,4 @@
-import { PopularityMode, type SelectionFilters } from '@blendify/contracts';
+import { PopularityMode, type SelectionFilters } from '@melofuse/contracts';
 import { seedResolveAttemptLimit } from '@/domain/genre/catalog-resolve';
 import type {
   ArtistTagCandidate,

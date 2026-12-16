@@ -11,7 +11,7 @@ test.describe('Restricted Spotify access', () => {
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'Blend the music you love into new playlists.',
+        name: 'Fuse the music you love into new playlists.',
       }),
     ).toBeVisible()
     await expect(
@@ -24,7 +24,7 @@ test.describe('Restricted Spotify access', () => {
     await page.getByRole('link', { name: 'Learn more' }).click()
     await expect(page).toHaveURL(/\/spotify-access$/)
     await expect(
-      page.getByRole('link', { name: 'Continue in Blendify' }),
+      page.getByRole('link', { name: 'Continue in Melofuse' }),
     ).toBeVisible()
   })
 

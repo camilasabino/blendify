@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { RecipeArtwork } from '@blendify/contracts'
+import type { RecipeArtwork } from '@melofuse/contracts'
 import { api } from '@/lib/api'
 
 const EMPTY_ARTWORK: RecipeArtwork = { artists: {}, tracks: {} }

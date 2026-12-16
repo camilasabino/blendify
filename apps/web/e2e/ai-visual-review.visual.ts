@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import type { AiSessionStateDto } from '@blendify/contracts'
+import type { AiSessionStateDto } from '@melofuse/contracts'
 import { expect, test } from './fixtures/test'
 import { mockAuthenticatedSession, mockGuestSession } from './fixtures/api-mocks'
 import {
@@ -34,7 +34,7 @@ async function blockUnmockedRequests(page: Page) {
       json: { statusCode: 404, code: 'NOT_FOUND', message: 'Not mocked in visual review' },
     }),
   )
-  await page.route('https://artwork.blendify.test/**', (route) =>
+  await page.route('https://artwork.melofuse.test/**', (route) =>
     route.fulfill({ contentType: 'image/svg+xml', body: COVER_SVG }),
   )
   await mockGuestSession(page)
@@ -50,7 +50,7 @@ async function restoreSession(page: Page, sessionState: AiSessionStateDto | null
     curatedResult: null,
   })
   await page.addInitScript({
-    content: `sessionStorage.setItem('blendify.aiSession', ${JSON.stringify(stored)})`,
+    content: `sessionStorage.setItem('melofuse.aiSession', ${JSON.stringify(stored)})`,
   })
   await page.route(SESSION_URL, (route) => {
     if (sessionState === null) {

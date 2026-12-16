@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { AiSessionDto, PlaylistKind } from '@blendify/contracts'
+import type { AiSessionDto, PlaylistKind } from '@melofuse/contracts'
 import { en } from '@/i18n/locales/en'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { jsonResponse, renderWithProviders, stubApi, type FetchCall } from '@/test/app-harness'
@@ -153,7 +153,7 @@ describe('Create with AI page', () => {
     })
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Blendify understood',
+      name: 'Here’s what Melofuse understood',
     })
     await waitFor(() => expect(heading).toHaveFocus())
     const summary = heading.closest('section') as HTMLElement
@@ -166,7 +166,7 @@ describe('Create with AI page', () => {
     expect(within(summary).getByRole('button', { name: 'Start over' })).toBeEnabled()
     expect(within(summary).getByRole('button', { name: 'Create preview' })).toBeEnabled()
     expect(
-      within(summary).getByText('Blendify will create a preview of your playlist.'),
+      within(summary).getByText('Melofuse will create a preview of your playlist.'),
     ).toBeVisible()
     expect(
       within(summary).getByText('Check these settings. Edit your request if something is off.'),
@@ -213,7 +213,7 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Blendify understood',
+      name: 'Here’s what Melofuse understood',
     })
     const summary = heading.closest('section') as HTMLElement
     expect(within(summary).getByText('Happy')).toBeVisible()
@@ -251,7 +251,7 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Blendify understood',
+      name: 'Here’s what Melofuse understood',
     })
     const summary = heading.closest('section') as HTMLElement
     expect(within(summary).getByText(label)).toBeVisible()
@@ -289,7 +289,7 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Blendify understood',
+      name: 'Here’s what Melofuse understood',
     })
     const summary = heading.closest('section') as HTMLElement
     const applied = summary.querySelector('dl') as HTMLElement
@@ -322,7 +322,7 @@ describe('Create with AI page', () => {
 
     await user.keyboard('{Control>}{Enter}{/Control}')
 
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
     expect(sessionCalls(calls)[0].body).toEqual({ prompt: 'Radiohead\ndeep cuts' })
   })
 
@@ -348,7 +348,7 @@ describe('Create with AI page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
     expect(sessionCalls(calls).at(-1)).toEqual({
       url: '/api/ai/sessions/session-id/clarification',
       method: 'POST',
@@ -372,7 +372,7 @@ describe('Create with AI page', () => {
     await user.type(promptField(), ', drop the mellow tracks')
     await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
     const requestCard = screen
       .getByRole('heading', { name: 'Your request' })
       .closest('section') as HTMLElement
@@ -431,7 +431,7 @@ describe('Create with AI page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
     expect(sessionCalls(calls).map((call) => call.body)).toEqual([
       { prompt: PROMPT },
       { prompt: PROMPT },
@@ -439,7 +439,7 @@ describe('Create with AI page', () => {
   })
 
   it.each([
-    ['AI_INVALID_OUTPUT', 502, 'Blendify couldn’t read your request this time. Try again, or rephrase it.'],
+    ['AI_INVALID_OUTPUT', 502, 'Melofuse couldn’t read your request this time. Try again, or rephrase it.'],
     ['AI_RATE_LIMITED', 429, 'Create with AI is busy right now. Try again in a moment.'],
   ] as const)('keeps %s recoverable with a Retry action', async (code, status, message) => {
     const user = userEvent.setup()
@@ -511,7 +511,7 @@ describe('Create with AI page', () => {
 
       await user.click(retry)
 
-      await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+      await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
       expect(sessionCalls(calls).map((call) => call.body)).toEqual([
         { prompt: 'rancheras' },
         { prompt: 'rancheras' },
@@ -546,7 +546,7 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Blendify can’t use this request as written. Try rephrasing it.',
+      'Melofuse can’t use this request as written. Try rephrasing it.',
     )
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
     expect(promptField()).toHaveFocus()
@@ -610,7 +610,7 @@ describe('Create with AI page', () => {
     await screen.findByRole('heading', { name: 'One thing to confirm' })
     await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
     expect(calls.some((call) => call.method === 'GET' && call.url === '/api/ai/sessions/session-id')).toBe(
       true,
     )
@@ -623,19 +623,19 @@ describe('Create with AI page', () => {
 
     await user.type(promptField(), PROMPT)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
 
     await user.click(screen.getByRole('button', { name: 'Edit request' }))
 
     expect(promptField()).toHaveFocus()
     expect(promptField()).toHaveValue(PROMPT)
     expect(screen.getByRole('button', { name: DISCOVER_EXAMPLE })).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'Here’s what Blendify understood' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeNull()
 
     await user.type(promptField(), ', around 40 songs')
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
     expect(queryPromptField()).toBeNull()
     expect(sessionCalls(calls).map((call) => call.body)).toEqual([
       { prompt: PROMPT },
@@ -650,13 +650,13 @@ describe('Create with AI page', () => {
 
     await user.type(promptField(), PROMPT)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
 
     await user.click(screen.getByRole('button', { name: 'Start over' }))
 
     expect(promptField()).toHaveValue('')
     expect(promptField()).toHaveFocus()
-    expect(screen.queryByRole('heading', { name: 'Here’s what Blendify understood' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Edit request' })).toBeNull()
     expect(screen.getByRole('button', { name: DISCOVER_EXAMPLE })).toBeVisible()
   })
@@ -679,7 +679,7 @@ describe('Create with AI page', () => {
     await user.type(promptField(), longPrompt)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Blendify understood' })
+    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
     const requestCard = screen
       .getByRole('heading', { name: 'Your request' })
       .closest('section') as HTMLElement

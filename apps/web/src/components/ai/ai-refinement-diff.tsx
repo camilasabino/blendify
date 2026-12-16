@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, ArrowUpDown, Minus, Plus } from 'lucide-react'
-import type { AiRefinementDiffDto, TrackDto } from '@blendify/contracts'
+import type { AiRefinementDiffDto, TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useT } from '@/i18n/use-t'

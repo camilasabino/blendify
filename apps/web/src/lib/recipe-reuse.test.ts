@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PlaylistGeneration } from '@blendify/contracts'
+import type { PlaylistGeneration } from '@melofuse/contracts'
 import {
   artistWithArtwork,
   artistsWithArtwork,

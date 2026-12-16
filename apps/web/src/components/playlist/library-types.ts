@@ -1,7 +1,7 @@
 import type {
   BulkLibraryAction,
   PlaylistSummary,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 
 export type PendingLibraryConfirm =
   | {

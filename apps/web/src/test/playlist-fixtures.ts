@@ -8,7 +8,7 @@ import type {
   SpotifyPreviewDto,
   SpotifyPreviewStateDto,
   TrackDto,
-} from "@blendify/contracts";
+} from "@melofuse/contracts";
 
 export const jazzGeneration: PlaylistDetail["generation"] = {
   version: 2,
@@ -61,7 +61,7 @@ export const jazzTracks: TrackDto[] = [
 ];
 
 export const guestJazzPlaylist: GeneratedPlaylistDto = {
-  name: "Blendify · Mix · Jazz",
+  name: "Melofuse · Mix · Jazz",
   description: "Jazz, blended.",
   generation: jazzGeneration,
   seeds: [{ type: "genre", id: "jazz", name: "Jazz" }],
@@ -106,7 +106,7 @@ export const cleanAvailabilityResult: AvailabilityCheckResult = {
 
 export const spotifyJazzPlaylist: PlaylistDetail = {
   id: "playlist-1",
-  name: "Blendify · Mix · Jazz",
+  name: "Melofuse · Mix · Jazz",
   description: "",
   kind: "genre_mix",
   seedCount: 1,

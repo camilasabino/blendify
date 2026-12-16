@@ -1,4 +1,4 @@
-import type { AiGenerationUnmetConstraint } from '@blendify/contracts';
+import type { AiGenerationUnmetConstraint } from '@melofuse/contracts';
 import type { AiIntent } from './ai-intent';
 import type { AiGenerationResult } from './ai-session';
 import { durationDistanceMs } from './ai-target-duration';

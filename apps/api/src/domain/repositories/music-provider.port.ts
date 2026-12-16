@@ -1,7 +1,7 @@
 import type {
   PlaybackDeviceDto,
   StartPlaybackRequest,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 
 export interface CreateProviderPlaylistInput {
   userId: string;

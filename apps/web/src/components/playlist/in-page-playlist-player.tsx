@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { TrackDto } from '@blendify/contracts'
+import type { TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
 import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
@@ -148,7 +148,7 @@ export function InPagePlaylistPlayer({
     <div className={playerShellClass}>
       {/*
         Spotify owns the embed chrome (logo, overflow menu, Play on Spotify).
-        Blendify does not intercept those controls. Official iFrame API options
+        Melofuse does not intercept those controls. Official iFrame API options
         only cover uri/url, width, height, and theme — not hiding native links.
       */}
       <div className="relative bg-[#121212]">

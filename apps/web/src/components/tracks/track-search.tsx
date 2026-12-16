@@ -1,4 +1,4 @@
-import type { TrackDto } from '@blendify/contracts'
+import type { TrackDto } from '@melofuse/contracts'
 import { api, getApiErrorMessage, isRequestLimited, isSpotifyRateLimited } from '@/lib/api'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'

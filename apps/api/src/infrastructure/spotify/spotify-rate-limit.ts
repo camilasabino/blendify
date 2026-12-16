@@ -5,7 +5,7 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 import { Logger } from '@nestjs/common';
-import type { SpotifyWaitSource } from '@blendify/contracts';
+import type { SpotifyWaitSource } from '@melofuse/contracts';
 
 type RateLimitedConfig = InternalAxiosRequestConfig & {
   __releaseRateGate?: () => void;
@@ -20,7 +20,7 @@ const HTTP_DATE_PATTERN =
 
 let quotaBlockedUntil = 0;
 let lastQuotaReason: string | undefined;
-let quotaWaitSource: SpotifyWaitSource = 'blendify';
+let quotaWaitSource: SpotifyWaitSource = 'melofuse';
 
 export type SpotifyWait = {
   seconds: number | null;
@@ -147,7 +147,7 @@ export function readSpotifyWait(error: AxiosError): SpotifyWait {
   }
   return {
     seconds: getSpotifyQuotaRetryAfterSeconds(),
-    source: isSpotifyQuotaBlocked() ? 'blendify' : null,
+    source: isSpotifyQuotaBlocked() ? 'melofuse' : null,
   };
 }
 
@@ -155,7 +155,7 @@ export function readSpotifyWait(error: AxiosError): SpotifyWait {
 export function __resetSpotifyRateLimitForTests(): void {
   quotaBlockedUntil = 0;
   lastQuotaReason = undefined;
-  quotaWaitSource = 'blendify';
+  quotaWaitSource = 'melofuse';
 }
 
 export function attachSpotifyRateLimit(
@@ -222,7 +222,7 @@ export function attachSpotifyRateLimit(
         const retrySec = provided ?? DEFAULT_RETRY_AFTER_SECONDS;
         const reason = readQuotaReason(error) ?? 'rate_limit';
         lastQuotaReason = reason;
-        quotaWaitSource = provided === null ? 'blendify' : 'spotify';
+        quotaWaitSource = provided === null ? 'melofuse' : 'spotify';
         quotaBlockedUntil = Date.now() + retrySec * 1000;
         logger?.warn(
           `Spotify 429 (${reason}) wait=${retrySec}s source=${quotaWaitSource} — no auto-retry`,

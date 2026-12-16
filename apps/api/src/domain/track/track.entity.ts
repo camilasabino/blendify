@@ -1,4 +1,4 @@
-import type { ReleaseDatePrecision } from '@blendify/contracts';
+import type { ReleaseDatePrecision } from '@melofuse/contracts';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 

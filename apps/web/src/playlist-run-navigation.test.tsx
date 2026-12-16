@@ -40,7 +40,7 @@ const spotifyDiscoverPreview = jazzPreview({
   previewId: "BBBBBBBBBBBBBBBBBBBBBB",
   playlist: {
     ...jazzPreview().playlist,
-    name: "Blendify · Discover · Sade",
+    name: "Melofuse · Discover · Sade",
     seeds: [{ type: "artist", id: "artist-1", name: "Sade" }],
     generation: {
       version: 2,
@@ -221,7 +221,7 @@ describe("Spotify Mix generation across navigation", () => {
     );
     expect(screen.getByTestId("location")).toHaveTextContent("/app/mix");
     expect(
-      await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
     expect(
       screen.queryByRole("region", { name: "Playlist creation" }),
@@ -231,7 +231,7 @@ describe("Spotify Mix generation across navigation", () => {
     await goTo(user, "Mix");
 
     expect(
-      await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
     expect(
       screen.queryByRole("region", { name: "Playlist creation" }),
@@ -262,7 +262,7 @@ describe("Spotify Mix generation across navigation", () => {
     streams[0].push({ type: "result", playlist: jazzPreview() });
     streams[0].close();
     expect(
-      await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
   });
 
@@ -348,7 +348,7 @@ describe("Spotify generation lifecycle boundaries", () => {
     await goTo(user, "Mix");
 
     expect(
-      await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
     expect(generationCalls(calls)).toHaveLength(1);
   });
@@ -447,7 +447,7 @@ describe("Spotify Discover generation across navigation", () => {
     await goTo(user, "Discover");
     expect(
       await screen.findByRole("heading", {
-        name: "Blendify · Discover · Sade",
+        name: "Melofuse · Discover · Sade",
       }),
     ).toBeVisible();
     expect(generationCalls(calls)).toHaveLength(1);
@@ -580,7 +580,7 @@ describe("Guest generation across navigation", () => {
     await startGuestJazzMix(user);
     streams[0].push({ type: "result", playlist: guestJazzPlaylist });
     streams[0].close();
-    await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" });
+    await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
 
     await goTo(user, "Discover");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -591,7 +591,7 @@ describe("Guest generation across navigation", () => {
 
     await goTo(user, "Mix");
     expect(
-      await screen.findByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
     expect(
       calls.filter((call) => call.url === "/api/generate/mix"),
@@ -613,7 +613,7 @@ describe("Guest generation across navigation", () => {
 });
 
 describe("Spotify preview save across navigation and reloads", () => {
-  const STORAGE_KEY = "blendify.spotifyPreview";
+  const STORAGE_KEY = "melofuse.spotifyPreview";
   const SAVE_ROUTE = `POST /api/previews/${PREVIEW_ID}/save`;
   const STATE_ROUTE = `GET /api/previews/${PREVIEW_ID}`;
 

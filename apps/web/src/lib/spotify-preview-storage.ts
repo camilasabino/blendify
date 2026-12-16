@@ -7,9 +7,9 @@ import {
   SpotifyPreviewIdSchema,
   type GenerateDiscoverRequest,
   type GenerateMixRequest,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 
-const STORAGE_KEY = 'blendify.spotifyPreview'
+const STORAGE_KEY = 'melofuse.spotifyPreview'
 const STORAGE_VERSION = 2
 
 const StoredReferenceBaseSchema = z.object({

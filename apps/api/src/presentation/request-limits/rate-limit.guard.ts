@@ -13,7 +13,7 @@ import { logRequestLimitEvent } from './request-limit.logging';
 import { RequestLimiter } from './request-limiter';
 import type { ClientIpSource, RateLimitBucket } from './request-limits.config';
 
-const RATE_LIMIT_BUCKET = 'blendify:rate-limit-bucket';
+const RATE_LIMIT_BUCKET = 'melofuse:rate-limit-bucket';
 
 export function RateLimit(bucket: RateLimitBucket) {
   return applyDecorators(

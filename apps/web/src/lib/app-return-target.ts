@@ -1,6 +1,6 @@
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 
-const STORAGE_KEY = 'blendify.appReturnTo'
+const STORAGE_KEY = 'melofuse.appReturnTo'
 const RETURN_TARGET_TTL_MS = 15 * 60_000
 
 const AI_RETURN_TARGET = '/app/ai'

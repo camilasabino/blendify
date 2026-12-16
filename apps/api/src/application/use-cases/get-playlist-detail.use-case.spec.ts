@@ -1,4 +1,4 @@
-import { PopularityMode, TrackOrderMode } from '@blendify/contracts';
+import { PopularityMode, TrackOrderMode } from '@melofuse/contracts';
 import { Playlist } from '@/domain/playlist/playlist.entity';
 import type { PlaylistRepositoryPort } from '@/domain/repositories/playlist.repository.port';
 import { GetPlaylistDetailUseCase } from './get-playlist-detail.use-case';

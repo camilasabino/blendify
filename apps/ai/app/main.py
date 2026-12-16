@@ -30,7 +30,7 @@ def create_app(
     logging.basicConfig(level=logging.INFO)
 
     app = FastAPI(
-        title="Blendify AI service",
+        title="Melofuse AI service",
         docs_url=None if resolved_settings.is_production else "/docs",
         redoc_url=None,
         openapi_url=None if resolved_settings.is_production else "/openapi.json",

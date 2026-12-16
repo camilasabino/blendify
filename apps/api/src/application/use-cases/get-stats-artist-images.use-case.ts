@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { ArtistImages } from '@blendify/contracts';
+import type { ArtistImages } from '@melofuse/contracts';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { isSpotifyQuotaError } from '@/domain/genre/catalog-resolve';
 import {

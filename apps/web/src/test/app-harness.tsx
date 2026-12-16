@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@blendify/contracts'
+import { TERMS_VERSION } from '@melofuse/contracts'
 import { StrictMode, type ReactNode } from 'react'
 import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'

@@ -1,4 +1,4 @@
-import { MAX_ARTISTS } from '@blendify/contracts';
+import { MAX_ARTISTS } from '@melofuse/contracts';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
@@ -38,7 +38,7 @@ describe('describeAiGenerationFailure', () => {
 
   it.each([
     ['spotify', 480],
-    ['blendify', 20],
+    ['melofuse', 20],
   ] as const)(
     'keeps the %s origin of a Spotify limit wait',
     (source, seconds) => {

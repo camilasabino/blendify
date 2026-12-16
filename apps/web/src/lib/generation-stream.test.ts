@@ -10,7 +10,7 @@ import {
   SpotifyPreviewStreamEventSchema,
   type GeneratedPlaylistDto,
   type SpotifyPreviewDto,
-} from "@blendify/contracts";
+} from "@melofuse/contracts";
 
 const generation = {
   version: 2,

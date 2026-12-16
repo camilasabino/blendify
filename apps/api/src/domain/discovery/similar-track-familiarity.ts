@@ -1,4 +1,4 @@
-import type { PopularityMode } from '@blendify/contracts';
+import type { PopularityMode } from '@melofuse/contracts';
 import {
   CatalogChartCursor,
   catalogCandidateBudget,

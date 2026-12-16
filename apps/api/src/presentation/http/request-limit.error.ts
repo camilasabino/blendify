@@ -44,7 +44,7 @@ export class RequestLimitError extends Error {
     return new RequestLimitError(
       'CAPACITY_EXCEEDED',
       HttpStatus.SERVICE_UNAVAILABLE,
-      'Blendify is busy right now. Try again shortly.',
+      'Melofuse is busy right now. Try again shortly.',
       CAPACITY_RETRY_AFTER_SECONDS,
     );
   }

@@ -1,4 +1,4 @@
-import { PopularityMode, TrackOrderMode } from '@blendify/contracts';
+import { PopularityMode, TrackOrderMode } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { Playlist } from '@/domain/playlist/playlist.entity';
 import type { MusicProviderFactoryPort } from '@/domain/repositories/music-provider.factory.port';
@@ -311,13 +311,13 @@ describe('local and bulk removal', () => {
       }),
     );
 
-    const result = await bulk.execute('user-1', 'remove_from_blendify', [
+    const result = await bulk.execute('user-1', 'remove_from_melofuse', [
       'a',
       'foreign',
     ]);
 
     expect(result).toEqual({
-      action: 'remove_from_blendify',
+      action: 'remove_from_melofuse',
       affected: 1,
       failed: 1,
     });

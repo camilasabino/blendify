@@ -2,7 +2,7 @@ import type {
   GeneratedPlaylistDto,
   GenerationProgress,
   TrackDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { totalDurationMs } from '@/components/playlist/track-curation'
 import type { MessageKey } from '@/i18n/messages'
 import type { useT } from '@/i18n/use-t'

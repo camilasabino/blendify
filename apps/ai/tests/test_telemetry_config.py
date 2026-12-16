@@ -51,16 +51,16 @@ def test_enabled_defaults_trace_locally_without_an_exporter() -> None:
 
     assert config.enabled
     assert config.exporter == "none"
-    assert config.service_name == "blendify-ai"
+    assert config.service_name == "melofuse-ai"
     assert config.sampler_ratio == 1.0
     assert config.resource_attributes == {}
     assert config.otlp is None
 
 
 def test_service_name_can_be_overridden() -> None:
-    config = load_telemetry_config({**ENABLED, "OTEL_SERVICE_NAME": " blendify-ai-preview "})
+    config = load_telemetry_config({**ENABLED, "OTEL_SERVICE_NAME": " melofuse-ai-preview "})
 
-    assert config.service_name == "blendify-ai-preview"
+    assert config.service_name == "melofuse-ai-preview"
 
 
 @pytest.mark.parametrize("exporter", ["console", "CONSOLE", "none"])
@@ -146,7 +146,7 @@ def test_otlp_configuration_is_parsed() -> None:
         {
             **OTLP,
             "OTEL_EXPORTER_OTLP_TRACES_HEADERS": (
-                f"Authorization=Bearer%20{HEADER_SECRET}, x-tenant = blendify"
+                f"Authorization=Bearer%20{HEADER_SECRET}, x-tenant = melofuse"
             ),
             "OTEL_EXPORTER_OTLP_TRACES_TIMEOUT": "2.5",
         }
@@ -156,7 +156,7 @@ def test_otlp_configuration_is_parsed() -> None:
     assert config.otlp.endpoint == "https://collector.example.test/v1/traces"
     assert dict(config.otlp.headers) == {
         "authorization": f"Bearer {HEADER_SECRET}",
-        "x-tenant": "blendify",
+        "x-tenant": "melofuse",
     }
     assert config.otlp.timeout_seconds == 2.5
 

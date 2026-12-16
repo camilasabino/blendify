@@ -104,13 +104,13 @@ describe('locale contracts', () => {
     ]
 
     expect(en['ai.subtitle']).toBe(
-      'Name artists, a song or genres, and add details like size, familiarity, era, region, or music to avoid. Blendify shows what it understood before building anything.',
+      'Name artists, a song or genres, and add details like size, familiarity, era, region, or music to avoid. Melofuse shows what it understood before building anything.',
     )
     expect(es['ai.subtitle']).toBe(
-      'Nombra artistas, una canción o géneros, y agrega detalles como tamaño, familiaridad, época, región o música a evitar. Blendify te muestra lo que entendió antes de crear nada.',
+      'Nombra artistas, una canción o géneros, y agrega detalles como tamaño, familiaridad, época, región o música a evitar. Melofuse te muestra lo que entendió antes de crear nada.',
     )
     expect(pt['ai.subtitle']).toBe(
-      'Cite artistas, uma música ou gêneros e adicione detalhes como tamanho, familiaridade, época, região ou músicas a evitar. O Blendify mostra o que entendeu antes de criar qualquer coisa.',
+      'Cite artistas, uma música ou gêneros e adicione detalhes como tamanho, familiaridade, época, região ou músicas a evitar. O Melofuse mostra o que entendeu antes de criar qualquer coisa.',
     )
 
     expect(en['ai.promptPlaceholder']).toBe(

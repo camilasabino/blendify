@@ -1,7 +1,7 @@
 {
-  "name": "@blendify/api",
+  "name": "@melofuse/api",
   "version": "1.0.0",
-  "description": "Blendify NestJS API",
+  "description": "Melofuse NestJS API",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
@@ -24,7 +24,7 @@
     "genres:sync": "node scripts/sync-musicbrainz-genres.mjs"
   },
   "dependencies": {
-    "@blendify/contracts": "^0.0.0",
+    "@melofuse/contracts": "^0.0.0",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",

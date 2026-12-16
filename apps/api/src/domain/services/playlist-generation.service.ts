@@ -8,7 +8,7 @@ import {
   TrackOrderingStrategy,
   createOrderingStrategy,
 } from './strategies/track-ordering.strategy';
-import type { TrackOrderMode } from '@blendify/contracts';
+import type { TrackOrderMode } from '@melofuse/contracts';
 
 export interface PlaylistGenerationResult {
   tracks: Track[];

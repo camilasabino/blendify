@@ -1,5 +1,5 @@
 import { useId, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
-import { AI_REFINEMENT_MAX_LENGTH } from '@blendify/contracts'
+import { AI_REFINEMENT_MAX_LENGTH } from '@melofuse/contracts'
 import { Button } from '@/components/ui/button'
 import { SelectableChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'

@@ -47,7 +47,7 @@ describe('Spotify connection failures on the landing page', () => {
     await landing()
 
     const notice = await screen.findByRole('status')
-    expect(notice).toHaveTextContent(/isn’t enabled to connect with Blendify/i)
+    expect(notice).toHaveTextContent(/isn’t enabled to connect with Melofuse/i)
     expect(notice).toHaveTextContent(/without connecting Spotify/i)
     expect(within(notice).queryByRole('button', { name: 'Connect Spotify' })).toBeNull()
     expect(
@@ -154,7 +154,7 @@ describe('Spotify connection failures on the landing page', () => {
     renderApp('/?auth_error=access_restricted')
     await landing()
     expect(await screen.findByRole('status')).toHaveTextContent(
-      /isn’t enabled to connect with Blendify/i,
+      /isn’t enabled to connect with Melofuse/i,
     )
   })
 })

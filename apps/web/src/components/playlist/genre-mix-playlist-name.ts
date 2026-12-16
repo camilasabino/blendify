@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { MusicRegion } from '@blendify/contracts'
+import type { MusicRegion } from '@melofuse/contracts'
 import {
   REGION_LABEL_KEYS,
   useGenreLabel,

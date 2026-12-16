@@ -10,7 +10,7 @@ from app.providers.model_provider import (
 )
 
 SYNTHETIC_PROVIDER_NAME = "synthetic"
-SYNTHETIC_GEN_AI_PROVIDER = "blendify.synthetic"
+SYNTHETIC_GEN_AI_PROVIDER = "melofuse.synthetic"
 SYNTHETIC_GEN_AI_OPERATION = "chat"
 SYNTHETIC_REQUEST_MODEL = "synthetic-smoke-model"
 SYNTHETIC_RESPONSE_MODEL = "synthetic-smoke-model-v1"

@@ -12,7 +12,7 @@
     "skipLibCheck": true,
     "baseUrl": "..",
     "paths": {
-      "@blendify/contracts": ["../../packages/contracts/src/index.ts"]
+      "@melofuse/contracts": ["../../packages/contracts/src/index.ts"]
     }
   },
   "include": ["."],

@@ -97,7 +97,7 @@ function keyId(key: Buffer): string {
 
 function associatedData({ spotifyId, field }: TokenContext): Buffer {
   return Buffer.from(
-    `blendify:spotify-token:${FORMAT_VERSION}:${spotifyId}:${field}`,
+    `melofuse:spotify-token:${FORMAT_VERSION}:${spotifyId}:${field}`,
     'utf8',
   );
 }

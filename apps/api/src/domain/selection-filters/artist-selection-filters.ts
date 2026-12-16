@@ -1,4 +1,4 @@
-import type { SelectionFilters } from '@blendify/contracts';
+import type { SelectionFilters } from '@melofuse/contracts';
 import { artistTagsMatchRegion } from '@/domain/region/artist-region-tags';
 import type { ArtistTagCandidate } from '@/domain/repositories/discovery-catalog.port';
 import { artistTagsMatchFemaleVocals } from './artist-vocal-tags';

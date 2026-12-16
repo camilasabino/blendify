@@ -18,7 +18,7 @@ function restrictedResponse(status = 401) {
     {
       statusCode: status,
       code: 'SPOTIFY_ACCESS_RESTRICTED',
-      message: 'This feature requires a Spotify account authorized for Blendify.',
+      message: 'This feature requires a Spotify account authorized for Melofuse.',
     },
     status,
   )
@@ -103,17 +103,17 @@ describe('restricted Spotify access', () => {
 
     expect(
       await screen.findByText(
-        'Creating playlists currently requires a Spotify account authorized for Blendify.',
+        'Creating playlists currently requires a Spotify account authorized for Melofuse.',
         { exact: false },
       ),
     ).toBeVisible()
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Blend the music you love into new playlists.' }),
+      screen.getByRole('heading', { level: 1, name: 'Fuse the music you love into new playlists.' }),
     ).toBeVisible()
     expect(
       screen.queryByRole('link', { name: 'Continue without Spotify' }),
     ).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Go to Blendify' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Go to Melofuse' })).toBeNull()
     expect(
       screen.getAllByRole('button', { name: 'Connect Spotify' }),
     ).toHaveLength(1)
@@ -127,7 +127,7 @@ describe('restricted Spotify access', () => {
     ).toBeVisible()
     expect(document.body).not.toHaveTextContent(/Soundiiz/)
     expect(
-      screen.getByRole('link', { name: 'Continue in Blendify' }),
+      screen.getByRole('link', { name: 'Continue in Melofuse' }),
     ).toHaveAttribute('href', '/app')
   })
 
@@ -170,15 +170,15 @@ describe('restricted Spotify access', () => {
   })
 
   it('drops a Guest result and AI session kept by the tab', async () => {
-    sessionStorage.setItem('blendify.guestResult', '{"stale":true}')
-    sessionStorage.setItem('blendify.aiSession', '{"stale":true}')
+    sessionStorage.setItem('melofuse.guestResult', '{"stale":true}')
+    sessionStorage.setItem('melofuse.aiSession', '{"stale":true}')
 
     renderApp('/app/mix')
 
     await restrictedHeading()
     await waitFor(() => {
-      expect(sessionStorage.getItem('blendify.guestResult')).toBeNull()
-      expect(sessionStorage.getItem('blendify.aiSession')).toBeNull()
+      expect(sessionStorage.getItem('melofuse.guestResult')).toBeNull()
+      expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
     })
   })
 

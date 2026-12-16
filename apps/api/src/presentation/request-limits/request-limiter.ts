@@ -17,8 +17,8 @@ import type {
   RequestLimitsConfig,
 } from './request-limits.config';
 
-const RATE_LIMIT_PREFIX = 'blendify:rl';
-const GENERATION_PREFIX = 'blendify:gen:{gen}';
+const RATE_LIMIT_PREFIX = 'melofuse:rl';
+const GENERATION_PREFIX = 'melofuse:gen:{gen}';
 
 export class RequestLimiter {
   constructor(

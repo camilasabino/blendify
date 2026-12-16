@@ -19,7 +19,7 @@ import {
   publishedDestination,
 } from "@/test/playlist-fixtures";
 
-const STORAGE_KEY = "blendify.spotifyPreview";
+const STORAGE_KEY = "melofuse.spotifyPreview";
 
 const spec: PlaylistRunSpec = {
   feature: "mix",

@@ -29,7 +29,7 @@ describeWithPostgres('original creation persistence', () => {
   });
 
   function databaseBeforeReset(): TestDatabase {
-    const copy = mkdtempSync(join(tmpdir(), 'blendify-library-reset-'));
+    const copy = mkdtempSync(join(tmpdir(), 'melofuse-library-reset-'));
     scratch.push(copy);
     cpSync(join(PRISMA_DIR, 'schema.prisma'), join(copy, 'schema.prisma'));
     cpSync(

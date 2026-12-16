@@ -1,4 +1,4 @@
-import type { AiGenerationUnmetConstraint } from '@blendify/contracts';
+import type { AiGenerationUnmetConstraint } from '@melofuse/contracts';
 import { isDurationWithinTolerance } from './ai-target-duration';
 
 export function unmetGenerationConstraints(input: {

@@ -1,4 +1,4 @@
-import type { PlaylistGeneration } from '@blendify/contracts';
+import type { PlaylistGeneration } from '@melofuse/contracts';
 import { MAX_TRACKS } from '@/domain/constants';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';

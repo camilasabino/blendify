@@ -15,13 +15,13 @@ import {
   AiSessionSchema,
   AiSessionStateSchema,
   type AiSessionCreatedDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type {
   InterpretIntentRequest,
   InterpretIntentResponse,
   PlanRefinementRequest,
   PlanRefinementResponse,
-} from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts/ai-service';
 import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import {
   AI_SESSION_KEY_HEADER,
@@ -425,7 +425,7 @@ function generatedPlaylist(
     }),
   );
   return GeneratedPlaylist.create({
-    name: 'Blendify · Radiohead · Interpol',
+    name: 'Melofuse · Radiohead · Interpol',
     generation: {
       version: 2,
       exclusions: { artists: [], tracks: [] },
@@ -3634,7 +3634,7 @@ describe('Create with AI sessions over HTTP', () => {
         }),
       );
       return GeneratedPlaylist.create({
-        name: `Blendify · ${SENTINELS.providerArtist}`,
+        name: `Melofuse · ${SENTINELS.providerArtist}`,
         generation: {
           version: 2,
           exclusions: { artists: [], tracks: [] },

@@ -9,7 +9,7 @@ import {
   InterpretIntentResponseSchema,
   PlanRefinementRequestSchema,
   PlanRefinementResponseSchema,
-} from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts/ai-service';
 import type { z } from 'zod';
 import { readAiServiceSettings } from '@/config/ai-service.config';
 import { AiInterpretationError } from '@/domain/errors/ai-interpretation.error';

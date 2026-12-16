@@ -14,7 +14,7 @@ import {
 import { artistNameVariants } from '@/domain/discovery/similar-track-query';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
-import type { ArtistDto } from '@blendify/contracts';
+import type { ArtistDto } from '@melofuse/contracts';
 import { z } from 'zod';
 
 const LASTFM_NAME_LIMIT = 40;

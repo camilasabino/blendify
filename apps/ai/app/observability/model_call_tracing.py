@@ -26,11 +26,11 @@ from app.observability.span_privacy import (
 )
 from app.providers.model_provider import ModelInvocationMetadata
 
-MODEL_CALL_TRACER_NAME = "blendify.ai"
+MODEL_CALL_TRACER_NAME = "melofuse.ai"
 
 USE_CASE_SPAN_NAMES: Mapping[ModelOperation, str] = {
-    "intent_interpretation": "blendify.ai.interpret",
-    "refinement_interpretation": "blendify.ai.refine",
+    "intent_interpretation": "melofuse.ai.interpret",
+    "refinement_interpretation": "melofuse.ai.refine",
 }
 
 _NO_OP_TRACER = trace.NoOpTracer()

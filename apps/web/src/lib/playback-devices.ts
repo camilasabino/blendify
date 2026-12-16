@@ -1,4 +1,4 @@
-import type { PlaybackDeviceDto } from '@blendify/contracts'
+import type { PlaybackDeviceDto } from '@melofuse/contracts'
 
 export type DeviceResolution =
   | { status: 'none' }

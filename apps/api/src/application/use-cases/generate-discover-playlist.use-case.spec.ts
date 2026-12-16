@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { MAX_ARTISTS, PopularityMode } from '@blendify/contracts';
+import { MAX_ARTISTS, PopularityMode } from '@melofuse/contracts';
 import { Artist } from '@/domain/artist/artist.entity';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import {

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import type { GenerationProgress } from '@blendify/contracts'
+import type { GenerationProgress } from '@melofuse/contracts'
 import { phaseMessageKey } from '@/components/playlist/generation-result-helpers'
 import { GenerationProgressBar } from '@/components/playlist/generation-result-panel'
 import { Button } from '@/components/ui/button'

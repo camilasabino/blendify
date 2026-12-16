@@ -1,4 +1,4 @@
-import type { PlaylistGeneration, PlaylistSeedDto } from '@blendify/contracts';
+import type { PlaylistGeneration, PlaylistSeedDto } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { Track } from '@/domain/track/track.entity';
 import { PlaylistName } from '@/domain/value-objects/playlist-name.vo';

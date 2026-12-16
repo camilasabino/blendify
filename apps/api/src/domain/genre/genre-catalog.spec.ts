@@ -2,7 +2,7 @@ import {
   GENRE_LABELS,
   MUSIC_REGIONS,
   genreLookupKey,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import genreSearchAliases from './data/genre-search-aliases.json';
 import musicBrainzGenres from './data/musicbrainz-genres.json';
 import {

@@ -18,7 +18,7 @@ import {
   SpotifyPreviewIdSchema,
   type SpotifyPreviewDto,
   type SpotifyPreviewStateDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';

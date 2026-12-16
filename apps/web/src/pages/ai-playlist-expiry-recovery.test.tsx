@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { AiSessionDestinationDto } from '@blendify/contracts'
+import type { AiSessionDestinationDto } from '@melofuse/contracts'
 import {
   jsonResponse,
   renderWithProviders,
@@ -29,7 +29,7 @@ const SESSION_ROUTE = `GET /api/ai/sessions/${AI_SESSION_ID}`
 const PUBLISH_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/publish`
 const CREATE_ROUTE = 'POST /api/ai/sessions'
 const NEW_SESSION_ID = 'new-session-id'
-const SUGGESTED_TITLE = 'Blendify · Mix · Radiohead + Interpol'
+const SUGGESTED_TITLE = 'Melofuse · Mix · Radiohead + Interpol'
 const RECONCILE_TIMEOUT = { timeout: 6_000 }
 const TEST_TIMEOUT_MS = 15_000
 
@@ -81,7 +81,7 @@ function inTenMinutes(): string {
 }
 
 function storedSessionId(): string | null {
-  const raw = sessionStorage.getItem('blendify.aiSession')
+  const raw = sessionStorage.getItem('melofuse.aiSession')
   return raw ? (JSON.parse(raw) as { sessionId: string }).sessionId : null
 }
 

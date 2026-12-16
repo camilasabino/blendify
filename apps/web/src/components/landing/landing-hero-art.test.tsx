@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { blendifyMarkPath } from '@/components/brand/blendify-mark'
+import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
 import { EDITORIAL_MIX } from '@/components/brand/editorial-music'
 import { LandingHeroArt } from '@/components/landing/landing-hero-art'
 
@@ -20,11 +20,11 @@ describe('LandingHeroArt', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('puts the modular B on the amber record label', () => {
+  it('puts the master-cut isotype on the amber record label', () => {
     const { container } = render(<LandingHeroArt />)
     const mark = container.querySelector('path')
 
-    expect(mark).toHaveAttribute('d', blendifyMarkPath)
+    expect(mark).toHaveAttribute('d', melofuseIsotypeCuts.master.path)
     expect(mark).toHaveClass('fill-charcoal-950')
     expect(container.querySelector('circle.fill-accent')).not.toBeNull()
     expect(container.querySelector('rect')).toBeNull()

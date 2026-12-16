@@ -1,6 +1,19 @@
+import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
 import { renderPlaylistCoverBase64 } from './playlist-cover'
 
-type Paints = { colors: string[]; texts: Array<{ text: string; x: number }> }
+type Paints = {
+  colors: string[]
+  texts: Array<{ text: string; x: number }>
+  paths: string[]
+}
+
+class RecordingPath2D {
+  readonly d: string
+
+  constructor(d: string) {
+    this.d = d
+  }
+}
 
 function fakeContext(calls: string[], paints?: Paints) {
   const gradient = { addColorStop: () => undefined }
@@ -16,6 +29,14 @@ function fakeContext(calls: string[], paints?: Paints) {
           property === 'createRadialGradient'
         ) {
           return () => gradient
+        }
+        if (property === 'fill') {
+          return (path?: RecordingPath2D) => {
+            calls.push('fill')
+            if (path) {
+              paints?.paths.push(path.d)
+            }
+          }
         }
         if (property === 'fillText') {
           return (text: string, x: number) => {
@@ -42,9 +63,13 @@ function fakeContext(calls: string[], paints?: Paints) {
 }
 
 describe('renderPlaylistCoverBase64', () => {
-  afterEach(() => vi.restoreAllMocks())
+  beforeEach(() => vi.stubGlobal('Path2D', RecordingPath2D))
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
 
-  it('draws a Blendify-owned cover without loading or drawing any image', async () => {
+  it('draws a Melofuse-owned cover without loading or drawing any image', async () => {
     const calls: string[] = []
     const canvas = document.createElement('canvas')
     vi.spyOn(canvas, 'getContext').mockReturnValue(
@@ -62,7 +87,7 @@ describe('renderPlaylistCoverBase64', () => {
     vi.stubGlobal('Image', imageConstructor)
 
     const cover = await renderPlaylistCoverBase64({
-      title: 'Blendify · Discover · Sade',
+      title: 'Melofuse · Discover · Sade',
       kind: 'discover',
     })
 
@@ -82,8 +107,8 @@ describe('renderPlaylistCoverBase64', () => {
     expect(invalid.title).toBe('Mix')
   })
 
-  it('keeps the Blendify mark clear of the top-left corner and avoids green palettes', async () => {
-    const paints: Paints = { colors: [], texts: [] }
+  it('keeps the Melofuse mark clear of the top-left corner and avoids green palettes', async () => {
+    const paints: Paints = { colors: [], texts: [], paths: [] }
     const canvas = document.createElement('canvas')
     vi.spyOn(canvas, 'getContext').mockReturnValue(
       fakeContext([], paints) as unknown as ReturnType<typeof canvas.getContext>,
@@ -101,9 +126,12 @@ describe('renderPlaylistCoverBase64', () => {
       }
     }
 
-    const mark = paints.texts.find((entry) => entry.text === 'BLENDIFY')
+    const mark = paints.texts.find((entry) => entry.text === 'Melofuse')
     expect(mark).toBeDefined()
     expect(mark!.x).toBeGreaterThan(320)
+    expect(paints.paths.length).toBeGreaterThan(0)
+    expect(new Set(paints.paths)).toEqual(new Set([melofuseIsotypeCuts.small.path]))
+    expect(paints.texts.some((entry) => entry.text === 'MELOFUSE')).toBe(false)
     const greenish = paints.colors.filter((color) => {
       const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color)
       if (!match) {

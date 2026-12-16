@@ -4,7 +4,7 @@ import { ArrowRightLeft, ExternalLink, RotateCcw } from 'lucide-react'
 import type {
   PlaylistTransferDto,
   PlaylistTransferOfferDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { GUEST_TRANSFER_MUTATION_KEY } from '@/components/playlist/generation-result-helpers'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {

@@ -1,4 +1,4 @@
-import type { ReleaseRange } from '@blendify/contracts'
+import type { ReleaseRange } from '@melofuse/contracts'
 import type { MessageKey } from '@/i18n/messages'
 
 type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string

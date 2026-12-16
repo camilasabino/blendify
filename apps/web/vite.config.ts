@@ -24,7 +24,7 @@ export default defineConfig(({ command, mode }) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),
-        '@blendify/contracts': path.resolve(
+        '@melofuse/contracts': path.resolve(
           __dirname,
           '../../packages/contracts/src/index.ts',
         ),

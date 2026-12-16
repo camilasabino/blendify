@@ -1,24 +1,24 @@
 import type { MessageKey } from './en'
 
 export const pt: Record<MessageKey, string> = {
-  'brand.tagline': 'Misture as músicas que você ama em novas playlists.',
+  'brand.tagline': 'Una as músicas que você ama em novas playlists.',
   'brand.description':
     'Escolha artistas, gêneros ou uma música para criar sua playlist.',
   'brand.descriptionWithAi':
     'Escolha artistas, gêneros ou uma música, ou descreva o que quer ouvir.',
   'nav.logOut': 'Sair',
   'nav.deleteAccount': 'Desconectar o Spotify e excluir a conta…',
-  'account.delete.title': 'Desconectar o Spotify e excluir sua conta do Blendify?',
+  'account.delete.title': 'Desconectar o Spotify e excluir sua conta do Melofuse?',
   'account.delete.body':
-    'O Blendify exclui sua conta e tudo o que guarda sobre você: seu perfil, seu acesso ao Spotify, sua biblioteca do Blendify e suas estatísticas de uso. Para usar o Blendify de novo, você vai conectar o Spotify do zero.',
+    'O Melofuse exclui sua conta e tudo o que guarda sobre você: seu perfil, seu acesso ao Spotify, sua biblioteca do Melofuse e suas estatísticas de uso. Para usar o Melofuse de novo, você vai conectar o Spotify do zero.',
   'account.delete.spotifyNote':
-    'Sua conta do Spotify e as playlists já salvas lá não são tocadas. O Blendify continua na sua lista de apps autorizados até você removê-lo em spotify.com/account/apps.',
+    'Sua conta do Spotify e as playlists já salvas lá não são tocadas. O Melofuse continua na sua lista de apps autorizados até você removê-lo em spotify.com/account/apps.',
   'account.delete.confirm': 'Desconectar e excluir',
   'account.delete.working': 'Desconectando…',
   'account.delete.error':
     'Não conseguimos terminar de desconectar sua conta. Tente novamente.',
   'reconnect.expired':
-    'Sua conexão com o Spotify não é mais válida. Reconecte para continuar usando o Blendify.',
+    'Sua conexão com o Spotify não é mais válida. Reconecte para continuar usando o Melofuse.',
   'account.delete.sessionExpired':
     'Sua sessão expirou, então não conseguimos confirmar que sua conta foi excluída. Entre novamente para terminar de desconectá-la.',
   'account.delete.signIn': 'Entrar com o Spotify',
@@ -27,22 +27,22 @@ export const pt: Record<MessageKey, string> = {
   'nav.library': 'Biblioteca',
   'nav.stats': 'Estatísticas',
   'nav.main': 'Menu principal',
-  'nav.appHome': 'Início do Blendify',
+  'nav.appHome': 'Início do Melofuse',
   'nav.skipToContent': 'Pular para o conteúdo',
-  'playlist.name.mix': 'Blendify · Mistura · {seeds}',
-  'playlist.name.mixEmpty': 'Blendify · Mistura',
-  'playlist.name.discover': 'Blendify · Descobrir · {seed}',
+  'playlist.name.mix': 'Melofuse · Mistura · {seeds}',
+  'playlist.name.mixEmpty': 'Melofuse · Mistura',
+  'playlist.name.discover': 'Melofuse · Descobrir · {seed}',
   'playlist.name.discoverFallback': 'Descobrir',
-  'playlist.description.empty': 'Criada com o Blendify.',
-  'playlist.description.one': 'Criada com o Blendify a partir de {name}.',
+  'playlist.description.empty': 'Criada com o Melofuse.',
+  'playlist.description.one': 'Criada com o Melofuse a partir de {name}.',
   'playlist.description.two':
-    'Criada com o Blendify a partir de {first} e {second}.',
+    'Criada com o Melofuse a partir de {first} e {second}.',
   'playlist.description.many':
-    'Criada com o Blendify a partir de {first} e mais {count}.',
+    'Criada com o Melofuse a partir de {first} e mais {count}.',
   'playlist.discoverDescription.artist':
-    'Inspirada em {seed}. Criada com o Blendify.',
+    'Inspirada em {seed}. Criada com o Melofuse.',
   'playlist.discoverDescription.track':
-    'Inspirada em “{seed}”, de {artist}. Criada com o Blendify.',
+    'Inspirada em “{seed}”, de {artist}. Criada com o Melofuse.',
   'lang.label': 'Idioma',
   'lang.en': 'EN',
   'lang.es': 'ES',
@@ -53,10 +53,10 @@ export const pt: Record<MessageKey, string> = {
   'preferences.open': 'Preferências',
   'preferences.title': 'Preferências',
   'preferences.subtitle':
-    'Aplica-se a todas as playlists que você criar no Blendify.',
+    'Aplica-se a todas as playlists que você criar no Melofuse.',
   'preferences.persistToLibrary': 'Salvar na biblioteca',
   'preferences.persistToLibraryHint':
-    'Salva as playlists na sua biblioteca do Blendify. Desative para salvá-las apenas no Spotify; suas estatísticas continuarão sendo atualizadas.',
+    'Salva as playlists na sua biblioteca do Melofuse. Desative para salvá-las apenas no Spotify; suas estatísticas continuarão sendo atualizadas.',
   'discover.title': 'Comece com um artista ou uma música',
   'discover.subtitle':
     'Escolha um ponto de partida e criaremos uma playlist com músicas relacionadas.',
@@ -259,13 +259,13 @@ export const pt: Record<MessageKey, string> = {
   'errors.concurrencyLimited':
     'Outra playlist ainda está sendo criada. Aguarde terminar e tente novamente.',
   'errors.capacityExceeded':
-    'O Blendify está ocupado no momento. Tente novamente em {wait}.',
+    'O Melofuse está ocupado no momento. Tente novamente em {wait}.',
   'errors.capacityExceededLater':
-    'O Blendify está ocupado no momento. Tente novamente mais tarde.',
+    'O Melofuse está ocupado no momento. Tente novamente mais tarde.',
   'errors.serviceUnavailable':
-    'O Blendify está temporariamente indisponível. Tente novamente em {wait}.',
+    'O Melofuse está temporariamente indisponível. Tente novamente em {wait}.',
   'errors.serviceUnavailableLater':
-    'O Blendify está temporariamente indisponível. Tente novamente mais tarde.',
+    'O Melofuse está temporariamente indisponível. Tente novamente mais tarde.',
   'errors.wait.oneSecond': 'cerca de 1 segundo',
   'errors.wait.seconds': 'cerca de {n} segundos',
   'errors.wait.oneMinute': 'cerca de 1 minuto',
@@ -273,17 +273,17 @@ export const pt: Record<MessageKey, string> = {
   'errors.wait.oneHour': 'cerca de 1 hora',
   'errors.wait.hours': 'cerca de {n} horas',
   'errors.spotifyLimit.spotifyWait':
-    'O Spotify está limitando temporariamente as solicitações do Blendify e pediu para esperar {wait} antes de tentar de novo.',
+    'O Spotify está limitando temporariamente as solicitações do Melofuse e pediu para esperar {wait} antes de tentar de novo.',
   'errors.spotifyLimit.estimate':
-    'O Spotify está limitando temporariamente as solicitações do Blendify. O Blendify estima {wait}, mas pode levar mais tempo.',
+    'O Spotify está limitando temporariamente as solicitações do Melofuse. O Melofuse estima {wait}, mas pode levar mais tempo.',
   'errors.spotifyLimit.unknown':
-    'O Spotify está limitando temporariamente as solicitações do Blendify. Tente de novo mais tarde.',
+    'O Spotify está limitando temporariamente as solicitações do Melofuse. Tente de novo mais tarde.',
   'errors.spotifyLimit.why':
     'Por que estou vendo isso?',
   'errors.spotifyLimit.hide':
     'Ocultar detalhes',
   'errors.spotifyLimit.explanation':
-    'O Spotify limita quantas solicitações os aplicativos podem fazer em determinado período. O Blendify atingiu esse limite temporariamente. Isso afeta a integração do Blendify com o Spotify, não a sua conta. Você não precisa reconectá-la; tente de novo mais tarde.',
+    'O Spotify limita quantas solicitações os aplicativos podem fazer em determinado período. O Melofuse atingiu esse limite temporariamente. Isso afeta a integração do Melofuse com o Spotify, não a sua conta. Você não precisa reconectá-la; tente de novo mais tarde.',
   'errors.lastfmMissing':
     'As recomendações de músicas relacionadas não estão disponíveis. Tente mais tarde.',
   'errors.lastfmSimilar':
@@ -346,7 +346,7 @@ export const pt: Record<MessageKey, string> = {
   'library.refreshKeptOne': '1 manteve o estado anterior.',
   'library.refreshKeptMany': '{count} mantiveram o estado anterior.',
   'library.refreshNone':
-    'Não há publicações para verificar. As criações salvas continuam no Blendify.',
+    'Não há publicações para verificar. As criações salvas continuam no Melofuse.',
   'library.searchPlaceholder': 'Buscar criações…',
   'library.clearSearch': 'Limpar busca',
   'library.searchEmptyTitle': 'Sem resultados',
@@ -355,7 +355,7 @@ export const pt: Record<MessageKey, string> = {
   'library.loadMore': 'Ver mais',
   'library.confirmAction': 'Remover',
   'library.dismiss': 'Fechar',
-  'library.deleteTitle': 'Remover do Blendify?',
+  'library.deleteTitle': 'Remover do Melofuse?',
   'library.purgeTitle': 'Remover do Spotify?',
   'library.bulkPurgeTitle': 'Remover do Spotify?',
   'library.actionFailedTitle': 'Algo deu errado',
@@ -394,14 +394,14 @@ export const pt: Record<MessageKey, string> = {
   'library.doneSelecting': 'Cancelar',
   'library.working': 'Trabalhando…',
   'library.bulkPurgeSelected': 'Remover {count} do Spotify',
-  'library.bulkRemoveSelected': 'Remover {count} do Blendify',
-  'library.bulkRemoveTitle': 'Remover do Blendify?',
+  'library.bulkRemoveSelected': 'Remover {count} do Melofuse',
+  'library.bulkRemoveTitle': 'Remover do Melofuse?',
   'library.bulkPurgeSelectedConfirm':
-    'Remover {count} publicações da sua biblioteca do Spotify? Elas saem da sua biblioteca. As criações, receitas e capas ficam no Blendify, e as músicas permanecem.',
+    'Remover {count} publicações da sua biblioteca do Spotify? Elas saem da sua biblioteca. As criações, receitas e capas ficam no Melofuse, e as músicas permanecem.',
   'library.bulkRemoveSelectedConfirm':
-    'Remover {count} criações do Blendify? Isso apaga as receitas e capas salvas. O Spotify não muda.',
-  'library.bulkPartialBlendify':
-    '{affected} removidas do Blendify. {failed} sem alteração.',
+    'Remover {count} criações do Melofuse? Isso apaga as receitas e capas salvas. O Spotify não muda.',
+  'library.bulkPartialMelofuse':
+    '{affected} removidas do Melofuse. {failed} sem alteração.',
   'library.bulkPartialSpotify':
     '{affected} removidas da sua biblioteca do Spotify. {failed} sem alteração.',
   'library.bulkPartialNone': 'Nada foi removido. {failed} sem alteração.',
@@ -419,14 +419,14 @@ export const pt: Record<MessageKey, string> = {
   'library.copy': 'Copiar link',
   'library.copied': 'Copiado',
   'library.more': 'Mais ações',
-  'library.removeFromLibrary': 'Remover do Blendify',
+  'library.removeFromLibrary': 'Remover do Melofuse',
   'library.purgeSpotify': 'Remover do Spotify',
   'library.deleteConfirmActive':
-    'Remover “{name}” do Blendify? Isso apaga a criação, a receita e a capa salvas. O Spotify não muda.',
+    'Remover “{name}” do Melofuse? Isso apaga a criação, a receita e a capa salvas. O Spotify não muda.',
   'library.purgeSpotifyConfirm':
-    'Remover “{name}” da sua biblioteca do Spotify? A publicação sai da sua biblioteca. A criação, a receita e a capa ficam no Blendify, e as músicas permanecem.',
+    'Remover “{name}” da sua biblioteca do Spotify? A publicação sai da sua biblioteca. A criação, a receita e a capa ficam no Melofuse, e as músicas permanecem.',
   'library.removeError':
-    'Não foi possível remover esta criação do Blendify. Tente de novo.',
+    'Não foi possível remover esta criação do Melofuse. Tente de novo.',
   'library.purgeSpotifyError': 'Não foi possível remover a playlist do Spotify. Verifique sua conexão e tente novamente.',
   'common.cancel': 'Cancelar',
   'common.loading': 'Carregando…',
@@ -508,17 +508,17 @@ export const pt: Record<MessageKey, string> = {
   'nav.connectSpotify':
     'Conectar Spotify',
   'landing.ctaGuest': 'Continuar sem o Spotify',
-  'landing.ctaOpenApp': 'Ir para o Blendify',
+  'landing.ctaOpenApp': 'Ir para o Melofuse',
   'spotifyRequired.library':
     'Conecte o Spotify para usar sua biblioteca.',
   'spotifyRequired.stats':
     'Conecte o Spotify para ver suas estatísticas.',
   'authError.restricted':
-    'Esta conta do Spotify não está habilitada para se conectar ao Blendify. O Spotify limita quais contas podem se conectar a esta integração. Você pode continuar usando o Blendify sem conectar o Spotify.',
+    'Esta conta do Spotify não está habilitada para se conectar ao Melofuse. O Spotify limita quais contas podem se conectar a esta integração. Você pode continuar usando o Melofuse sem conectar o Spotify.',
   'authError.denied':
-    'Você não concluiu a conexão da sua conta do Spotify. Pode tentar de novo ou continuar usando o Blendify sem o Spotify.',
+    'Você não concluiu a conexão da sua conta do Spotify. Pode tentar de novo ou continuar usando o Melofuse sem o Spotify.',
   'authError.failed':
-    'Não foi possível conectar ao Spotify. Tente de novo em instantes. Enquanto isso, você pode continuar usando o Blendify sem o Spotify.',
+    'Não foi possível conectar ao Spotify. Tente de novo em instantes. Enquanto isso, você pode continuar usando o Melofuse sem o Spotify.',
   'authError.expired':
     'Essa tentativa de conexão não é mais válida. Inicie uma nova em Conectar Spotify.',
   'authError.dismiss':
@@ -528,11 +528,11 @@ export const pt: Record<MessageKey, string> = {
   'spotifyAccess.title':
     'Acesso ao Spotify',
   'spotifyAccess.intro':
-    'Esta conta do Spotify não está habilitada para se conectar ao Blendify. Esse limite vem do Spotify e vale para esta conta.',
+    'Esta conta do Spotify não está habilitada para se conectar ao Melofuse. Esse limite vem do Spotify e vale para esta conta.',
   'spotifyAccess.whyTitle':
     'Por que isso acontece',
   'spotifyAccess.whyBody':
-    'O Blendify usa o Personal Tier do Spotify. Nesse nível, só podem se conectar as contas do Spotify habilitadas para o Blendify.',
+    'O Melofuse usa o Personal Tier do Spotify. Nesse nível, só podem se conectar as contas do Spotify habilitadas para o Melofuse.',
   'spotifyAccess.retry':
     'Tentar de novo com a mesma conta não remove essa restrição.',
   'spotifyAccess.optionsTitle':
@@ -540,17 +540,17 @@ export const pt: Record<MessageKey, string> = {
   'spotifyAccess.withoutTitle':
     'Sem conectar o Spotify',
   'spotifyAccess.withoutBody':
-    'Você pode criar playlists no Blendify. Cada uma fica nesta aba do navegador até você fechar a aba ou criar outra. Os dados das músicas ainda vêm do Spotify.',
+    'Você pode criar playlists no Melofuse. Cada uma fica nesta aba do navegador até você fechar a aba ou criar outra. Os dados das músicas ainda vêm do Spotify.',
   'spotifyAccess.withTitle':
     'Com o Spotify conectado',
   'spotifyAccess.withBody':
     'Salvar playlists na sua conta do Spotify, usar a biblioteca e ver suas estatísticas exige uma conta habilitada para esta integração.',
   'spotifyAccess.privatePlaylists':
-    'As playlists novas que o Blendify salva no Spotify são criadas como privadas.',
+    'As playlists novas que o Melofuse salva no Spotify são criadas como privadas.',
   'spotifyAccess.otherAccount':
-    'Se você tiver outra conta do Spotify já habilitada para o Blendify, entre nela no Spotify e depois conecte-a a partir do Blendify. Conectar de novo enquanto esta conta continua com a sessão aberta no Spotify repete a mesma tentativa.',
+    'Se você tiver outra conta do Spotify já habilitada para o Melofuse, entre nela no Spotify e depois conecte-a a partir do Melofuse. Conectar de novo enquanto esta conta continua com a sessão aberta no Spotify repete a mesma tentativa.',
   'spotifyAccess.continue':
-    'Continuar no Blendify',
+    'Continuar no Melofuse',
   'spotifyRequired.dismiss':
     'Fechar aviso',
   'common.opensNewTab':
@@ -581,17 +581,17 @@ export const pt: Record<MessageKey, string> = {
   'footer.terms':
     'Termos',
   'footer.nonAffiliation':
-    'O Blendify é um projeto independente. Não é afiliado, patrocinado nem endossado pelo Spotify.',
+    'O Melofuse é um projeto independente. Não é afiliado, patrocinado nem endossado pelo Spotify.',
   'terms.connectTitle':
     'Antes de conectar o Spotify',
   'terms.connectIntro':
-    'Para criar sua conta no Blendify, você precisa aceitar os Termos de Uso (versão {version}). Nada é criado se você não aceitar.',
+    'Para criar sua conta no Melofuse, você precisa aceitar os Termos de Uso (versão {version}). Nada é criado se você não aceitar.',
   'terms.gateEyebrow':
     'Termos de Uso',
   'terms.gateTitle':
     'Aceite os Termos de Uso para continuar',
   'terms.gateIntro':
-    'Para usar o Blendify, você precisa aceitar os Termos de Uso vigentes (versão {version}). Se eles mudaram desde a última vez que você os aceitou, é preciso aceitar a nova versão para continuar.',
+    'Para usar o Melofuse, você precisa aceitar os Termos de Uso vigentes (versão {version}). Se eles mudaram desde a última vez que você os aceitou, é preciso aceitar a nova versão para continuar.',
   'terms.checkbox':
     'Li e aceito os Termos de Uso, e li a Política de Privacidade.',
   'terms.readTerms':
@@ -607,7 +607,7 @@ export const pt: Record<MessageKey, string> = {
   'terms.working':
     'Salvando…',
   'authError.termsRequired':
-    'Para criar uma conta no Blendify, você precisa aceitar os Termos de Uso primeiro. Conecte o Spotify novamente e aceite-os quando solicitado.',
+    'Para criar uma conta no Melofuse, você precisa aceitar os Termos de Uso primeiro. Conecte o Spotify novamente e aceite-os quando solicitado.',
   'terms.signInExisting':
     'Já tem uma conta e só quer gerenciá-la ou excluí-la? Entre sem aceitar.',
   'terms.declineNote':
@@ -671,7 +671,7 @@ export const pt: Record<MessageKey, string> = {
   'runStatus.incomplete.discover':
     'Sua playlist do Descobrir ficou incompleta',
   'errors.invalidGenerationResponse':
-    'O Blendify recebeu uma resposta inesperada. Tente novamente.',
+    'O Melofuse recebeu uma resposta inesperada. Tente novamente.',
   'create.generateGuest': 'Gerar playlist',
   'create.generatingGuest': 'Gerando…',
   'create.generateNewGuest': 'Gerar nova playlist',
@@ -685,7 +685,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.eyebrow': 'Criar com IA',
   'ai.title': 'Descreva a playlist que você quer',
   'ai.subtitle':
-    'Cite artistas, uma música ou gêneros e adicione detalhes como tamanho, familiaridade, época, região ou músicas a evitar. O Blendify mostra o que entendeu antes de criar qualquer coisa.',
+    'Cite artistas, uma música ou gêneros e adicione detalhes como tamanho, familiaridade, época, região ou músicas a evitar. O Melofuse mostra o que entendeu antes de criar qualquer coisa.',
   'ai.requestTitle': 'Seu pedido',
   'ai.promptLabel': 'Pedido de playlist',
   'ai.promptPlaceholder':
@@ -707,13 +707,13 @@ export const pt: Record<MessageKey, string> = {
   'ai.error.rateLimited':
     'Criar com IA está ocupado agora. Tente de novo em instantes.',
   'ai.error.invalidOutput':
-    'O Blendify não conseguiu ler seu pedido desta vez. Tente de novo ou escreva de outro jeito.',
+    'O Melofuse não conseguiu ler seu pedido desta vez. Tente de novo ou escreva de outro jeito.',
   'ai.error.requestRejected':
-    'O Blendify não pode usar este pedido do jeito que está escrito. Tente escrever de outro jeito.',
+    'O Melofuse não pode usar este pedido do jeito que está escrito. Tente escrever de outro jeito.',
   'ai.error.sessionExpired':
     'Esta sessão expirou. Envie seu pedido de novo para começar outra.',
   'ai.error.optionUnavailable':
-    'Essa opção não está mais disponível. O Blendify carregou a versão mais recente do seu pedido.',
+    'Essa opção não está mais disponível. O Melofuse carregou a versão mais recente do seu pedido.',
   'ai.error.paused.title': 'Criar com IA está temporariamente pausado',
   'ai.error.paused.wait':
     'Você atingiu o limite temporário do Criar com IA. Você pode tentar de novo em {wait}.',
@@ -723,13 +723,13 @@ export const pt: Record<MessageKey, string> = {
   'ai.error.generic': 'Não foi possível ler seu pedido. Tente de novo.',
   'ai.clarify.title': 'Uma coisa para confirmar',
   'ai.clarify.ambiguous':
-    'Cite pelo menos um artista, uma música ou um gênero para o Blendify saber por onde começar.',
+    'Cite pelo menos um artista, uma música ou um gênero para o Melofuse saber por onde começar.',
   'ai.clarify.unsupportedOnly':
-    'O Blendify não consegue criar uma playlist só com isso. Adicione um artista, uma música ou um gênero.',
+    'O Melofuse não consegue criar uma playlist só com isso. Adicione um artista, uma música ou um gênero.',
   'ai.clarify.notAPlaylist':
     'Isso não parece um pedido de playlist. Descreva a música que você quer.',
   'ai.clarify.mixedSeeds':
-    'O Blendify parte de um tipo de ponto de partida por vez. Qual ele deve usar?',
+    'O Melofuse parte de um tipo de ponto de partida por vez. Qual ele deve usar?',
   'ai.clarify.tooManyArtists':
     'Uma mistura pode usar até {limit} artistas e seu pedido cita {count}. Edite para manter os que você quer.',
   'ai.clarify.tooManyGenres':
@@ -740,19 +740,19 @@ export const pt: Record<MessageKey, string> = {
   'ai.clarify.singleTrack': 'Descobrir parte de uma única música. Escolha uma.',
   'ai.clarify.trackCount': 'As playlists podem ter até {limit} músicas.',
   'ai.clarify.ordering':
-    'O Blendify não consegue ordenar as músicas desse jeito com confiança. Escolha outra ordem:',
+    'O Melofuse não consegue ordenar as músicas desse jeito com confiança. Escolha outra ordem:',
   'ai.clarify.unknownGenres':
-    'O Blendify não reconhece estes gêneros: {names}. Tente outro nome.',
+    'O Melofuse não reconhece estes gêneros: {names}. Tente outro nome.',
   'ai.clarify.ambiguousGenres':
     'Estes gêneros são amplos demais para uma única mistura: {names}. Cite um gênero ou estilo mais específico.',
   'ai.clarify.conflictingRegions':
     'Uma playlist pode usar uma única região, e seu pedido cita mais de uma: {names}. Edite-o para manter uma região.',
   'ai.clarify.unknownRegion':
-    'O Blendify não consegue limitar os resultados a {names}. Edite o pedido com outra região ou sem região.',
+    'O Melofuse não consegue limitar os resultados a {names}. Edite o pedido com outra região ou sem região.',
   'ai.clarify.regionNotSupported':
-    'Uma região ({names}) só refina artistas que o Blendify descobre, não os que você escolheu. Peça músicas parecidas com esse artista ou remova a região.',
+    'Uma região ({names}) só refina artistas que o Melofuse descobre, não os que você escolheu. Peça músicas parecidas com esse artista ou remova a região.',
   'ai.clarify.femaleVocalsNotSupported':
-    'Os vocais femininos só refinam artistas que o Blendify descobre, não os que você escolheu. Peça músicas parecidas com esse artista ou remova o filtro de vocais.',
+    'Os vocais femininos só refinam artistas que o Melofuse descobre, não os que você escolheu. Peça músicas parecidas com esse artista ou remova o filtro de vocais.',
   'ai.clarify.invalidReleaseRange':
     'Esse período ({names}) termina antes de começar. Informe os anos de novo.',
   'ai.option.discoverSimilarFiltered': 'Descobrir artistas parecidos com esse filtro',
@@ -778,7 +778,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.category.artist_attribute': 'Dados de artistas',
   'ai.category.genre_exclusion': 'Exclusão de gênero',
   'ai.category.other': 'Outro',
-  'ai.summary.title': 'Isto é o que o Blendify entendeu',
+  'ai.summary.title': 'Isto é o que o Melofuse entendeu',
   'ai.summary.subtitle':
     'Confira estas configurações. Edite seu pedido se algo não estiver certo.',
   'ai.summary.contextSubtitle': 'O pedido usado para criar esta prévia.',
@@ -810,7 +810,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.editRequest': 'Editar pedido',
   'ai.startOver': 'Começar de novo',
   'ai.createPlaylist': 'Criar prévia',
-  'ai.createHint': 'O Blendify vai criar uma prévia da sua playlist.',
+  'ai.createHint': 'O Melofuse vai criar uma prévia da sua playlist.',
   'ai.cancelEdit': 'Cancelar edição',
   'ai.restoring': 'Carregando seu pedido…',
   'ai.error.restoreFailed': 'Não foi possível carregar seu pedido anterior. Tente de novo ou envie-o outra vez.',
@@ -833,8 +833,8 @@ export const pt: Record<MessageKey, string> = {
   'ai.moodNotApplied.explicitGenre':
     'Você especificou um gênero. Por enquanto, o clima só é usado para escolher gêneros quando nenhum gênero é informado.',
   'ai.generationError.title': 'Não foi possível criar sua playlist',
-  'ai.generationError.seedNotFound': 'O Blendify não encontrou {names} no Spotify.',
-  'ai.generationError.seedNotFoundGeneric': 'O Blendify não encontrou no Spotify um dos artistas ou músicas que você citou.',
+  'ai.generationError.seedNotFound': 'O Melofuse não encontrou {names} no Spotify.',
+  'ai.generationError.seedNotFoundGeneric': 'O Melofuse não encontrou no Spotify um dos artistas ou músicas que você citou.',
   'ai.generationError.seedNotFoundHint': 'Confira a grafia no seu pedido e envie de novo.',
   'ai.generationError.spotifyUnavailable': 'O Spotify não está respondendo agora. Tente de novo em alguns minutos.',
   'ai.generationError.discoveryUnavailable': 'Os dados de músicas relacionadas não estão disponíveis agora. Tente de novo em alguns minutos.',
@@ -842,9 +842,9 @@ export const pt: Record<MessageKey, string> = {
   'ai.generationError.failed': 'Não foi possível terminar de criar sua playlist. Tente de novo.',
   'ai.destination.spotifyTitle': 'Salvar no Spotify',
   'ai.destination.spotifyHint':
-    'O Blendify vai criar uma playlist privada com este título na sua conta do Spotify.',
+    'O Melofuse vai criar uma playlist privada com este título na sua conta do Spotify.',
   'ai.destination.spotifyHintLibrary':
-    'O Blendify vai criar uma playlist privada com este título na sua conta do Spotify e adicioná-la à sua biblioteca.',
+    'O Melofuse vai criar uma playlist privada com este título na sua conta do Spotify e adicioná-la à sua biblioteca.',
   'ai.destination.save': 'Salvar no Spotify',
   'ai.destination.saving': 'Salvando no Spotify…',
   'ai.destination.saved': 'Salva no Spotify',
@@ -867,7 +867,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.refine.label':
     'O que você gostaria de mudar?',
   'ai.refine.hint':
-    'Descreva a mudança com suas palavras. O Blendify mostra a playlist proposta antes de mudar qualquer coisa.',
+    'Descreva a mudança com suas palavras. O Melofuse mostra a playlist proposta antes de mudar qualquer coisa.',
   'ai.refine.placeholder':
     'Por exemplo: menos conhecida e sem Coldplay',
   'ai.refine.required':
@@ -911,7 +911,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.refine.review.title':
     'Mudanças propostas',
   'ai.refine.review.settingsOnlySubtitle':
-    'Nenhuma música mudaria. Aplique para salvar estes ajustes e o Blendify vai respeitá-los nas próximas mudanças.',
+    'Nenhuma música mudaria. Aplique para salvar estes ajustes e o Melofuse vai respeitá-los nas próximas mudanças.',
   'ai.refine.review.unappliedMoodSubtitle':
     'Nenhuma música mudaria, porque esse clima não é usado para escolher músicas. Aplique para mantê-lo no seu pedido.',
   'ai.refine.review.subtitle':
@@ -1005,7 +1005,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.refine.unchanged.title':
     'Nenhuma mudança necessária',
   'ai.refine.unchanged.body':
-    'Sua playlist e seus ajustes já atendem a esse pedido, então o Blendify não mudou nada.',
+    'Sua playlist e seus ajustes já atendem a esse pedido, então o Melofuse não mudou nada.',
   'ai.refine.clarify.conflicting':
     'Algumas destas mudanças se contradizem. Tente outro refinamento.',
   'ai.refine.clarify.conflictingNamed':
@@ -1013,21 +1013,21 @@ export const pt: Record<MessageKey, string> = {
   'ai.refine.clarify.conflictingLimit':
     'As músicas que você está mantendo não cabem em uma playlist de {limit} músicas.',
   'ai.refine.clarify.outOfRange':
-    'Esta playlist tem {limit} músicas, então o Blendify não pode manter uma música além dessa posição.',
+    'Esta playlist tem {limit} músicas, então o Melofuse não pode manter uma música além dessa posição.',
   'ai.refine.clarify.ambiguous':
-    'O Blendify precisa de mais detalhes para fazer esta mudança. Informe um número exato de músicas ou minutos, ou o que adicionar, remover ou manter.',
+    'O Melofuse precisa de mais detalhes para fazer esta mudança. Informe um número exato de músicas ou minutos, ou o que adicionar, remover ou manter.',
   'ai.refine.clarify.unsupported':
-    'O Blendify ainda não consegue fazer esse tipo de mudança. Tente outro refinamento.',
+    'O Melofuse ainda não consegue fazer esse tipo de mudança. Tente outro refinamento.',
   'ai.refine.clarify.genreExclusion':
-    'O Blendify ainda não consegue excluir músicas por gênero de forma confiável, então não mudou sua playlist. Informe artistas ou músicas para deixar de fora, ou escolha os gêneros que você quer.',
+    'O Melofuse ainda não consegue excluir músicas por gênero de forma confiável, então não mudou sua playlist. Informe artistas ou músicas para deixar de fora, ou escolha os gêneros que você quer.',
   'ai.refine.clarify.unsupportedNamed':
-    'O Blendify ainda não consegue fazer estas mudanças: {items}. Tente outro refinamento.',
+    'O Melofuse ainda não consegue fazer estas mudanças: {items}. Tente outro refinamento.',
   'ai.refine.clarify.notARefinement':
     'Isso não parece uma mudança para esta playlist. Diga o que adicionar, remover ou manter.',
   'ai.refine.clarify.mixedSeeds':
     'Uma playlist parte de um tipo de ponto de partida por vez: artistas, músicas ou gêneros. Tente um refinamento que use só um deles.',
   'ai.refine.clarify.ordering':
-    'O Blendify não consegue ordenar as músicas desse jeito. Peça a ordem Artista A–Z, Título A–Z ou Aleatório.',
+    'O Melofuse não consegue ordenar as músicas desse jeito. Peça a ordem Artista A–Z, Título A–Z ou Aleatório.',
   'ai.refine.clarify.artistNotKept':
     'Não há músicas de {names} na playlist atual para manter.',
   'ai.refine.clarify.singleArtist':
@@ -1043,13 +1043,13 @@ export const pt: Record<MessageKey, string> = {
   'ai.refine.error.limit':
     'Esta playlist não pode mais ser refinada. Salve-a assim ou comece de novo.',
   'ai.refine.error.superseded':
-    'Esta playlist mudou enquanto o Blendify lia seu refinamento. Tente de novo.',
+    'Esta playlist mudou enquanto o Melofuse lia seu refinamento. Tente de novo.',
   'ai.refine.error.unavailable':
     'Esta playlist já foi salva ou transferida, então não pode ser refinada. Comece de novo para criar outra versão.',
   'ai.refine.error.pending':
     'Há outra mudança nesta playlist aguardando sua revisão. Aplique ou descarte antes de refinar de novo.',
   'ai.refine.error.stale':
-    'Essa proposta não é mais a atual. O Blendify carregou a versão mais recente da sua playlist.',
+    'Essa proposta não é mais a atual. O Melofuse carregou a versão mais recente da sua playlist.',
   'ai.refine.error.generic':
     'Não foi possível refinar a playlist. Tente de novo.',
   'ai.refine.error.settle':
@@ -1082,7 +1082,7 @@ export const pt: Record<MessageKey, string> = {
     'Fechar',
   'home.title': 'O que você quer criar?',
   'home.subtitle':
-    'Escolha por onde começar. Sem conectar o Spotify, o resultado é temporário e o Blendify não o guarda.',
+    'Escolha por onde começar. Sem conectar o Spotify, o resultado é temporário e o Melofuse não o guarda.',
   'home.actionsLabel': 'Formas de criar',
   'home.mixDescription': 'Combine artistas ou gêneros em uma playlist.',
   'home.discoverDescription': 'Comece por um artista ou uma música e explore músicas relacionadas.',
@@ -1121,7 +1121,7 @@ export const pt: Record<MessageKey, string> = {
   'spotifyPreview.confirmingShort':
     'Confirmando…',
   'spotifyPreview.confirmingPaused':
-    'O Blendify ainda não conseguiu confirmar o salvamento. Verifique o status de novo e não salve outra vez até saber o resultado.',
+    'O Melofuse ainda não conseguiu confirmar o salvamento. Verifique o status de novo e não salve outra vez até saber o resultado.',
   'spotifyPreview.checkStatus':
     'Verificar status',
   'spotifyPreview.expiredTitle':
@@ -1131,9 +1131,9 @@ export const pt: Record<MessageKey, string> = {
   'spotifyPreview.unavailableTitle':
     'Esta prévia não está mais disponível',
   'spotifyPreview.unavailableMaybeSaved':
-    'O Blendify não encontra mais esta prévia nem consegue confirmar se ela foi salva. Se você estava salvando, confira suas playlists no Spotify antes de gerar de novo. Uma nova prévia pode ter músicas diferentes.',
+    'O Melofuse não encontra mais esta prévia nem consegue confirmar se ela foi salva. Se você estava salvando, confira suas playlists no Spotify antes de gerar de novo. Uma nova prévia pode ter músicas diferentes.',
   'spotifyPreview.lost':
-    'O Blendify não encontra mais esta prévia. Você pode gerá-la de novo com as mesmas configurações, mas as músicas podem ser diferentes.',
+    'O Melofuse não encontra mais esta prévia. Você pode gerá-la de novo com as mesmas configurações, mas as músicas podem ser diferentes.',
   'spotifyPreview.generateAgain':
     'Gerar de novo',
   'spotifyPreview.regenerationFailed':
@@ -1149,13 +1149,13 @@ export const pt: Record<MessageKey, string> = {
   'spotifyPreview.replaceCancel':
     'Manter prévia',
   'spotifySave.reason.outcomeUnknown':
-    'O Spotify não confirmou se a playlist foi criada, então ela pode existir na sua conta. Confira o Spotify. O Blendify não vai tentar salvá-la de novo daqui.',
+    'O Spotify não confirmou se a playlist foi criada, então ela pode existir na sua conta. Confira o Spotify. O Melofuse não vai tentar salvá-la de novo daqui.',
   'spotifySave.reason.tracksIncomplete':
     'A playlist existe no Spotify, mas podem faltar músicas. Abra no Spotify para conferir quais foram adicionadas.',
   'spotifySave.reason.libraryNotSaved':
-    'A playlist está no Spotify com todas as músicas, mas o Blendify não conseguiu adicioná-la à sua biblioteca.',
+    'A playlist está no Spotify com todas as músicas, mas o Melofuse não conseguiu adicioná-la à sua biblioteca.',
   'spotifySave.reason.interrupted':
-    'O salvamento foi interrompido antes de o Blendify conseguir confirmá-lo. A playlist pode existir na sua conta do Spotify, então confira lá antes de gerar de novo.',
+    'O salvamento foi interrompido antes de o Melofuse conseguir confirmá-lo. A playlist pode existir na sua conta do Spotify, então confira lá antes de gerar de novo.',
   'runStatus.preview.mix':
     'A prévia da sua mistura está pronta · não salva',
   'runStatus.preview.discover':
@@ -1181,19 +1181,19 @@ export const pt: Record<MessageKey, string> = {
   'restricted.title':
     'Criar playlists exige acesso autorizado ao Spotify',
   'restricted.guestBody':
-    'No momento, o Blendify só cria playlists para contas do Spotify autorizadas para esta integração. Se a sua for uma delas, conecte-a para continuar. Se você já tem uma conta do Blendify, ao conectar também pode excluí-la.',
+    'No momento, o Melofuse só cria playlists para contas do Spotify autorizadas para esta integração. Se a sua for uma delas, conecte-a para continuar. Se você já tem uma conta do Melofuse, ao conectar também pode excluí-la.',
   'restricted.accountBody':
-    'A conta do Spotify que você conectou não está autorizada a criar playlists no Blendify. Você pode sair ou desconectar o Spotify pelo menu da conta.',
+    'A conta do Spotify que você conectou não está autorizada a criar playlists no Melofuse. Você pode sair ou desconectar o Spotify pelo menu da conta.',
   'restricted.landingNote':
-    'Atualmente, criar playlists exige uma conta do Spotify autorizada para o Blendify.',
+    'Atualmente, criar playlists exige uma conta do Spotify autorizada para o Melofuse.',
   'restricted.accessIntro':
-    'Atualmente, criar playlists no Blendify exige uma conta do Spotify autorizada para esta integração.',
+    'Atualmente, criar playlists no Melofuse exige uma conta do Spotify autorizada para esta integração.',
   'restricted.accessWithoutBody':
-    'Você pode conhecer o Blendify, mas não pode criar playlists sem uma conta do Spotify autorizada.',
+    'Você pode conhecer o Melofuse, mas não pode criar playlists sem uma conta do Spotify autorizada.',
   'restricted.accessWithBody':
     'Criar playlists, salvá-las na sua conta do Spotify, usar sua biblioteca e ver suas estatísticas exige uma conta habilitada para esta integração.',
   'restricted.authRestricted':
-    'Esta conta do Spotify não está habilitada para se conectar ao Blendify. O Spotify limita quais contas podem se conectar a esta integração.',
+    'Esta conta do Spotify não está habilitada para se conectar ao Melofuse. O Spotify limita quais contas podem se conectar a esta integração.',
   'restricted.authDenied':
     'Você não concluiu a conexão da sua conta do Spotify. Pode tentar de novo.',
   'restricted.authFailed':
@@ -1219,7 +1219,7 @@ export const pt: Record<MessageKey, string> = {
   'reuse.loading': 'Carregando a receita salva…',
   'reuse.unavailable': 'Esta receita não está disponível.',
   'reuse.unavailableHint':
-    'Ela pode ter sido removida do Blendify ou pertencer a outra conta.',
+    'Ela pode ter sido removida do Melofuse ou pertencer a outra conta.',
   'reuse.error': 'Não foi possível carregar a receita.',
   'reuse.retry': 'Tentar de novo',
   'reuse.genreUnavailable': 'Não está mais disponível',

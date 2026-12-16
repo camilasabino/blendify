@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { SpotifyPreviewDto } from '@blendify/contracts';
+import type { SpotifyPreviewDto } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
 import {

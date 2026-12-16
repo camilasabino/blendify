@@ -22,7 +22,7 @@ for arg in "$@"; do
   esac
 done
 
-echo "==> Restarting Blendify (soft)"
+echo "==> Restarting Melofuse (soft)"
 if ((${#START_ARGS[@]})); then
   "$SCRIPT_DIR/start.sh" "${START_ARGS[@]}"
 else

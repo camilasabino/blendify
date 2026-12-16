@@ -28,6 +28,7 @@ dumps/
 # Logs and telemetry exports
 *.log
 logs/
+.melofuse/
 .blendify/
 apps/ai/evals/results/
 

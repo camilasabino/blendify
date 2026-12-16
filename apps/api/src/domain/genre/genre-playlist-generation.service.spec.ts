@@ -1,4 +1,4 @@
-import { TrackOrderMode } from '@blendify/contracts';
+import { TrackOrderMode } from '@melofuse/contracts';
 import {
   GenrePlaylistGenerationService,
   selectTracksWithArtistDiversity,

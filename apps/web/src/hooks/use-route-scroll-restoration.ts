@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 
-const STORAGE_KEY = 'blendify.scrollPositions'
+const STORAGE_KEY = 'melofuse.scrollPositions'
 const MAX_STORED_POSITIONS = 50
 const MAX_RESTORE_FRAMES = 30
 

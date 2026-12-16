@@ -2,7 +2,7 @@ import {
   buildMixPlaylistName,
   MUSIC_REGION_NAMES,
   type MusicRegion,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 
 export function buildDefaultPlaylistName(input: {
   names: string[];
@@ -19,19 +19,19 @@ export function buildDefaultPlaylistDescription(input: {
 }): string {
   const names = input.names.map((n) => n.trim()).filter(Boolean);
   if (names.length === 0) {
-    return 'Made with Blendify.';
+    return 'Made with Melofuse.';
   }
   if (names.length === 1) {
-    return truncate(`Made with Blendify from ${names[0]}.`, 300);
+    return truncate(`Made with Melofuse from ${names[0]}.`, 300);
   }
   if (names.length === 2) {
     return truncate(
-      `Made with Blendify from ${names[0]} and ${names[1]}.`,
+      `Made with Melofuse from ${names[0]} and ${names[1]}.`,
       300,
     );
   }
   return truncate(
-    `Made with Blendify from ${names[0]} and ${names.length - 1} more.`,
+    `Made with Melofuse from ${names[0]} and ${names.length - 1} more.`,
     300,
   );
 }

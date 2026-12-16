@@ -2,7 +2,7 @@ import { Track } from '@/domain/track/track.entity';
 import {
   TrackOrderMode,
   type TrackOrderMode as TrackOrderModeValue,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 
 export interface TrackOrderingStrategy {
   order(tracksByArtist: Map<string, Track[]>): Track[];

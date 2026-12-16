@@ -28,7 +28,7 @@ describeWithRedis('RedisRequestLimitStore against real Redis', () => {
   });
 
   beforeEach(() => {
-    prefix = `blendify:test:${randomUUID()}`;
+    prefix = `melofuse:test:${randomUUID()}`;
   });
 
   function permit(id: string, client = 'a', clientLimit = 2, globalLimit = 3) {

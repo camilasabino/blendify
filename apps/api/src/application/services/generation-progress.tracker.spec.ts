@@ -2,7 +2,7 @@ import {
   GenerationProgressTracker,
   monotonicProgressReporter,
 } from './generation-progress.tracker';
-import type { GenerationProgress } from '@blendify/contracts';
+import type { GenerationProgress } from '@melofuse/contracts';
 
 describe('GenerationProgressTracker', () => {
   it('maps phase progress into weighted overall percent', () => {

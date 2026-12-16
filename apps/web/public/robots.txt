@@ -3,4 +3,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://blendifymusic.com/sitemap.xml
+Sitemap: https://melofuse.app/sitemap.xml

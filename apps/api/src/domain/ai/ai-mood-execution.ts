@@ -1,4 +1,4 @@
-import type { AiMoodNotAppliedReason } from '@blendify/contracts';
+import type { AiMoodNotAppliedReason } from '@melofuse/contracts';
 import { resolveAiGenreSeeds } from './ai-genre-seeds';
 import type { AiIntent } from './ai-intent';
 

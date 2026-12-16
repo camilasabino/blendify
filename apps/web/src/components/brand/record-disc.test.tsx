@@ -1,19 +1,19 @@
 import { render } from '@testing-library/react'
-import { blendifyMarkPath } from '@/components/brand/blendify-mark'
+import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
 import { RecordDisc } from '@/components/brand/record-disc'
 
 const bands = ['#c47a5a', '#d7c4a3'] as const
 
 describe('RecordDisc', () => {
-  it('centers the shared modular B on the amber label', () => {
+  it('centers the master-cut isotype, 36 units wide, on the amber label', () => {
     const { container } = render(<RecordDisc bands={bands} label="brand" />)
     const mark = container.querySelector('path')
 
-    expect(mark).toHaveAttribute('d', blendifyMarkPath)
+    expect(mark).toHaveAttribute('d', melofuseIsotypeCuts.master.path)
     expect(mark).toHaveClass('fill-charcoal-950')
     expect(mark?.parentElement).toHaveAttribute(
       'transform',
-      'translate(100 100) scale(0.46) translate(-56.68 -60.06)',
+      `translate(100.6 99.6) scale(${36 / 115}) translate(-57.5 -50)`,
     )
     expect(container.querySelector('circle.fill-accent')).toHaveAttribute('r', '31')
   })

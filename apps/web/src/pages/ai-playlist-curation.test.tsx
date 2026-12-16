@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { AiSessionDestinationDto, TrackOccurrence } from '@blendify/contracts'
+import type { AiSessionDestinationDto, TrackOccurrence } from '@melofuse/contracts'
 import { resultFingerprint } from '@/components/playlist/track-curation'
 import {
   jsonResponse,
@@ -28,13 +28,13 @@ vi.mock('@/lib/playlist-cover', () => ({
   renderPlaylistCoverBase64: vi.fn().mockResolvedValue('cover-data'),
 }))
 
-const STORAGE_KEY = 'blendify.aiSession'
+const STORAGE_KEY = 'melofuse.aiSession'
 const SESSION_ROUTE = `GET /api/ai/sessions/${AI_SESSION_ID}`
 const PUBLISH_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/publish`
 const TRANSFER_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/transfer`
 const REFINE_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/refinements`
 const APPLY_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/refinements/${AI_REFINEMENT_ID}/apply`
-const SUGGESTED_TITLE = 'Blendify · Mix · Radiohead + Interpol'
+const SUGGESTED_TITLE = 'Melofuse · Mix · Radiohead + Interpol'
 const SOUNDIIZ_URL = 'https://soundiiz.com/go/import-playlist/abcdefghijklmnop'
 
 const fourSongs = aiGeneration({ tracks: aiTracks(4) })

@@ -5,29 +5,29 @@ import { buildMixPlaylistName } from './mix-playlist-name';
 describe('buildMixPlaylistName', () => {
   it('keeps the seed summary when there is no region', () => {
     expect(buildMixPlaylistName({ seedNames: ['Rock'] })).toBe(
-      'Blendify · Mix · Rock',
+      'Melofuse · Mix · Rock',
     );
     expect(buildMixPlaylistName({ seedNames: ['Rock'], regionLabel: null })).toBe(
-      'Blendify · Mix · Rock',
+      'Melofuse · Mix · Rock',
     );
   });
 
   it('appends the region after one, two, or many seeds', () => {
     expect(
       buildMixPlaylistName({ seedNames: ['Rock'], regionLabel: 'Argentina' }),
-    ).toBe('Blendify · Mix · Rock · Argentina');
+    ).toBe('Melofuse · Mix · Rock · Argentina');
     expect(
       buildMixPlaylistName({
         seedNames: ['Rock', 'Pop'],
         regionLabel: 'Argentina',
       }),
-    ).toBe('Blendify · Mix · Rock + Pop · Argentina');
+    ).toBe('Melofuse · Mix · Rock + Pop · Argentina');
     expect(
       buildMixPlaylistName({
         seedNames: ['Rock', 'Pop', 'Indie'],
         regionLabel: 'United Kingdom',
       }),
-    ).toBe('Blendify · Mix · Rock + 2 · United Kingdom');
+    ).toBe('Melofuse · Mix · Rock + 2 · United Kingdom');
   });
 
   it('wraps the seeds and region with a localized format', () => {
@@ -35,15 +35,15 @@ describe('buildMixPlaylistName', () => {
       buildMixPlaylistName({
         seedNames: ['Rock'],
         regionLabel: 'Reino Unido',
-        format: (seeds) => `Blendify · Mezcla · ${seeds}`,
+        format: (seeds) => `Melofuse · Mezcla · ${seeds}`,
       }),
-    ).toBe('Blendify · Mezcla · Rock · Reino Unido');
+    ).toBe('Melofuse · Mezcla · Rock · Reino Unido');
   });
 
   it('ignores the region when there are no seeds', () => {
     expect(
       buildMixPlaylistName({ seedNames: [' '], regionLabel: 'Argentina' }),
-    ).toBe('Blendify · Mix');
+    ).toBe('Melofuse · Mix');
   });
 
   it('shortens the seed summary before dropping the region', () => {
@@ -53,7 +53,7 @@ describe('buildMixPlaylistName', () => {
     });
 
     expect(name).toHaveLength(PLAYLIST_NAME_MAX_LENGTH);
-    expect(name.startsWith('Blendify · Mix · XXX')).toBe(true);
+    expect(name.startsWith('Melofuse · Mix · XXX')).toBe(true);
     expect(name.endsWith('… · United Kingdom')).toBe(true);
   });
 

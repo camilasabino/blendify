@@ -1,4 +1,4 @@
-import type { ReleaseRange } from '@blendify/contracts';
+import type { ReleaseRange } from '@melofuse/contracts';
 import type { Track } from './track.entity';
 
 const RELEASE_DATE_PATTERN = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;

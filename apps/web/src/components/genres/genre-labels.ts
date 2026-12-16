@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { getGenreDisplayLabel, type MusicRegion } from '@blendify/contracts'
+import { getGenreDisplayLabel, type MusicRegion } from '@melofuse/contracts'
 import type { Locale, MessageKey } from '@/i18n/messages'
 import { useLocaleStore } from '@/i18n/use-locale'
 

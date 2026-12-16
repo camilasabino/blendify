@@ -20,19 +20,19 @@ function apiError(status: number, code: string, details?: object) {
 
 const EXPECTED: Record<Locale, { spotify: RegExp; estimate: RegExp; unknown: RegExp }> = {
   en: {
-    spotify: /^Spotify is temporarily limiting requests from Blendify and asked to wait about 8 minutes before trying again\.$/,
-    estimate: /^Spotify is temporarily limiting requests from Blendify\. Blendify estimates about 20 seconds, but it could take longer\.$/,
-    unknown: /^Spotify is temporarily limiting requests from Blendify\. Try again later\.$/,
+    spotify: /^Spotify is temporarily limiting requests from Melofuse and asked to wait about 8 minutes before trying again\.$/,
+    estimate: /^Spotify is temporarily limiting requests from Melofuse\. Melofuse estimates about 20 seconds, but it could take longer\.$/,
+    unknown: /^Spotify is temporarily limiting requests from Melofuse\. Try again later\.$/,
   },
   es: {
-    spotify: /^Spotify está limitando temporalmente las solicitudes de Blendify y pidió esperar cerca de 8 minutos antes de volver a intentarlo\.$/,
-    estimate: /^Spotify está limitando temporalmente las solicitudes de Blendify\. Blendify estima cerca de 20 segundos, pero podría tardar más\.$/,
-    unknown: /^Spotify está limitando temporalmente las solicitudes de Blendify\. Vuelve a intentarlo más tarde\.$/,
+    spotify: /^Spotify está limitando temporalmente las solicitudes de Melofuse y pidió esperar cerca de 8 minutos antes de volver a intentarlo\.$/,
+    estimate: /^Spotify está limitando temporalmente las solicitudes de Melofuse\. Melofuse estima cerca de 20 segundos, pero podría tardar más\.$/,
+    unknown: /^Spotify está limitando temporalmente las solicitudes de Melofuse\. Vuelve a intentarlo más tarde\.$/,
   },
   pt: {
-    spotify: /^O Spotify está limitando temporariamente as solicitações do Blendify e pediu para esperar cerca de 8 minutos antes de tentar de novo\.$/,
-    estimate: /^O Spotify está limitando temporariamente as solicitações do Blendify\. O Blendify estima cerca de 20 segundos, mas pode levar mais tempo\.$/,
-    unknown: /^O Spotify está limitando temporariamente as solicitações do Blendify\. Tente de novo mais tarde\.$/,
+    spotify: /^O Spotify está limitando temporariamente as solicitações do Melofuse e pediu para esperar cerca de 8 minutos antes de tentar de novo\.$/,
+    estimate: /^O Spotify está limitando temporariamente as solicitações do Melofuse\. O Melofuse estima cerca de 20 segundos, mas pode levar mais tempo\.$/,
+    unknown: /^O Spotify está limitando temporariamente as solicitações do Melofuse\. Tente de novo mais tarde\.$/,
   },
 }
 
@@ -47,10 +47,10 @@ describe.each(LOCALES)('Spotify limit copy (%s)', (locale) => {
     expect(getApiErrorMessage(error, t)).toMatch(EXPECTED[locale].spotify)
   })
 
-  it('presents a Blendify cooldown as an approximate estimate', () => {
+  it('presents a Melofuse cooldown as an approximate estimate', () => {
     const error = apiError(429, 'SPOTIFY_QUOTA_EXCEEDED', {
       retryAfterSeconds: 20,
-      retryAfterSource: 'blendify',
+      retryAfterSource: 'melofuse',
     })
     expect(getApiErrorMessage(error, t)).toMatch(EXPECTED[locale].estimate)
   })
@@ -91,7 +91,7 @@ describe.each(LOCALES)('Spotify limit copy (%s)', (locale) => {
     }
   })
 
-  it('never invents a wait for a Blendify limit without one', () => {
+  it('never invents a wait for a Melofuse limit without one', () => {
     const error = apiError(429, 'RATE_LIMITED')
     expect(getApiErrorMessage(error, t)).not.toMatch(/\d|\{/)
   })
@@ -108,7 +108,7 @@ describe.each(LOCALES)('Spotify limit copy (%s)', (locale) => {
       ['catalog unavailable', apiError(503, 'CATALOG_UNAVAILABLE')],
       ['reauth', apiError(401, 'SPOTIFY_REAUTH_REQUIRED')],
       ['not found', apiError(422, 'TRACK_RESOLVE_FAILED', { name: 'x' })],
-      ['Blendify limit', apiError(429, 'RATE_LIMITED', { retryAfterSeconds: 30 })],
+      ['Melofuse limit', apiError(429, 'RATE_LIMITED', { retryAfterSeconds: 30 })],
       ['untyped 429', apiError(429, 'UPSTREAM')],
     ])('does not explain %s', (_label, error) => {
       expect(view(error)?.explainsSpotifyLimit).toBe(false)

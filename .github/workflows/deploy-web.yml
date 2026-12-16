@@ -38,7 +38,7 @@ jobs:
 
       - run: npm run build:web
         env:
-          VITE_API_URL: https://api.blendifymusic.com
+          VITE_API_URL: https://api.melofuse.app
           VITE_AI_CREATION_ENABLED: 'true'
 
       - name: Deploy to Cloudflare Workers
@@ -53,7 +53,7 @@ jobs:
             --retry 5 \
             --retry-delay 3 \
             --retry-connrefused \
-            https://blendifymusic.com)
+            https://melofuse.app)
 
           if [ "$status" != "200" ]; then
             echo "Unexpected response status: $status" >&2

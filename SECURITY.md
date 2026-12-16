@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Blendify is a continuously deployed application. Security fixes are applied to the latest version of the `main` branch and released to the production environment.
+Melofuse is a continuously deployed application. Security fixes are applied to the latest version of the `main` branch and released to the production environment.
 
 Previous commits and deployments are not actively maintained.
 
@@ -10,7 +10,7 @@ Previous commits and deployments are not actively maintained.
 
 Report vulnerabilities privately through [GitHub Private Vulnerability Reporting](https://github.com/camilasabino/blendify/security/advisories/new).
 
-If you cannot use GitHub, send the report to `security@blendifymusic.com`.
+If you cannot use GitHub, send the report to `security@melofuse.app`.
 
 Please do not disclose security vulnerabilities through public issues, pull requests, or discussions.
 
@@ -28,15 +28,15 @@ Do not include credentials, access tokens, session cookies, Spotify content, or 
 
 This policy applies to:
 
-- The Blendify web application (`blendifymusic.com`).
-- The Blendify API (`api.blendifymusic.com`).
+- The Melofuse web application (`melofuse.app`).
+- The Melofuse API (`api.melofuse.app`).
 - Application code, dependencies, and infrastructure configuration maintained in this repository.
 
 The internal AI service, PostgreSQL, and Redis run on a private network and are not exposed publicly. Do not attempt to reach them.
 
 ## Third-Party Providers
 
-Blendify integrates with Spotify, Last.fm, Soundiiz, OpenAI, Cloudflare, and Railway. Vulnerabilities in those services belong to their respective vendors and should be reported to them directly. Reports about how Blendify uses a provider, such as token handling, authorization flows, or data exposure, are in scope.
+Melofuse integrates with Spotify, Last.fm, Soundiiz, OpenAI, Cloudflare, and Railway. Vulnerabilities in those services belong to their respective vendors and should be reported to them directly. Reports about how Melofuse uses a provider, such as token handling, authorization flows, or data exposure, are in scope.
 
 ## Responsible Disclosure
 
@@ -50,4 +50,4 @@ Please:
 
 Reports will be reviewed as soon as reasonably possible. The timeline for remediation depends on the severity, impact, and complexity of the vulnerability. Please allow reasonable time for investigation and remediation before publicly disclosing a vulnerability.
 
-Thank you for helping keep Blendify secure.
+Thank you for helping keep Melofuse secure.

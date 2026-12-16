@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import type { ApiErrorResponse } from '@blendify/contracts';
+import type { ApiErrorResponse } from '@melofuse/contracts';
 import {
   json,
   urlencoded,

@@ -4,7 +4,7 @@ import {
   type CatalogProviderFactoryPort,
 } from '@/domain/repositories/catalog-provider.port';
 import { toTrackResponse } from '@/application/dto/playlist-response.dto';
-import type { TrackDto } from '@blendify/contracts';
+import type { TrackDto } from '@melofuse/contracts';
 
 const MAX_TRACK_SEARCH_RESULTS = 10;
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { TrackDto } from '@blendify/contracts'
+import type { TrackDto } from '@melofuse/contracts'
 import { CuratedTracks } from '@/components/playlist/curated-tracks'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { UNCURATED } from '@/components/playlist/track-curation'

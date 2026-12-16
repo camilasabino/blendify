@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { PlaylistPublication } from '@blendify/contracts';
+import type { PlaylistPublication } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { Playlist } from '@/domain/playlist/playlist.entity';
 import {

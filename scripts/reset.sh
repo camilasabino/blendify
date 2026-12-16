@@ -16,7 +16,7 @@ for arg in "$@"; do
     -h|--help)
       echo "Usage: ./scripts/reset.sh [--yes]"
       echo "  Stops this worktree's app, deletes the shared Postgres/Redis volumes, remigrates, and starts again."
-      echo "  Deletes Docker volumes $BLENDIFY_PG_VOLUME and $BLENDIFY_REDIS_VOLUME (Compose project $BLENDIFY_COMPOSE_PROJECT)."
+      echo "  Deletes Docker volumes $MELOFUSE_PG_VOLUME and $MELOFUSE_REDIS_VOLUME (Compose project $MELOFUSE_COMPOSE_PROJECT)."
       echo "  That wipe applies to every Git worktree, not only this directory."
       echo "  Contracts, the local env file, and port conflicts are checked after confirmation and before any delete."
       echo "  --yes skips the confirmation prompt (npm run reset -- --yes)."
@@ -35,9 +35,9 @@ if [[ "$ASSUME_YES" != true ]]; then
   fi
 
   echo "This will STOP this worktree's app and DELETE the shared local Postgres and Redis volumes:"
-  echo "  $BLENDIFY_PG_VOLUME"
-  echo "  $BLENDIFY_REDIS_VOLUME"
-  echo "Every worktree that uses Compose project $BLENDIFY_COMPOSE_PROJECT loses that data."
+  echo "  $MELOFUSE_PG_VOLUME"
+  echo "  $MELOFUSE_REDIS_VOLUME"
+  echo "Every worktree that uses Compose project $MELOFUSE_COMPOSE_PROJECT loses that data."
   read -r -p "Continue? [y/N] " reply
   case "$reply" in
     y|Y|yes|YES) ;;
@@ -48,12 +48,12 @@ if [[ "$ASSUME_YES" != true ]]; then
   esac
 fi
 
-echo "==> Resetting Blendify"
+echo "==> Resetting Melofuse"
 preflight_startup
 
 "$SCRIPT_DIR/stop.sh" --infra
 
-echo "→ Removing Docker volumes for Compose project $BLENDIFY_COMPOSE_PROJECT"
+echo "→ Removing Docker volumes for Compose project $MELOFUSE_COMPOSE_PROJECT"
 compose down -v
 
 echo "→ Starting fresh infra"
@@ -61,7 +61,7 @@ ensure_infra_up
 
 echo "→ Prisma generate + migrate reset"
 npm run db:generate
-npx -w @blendify/api prisma migrate reset --force --skip-seed
+npx -w @melofuse/api prisma migrate reset --force --skip-seed
 
 echo "→ Starting app"
 bring_up false

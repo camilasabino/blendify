@@ -49,7 +49,7 @@ test.describe('Guest generation journey', () => {
     await generateJazzMix(page, generation)
 
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
     const songs = page.getByRole('list', { name: 'Songs in this playlist' })
     await expect(songs.getByText('So What')).toBeVisible()

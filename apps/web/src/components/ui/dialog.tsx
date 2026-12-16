@@ -81,7 +81,7 @@ export function Dialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       className={cn(
-        'blendify-dialog w-[calc(100%-2rem)] max-w-md rounded-panel border border-line-strong bg-raised p-6 text-ink shadow-popover open:animate-fade-up',
+        'melofuse-dialog w-[calc(100%-2rem)] max-w-md rounded-panel border border-line-strong bg-raised p-6 text-ink shadow-popover open:animate-fade-up',
         className,
       )}
       onCancel={(event) => {

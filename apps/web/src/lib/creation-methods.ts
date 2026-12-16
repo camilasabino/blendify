@@ -1,4 +1,4 @@
-import { MAX_ARTISTS, MAX_GENRES } from '@blendify/contracts'
+import { MAX_ARTISTS, MAX_GENRES } from '@melofuse/contracts'
 import type { MessageKey } from '@/i18n/messages'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import { AI_PATH, DISCOVER_PATH, MIX_PATH } from '@/lib/app-routes'

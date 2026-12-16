@@ -2,7 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import type {
   ApiErrorResponse,
   SpotifyFailureDetails,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { ZodError } from 'zod';
 import { DomainError } from '@/domain/errors/domain.error';
 import {

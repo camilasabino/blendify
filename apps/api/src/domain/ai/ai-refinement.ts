@@ -1,12 +1,12 @@
 import type {
   AiRefinementClarificationReason,
   AiSeedType,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type {
   PositionListPatch,
   PreservationPatch,
   RefinementInterpretation,
-} from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts/ai-service';
 import { constraintCapability } from './ai-capability-matrix';
 import { isSameEffectiveState } from './ai-effective-state';
 import { isCatalogGenreName } from './ai-genre-seeds';

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import type { SpotifyDestinationDto } from '@blendify/contracts'
+import type { SpotifyDestinationDto } from '@melofuse/contracts'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { SpotifyDestinationOutcome } from './spotify-destination-outcome'
 

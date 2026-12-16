@@ -7,8 +7,8 @@ import type {
   PlaylistKind,
   PopularityMode,
   TrackOrderMode,
-} from '@blendify/contracts'
-import { MusicRegionSchema } from '@blendify/contracts'
+} from '@melofuse/contracts'
+import { MusicRegionSchema } from '@melofuse/contracts'
 import {
   REGION_LABEL_KEYS,
   type GenreLabelSource,

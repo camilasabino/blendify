@@ -2,7 +2,7 @@ import type {
   SpotifyDestinationDto,
   SpotifyPreviewDto,
   SpotifyPreviewStateDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type {
   SpotifyPreview,
   SpotifyPreviewPlaylist,

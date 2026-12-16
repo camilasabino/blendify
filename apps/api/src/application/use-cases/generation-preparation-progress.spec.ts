@@ -1,5 +1,5 @@
-import { PopularityMode } from '@blendify/contracts';
-import type { GenerationProgress } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
+import type { GenerationProgress } from '@melofuse/contracts';
 import type { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
 import { Artist } from '@/domain/artist/artist.entity';
 import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';

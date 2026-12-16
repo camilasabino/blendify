@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { TERMS_VERSION } from '@blendify/contracts'
+import { TERMS_VERSION } from '@melofuse/contracts'
 import App from '@/App'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { api } from '@/lib/api'

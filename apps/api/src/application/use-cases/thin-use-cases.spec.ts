@@ -1,4 +1,4 @@
-import { PopularityMode, TrackOrderMode } from '@blendify/contracts';
+import { PopularityMode, TrackOrderMode } from '@melofuse/contracts';
 import { GetUserStatsUseCase } from './get-user-stats.use-case';
 import { ResetUserStatsUseCase } from './reset-user-stats.use-case';
 import { SearchTracksUseCase } from './search-tracks.use-case';

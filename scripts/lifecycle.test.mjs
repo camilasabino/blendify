@@ -8,7 +8,7 @@ import { afterEach, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const RUNNING = '✓ Blendify is running';
+const RUNNING = '✓ Melofuse is running';
 const RESERVED_PORTS = new Set([3000, 5173, 5432, 6379, 8000]);
 
 function shQuote(value) {
@@ -47,7 +47,7 @@ async function reservePort() {
       return port;
     }
   }
-  throw new Error('could not reserve a port outside the shared Blendify defaults');
+  throw new Error('could not reserve a port outside the shared Melofuse defaults');
 }
 
 function curlOk(url) {
@@ -84,7 +84,7 @@ describe('local lifecycle scripts', { concurrency: 1 }, () => {
   });
 
   async function createHarness(overrides = {}) {
-    const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'blendify-lifecycle-')));
+    const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'melofuse-lifecycle-')));
     const bin = path.join(temp, 'bin');
     const serverJs = path.join(temp, 'server.js');
     fs.mkdirSync(bin);
@@ -145,12 +145,12 @@ case "$1" in
     ;;
   inspect)
     # Attribute host Postgres/Redis listeners to the shared project when tests
-    # run against a machine that already has real Blendify infra bound.
-    if [ "$2" = "-f" ] && [ "$4" = "blendify-infra-stub" ]; then
-      echo blendify
+    # run against a machine that already has real Melofuse infra bound.
+    if [ "$2" = "-f" ] && [ "$4" = "melofuse-infra-stub" ]; then
+      echo melofuse
       exit 0
     fi
-    if [ "$2" = "blendify-infra-stub" ]; then
+    if [ "$2" = "melofuse-infra-stub" ]; then
       exit 0
     fi
     # No legacy containers unless a fixture file names them.
@@ -174,7 +174,7 @@ case "$1" in
   ps)
     case "$*" in
       *publish=5432*|*publish=6379*)
-        echo blendify-infra-stub
+        echo melofuse-infra-stub
         exit 0
         ;;
     esac
@@ -320,7 +320,7 @@ exit 0
   }
 
   function writePid(harness, name, pid) {
-    const file = path.join(harness.temp, '.blendify', 'pids', `${name}.pid`);
+    const file = path.join(harness.temp, '.melofuse', 'pids', `${name}.pid`);
     const written = spawnSync(
       'bash',
       ['-c', 'source "$1"; write_pid_file "$2" "$3"', 'bash', path.join(harness.temp, 'scripts', '_common.sh'), file, String(pid)],
@@ -354,9 +354,9 @@ exit 0
   test('start becomes ready and clears stale pid files and vite locks', async () => {
     const harness = await createHarness();
     const unused = unusedPid();
-    fs.mkdirSync(path.join(harness.temp, '.blendify', 'pids'), { recursive: true });
-    fs.writeFileSync(path.join(harness.temp, '.blendify', 'pids', 'api.pid'), `${unused}\n`);
-    fs.writeFileSync(path.join(harness.temp, '.blendify', 'pids', 'web.pid'), 'not-a-pid\n');
+    fs.mkdirSync(path.join(harness.temp, '.melofuse', 'pids'), { recursive: true });
+    fs.writeFileSync(path.join(harness.temp, '.melofuse', 'pids', 'api.pid'), `${unused}\n`);
+    fs.writeFileSync(path.join(harness.temp, '.melofuse', 'pids', 'web.pid'), 'not-a-pid\n');
     const lock = writeLock(harness, unused, 'stale.json');
 
     const result = await run(harness, 'start.sh');
@@ -367,7 +367,7 @@ exit 0
     assert.match(result.output, /Removed invalid Web pid file/);
     assert.match(result.output, /Removed stale Vite lock for missing pid/);
     assert.match(result.output, /AI service skipped/);
-    assert.match(result.output, new RegExp(path.join(harness.temp, '.blendify', 'logs', 'api.log')));
+    assert.match(result.output, new RegExp(path.join(harness.temp, '.melofuse', 'logs', 'api.log')));
     assert.equal(fs.existsSync(lock), false);
     assert.equal(curlOk(`http://127.0.0.1:${harness.ports.api}/api/health`), true);
     assert.equal(curlOk(`http://127.0.0.1:${harness.ports.web}`), true);
@@ -395,7 +395,7 @@ exit 0
     const harness = await createHarness();
     const started = await run(harness, 'start.sh', ['--no-migrate']);
     assert.equal(started.code, 0, started.output);
-    const first = Number(readText(path.join(harness.temp, '.blendify', 'pids', 'api.pid')).split('\n')[0]);
+    const first = Number(readText(path.join(harness.temp, '.melofuse', 'pids', 'api.pid')).split('\n')[0]);
     assert.equal(curlOk(`http://127.0.0.1:${harness.ports.api}/api/health`), true);
 
     const restarted = await run(harness, 'restart.sh', ['--no-migrate']);
@@ -403,7 +403,7 @@ exit 0
     assert.equal(restarted.code, 0, restarted.output);
     assert.match(restarted.output, new RegExp(RUNNING));
     assert.match(restarted.output, /✓ Restart complete/);
-    const second = Number(readText(path.join(harness.temp, '.blendify', 'pids', 'api.pid')).split('\n')[0]);
+    const second = Number(readText(path.join(harness.temp, '.melofuse', 'pids', 'api.pid')).split('\n')[0]);
     assert.notEqual(first, second);
     assert.equal(isAlive(first), false);
     assert.equal(isAlive(second), true);
@@ -415,14 +415,14 @@ exit 0
     const harness = await createHarness();
     const started = await run(harness, 'start.sh', ['--no-migrate']);
     assert.equal(started.code, 0, started.output);
-    const pid = Number(readText(path.join(harness.temp, '.blendify', 'pids', 'api.pid')).split('\n')[0]);
+    const pid = Number(readText(path.join(harness.temp, '.melofuse', 'pids', 'api.pid')).split('\n')[0]);
     const dockerBefore = readText(harness.dockerLog);
     fs.writeFileSync(harness.failContracts, 'fail');
 
     const restarted = await run(harness, 'restart.sh', ['--no-migrate']);
 
     assert.equal(restarted.code, 1, restarted.output);
-    assert.match(restarted.output, /Failed to build @blendify\/contracts/);
+    assert.match(restarted.output, /Failed to build @melofuse\/contracts/);
     assert.doesNotMatch(restarted.output, new RegExp(RUNNING));
     assert.doesNotMatch(restarted.output, /✓ Restart complete/);
     assert.equal(readText(harness.dockerLog), dockerBefore);
@@ -514,7 +514,7 @@ printf 'STATUS:%s\\n' $?`,
     const first = await createHarness();
     const started = await run(first, 'start.sh', ['--no-migrate']);
     assert.equal(started.code, 0, started.output);
-    const pid = Number(readText(path.join(first.temp, '.blendify', 'pids', 'api.pid')).split('\n')[0]);
+    const pid = Number(readText(path.join(first.temp, '.melofuse', 'pids', 'api.pid')).split('\n')[0]);
 
     const second = await createHarness({ API_PORT: String(first.ports.api) });
     const blocked = await run(second, 'start.sh', ['--no-migrate']);
@@ -533,8 +533,8 @@ printf 'STATUS:%s\\n' $?`,
     const harness = await createHarness();
     const started = await run(harness, 'start.sh', ['--no-migrate']);
     assert.equal(started.code, 0, started.output);
-    const apiPid = Number(readText(path.join(harness.temp, '.blendify', 'pids', 'api.pid')).split('\n')[0]);
-    const webPid = Number(readText(path.join(harness.temp, '.blendify', 'pids', 'web.pid')).split('\n')[0]);
+    const apiPid = Number(readText(path.join(harness.temp, '.melofuse', 'pids', 'api.pid')).split('\n')[0]);
+    const webPid = Number(readText(path.join(harness.temp, '.melofuse', 'pids', 'web.pid')).split('\n')[0]);
     process.kill(webPid, 'SIGKILL');
     await waitUntil(() => !curlOk(`http://127.0.0.1:${harness.ports.web}`));
     const foreign = harness.track(listen(harness.serverJs, harness.ports.web, '/'));
@@ -558,7 +558,7 @@ printf 'STATUS:%s\\n' $?`,
 
     assert.equal(result.code, 1, result.output);
     assert.match(result.output, /Web exited before it became ready/);
-    assert.match(result.output, new RegExp(path.join(harness.temp, '.blendify', 'logs', 'web.log')));
+    assert.match(result.output, new RegExp(path.join(harness.temp, '.melofuse', 'logs', 'web.log')));
     assert.doesNotMatch(result.output, /Timed out waiting for Web/);
     assert.doesNotMatch(result.output, new RegExp(RUNNING));
   });
@@ -575,11 +575,11 @@ printf 'STATUS:%s\\n' $?`,
     assert.equal(result.code, 1, result.output);
     assert.match(result.output, /Timed out waiting for Web/);
     assert.match(result.output, /after 2s/);
-    assert.match(result.output, new RegExp(path.join(harness.temp, '.blendify', 'logs', 'web.log')));
+    assert.match(result.output, new RegExp(path.join(harness.temp, '.melofuse', 'logs', 'web.log')));
     assert.doesNotMatch(result.output, /exited before it became ready/);
     assert.doesNotMatch(result.output, new RegExp(RUNNING));
     assert.ok(elapsed < 10000, `timeout was not bounded (${elapsed}ms)`);
-    const webPid = Number(readText(path.join(harness.temp, '.blendify', 'pids', 'web.pid')).split('\n')[0]);
+    const webPid = Number(readText(path.join(harness.temp, '.melofuse', 'pids', 'web.pid')).split('\n')[0]);
     assert.equal(isAlive(webPid), true);
   });
 
@@ -616,12 +616,12 @@ printf 'STATUS:%s\\n' $?`,
     assert.equal(stopped.code, 1, stopped.output);
     assert.match(stopped.output, /Stopping API/);
     assert.match(stopped.output, /working directory is not this worktree/);
-    assert.match(stopped.output, /different process than the one Blendify started/);
+    assert.match(stopped.output, /different process than the one Melofuse started/);
     assert.equal(isAlive(own), false);
     assert.equal(isAlive(foreign), true);
     assert.equal(isAlive(reused), true);
     assert.equal(fs.existsSync(reusedFile), false);
-    assert.equal(fs.existsSync(path.join(harness.temp, '.blendify', 'pids', 'web.pid')), true);
+    assert.equal(fs.existsSync(path.join(harness.temp, '.melofuse', 'pids', 'web.pid')), true);
   });
 
   test('AI is required only when this start mode launches it', async () => {
@@ -640,7 +640,7 @@ printf 'STATUS:%s\\n' $?`,
     const result = await run(failed, 'start.sh', ['--no-migrate']);
     assert.equal(result.code, 1, result.output);
     assert.match(result.output, /AI service exited before it became ready/);
-    assert.match(result.output, new RegExp(path.join(failed.temp, '.blendify', 'logs', 'ai.log')));
+    assert.match(result.output, new RegExp(path.join(failed.temp, '.melofuse', 'logs', 'ai.log')));
     assert.doesNotMatch(result.output, new RegExp(RUNNING));
   });
 
@@ -652,7 +652,7 @@ printf 'STATUS:%s\\n' $?`,
     assert.match(result.output, /✓ Reset complete/);
     assert.match(result.output, new RegExp(RUNNING));
     assert.equal(readText(harness.invocations).split('build:contracts').length - 1, 1);
-    assert.match(readText(harness.dockerLog), /compose -p blendify .* down -v/);
+    assert.match(readText(harness.dockerLog), /compose -p melofuse .* down -v/);
     assert.match(readText(path.join(harness.temp, '.npx-invocations')), /migrate reset/);
     assert.equal(curlOk(`http://127.0.0.1:${harness.ports.api}/api/health`), true);
   });
@@ -661,12 +661,12 @@ printf 'STATUS:%s\\n' $?`,
     const failedBuild = await createHarness();
     const started = await run(failedBuild, 'start.sh', ['--no-migrate']);
     assert.equal(started.code, 0, started.output);
-    const apiPid = Number(readText(path.join(failedBuild.temp, '.blendify', 'pids', 'api.pid')).split('\n')[0]);
+    const apiPid = Number(readText(path.join(failedBuild.temp, '.melofuse', 'pids', 'api.pid')).split('\n')[0]);
     const dockerBefore = readText(failedBuild.dockerLog);
     fs.writeFileSync(failedBuild.failContracts, 'fail');
     const reset = await run(failedBuild, 'reset.sh', ['--yes']);
     assert.equal(reset.code, 1, reset.output);
-    assert.match(reset.output, /Failed to build @blendify\/contracts/);
+    assert.match(reset.output, /Failed to build @melofuse\/contracts/);
     assert.doesNotMatch(reset.output, /Reset complete/);
     assert.equal(readText(failedBuild.dockerLog), dockerBefore);
     assert.equal(isAlive(apiPid), true);
@@ -674,8 +674,8 @@ printf 'STATUS:%s\\n' $?`,
     const blocked = await createHarness();
     const up = await run(blocked, 'start.sh', ['--no-migrate']);
     assert.equal(up.code, 0, up.output);
-    const keptPid = Number(readText(path.join(blocked.temp, '.blendify', 'pids', 'api.pid')).split('\n')[0]);
-    const webPid = Number(readText(path.join(blocked.temp, '.blendify', 'pids', 'web.pid')).split('\n')[0]);
+    const keptPid = Number(readText(path.join(blocked.temp, '.melofuse', 'pids', 'api.pid')).split('\n')[0]);
+    const webPid = Number(readText(path.join(blocked.temp, '.melofuse', 'pids', 'web.pid')).split('\n')[0]);
     process.kill(webPid, 'SIGKILL');
     await waitUntil(() => !curlOk(`http://127.0.0.1:${blocked.ports.web}`));
     const foreign = blocked.track(listen(blocked.serverJs, blocked.ports.web, '/'));
@@ -695,7 +695,7 @@ printf 'STATUS:%s\\n' $?`,
     assert.equal(cancelled.code, 1, cancelled.output);
     assert.match(cancelled.output, /requires explicit confirmation/);
     assert.match(cancelled.output, /npm run reset -- --yes/);
-    assert.doesNotMatch(cancelled.output, /Resetting Blendify/);
+    assert.doesNotMatch(cancelled.output, /Resetting Melofuse/);
     assert.equal(readText(declined.dockerLog), '');
     assert.equal(readText(declined.invocations), '');
 
@@ -725,10 +725,10 @@ printf 'STATUS:%s\\n' $?`,
     assert.match(readText(path.join(REPO, 'apps/web/.env.example')), /^VITE_API_URL=http:\/\/127\.0\.0\.1:3000$/m);
 
     const compose = readText(path.join(REPO, 'docker-compose.yml'));
-    assert.match(compose, /^name:\s*blendify\s*$/m);
+    assert.match(compose, /^name:\s*melofuse\s*$/m);
     assert.doesNotMatch(compose, /container_name:/);
-    assert.match(compose, /name:\s*blendify_blendify_pg18_data/);
-    assert.match(compose, /name:\s*blendify_blendify_redis_data/);
+    assert.match(compose, /name:\s*melofuse_melofuse_pg18_data/);
+    assert.match(compose, /name:\s*melofuse_melofuse_redis_data/);
     assert.equal(/127\.0\.0\.1:5432:5432/.test(compose), true);
     assert.equal(/127\.0\.0\.1:6379:6379/.test(compose), true);
 
@@ -741,13 +741,13 @@ printf 'STATUS:%s\\n' $?`,
     assert.doesNotMatch(rootPkg.scripts.reset, /--yes/);
   });
 
-  test('start pins Compose to project blendify and stop leaves infra running', async () => {
+  test('start pins Compose to project melofuse and stop leaves infra running', async () => {
     const harness = await createHarness();
     const started = await run(harness, 'start.sh', ['--no-migrate']);
     assert.equal(started.code, 0, started.output);
     const dockerLog = readText(harness.dockerLog);
-    assert.match(dockerLog, /compose -p blendify /);
-    assert.match(dockerLog, /compose -p blendify .* up -d/);
+    assert.match(dockerLog, /compose -p melofuse /);
+    assert.match(dockerLog, /compose -p melofuse .* up -d/);
     assert.match(dockerLog, /exec -T postgres/);
     assert.match(dockerLog, /exec -T redis/);
 
@@ -761,17 +761,17 @@ printf 'STATUS:%s\\n' $?`,
     const harness = await createHarness();
     const up = await run(harness, 'infra.sh', ['start']);
     assert.equal(up.code, 0, up.output);
-    assert.match(readText(harness.dockerLog), /compose -p blendify .* up -d/);
+    assert.match(readText(harness.dockerLog), /compose -p melofuse .* up -d/);
 
     const stopped = await run(harness, 'infra.sh', ['stop']);
     assert.equal(stopped.code, 0, stopped.output);
-    assert.match(readText(harness.dockerLog), /compose -p blendify .* down/);
+    assert.match(readText(harness.dockerLog), /compose -p melofuse .* down/);
     assert.doesNotMatch(readText(harness.dockerLog), /down -v/);
 
     const status = await run(harness, 'infra.sh', ['status']);
     assert.equal(status.code, 0, status.output);
-    assert.match(status.output, /Compose project: blendify/);
-    assert.match(status.output, /blendify_blendify_pg18_data/);
+    assert.match(status.output, /Compose project: melofuse/);
+    assert.match(status.output, /melofuse_melofuse_pg18_data/);
 
     const blocked = await createHarness();
     fs.writeFileSync(path.join(blocked.temp, 'legacy-containers'), 'blendify-postgres\nblendify-redis\n');

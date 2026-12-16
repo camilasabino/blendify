@@ -1,4 +1,4 @@
-import { PopularityMode, type SelectionFilters } from '@blendify/contracts';
+import { PopularityMode, type SelectionFilters } from '@melofuse/contracts';
 import { seedResolveAttemptLimit } from '@/domain/genre/catalog-resolve';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';

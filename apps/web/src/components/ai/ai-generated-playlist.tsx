@@ -4,7 +4,7 @@ import type {
   AiIntentSummary,
   AiSessionDestinationDto,
   TrackDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import {
   CuratedTracks,

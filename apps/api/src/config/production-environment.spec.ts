@@ -2,14 +2,14 @@ import { validateEnvironment } from './production-environment';
 
 const PRODUCTION = {
   NODE_ENV: 'production',
-  FRONTEND_URL: 'https://blendify.example.dev',
-  DATABASE_URL: 'postgresql://user:pass@db.internal:5432/blendify',
+  FRONTEND_URL: 'https://melofuse.example.dev',
+  DATABASE_URL: 'postgresql://user:pass@db.internal:5432/melofuse',
   REDIS_URL: 'redis://default:pass@redis.internal:6379',
   JWT_SECRET: 'a'.repeat(48),
   SPOTIFY_CLIENT_ID: 'client-id',
   SPOTIFY_CLIENT_SECRET: 'client-secret',
   SPOTIFY_REDIRECT_URI:
-    'https://api.blendify.example.dev/api/auth/spotify/callback',
+    'https://api.melofuse.example.dev/api/auth/spotify/callback',
   SPOTIFY_SCOPES: 'playlist-read-private',
   SPOTIFY_CATALOG_MARKET: 'AR',
   LASTFM_API_KEY: 'lastfm-key',
@@ -60,11 +60,11 @@ describe('validateEnvironment', () => {
   });
 
   it.each([
-    'http://blendify.example.dev',
-    'https://blendify.example.dev/',
-    'https://blendify.example.dev/app',
-    'https://blendify.example.dev?x=1',
-    'blendify.example.dev',
+    'http://melofuse.example.dev',
+    'https://melofuse.example.dev/',
+    'https://melofuse.example.dev/app',
+    'https://melofuse.example.dev?x=1',
+    'melofuse.example.dev',
   ])('rejects FRONTEND_URL %s', (value) => {
     expectInvalid({ FRONTEND_URL: value }, 'FRONTEND_URL must be an https');
   });

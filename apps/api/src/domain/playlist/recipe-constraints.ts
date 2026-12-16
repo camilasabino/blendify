@@ -1,4 +1,4 @@
-import type { PlaylistGeneration } from '@blendify/contracts';
+import type { PlaylistGeneration } from '@melofuse/contracts';
 
 export interface AppliedRecipeConstraints {
   exclusions: PlaylistGeneration['exclusions'];

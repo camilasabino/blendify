@@ -6,14 +6,14 @@ import {
   type StoredGuestResult,
 } from "@/lib/guest-result-storage";
 
-const STORAGE_KEY = "blendify.guestResult";
+const STORAGE_KEY = "melofuse.guestResult";
 const NOW = Date.parse("2026-10-30T12:00:00.000Z");
 
 const result: StoredGuestResult = {
   feature: "mix",
   request: {
     kind: "genre_mix",
-    name: "Blendify · Mix · Jazz",
+    name: "Melofuse · Mix · Jazz",
     description: "",
     genreIds: ["jazz"],
     popularity: "balanced",

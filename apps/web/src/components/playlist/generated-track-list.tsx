@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import type { TrackDto } from '@blendify/contracts'
+import type { TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { SpotifyLink } from '@/components/brand/spotify-link'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'

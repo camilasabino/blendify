@@ -63,7 +63,7 @@ describe('RedisAiSessionRepository', () => {
     await repository.save(TOKEN, SESSION, 60_000);
 
     const [key, value, ttlMs] = cache.setJson.mock.calls[0];
-    expect(key).toMatch(/^blendify:ai:session:[0-9a-f]{64}$/);
+    expect(key).toMatch(/^melofuse:ai:session:[0-9a-f]{64}$/);
     expect(key).not.toContain(TOKEN);
     expect(value).toEqual(SESSION);
     expect(ttlMs).toBe(60_000);
@@ -94,7 +94,7 @@ describe('RedisAiSessionRepository', () => {
     await repository.saveIfUnchanged(TOKEN, SESSION, SESSION.updatedAt, 60_000);
 
     const [key, value, ttlMs, expected] = cache.setJsonIfFields.mock.calls[0];
-    expect(key).toMatch(/^blendify:ai:session:[0-9a-f]{64}$/);
+    expect(key).toMatch(/^melofuse:ai:session:[0-9a-f]{64}$/);
     expect(value).toEqual(SESSION);
     expect(ttlMs).toBe(60_000);
     expect(expected).toEqual({ updatedAt: SESSION.updatedAt });
@@ -108,7 +108,7 @@ describe('RedisAiSessionRepository', () => {
     await repository.releaseRefinementLock(TOKEN, lockId ?? '');
 
     const [lockKey, storedLock, ttlMs] = cache.setIfAbsent.mock.calls[0];
-    expect(lockKey).toMatch(/^blendify:ai:refinement-lock:[0-9a-f]{64}$/);
+    expect(lockKey).toMatch(/^melofuse:ai:refinement-lock:[0-9a-f]{64}$/);
     expect(lockKey).not.toContain(TOKEN);
     expect(storedLock).toBe(lockId);
     expect(ttlMs).toBe(30_000);
@@ -139,7 +139,7 @@ describe('RedisAiSessionRepository', () => {
     await repository.releaseGenerationLock(TOKEN, leaseId ?? '');
 
     const [lockKey, storedLease, ttlMs] = cache.setIfAbsent.mock.calls[0];
-    expect(lockKey).toMatch(/^blendify:ai:generation-lock:[0-9a-f]{64}$/);
+    expect(lockKey).toMatch(/^melofuse:ai:generation-lock:[0-9a-f]{64}$/);
     expect(lockKey).not.toContain(TOKEN);
     expect(leaseId).toMatch(/^[0-9a-f-]{36}$/);
     expect(storedLease).toBe(leaseId);
@@ -170,7 +170,7 @@ describe('RedisAiSessionRepository', () => {
     ).resolves.toBe(true);
 
     const [lockKey, leaseId, ttlMs] = cache.renewIfValue.mock.calls[0];
-    expect(lockKey).toMatch(/^blendify:ai:generation-lock:[0-9a-f]{64}$/);
+    expect(lockKey).toMatch(/^melofuse:ai:generation-lock:[0-9a-f]{64}$/);
     expect(leaseId).toBe('lease-a');
     expect(ttlMs).toBe(5_000);
   });
@@ -181,7 +181,7 @@ describe('RedisAiSessionRepository', () => {
     await repository.saveGenerationOutcome(TOKEN, SESSION, 'attempt-a', 60_000);
 
     const [key, value, ttlMs, expected] = cache.setJsonIfFields.mock.calls[0];
-    expect(key).toMatch(/^blendify:ai:session:[0-9a-f]{64}$/);
+    expect(key).toMatch(/^melofuse:ai:session:[0-9a-f]{64}$/);
     expect(value).toEqual(SESSION);
     expect(ttlMs).toBe(60_000);
     expect(expected).toEqual({
@@ -199,7 +199,7 @@ describe('RedisAiSessionRepository', () => {
     await repository.releaseDestinationClaim(TOKEN, claimId ?? '');
 
     const [key, value, ttlMs] = cache.setIfAbsent.mock.calls[0];
-    expect(key).toMatch(/^blendify:ai:destination-claim:[0-9a-f]{64}$/);
+    expect(key).toMatch(/^melofuse:ai:destination-claim:[0-9a-f]{64}$/);
     expect(key).not.toContain(TOKEN);
     expect(value).toBe(claimId);
     expect(ttlMs).toBe(90_000);
@@ -216,7 +216,7 @@ describe('RedisAiSessionRepository', () => {
     await expect(repository.hasDestinationClaim(TOKEN)).resolves.toBe(true);
 
     const [key, claimId, ttlMs] = cache.renewIfValue.mock.calls[0];
-    expect(key).toMatch(/^blendify:ai:destination-claim:[0-9a-f]{64}$/);
+    expect(key).toMatch(/^melofuse:ai:destination-claim:[0-9a-f]{64}$/);
     expect(claimId).toBe('claim-a');
     expect(ttlMs).toBe(30_000);
     expect(cache.exists).toHaveBeenCalledWith(key);
@@ -228,7 +228,7 @@ describe('RedisAiSessionRepository', () => {
     await repository.savePublishOutcome(TOKEN, SESSION, 'attempt-a', 60_000);
 
     const [key, value, ttlMs, expected] = cache.setJsonIfFields.mock.calls[0];
-    expect(key).toMatch(/^blendify:ai:session:[0-9a-f]{64}$/);
+    expect(key).toMatch(/^melofuse:ai:session:[0-9a-f]{64}$/);
     expect(value).toEqual(SESSION);
     expect(ttlMs).toBe(60_000);
     expect(expected).toEqual({
@@ -248,7 +248,7 @@ describe('RedisAiSessionRepository', () => {
     );
 
     const [key, value, ttlMs, expected] = cache.setJsonIfFields.mock.calls[0];
-    expect(key).toMatch(/^blendify:ai:session:[0-9a-f]{64}$/);
+    expect(key).toMatch(/^melofuse:ai:session:[0-9a-f]{64}$/);
     expect(value).toEqual(SESSION);
     expect(ttlMs).toBe(60_000);
     expect(expected).toEqual({ updatedAt: SESSION.updatedAt });

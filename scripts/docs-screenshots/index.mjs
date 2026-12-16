@@ -76,10 +76,10 @@ async function startWebServer() {
     () => true,
     () => false,
   )
-  if (process.env.BLENDIFY_DOCS_SHOTS_USE_EXISTING === '1') {
+  if (process.env.MELOFUSE_DOCS_SHOTS_USE_EXISTING === '1') {
     if (!probe) {
       throw new Error(
-        `${ORIGIN} is not reachable. Start Vite first or unset BLENDIFY_DOCS_SHOTS_USE_EXISTING.`,
+        `${ORIGIN} is not reachable. Start Vite first or unset MELOFUSE_DOCS_SHOTS_USE_EXISTING.`,
       )
     }
     return null
@@ -182,7 +182,7 @@ async function scrollToPreview(page, offset = 96) {
 function playlistWith(generation, seeds, name, trackList) {
   return {
     name,
-    description: 'Made with Blendify.',
+    description: 'Made with Melofuse.',
     generation: { ...baseGeneration, ...generation, filters: noFilters },
     seeds,
     tracks: trackList,
@@ -216,8 +216,8 @@ function aiState(kind) {
     const list = tracks(30, seeds)
     state.execution.playlist = {
       ...state.execution.playlist,
-      name: 'Blendify · Mix · The Lantern Cartel + Mira Vale',
-      description: 'Made with Blendify from The Lantern Cartel and Mira Vale.',
+      name: 'Melofuse · Mix · The Lantern Cartel + Mira Vale',
+      description: 'Made with Melofuse from The Lantern Cartel and Mira Vale.',
       seeds: seeds.map((a) => ({ type: 'artist', ...a })),
       tracks: list,
       coverArtwork: { imageUrl: cover(2), spotifyUrl: 'https://open.spotify.com/album/syn-album-2' },
@@ -249,7 +249,7 @@ function scenes({ browser, terms }) {
       playlistTitle: null,
     })
     await scene.page.addInitScript({
-      content: `sessionStorage.setItem('blendify.aiSession', ${JSON.stringify(stored)})`,
+      content: `sessionStorage.setItem('melofuse.aiSession', ${JSON.stringify(stored)})`,
     })
     await scene.page.route(`${API}/ai/sessions/${AI_REVIEW_SESSION_ID}`, (r) =>
       r.fulfill({ json: aiState(kind) }),
@@ -281,8 +281,8 @@ function scenes({ browser, terms }) {
       async prepare(page) {
         const seeds = ARTISTS.slice(0, 3)
         await mockPreview(page, 'mix', {
-          name: 'Blendify · Mix · The Lantern Cartel + Mira Vale + Northern Arcade',
-          description: 'Made with Blendify.',
+          name: 'Melofuse · Mix · The Lantern Cartel + Mira Vale + Northern Arcade',
+          description: 'Made with Melofuse.',
           generation: { ...baseGeneration, kind: 'artist_mix', tracksPerSeed: 10, seeds, filters: noFilters },
           seeds: seeds.map((a) => ({ type: 'artist', ...a })),
           tracks: tracks(30, seeds),
@@ -301,8 +301,8 @@ function scenes({ browser, terms }) {
       async prepare(page) {
         const genres = [GENRES[0], GENRES[6], GENRES[2]]
         await mockPreview(page, 'mix', {
-          name: 'Blendify · Mix · Indie Rock + Dream Pop + Synthwave',
-          description: 'Made with Blendify.',
+          name: 'Melofuse · Mix · Indie Rock + Dream Pop + Synthwave',
+          description: 'Made with Melofuse.',
           generation: { ...baseGeneration, kind: 'genre_mix', tracksPerSeed: 10, seeds: genres, filters: noFilters },
           seeds: genres.map((g) => ({ type: 'genre', id: g.id, name: g.name })),
           tracks: tracks(30, ARTISTS.slice(2, 7)),
@@ -326,7 +326,7 @@ function scenes({ browser, terms }) {
           playlistWith(
             { kind: 'discover_artist', targetTrackCount: 25, seed: artist },
             [{ type: 'artist', ...artist }],
-            'Blendify · Discover · Echo Meridian',
+            'Melofuse · Discover · Echo Meridian',
             tracks(25, ARTISTS.slice(0, 5)),
           ),
         )
@@ -353,7 +353,7 @@ function scenes({ browser, terms }) {
           playlistWith(
             { kind: 'discover_track', targetTrackCount: 25, seed },
             [{ type: 'track', ...seed }],
-            `Blendify · Discover · ${song.name}`,
+            `Melofuse · Discover · ${song.name}`,
             tracks(25, ARTISTS.slice(0, 5)),
           ),
         )
@@ -389,8 +389,8 @@ function scenes({ browser, terms }) {
       async prepare(page) {
         const seeds = ARTISTS.slice(0, 2)
         await mockPreview(page, 'mix', {
-          name: 'Blendify · Mix · The Lantern Cartel + Mira Vale',
-          description: 'Made with Blendify.',
+          name: 'Melofuse · Mix · The Lantern Cartel + Mira Vale',
+          description: 'Made with Melofuse.',
           generation: {
             ...baseGeneration,
             kind: 'artist_mix',
@@ -526,7 +526,7 @@ async function renderHero(browser, landingPng, heroPng) {
 
 const options = parseArgs(process.argv.slice(2))
 await mkdir(options.out, { recursive: true })
-const work = await mkdtemp(path.join(tmpdir(), 'blendify-docs-shots-'))
+const work = await mkdtemp(path.join(tmpdir(), 'melofuse-docs-shots-'))
 const terms = await termsVersion()
 const vite = await startWebServer()
 const browser = await chromium.launch()

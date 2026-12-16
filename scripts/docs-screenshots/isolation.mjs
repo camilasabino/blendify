@@ -1,5 +1,5 @@
 export const ORIGIN =
-  process.env.BLENDIFY_DOCS_SHOTS_ORIGIN?.replace(/\/$/, '') ||
+  process.env.MELOFUSE_DOCS_SHOTS_ORIGIN?.replace(/\/$/, '') ||
   'http://127.0.0.1:5173'
 export const ARTWORK_HOST = 'artwork.synthetic.test'
 

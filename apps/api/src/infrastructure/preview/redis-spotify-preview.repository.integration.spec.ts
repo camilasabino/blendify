@@ -72,7 +72,7 @@ describeWithRedis('RedisSpotifyPreviewRepository against real Redis', () => {
 
     await expect(repository.find(preview.id)).resolves.toEqual(preview);
     const client = connection.readyClient()!;
-    const key = `blendify:preview:spotify:v1:${preview.id}`;
+    const key = `melofuse:preview:spotify:v1:${preview.id}`;
     const before = await client.pttl(key);
     await sleep(300);
     await repository.find(preview.id);
@@ -105,7 +105,7 @@ describeWithRedis('RedisSpotifyPreviewRepository against real Redis', () => {
     );
     const ttl = await connection
       .readyClient()!
-      .pttl(`blendify:preview:spotify:v1:${preview.id}:destination`);
+      .pttl(`melofuse:preview:spotify:v1:${preview.id}:destination`);
     expect(ttl).toBeGreaterThan(PUBLICATION_OUTCOME_RETENTION_MS - 5_000);
   });
 

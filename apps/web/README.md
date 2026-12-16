@@ -1,8 +1,8 @@
-# Blendify Web
+# Melofuse Web
 
-React 19 single-page app for Blendify, built with Vite. It renders the
+React 19 single-page app for Melofuse, built with Vite. It renders the
 product (Mix, Discover, Create with AI, Library, Stats) and talks only to the
-Blendify API.
+Melofuse API.
 
 Product overview and setup: [root README](../../README.md). Deployment:
 [`docs/deployment.md`](../../docs/deployment.md).
@@ -107,7 +107,7 @@ Zod, Tailwind CSS 4, and Zustand.
 - **Zustand** holds `stores/playlist-run-store.ts` (the single in-flight or
   finished Mix/Discover run, including its Spotify preview and save state, which
   survives navigation inside the app; a Spotify preview also survives a refresh
-  through the `blendify.spotifyPreview` reference in `sessionStorage`, restored
+  through the `melofuse.spotifyPreview` reference in `sessionStorage`, restored
   with `GET /api/previews/:previewId`), `stores/generation-store.ts` (epoch and
   `AbortController` for Create with AI) and `stores/auth-store.ts` (current
   user; its migration to TanStack Query is tracked in the code conventions).
@@ -116,7 +116,7 @@ Zod, Tailwind CSS 4, and Zustand.
 - **i18n**: English, Spanish, and Brazilian Portuguese in `src/i18n/locales/`.
   `?lang=en|es|pt` selects a language (see the root README).
 - **Contracts**: request and response types are inferred from
-  `@blendify/contracts`; `src/lib/api.ts` parses responses with its schemas.
+  `@melofuse/contracts`; `src/lib/api.ts` parses responses with its schemas.
 
 ## Configuration
 
@@ -134,23 +134,23 @@ local origin; Spotify rejects `localhost` redirect URIs.
 
 ## Commands
 
-Run from the repository root, or with `-w @blendify/web`:
+Run from the repository root, or with `-w @melofuse/web`:
 
 ```bash
 npm run dev:web                 # Vite on http://127.0.0.1:5173
 npm run build:web               # build contracts, typecheck, bundle
 npm run test:web                # Vitest (jsdom)
 npm run test:cov:web            # Vitest coverage (gitignored apps/web/coverage/)
-npm run lint -w @blendify/web   # oxlint
+npm run lint -w @melofuse/web   # oxlint
 npm run test:e2e                # Playwright (Chromium)
-npm run visual:ai -w @blendify/web   # Create with AI screenshots for manual review
+npm run visual:ai -w @melofuse/web   # Create with AI screenshots for manual review
 ```
 
 ## Tests
 
 Vitest with Testing Library covers components, hooks, and pages. The
 Playwright suite in `e2e/` drives a real browser against the dev server and
-mocks Blendify's own API with `page.route` (`e2e/fixtures/`). It never reaches
+mocks Melofuse's own API with `page.route` (`e2e/fixtures/`). It never reaches
 Spotify, Last.fm, Soundiiz, or an AI provider, and it must stay that way.
 
 ### Credential hygiene
@@ -190,7 +190,7 @@ and full URLs. Video and HAR are off, and tests do not write a Playwright
 Playwright MCP and Chrome DevTools are outside this repo. Their network and
 storage panes can show a live secret. Record method, host, path, status, and
 request id from the sanitized diagnostic instead of copying that pane. When
-checking the `blendify_session` cookie flags, write down `HttpOnly`, `Secure`,
+checking the `melofuse_session` cookie flags, write down `HttpOnly`, `Secure`,
 `SameSite`, `Path`, and `Domain` only.
 
 ## Layout

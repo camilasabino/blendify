@@ -47,7 +47,7 @@ import {
   type TrackDto,
   type UserDto,
   type UserUsageStats,
-} from "@blendify/contracts";
+} from "@melofuse/contracts";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
 
@@ -103,7 +103,7 @@ export type {
   DiscoverTrackTarget,
   RankedSeedUsage,
   TermsStatus,
-} from "@blendify/contracts";
+} from "@melofuse/contracts";
 
 export type SimilarArtistSuggestion = {
   name: string;

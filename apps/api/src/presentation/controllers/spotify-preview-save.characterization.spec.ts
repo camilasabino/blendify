@@ -8,7 +8,7 @@ import {
   SpotifyPreviewStreamEventSchema,
   type SpotifyPreviewDto,
   type SpotifyPreviewStreamEvent,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
 import { PublishPlaylistService } from '@/application/services/publish-playlist.service';
@@ -365,8 +365,8 @@ describe('Spotify Mode preview and save characterization', () => {
       const { playlist } = await preview('mix', artistMixBody);
 
       expect(playlist).toMatchObject({
-        name: 'Blendify · Mix · Sade + Massive Attack',
-        description: 'Made with Blendify from Sade and Massive Attack.',
+        name: 'Melofuse · Mix · Sade + Massive Attack',
+        description: 'Made with Melofuse from Sade and Massive Attack.',
         seeds: [
           {
             type: 'artist',
@@ -584,8 +584,8 @@ describe('Spotify Mode preview and save characterization', () => {
       const { previewId, playlist } = await preview('mix', genreMixBody);
 
       expect(playlist).toMatchObject({
-        name: 'Blendify · Mix · Jazz',
-        description: 'Made with Blendify from Jazz.',
+        name: 'Melofuse · Mix · Jazz',
+        description: 'Made with Melofuse from Jazz.',
         seeds: [{ type: 'genre', id: 'jazz', name: 'Jazz' }],
         generation: {
           version: 2,
@@ -659,7 +659,7 @@ describe('Spotify Mode preview and save characterization', () => {
         popularity: 'balanced',
       });
 
-      expect(playlist.name).toBe('Blendify · Mix · Jazz · Argentina');
+      expect(playlist.name).toBe('Melofuse · Mix · Jazz · Argentina');
       expect(playlist.generation).toMatchObject({
         kind: 'genre_mix',
         seeds: [{ id: 'jazz', name: 'Jazz' }],
@@ -753,8 +753,8 @@ describe('Spotify Mode preview and save characterization', () => {
       );
 
       expect(playlist).toMatchObject({
-        name: 'Blendify · Discover · Sade',
-        description: 'In the orbit of Sade. Made with Blendify.',
+        name: 'Melofuse · Discover · Sade',
+        description: 'In the orbit of Sade. Made with Melofuse.',
         seeds: [
           {
             type: 'artist',
@@ -838,8 +838,8 @@ describe('Spotify Mode preview and save characterization', () => {
       });
 
       expect(playlist).toMatchObject({
-        name: 'Blendify · Discover · Smooth Operator',
-        description: 'Around “Smooth Operator” by Sade. Made with Blendify.',
+        name: 'Melofuse · Discover · Smooth Operator',
+        description: 'Around “Smooth Operator” by Sade. Made with Melofuse.',
         seeds: [
           {
             type: 'track',

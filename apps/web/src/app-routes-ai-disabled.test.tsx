@@ -79,7 +79,7 @@ describe('Create with AI disabled', () => {
 
   it('refuses a stored Create with AI return target', async () => {
     sessionStorage.setItem(
-      'blendify.appReturnTo',
+      'melofuse.appReturnTo',
       JSON.stringify({ target: '/app/ai', markedAt: Date.now() }),
     )
     await renderAppWithAiCreationDisabled('/app')
@@ -90,6 +90,6 @@ describe('Create with AI disabled', () => {
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/app$/)
-    expect(sessionStorage.getItem('blendify.appReturnTo')).toBeNull()
+    expect(sessionStorage.getItem('melofuse.appReturnTo')).toBeNull()
   })
 })

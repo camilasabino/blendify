@@ -50,12 +50,12 @@ jobs:
       - run: npm ci
       - run: npm run check:railway
       - run: npm run test:scripts
-      - run: npm run prisma:generate -w @blendify/api
+      - run: npm run prisma:generate -w @melofuse/api
       - run: npm run format:check
       - run: npm run lint
       - run: npm run build
         env:
-          VITE_API_URL: https://api.blendifymusic.com
+          VITE_API_URL: https://api.melofuse.app
 
   test-contracts:
     name: test-contracts
@@ -71,7 +71,7 @@ jobs:
           cache: npm
       - run: npm ci
       - id: coverage
-        run: npm run test:cov -w @blendify/contracts
+        run: npm run test:cov -w @melofuse/contracts
       # These steps follow the coverage command. They stay skipped when setup
       # fails first, and a green command with no report still fails the job.
       - name: Write contracts coverage summary
@@ -138,7 +138,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run prisma:generate -w @blendify/api
+      - run: npm run prisma:generate -w @melofuse/api
       - id: coverage
         run: npm run test:cov:api
         env:

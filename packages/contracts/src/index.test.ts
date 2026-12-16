@@ -360,7 +360,7 @@ describe("selection filter contracts", () => {
     });
   });
 
-  it("supports artist-level filters only where Blendify discovers the artists", () => {
+  it("supports artist-level filters only where Melofuse discovers the artists", () => {
     expect(SELECTION_FILTER_SUPPORT).toEqual({
       artist_mix: {
         region: false,
@@ -739,8 +739,8 @@ describe("guest generation contracts", () => {
   });
 
   const generated = {
-    name: "Blendify · Mix · Sade",
-    description: "Made with Blendify from Sade.",
+    name: "Melofuse · Mix · Sade",
+    description: "Made with Melofuse from Sade.",
     generation: {
       version: 2,
       exclusions: { artists: [], tracks: [] },
@@ -1050,7 +1050,7 @@ describe("discover track targets", () => {
       expect(PlaylistGenerationSchema.parse(trackRecipe)).toEqual(trackRecipe);
       expect(
         GeneratedPlaylistSchema.parse({
-          name: "Blendify · Discover · Sade",
+          name: "Melofuse · Discover · Sade",
           description: "In the orbit of Sade.",
           generation: artistRecipe,
           seeds: [{ type: "artist", id: "artist-1", name: "Sade" }],
@@ -1086,10 +1086,10 @@ describe("Spotify provider failure contracts", () => {
     expect(
       SpotifyThrottleDetailsSchema.parse({
         retryAfterSeconds: 20,
-        retryAfterSource: "blendify",
+        retryAfterSource: "melofuse",
         reason: "rate_limit",
       }).retryAfterSource,
-    ).toBe("blendify");
+    ).toBe("melofuse");
     expect(
       SpotifyThrottleDetailsSchema.safeParse({
         retryAfterSeconds: 0,
@@ -1132,7 +1132,7 @@ describe("Spotify provider failure contracts", () => {
       SpotifyFailureDetailsSchema.safeParse({
         ...base,
         retryAfterSeconds: 30,
-        retryAfterSource: "blendify",
+        retryAfterSource: "melofuse",
       }).success,
     ).toBe(false);
     expect(

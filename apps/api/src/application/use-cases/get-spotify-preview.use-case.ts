@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { SpotifyPreviewStateDto } from '@blendify/contracts';
+import type { SpotifyPreviewStateDto } from '@melofuse/contracts';
 import { PreviewError } from '@/domain/errors/preview.error';
 import type { SpotifyPreviewDestinationRecord } from '@/domain/preview/spotify-preview';
 import {

@@ -140,7 +140,7 @@ function playlist(): Playlist {
     id: 'local-1',
     userId: USER.id,
     name: 'Saved name',
-    description: 'Made with Blendify.',
+    description: 'Made with Melofuse.',
     seeds: [{ type: 'artist', id: 'a1', name: 'Artist' }],
     tracks: [
       fromTrackResponse({

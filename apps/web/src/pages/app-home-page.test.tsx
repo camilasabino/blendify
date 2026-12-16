@@ -138,7 +138,7 @@ describe('Create home', () => {
         '/app/discover',
         '/app/ai',
       ])
-      expect(screen.queryByText('Also in Blendify')).toBeNull()
+      expect(screen.queryByText('Also in Melofuse')).toBeNull()
       expect(screen.queryByRole('link', { name: /Stats/ })).toBeNull()
       expect(
         screen.queryByRole('button', { name: 'Connect Spotify' }),

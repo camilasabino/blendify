@@ -11,7 +11,7 @@ import type {
   GenerationProgress,
   PlaylistTransferDto,
   PublishAiPlaylistRequest,
-} from "@blendify/contracts";
+} from "@melofuse/contracts";
 import {
   api,
   ApiError,

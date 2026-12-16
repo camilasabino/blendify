@@ -1,4 +1,4 @@
-import type { AiGenerationUnmetConstraint } from '@blendify/contracts';
+import type { AiGenerationUnmetConstraint } from '@melofuse/contracts';
 import type { AiIntent } from './ai-intent';
 import { unsatisfiedRefinementConstraints } from './ai-refinement-constraints';
 import type { AiGenerationResult } from './ai-session';
@@ -33,8 +33,8 @@ function result(input: {
 }): AiGenerationResult {
   return {
     playlist: {
-      name: 'Blendify · Mix',
-      description: 'Made with Blendify.',
+      name: 'Melofuse · Mix',
+      description: 'Made with Melofuse.',
       seeds: [],
       tracks: Array.from({ length: input.trackCount }, (_, index) => ({
         id: `t${index}`,

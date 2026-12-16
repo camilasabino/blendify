@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Manage shared local Postgres/Redis for every Blendify Git worktree.
+# Manage shared local Postgres/Redis for every Melofuse Git worktree.
 # Usage:
 #   ./scripts/infra.sh start
 #   ./scripts/infra.sh stop
@@ -12,7 +12,7 @@ source "$SCRIPT_DIR/_common.sh"
 
 usage() {
   echo "Usage: ./scripts/infra.sh <start|stop|status>"
-  echo "  Shared Compose project: $BLENDIFY_COMPOSE_PROJECT"
+  echo "  Shared Compose project: $MELOFUSE_COMPOSE_PROJECT"
   echo "  start   Create or reuse Postgres/Redis; wait until healthy."
   echo "  stop    Stop containers without deleting volumes."
   echo "  status  Show containers, volumes, and orphan worktree volumes."
@@ -23,12 +23,12 @@ usage() {
 cmd="${1:-}"
 case "$cmd" in
   start)
-    echo "==> Starting shared Blendify infra"
+    echo "==> Starting shared Melofuse infra"
     ensure_infra_up
     echo "✓ Infra is up (127.0.0.1:5432 Postgres, 127.0.0.1:6379 Redis)"
     ;;
   stop)
-    echo "==> Stopping shared Blendify infra"
+    echo "==> Stopping shared Melofuse infra"
     stop_infra
     echo "✓ Infra stopped (volumes kept)"
     ;;

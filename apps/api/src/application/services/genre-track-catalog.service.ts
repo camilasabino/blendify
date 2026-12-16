@@ -3,7 +3,7 @@ import {
   emptySelectionFilters,
   type PopularityMode,
   type SelectionFilters,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { pickUniqueArtistMatch } from '@/domain/artist/artist-name-match';
 import { Artist } from '@/domain/artist/artist.entity';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';

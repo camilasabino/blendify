@@ -39,8 +39,8 @@ export default defineRailway(() => {
       ],
     },
     deploy: {
-      preDeployCommand: ['npm run prisma:deploy -w @blendify/api'],
-      startCommand: 'npm run start:prod -w @blendify/api',
+      preDeployCommand: ['npm run prisma:deploy -w @melofuse/api'],
+      startCommand: 'npm run start:prod -w @melofuse/api',
       healthcheckPath: '/api/health',
       healthcheckTimeout: 120,
       numReplicas: 1,
@@ -50,9 +50,9 @@ export default defineRailway(() => {
       RAILPACK_NODE_NPM_INSTALL: 'npm ci',
       NODE_ENV: 'production',
       PORT: '8080',
-      FRONTEND_URL: 'https://blendifymusic.com',
+      FRONTEND_URL: 'https://melofuse.app',
       SPOTIFY_REDIRECT_URI:
-        'https://api.blendifymusic.com/api/auth/spotify/callback',
+        'https://api.melofuse.app/api/auth/spotify/callback',
       SPOTIFY_SCOPES:
         'playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state',
       SPOTIFY_CATALOG_MARKET: 'AR',
@@ -105,5 +105,5 @@ export default defineRailway(() => {
     },
   })
 
-  return project('Blendify', { resources: [db, cache, api, ai] })
+  return project('Melofuse', { resources: [db, cache, api, ai] })
 })

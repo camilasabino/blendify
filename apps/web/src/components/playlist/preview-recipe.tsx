@@ -1,4 +1,4 @@
-import type { PlaylistGeneration } from '@blendify/contracts'
+import type { PlaylistGeneration } from '@melofuse/contracts'
 import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import {

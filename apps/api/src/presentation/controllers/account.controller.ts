@@ -1,7 +1,7 @@
 import { Controller, Delete, Res, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import type { OkResponse } from '@blendify/contracts';
+import type { OkResponse } from '@melofuse/contracts';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { AuthService } from '@/infrastructure/auth/auth.service';
 import { DeleteAccountUseCase } from '@/application/use-cases/delete-account.use-case';
@@ -25,7 +25,7 @@ export class AccountController {
   @Delete()
   @ApiOperation({
     summary:
-      'Permanently delete the signed-in Blendify account and all its data.',
+      'Permanently delete the signed-in Melofuse account and all its data.',
   })
   async remove(
     @CurrentUser() user: User,

@@ -20,8 +20,8 @@ const PREVIEW_ID = "AbCdEfGhIjKlMnOpQrSt_-";
 const EXPIRES_AT = "2026-10-30T12:30:00.000Z";
 
 const PLAYLIST = {
-  name: "Blendify · Mix · Sade",
-  description: "Made with Blendify from Sade.",
+  name: "Melofuse · Mix · Sade",
+  description: "Made with Melofuse from Sade.",
   generation: {
     version: 2,
     exclusions: { artists: [], tracks: [] },

@@ -6,7 +6,7 @@ import {
   type PreservationConstraints,
   type PreservationPatch,
   type TrackListPatch,
-} from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts/ai-service';
 import type { AiIntent, AiTrackReference } from './ai-intent';
 import { aiGenreKey } from './ai-genre-seeds';
 import {

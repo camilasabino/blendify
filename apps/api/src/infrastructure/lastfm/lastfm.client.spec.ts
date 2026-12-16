@@ -95,7 +95,7 @@ describe('LastFmClient tag discovery', () => {
       { name: 'argentina', count: 82 },
     ]);
     expect(setJson).toHaveBeenCalledWith(
-      'blendify:lastfm:artist-tags:name:charly garcía',
+      'melofuse:lastfm:artist-tags:name:charly garcía',
       tags,
       expect.any(Number),
     );
@@ -125,7 +125,7 @@ describe('LastFmClient tag discovery', () => {
       client().getTopTracksForArtist({ name: 'Nobody' }, 50),
     ).resolves.toEqual([]);
     expect(setJson).toHaveBeenCalledWith(
-      'blendify:lastfm:artist-tracks:name:nobody|50',
+      'melofuse:lastfm:artist-tracks:name:nobody|50',
       [],
       30 * 60 * 1000,
     );
@@ -162,7 +162,7 @@ describe('LastFmClient tag discovery', () => {
     expect(requestParams()).not.toHaveProperty('artist');
     expect(requestParams()).not.toHaveProperty('autocorrect');
     expect(cachedKeys()).toEqual([
-      'blendify:lastfm:artist-tags:mbid:mbid-argentine-band',
+      'melofuse:lastfm:artist-tags:mbid:mbid-argentine-band',
     ]);
   });
 
@@ -216,12 +216,12 @@ describe('LastFmClient tag discovery', () => {
       undefined,
     ]);
     expect(cachedKeys()).toEqual([
-      'blendify:lastfm:artist-tags:mbid:mbid-argentine-band',
-      'blendify:lastfm:artist-tags:mbid:mbid-other-artist',
-      'blendify:lastfm:artist-tags:name:sui generis',
-      'blendify:lastfm:artist-tracks:mbid:mbid-argentine-band|50',
-      'blendify:lastfm:artist-tracks:mbid:mbid-other-artist|50',
-      'blendify:lastfm:artist-tracks:name:sui generis|50',
+      'melofuse:lastfm:artist-tags:mbid:mbid-argentine-band',
+      'melofuse:lastfm:artist-tags:mbid:mbid-other-artist',
+      'melofuse:lastfm:artist-tags:name:sui generis',
+      'melofuse:lastfm:artist-tracks:mbid:mbid-argentine-band|50',
+      'melofuse:lastfm:artist-tracks:mbid:mbid-other-artist|50',
+      'melofuse:lastfm:artist-tracks:name:sui generis|50',
     ]);
   });
 

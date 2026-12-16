@@ -37,7 +37,7 @@ ENABLED = {"OTEL_SDK_DISABLED": "false"}
 INTERPRET_ROUTE = "/v1/intent/interpret"
 REFINEMENT_ROUTE = "/v1/refinement/plan"
 EVENT_LOGGER = "app.observability.model_call_log"
-REQUEST_ID_ATTRIBUTE = "blendify.request_id"
+REQUEST_ID_ATTRIBUTE = "melofuse.request_id"
 REQUEST_ID = "3f1c2a9e-7b4d-4e8a-9c1f-2d6b5e8a7c30"
 OTHER_REQUEST_ID = "9b2e4c6a-1d3f-4a5b-8c7d-0e1f2a3b4c5d"
 TRACE_ID = "0af7651916cd43dd8448eb211c80319c"
@@ -179,7 +179,7 @@ def test_valid_parent_context_continues_the_upstream_trace(settings: Settings) -
 
     with TestClient(app) as client:
         status = _interpret(
-            client, {"traceparent": _traceparent(), "tracestate": "blendify=upstream"}
+            client, {"traceparent": _traceparent(), "tracestate": "melofuse=upstream"}
         )
 
     span = _server_span(exporter)
@@ -188,7 +188,7 @@ def test_valid_parent_context_continues_the_upstream_trace(settings: Settings) -
     assert span.parent is not None
     assert span.parent.is_remote
     assert format_span_id(span.parent.span_id) == PARENT_SPAN_ID
-    assert span.context.trace_state.get("blendify") == "upstream"
+    assert span.context.trace_state.get("melofuse") == "upstream"
 
 
 @pytest.mark.parametrize(

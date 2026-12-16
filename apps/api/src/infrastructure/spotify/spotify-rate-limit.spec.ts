@@ -207,7 +207,7 @@ describe('spotify-rate-limit cooldown window', () => {
 
     for (let at = 1_000; at < 20_000; at += 1_000) {
       await expect(requestAt(at)).resolves.toEqual({
-        wait: { seconds: (20_000 - at) / 1000, source: 'blendify' },
+        wait: { seconds: (20_000 - at) / 1000, source: 'melofuse' },
       });
     }
     expect(sentAt).toEqual([0]);

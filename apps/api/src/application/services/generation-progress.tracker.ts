@@ -1,4 +1,4 @@
-import type { GenerationPhase, GenerationProgress } from '@blendify/contracts';
+import type { GenerationPhase, GenerationProgress } from '@melofuse/contracts';
 
 /**
  * Stage weights: preparation 0–10, search 10–90.

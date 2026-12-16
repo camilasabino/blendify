@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { GeneratedPlaylistDto } from '@blendify/contracts'
+import type { GeneratedPlaylistDto } from '@melofuse/contracts'
 import App from '@/App'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 import {
@@ -31,8 +31,8 @@ vi.mock('@/lib/playlist-cover', () => ({
 
 type User = ReturnType<typeof userEvent.setup>
 
-const SPOTIFY_STORAGE_KEY = 'blendify.spotifyPreview'
-const GUEST_STORAGE_KEY = 'blendify.guestResult'
+const SPOTIFY_STORAGE_KEY = 'melofuse.spotifyPreview'
+const GUEST_STORAGE_KEY = 'melofuse.guestResult'
 const SOUNDIIZ_URL = 'https://soundiiz.com/go/import-playlist/abcdefghijklmnop'
 const SAVE_ROUTE = `POST /api/previews/${PREVIEW_ID}/save`
 
@@ -89,7 +89,7 @@ async function generateJazzMix(user: User, submitLabel: string) {
   await user.click(await screen.findByRole('radio', { name: 'Genres' }))
   await user.click(await screen.findByRole('button', { name: /Jazz/ }))
   await user.click(screen.getByRole('button', { name: submitLabel }))
-  await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+  await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 }
 
 function reload(route = '/app/mix') {
@@ -207,7 +207,7 @@ describe('Preview curation in Spotify Mode', () => {
     first.unmount()
 
     reload()
-    await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
     expect(screen.queryByText('Second Light')).toBeNull()
     expect(screen.getByText('2 songs · 15 min')).toBeVisible()
 
@@ -292,7 +292,7 @@ describe('Preview curation in Guest Mode', () => {
     first.unmount()
 
     reload()
-    const heading = await screen.findByRole('heading', { name: 'Blendify · Mix · Jazz' })
+    const heading = await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
     const result = heading.closest('section') as HTMLElement
     expect(within(result).queryByText('Third Room')).toBeNull()
     expect(within(result).getByText('2 songs · 19 min')).toBeVisible()

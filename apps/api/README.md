@@ -1,6 +1,6 @@
-# Blendify API
+# Melofuse API
 
-NestJS 11 backend for Blendify and the only public backend in the system. It
+NestJS 11 backend for Melofuse and the only public backend in the system. It
 serves the web app, owns authentication and sessions, talks to Spotify,
 Last.fm, and Soundiiz, and is the sole caller of the private AI service.
 
@@ -41,9 +41,9 @@ call Spotify nor return Spotify content.
 
 `TermsAcceptanceGuard` is a global guard registered after `SpotifyAccessGuard`:
 every route requires acceptance of the current `TERMS_VERSION` (from
-`@blendify/contracts`) unless marked `@TermsExempt()` (auth, account, health,
+`@melofuse/contracts`) unless marked `@TermsExempt()` (auth, account, health,
 Stats reset and `POST /api/terms/accept`). Signed-in users are checked against
-`users.termsVersion`; anonymous callers against the signed `blendify_terms`
+`users.termsVersion`; anonymous callers against the signed `melofuse_terms`
 cookie. Missing acceptance returns `TERMS_ACCEPTANCE_REQUIRED` (403); a stale
 version in `POST /api/terms/accept` returns `TERMS_VERSION_MISMATCH` (409). The
 OAuth callback refuses to create a new account without acceptance
@@ -88,7 +88,7 @@ in PostgreSQL, encrypted with AES-256-GCM (`SPOTIFY_TOKEN_ENCRYPTION_KEY`). A
 rejected (revoked, expired or replaced) authorization is detected on refresh and
 by a daily check; the tokens are removed and the user reconnects, and nothing is
 deleted automatically. See
-[`docs/deployment.md`](../../docs/deployment.md#23-spotify-oauth-lifecycle-and-security). The browser only holds the `blendify_session` cookie:
+[`docs/deployment.md`](../../docs/deployment.md#23-spotify-oauth-lifecycle-and-security). The browser only holds the `melofuse_session` cookie:
 `HttpOnly`, `Secure`, `SameSite=Lax`, host-only, a 7-day signed JWT. Requests
 that change state are checked by `OriginCsrfGuard` against `FRONTEND_URL`.
 
@@ -100,7 +100,7 @@ session id in the URL is derived one way. See
 ## Shared contracts
 
 Request, response, and error shapes come from
-[`@blendify/contracts`](../../packages/contracts/README.md); the API infers
+[`@melofuse/contracts`](../../packages/contracts/README.md); the API infers
 types from the same Zod schemas as the web app. Domain entities may
 intentionally differ from wire DTOs.
 
@@ -108,9 +108,9 @@ intentionally differ from wire DTOs.
 
 Requirements: Node 22, Docker for PostgreSQL 18 and Redis 7, a Spotify
 Developer app, and a Last.fm API key (see the root README for the redirect URI
-and scopes). Local Compose is a shared project (`blendify`) across Git
+and scopes). Local Compose is a shared project (`melofuse`) across Git
 worktrees; it binds both databases to `127.0.0.1` and uses the PostgreSQL 18
-volume layout (`blendify_blendify_pg18_data` at `/var/lib/postgresql`).
+volume layout (`melofuse_melofuse_pg18_data` at `/var/lib/postgresql`).
 
 ```bash
 npm ci                                       # from the repository root
@@ -136,7 +136,7 @@ Swagger is served at `/api/docs` outside production only.
 
 ```bash
 npm run db:migrate                   # prisma migrate dev (local only)
-npm run prisma:deploy -w @blendify/api   # prisma migrate deploy (what production runs)
+npm run prisma:deploy -w @melofuse/api   # prisma migrate deploy (what production runs)
 ```
 
 Never run `migrate dev`, `db push`, or `migrate reset` against production.
@@ -148,9 +148,9 @@ Migrations must be expand-only; see the runbook.
 npm run dev:api                            # watch mode (from the root)
 npm run test:api                           # Jest
 npm run test:cov:api                       # Jest coverage (gitignored apps/api/coverage/)
-npm test -w @blendify/api -- path/to/file.spec.ts
-npm run lint -w @blendify/api              # ESLint
-npm run format:check -w @blendify/api      # Prettier
+npm test -w @melofuse/api -- path/to/file.spec.ts
+npm run lint -w @melofuse/api              # ESLint
+npm run format:check -w @melofuse/api      # Prettier
 npm run build:api                          # contracts, Prisma client, Nest build
 ```
 

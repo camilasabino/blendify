@@ -4,7 +4,7 @@ import {
   PlaylistRepositoryPort,
 } from '@/domain/repositories/playlist.repository.port';
 import { toPlaylistSummary } from '@/application/dto/playlist-response.dto';
-import type { PlaylistLibraryPage } from '@blendify/contracts';
+import type { PlaylistLibraryPage } from '@melofuse/contracts';
 
 @Injectable()
 export class ListLibraryPlaylistsUseCase {

@@ -5,7 +5,7 @@ import type {
   AiSeedNotFound,
   PlaylistGeneration,
   SpotifyWaitSource,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type {
   AiIntent,
   AiIntentClarification,

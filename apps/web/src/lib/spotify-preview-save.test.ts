@@ -99,7 +99,7 @@ describe('saving a preview', () => {
     })
     const id = previewReady()
     store().setTitle(id, '  Evening jazz  ')
-    localStorage.setItem('blendify.persistToLibrary', 'false')
+    localStorage.setItem('melofuse.persistToLibrary', 'false')
 
     await savePlaylistPreview(queryClient)
 

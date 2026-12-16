@@ -1,6 +1,6 @@
 import { DOCUMENT_TITLE, detectLocale, parseLocaleFromSearch } from './use-locale'
 
-const STORAGE_KEY = 'blendify.locale'
+const STORAGE_KEY = 'melofuse.locale'
 
 function createMemoryStorage(): Storage {
   const data = new Map<string, string>()

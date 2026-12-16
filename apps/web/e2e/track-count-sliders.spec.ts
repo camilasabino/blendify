@@ -4,7 +4,7 @@ import { guestJazzPlaylist } from "./fixtures/playlists";
 
 const discoverPlaylist = {
   ...guestJazzPlaylist,
-  name: "Blendify · Discover · Sade",
+  name: "Melofuse · Discover · Sade",
   generation: {
     version: 2,
     exclusions: { artists: [], tracks: [] },
@@ -180,7 +180,7 @@ test.describe("Track count sliders", () => {
     await expect(slider).toBeDisabled();
     releaseGeneration();
     await expect(
-      page.getByRole("heading", { name: "Blendify · Mix · Jazz" }),
+      page.getByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
   });
 

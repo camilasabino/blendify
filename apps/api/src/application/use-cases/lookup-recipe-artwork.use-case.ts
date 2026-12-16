@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { RecipeArtwork, RecipeArtworkRequest } from '@blendify/contracts';
+import type { RecipeArtwork, RecipeArtworkRequest } from '@melofuse/contracts';
 import { isFatalCatalogError } from '@/domain/genre/catalog-resolve';
 import {
   CATALOG_PROVIDER_FACTORY,

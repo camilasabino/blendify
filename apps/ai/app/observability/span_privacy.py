@@ -13,15 +13,15 @@ from opentelemetry.semconv.attributes.http_attributes import HTTP_ROUTE
 from opentelemetry.trace import Link, Status
 from opentelemetry.util.types import AttributeValue
 
-REQUEST_ID_ATTRIBUTE = "blendify.request_id"
+REQUEST_ID_ATTRIBUTE = "melofuse.request_id"
 
-AI_OPERATION_ATTRIBUTE = "blendify.ai.operation"
-AI_PROMPT_VERSION_ATTRIBUTE = "blendify.ai.prompt.version"
-AI_ATTEMPT_ATTRIBUTE = "blendify.ai.attempt"
-AI_RESULT_ATTRIBUTE = "blendify.ai.result"
-AI_OUTCOME_ATTRIBUTE = "blendify.ai.outcome"
-AI_ERROR_CODE_ATTRIBUTE = "blendify.ai.error_code"
-AI_VALIDATION_ERROR_COUNT_ATTRIBUTE = "blendify.ai.validation_error_count"
+AI_OPERATION_ATTRIBUTE = "melofuse.ai.operation"
+AI_PROMPT_VERSION_ATTRIBUTE = "melofuse.ai.prompt.version"
+AI_ATTEMPT_ATTRIBUTE = "melofuse.ai.attempt"
+AI_RESULT_ATTRIBUTE = "melofuse.ai.result"
+AI_OUTCOME_ATTRIBUTE = "melofuse.ai.outcome"
+AI_ERROR_CODE_ATTRIBUTE = "melofuse.ai.error_code"
+AI_VALIDATION_ERROR_COUNT_ATTRIBUTE = "melofuse.ai.validation_error_count"
 
 GEN_AI_PROVIDER_NAME = "gen_ai.provider.name"
 GEN_AI_OPERATION_NAME = "gen_ai.operation.name"

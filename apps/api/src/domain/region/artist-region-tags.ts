@@ -1,4 +1,4 @@
-import type { MusicRegion } from '@blendify/contracts';
+import type { MusicRegion } from '@melofuse/contracts';
 import { isSignificantArtistTag } from '@/domain/discovery/artist-tag-significance';
 import type { ArtistTagCandidate } from '@/domain/repositories/discovery-catalog.port';
 

@@ -23,12 +23,12 @@ describe('RedisRequestLimitStore', () => {
     const store = setup({ eval: evalMock });
 
     await expect(
-      store.hit('blendify:rl:search:ip:1.2.3.4', 60_000),
+      store.hit('melofuse:rl:search:ip:1.2.3.4', 60_000),
     ).resolves.toEqual({ count: 3, resetInMs: 4_500 });
     expect(evalMock).toHaveBeenCalledWith(
       HIT_SCRIPT,
       1,
-      'blendify:rl:search:ip:1.2.3.4',
+      'melofuse:rl:search:ip:1.2.3.4',
       60_000,
     );
   });

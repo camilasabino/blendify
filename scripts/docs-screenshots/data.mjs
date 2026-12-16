@@ -79,12 +79,12 @@ export const ndjson = (events) => `${events.map((event) => JSON.stringify(event)
 
 const DAY_MS = 86_400_000
 const LIBRARY_ROWS = [
-  ['Blendify · Mix · The Lantern Cartel + Mira Vale', 'artist_mix', 30, 5, [0, 1]],
-  ['Blendify · Discover · Echo Meridian', 'discover_artist', 25, 3, [4]],
+  ['Melofuse · Mix · The Lantern Cartel + Mira Vale', 'artist_mix', 30, 5, [0, 1]],
+  ['Melofuse · Discover · Echo Meridian', 'discover_artist', 25, 3, [4]],
   ['Late night synthwave', 'genre_mix', 20, 6, []],
-  ['Blendify · Mix · Northern Arcade + Velvet Harbour', 'artist_mix', 24, 9, [2, 3]],
-  ['Blendify · Discover · Glass Harbour', 'discover_track', 18, 12, [0]],
-  ['Blendify · Mix · Folk + Ambient', 'genre_mix', 16, 15, []],
+  ['Melofuse · Mix · Northern Arcade + Velvet Harbour', 'artist_mix', 24, 9, [2, 3]],
+  ['Melofuse · Discover · Glass Harbour', 'discover_track', 18, 12, [0]],
+  ['Melofuse · Mix · Folk + Ambient', 'genre_mix', 16, 15, []],
 ]
 
 export function libraryPlaylists(now) {

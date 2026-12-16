@@ -1,4 +1,4 @@
-import { blendifyMarkPath } from '@/components/brand/blendify-mark'
+import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
 import { cn } from '@/lib/utils'
 
 const OUTER_RADIUS = 99
@@ -6,9 +6,10 @@ const GROOVE_OUTER_RADIUS = 94
 const GROOVE_INNER_RADIUS = 36
 const LABEL_RADIUS = 31
 const BAND_GAP = 3.5
-const MARK_SCALE = 0.46
-const MARK_OPTICAL_CENTER_X = 56.68
-const MARK_OPTICAL_CENTER_Y = 60.06
+const LABEL_MARK = melofuseIsotypeCuts.master
+const LABEL_MARK_WIDTH = 36
+const LABEL_MARK_OFFSET_X = 0.6
+const LABEL_MARK_OFFSET_Y = -0.4
 const SPINDLE_RADIUS = 8
 
 type RecordLabel = 'brand' | 'spindle' | 'plain'
@@ -72,9 +73,9 @@ export function RecordDisc({
       <circle cx={100} cy={100} r={LABEL_RADIUS} className="fill-accent" />
       {label === 'brand' ? (
         <g
-          transform={`translate(100 100) scale(${MARK_SCALE}) translate(${-MARK_OPTICAL_CENTER_X} ${-MARK_OPTICAL_CENTER_Y})`}
+          transform={`translate(${100 + LABEL_MARK_OFFSET_X} ${100 + LABEL_MARK_OFFSET_Y}) scale(${LABEL_MARK_WIDTH / LABEL_MARK.width}) translate(${-LABEL_MARK.width / 2} ${-LABEL_MARK.height / 2})`}
         >
-          <path d={blendifyMarkPath} className="fill-charcoal-950" />
+          <path d={LABEL_MARK.path} className="fill-charcoal-950" />
         </g>
       ) : null}
       {label === 'spindle' ? (

@@ -34,8 +34,8 @@ test.describe('Header at 320 px', () => {
 
       await expect(page.getByRole('button', { name: account })).toBeVisible()
 
-      const wordmark = page.getByRole('link', { name: /Blendify|Início|Inicio/ }).first()
-      const wordmarkText = wordmark.locator('span', { hasText: 'Blendify' }).last()
+      const wordmark = page.getByRole('link', { name: /Melofuse|Início|Inicio/ }).first()
+      const wordmarkText = wordmark.locator('span', { hasText: 'Melofuse' }).last()
       expect(await wordmarkText.evaluate((element) => element.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
 
       const overflows = await page.evaluate(
@@ -66,7 +66,7 @@ test.describe('Header on desktop', () => {
     await mockEmptyLibrary(page)
     await page.goto('/app')
 
-    await expect(page.getByRole('link', { name: 'Blendify home' })).toContainText('Blendify')
+    await expect(page.getByRole('link', { name: 'Melofuse home' })).toContainText('Melofuse')
   })
 })
 

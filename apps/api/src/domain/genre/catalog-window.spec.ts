@@ -8,7 +8,7 @@ import {
   POPULAR_POOL_SHARE,
   RARITIES_POOL_START,
 } from './catalog-window';
-import { PopularityMode } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
 
 /** Deterministic RNG: always pick the last remaining Fisher–Yates index. */
 const pickLast = () => 0.999999;

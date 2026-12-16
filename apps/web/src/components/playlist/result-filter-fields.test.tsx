@@ -5,7 +5,7 @@ import {
   emptySelectionFilters,
   type PlaylistKind,
   type SelectionFilters,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { AdvancedOptions } from '@/components/playlist/generation-advanced'
 import { useAdvancedSummary } from '@/components/playlist/use-advanced-summary'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'

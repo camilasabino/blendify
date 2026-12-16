@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { CircleCheck, ExternalLink } from 'lucide-react'
-import type { SpotifyDestinationDto } from '@blendify/contracts'
+import type { SpotifyDestinationDto } from '@melofuse/contracts'
 import { destinationCardClassName } from '@/components/spotify-destination/spotify-save-panel'
 import { buttonVariants } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'

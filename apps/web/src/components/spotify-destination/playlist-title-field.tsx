@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import { Pencil } from 'lucide-react'
-import { PLAYLIST_NAME_MAX_LENGTH } from '@blendify/contracts'
+import { PLAYLIST_NAME_MAX_LENGTH } from '@melofuse/contracts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

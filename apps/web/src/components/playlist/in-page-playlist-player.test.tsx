@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { TrackDto } from '@blendify/contracts'
+import type { TrackDto } from '@melofuse/contracts'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
 import { setPlaybackStartedWaitMsForTests } from '@/hooks/use-spotify-embed-controller'
 import * as iframeApi from '@/lib/spotify-iframe-api'

@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test'
-import { TERMS_VERSION } from '@blendify/contracts'
-import type { GenreDto, UserDto } from '@blendify/contracts'
+import { TERMS_VERSION } from '@melofuse/contracts'
+import type { GenreDto, UserDto } from '@melofuse/contracts'
 
 const ACCEPTED_TERMS = { version: TERMS_VERSION, accepted: true }
 

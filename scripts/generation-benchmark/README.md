@@ -41,7 +41,7 @@ Then, from the repository root:
 
 ```bash
 node --env-file=apps/api/.env scripts/generation-benchmark/run.cjs \
-  --confirm-live --out ../blendify-perf/results/<run-name>
+  --confirm-live --out ../melofuse-perf/results/<run-name>
 ```
 
 `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `LASTFM_API_KEY` must be set.

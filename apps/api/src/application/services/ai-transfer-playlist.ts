@@ -1,4 +1,4 @@
-import type { TrackDto } from '@blendify/contracts';
+import type { TrackDto } from '@melofuse/contracts';
 import type { AiGenerationResult } from '@/domain/ai/ai-session';
 import {
   toTransferPlaylist,

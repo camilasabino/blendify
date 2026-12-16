@@ -4,7 +4,7 @@ import type {
   AiSessionDestinationDto,
   PlaylistTransferDto,
   PublishAiPlaylistRequest,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { SoundiizTransfer } from '@/components/playlist/transfer-action'
 import { SpotifyDestinationOutcome } from '@/components/spotify-destination/spotify-destination-outcome'
 import { SpotifySavePanel } from '@/components/spotify-destination/spotify-save-panel'

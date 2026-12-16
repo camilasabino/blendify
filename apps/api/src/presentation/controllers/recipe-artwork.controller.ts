@@ -11,7 +11,7 @@ import {
   RecipeArtworkRequestSchema,
   type RecipeArtwork,
   type RecipeArtworkRequest,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { LookupRecipeArtworkUseCase } from '@/application/use-cases/lookup-recipe-artwork.use-case';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { ZodValidationPipe } from '@/presentation/pipes/zod-validation.pipe';

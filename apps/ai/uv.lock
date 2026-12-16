@@ -43,7 +43,7 @@ wheels = [
 ]
 
 [[package]]
-name = "blendify-ai"
+name = "melofuse-ai"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

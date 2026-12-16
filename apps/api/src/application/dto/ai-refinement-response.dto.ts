@@ -1,7 +1,7 @@
 import type {
   AiRefinementDto,
   AiRefinementResultDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { AiPendingRefinement, AiSession } from '@/domain/ai/ai-session';
 import { toGeneratedPreview, toIntentSummary } from './ai-session-response.dto';
 import { aiSessionId } from '@/application/services/ai-session-credential';

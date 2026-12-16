@@ -153,7 +153,7 @@ describeWithPostgres('Account deletion ledger against Postgres', () => {
 
   describe('activation while the previous release serves', () => {
     function databaseBeforeLedger() {
-      const copy = mkdtempSync(join(tmpdir(), 'blendify-prelude-'));
+      const copy = mkdtempSync(join(tmpdir(), 'melofuse-prelude-'));
       scratch.push(copy);
       cpSync(join(PRISMA_DIR, 'schema.prisma'), join(copy, 'schema.prisma'));
       cpSync(

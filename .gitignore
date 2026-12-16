@@ -45,6 +45,7 @@ apps/ai/evals/results/
 
 # Cache / local application data
 .cache/
+.melofuse/
 .blendify/
 
 # AI development artifacts (see docs/engineering/ai-development.md)

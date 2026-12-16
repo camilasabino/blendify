@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/brand/blendify-mark.svg" alt="Blendify logo" width="120" />
+  <img src="docs/brand/melofuse-isotype-amber.svg" alt="Melofuse logo" width="120" />
 </p>
 
-<h1 align="center">Blendify</h1>
+<h1 align="center">Melofuse</h1>
 
 <p align="center">
-  Blend the music you love into new playlists — from artists, genres, a single song, or a plain-language description.
+  Fuse the music you love into new playlists — from artists, genres, a single song, or a plain-language description.
 </p>
 
 <p align="center">
-  <a href="https://blendifymusic.com"><strong>Visit Blendify →</strong></a>
+  <a href="https://melofuse.app"><strong>Visit Melofuse →</strong></a>
 </p>
 
 <p align="center">
@@ -42,17 +42,17 @@
 
 <p align="center">
   <a href="docs/media/landing.webp">
-    <img src="docs/media/landing.webp" alt="Blendify landing page" width="900" />
+    <img src="docs/media/landing.webp" alt="Melofuse landing page" width="900" />
   </a>
 </p>
 
-> Blendify is an independent project. It is not affiliated with, endorsed by,
+> Melofuse is an independent project. It is not affiliated with, endorsed by,
 > or sponsored by Spotify AB, Last.fm, MusicBrainz or Soundiiz. All product
 > names are the property of their respective owners.
 
 ## What it does
 
-Blendify builds a playlist from music you already know and previews it before
+Melofuse builds a playlist from music you already know and previews it before
 anything is saved. It combines the Spotify catalog with Last.fm discovery data,
 in three ways to start:
 
@@ -63,7 +63,7 @@ in three ways to start:
   also be refined to one region (a musical scene) or to female vocals, both identified
   through Last.fm artist tags; artists you choose yourself are never filtered by them.
 - **Create with AI** — describe the playlist in natural language, review what
-  Blendify understood, then create it.
+  Melofuse understood, then create it.
 
 Every generation is a typed, versioned recipe (seeds, result filters,
 popularity preference, order, track budget), so a result can be reproduced and reviewed later.
@@ -81,7 +81,7 @@ Create with AI and Guest transfer have their own switches. See
 | Account | None | Connect Spotify |
 | Mix, Discover, Create with AI | Yes | Yes |
 | Result | Temporary preview | Temporary preview, saved to Spotify as a private playlist only when you choose Save to Spotify |
-| Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com), when enabled | Explicit save, with the title you edit and an optional Blendify cover |
+| Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com), when enabled | Explicit save, with the title you edit and an optional Melofuse cover |
 | Library and Stats | No | Yes. Library shows saved creations and does not play them |
 | Remove songs from a preview | Yes, before transferring | Yes, before Save to Spotify |
 | Playback during a generation preview | No | Yes (Spotify Premium): in-page Spotify Embed (“Listen here”) and Spotify Connect (“Play on a device”), including before Save. Published playlists also open in Spotify |
@@ -90,7 +90,7 @@ Create with AI and Guest transfer have their own switches. See
 
 The model only interprets what you write. A private FastAPI service turns a
 prompt (and, after a preview exists, refinement requests) into a typed intent
-that you confirm. Blendify's deterministic application logic then
+that you confirm. Melofuse's deterministic application logic then
 resolves artists and tracks against Spotify and Last.fm, exactly as Mix and
 Discover do. Spotify, Last.fm, and Soundiiz data never reaches the model, and
 the model does not choose tracks. Details:
@@ -147,7 +147,7 @@ flowchart TD
 - The API follows ports-and-adapters: `domain/` has no framework or I/O
   dependencies, `application/` holds use cases, `infrastructure/` holds the
   Spotify, Last.fm, Soundiiz, AI-service, Redis, and Prisma adapters.
-- `@blendify/contracts` (Zod) is the source of truth for request, response,
+- `@melofuse/contracts` (Zod) is the source of truth for request, response,
   and error shapes shared by the API and the web app, and for the wire
   contract of the AI service, which the Python side mirrors.
 
@@ -156,7 +156,7 @@ flowchart TD
 npm workspaces monorepo, plus a Python service managed by `uv`:
 
 ```text
-blendify/
+melofuse/
 ├── apps/
 │   ├── api/          # NestJS API, Prisma schema and migrations
 │   ├── web/          # React SPA (Vite), Playwright e2e
@@ -218,15 +218,15 @@ npm run dev:web    # http://127.0.0.1:5173
 ```
 
 PostgreSQL and Redis listen on `127.0.0.1` only. They are a **shared** local
-Compose project (`name: blendify`) reused by every Git worktree — see
+Compose project (`name: melofuse`) reused by every Git worktree — see
 [Shared local Postgres/Redis](#shared-local-postgresredis). Compose uses volume
-`blendify_pg18_data` (Docker name `blendify_blendify_pg18_data`), mounted at
+`melofuse_pg18_data` (Docker name `melofuse_melofuse_pg18_data`), mounted at
 `/var/lib/postgresql` because the official PostgreSQL 18 image stores the
 cluster at `/var/lib/postgresql/18/docker`. It does not reuse a PostgreSQL 16
 `blendify_pg_data` volume. Existing local installs:
 [PostgreSQL 16 → 18](#postgresql-16--18-local-data).
 
-Or `npm run start` for a one-command local start (logs in `.blendify/logs/`).
+Or `npm run start` for a one-command local start (logs in `.melofuse/logs/`).
 That command reuses shared infra, then applies migrations already in the
 repository (`prisma migrate deploy`). Creating a new migration stays
 `npm run db:migrate` (`prisma migrate dev`).
@@ -263,15 +263,15 @@ is set at build time.
 
 ### Shared local Postgres/Redis
 
-Postgres and Redis are development infrastructure shared across all Blendify
+Postgres and Redis are development infrastructure shared across all Melofuse
 Git worktrees. Application processes (API, Web, AI) stay per-worktree under
-`.blendify/`; containers and volumes do not.
+`.melofuse/`; containers and volumes do not.
 
 | Piece | Identity |
 |---|---|
-| Compose project | `blendify` (top-level `name:` in `docker-compose.yml`, also forced with `-p`) |
-| Postgres volume | `blendify_blendify_pg18_data` |
-| Redis volume | `blendify_blendify_redis_data` |
+| Compose project | `melofuse` (top-level `name:` in `docker-compose.yml`, also forced with `-p`) |
+| Postgres volume | `melofuse_melofuse_pg18_data` |
+| Redis volume | `melofuse_melofuse_redis_data` |
 | Host ports | `127.0.0.1:5432`, `127.0.0.1:6379` |
 
 | Command | Behaviour |
@@ -292,7 +292,7 @@ worktree first (or change ports only if you also retarget Nest/Vite/CORS).
 **Updating an older worktree** (still on a branch without shared Compose):
 
 1. Merge or rebase `main` (or cherry-pick the shared-infra commit) so that
-   worktree has `name: blendify` in `docker-compose.yml` and `scripts/infra.sh`.
+   worktree has `name: melofuse` in `docker-compose.yml` and `scripts/infra.sh`.
 2. Stop that worktree's app: `npm run stop`.
 3. If old fixed names still exist, remove **containers only** (volumes stay):
 
@@ -302,11 +302,11 @@ worktree first (or change ports only if you also retarget Nest/Vite/CORS).
    ```
 
 4. From the updated worktree: `npm run infra:start` (or `npm run start`).
-   Confirm `npm run infra:status` shows Compose project `blendify` and volumes
-   `blendify_blendify_pg18_data` / `blendify_blendify_redis_data`.
+   Confirm `npm run infra:status` shows Compose project `melofuse` and volumes
+   `melofuse_melofuse_pg18_data` / `melofuse_melofuse_redis_data`.
 
 Do not run `docker compose` from a worktree that still has `container_name:`
-and no top-level `name: blendify` — that recreates the old per-directory
+and no top-level `name: melofuse` — that recreates the old per-directory
 project and can conflict on ports 5432/6379.
 
 **Legacy recovery** (name conflicts from older `container_name:` setups):
@@ -318,11 +318,11 @@ npm run infra:start
 ```
 
 If `npm run infra:status` lists leftover volumes named like
-`blendify-<worktree>_blendify_pg18_data`, they are unused by the shared
+`melofuse-<worktree>_melofuse_pg18_data`, they are unused by the shared
 project. Remove them only when you no longer need that dataset:
 
 ```bash
-docker volume rm blendify-m9_blendify_pg18_data   # example; confirm the name first
+docker volume rm melofuse-m9_melofuse_pg18_data   # example; confirm the name first
 ```
 
 **Limits of sharing:** branches with different Prisma migrations share one
@@ -332,9 +332,32 @@ be incompatible across versions; if behaviour looks stale after switching
 branches, flush or recreate only the Redis volume after confirming the name,
 or rely on TTL expiry. `npm run reset` asks for confirmation before deleting
 the **shared** Postgres and Redis volumes for every worktree — treat it as
-machine-wide for local Blendify, not per-branch. Non-interactive shells abort
+machine-wide for local Melofuse, not per-branch. Non-interactive shells abort
 unless you pass `npm run reset -- --yes` deliberately. CI keeps using disposable
 GitHub Actions service containers and never touches these Docker volumes.
+
+### Switching from the Blendify local stack
+
+Before the rename the shared Compose project was `blendify`, with volumes
+`blendify_blendify_pg18_data` and `blendify_blendify_redis_data`. Melofuse
+starts from an empty database: nothing is migrated or reused, and both
+projects bind `127.0.0.1:5432` and `127.0.0.1:6379`, so only one can run.
+
+1. Stop the app in every worktree that still runs the Blendify stack:
+   `npm run stop`.
+2. Stop the old containers without deleting their volumes:
+   `docker compose -p blendify stop`.
+3. In `apps/api/.env`, set the local database to the new credentials:
+   `DATABASE_URL=postgresql://melofuse:melofuse@127.0.0.1:5432/melofuse?schema=public`
+   (see `apps/api/.env.example`).
+4. `npm run infra:start`, then `npm run db:migrate` (or `npm run start`).
+5. Delete the old `blendify` containers and volumes only when you no longer
+   need them: `docker compose -p blendify down` keeps volumes;
+   `docker volume rm blendify_blendify_pg18_data blendify_blendify_redis_data`
+   removes the data for good.
+
+The local runtime directory also moved from `.blendify/` to `.melofuse/`;
+an old `.blendify/` directory is ignored and can be deleted.
 
 ### PostgreSQL 16 → 18 local data
 
@@ -344,7 +367,7 @@ Compose project plus volume name). The 18 image will not start on that
 volume: its `PGDATA` is `/var/lib/postgresql/18/docker`, and mounting leftover
 16 files at the old `/var/lib/postgresql/data` path makes the entrypoint
 refuse to boot. Do not point a 18 container at the old volume, rename it onto
-`blendify_pg18_data`, or run `docker compose down -v` as the upgrade step
+`melofuse_pg18_data`, or run `docker compose down -v` as the upgrade step
 (`-v` would delete Redis data as well as Postgres).
 
 **Disposable local database** (usual for this repo; local data is synthetic):
@@ -373,16 +396,16 @@ production dump):
    `pg_dump`:
 
    ```bash
-   docker compose -p blendify exec -T postgres pg_dump -U blendify -Fc --no-owner blendify > blendify-local.dump
+   docker compose -p melofuse exec -T postgres pg_dump -U melofuse -Fc --no-owner melofuse > melofuse-local.dump
    ```
 
 2. Stop Compose without deleting volumes: `npm run infra:stop`.
 3. Start this revision: `npm run infra:start`. Wait until `postgres` is
-   healthy (empty 18 cluster on `blendify_pg18_data`).
+   healthy (empty 18 cluster on `melofuse_pg18_data`).
 4. Restore with the 18 client inside the new container:
 
    ```bash
-   docker compose -p blendify exec -T postgres pg_restore -U blendify -d blendify --no-owner --clean --if-exists < blendify-local.dump
+   docker compose -p melofuse exec -T postgres pg_restore -U melofuse -d melofuse --no-owner --clean --if-exists < melofuse-local.dump
    ```
 
 If restore reports object errors, fall back to the disposable path and
@@ -411,7 +434,7 @@ Staged files under `apps/ai` also run ruff.
 ## Testing and quality
 
 Jest (API), Vitest (web and contracts), pytest (AI service), and a Playwright
-suite that mocks Blendify's own API at the browser boundary, so no test calls
+suite that mocks Melofuse's own API at the browser boundary, so no test calls
 Spotify, Last.fm, Soundiiz, or OpenAI. CI runs Railway IaC validation,
 script checks for the aggregate gate and runtime pins, formatting, lint, each
 test suite (including the AI service), a full build, and the e2e suite on
@@ -472,7 +495,7 @@ variables, IaC, backups, and rollback are documented in
 
 - Report vulnerabilities privately per [`SECURITY.md`](SECURITY.md).
 - Spotify tokens live only in PostgreSQL, encrypted with AES-256-GCM; the
-  browser holds only an HTTP-only, `Secure` session cookie. Blendify stores no
+  browser holds only an HTTP-only, `Secure` session cookie. Melofuse stores no
   email address. Disconnecting deletes the account and never touches Spotify
   playlists ([OAuth lifecycle](docs/deployment.md#23-spotify-oauth-lifecycle-and-security)).
 - Spotify-backed API routes are deny-by-default and enforced on the server,
@@ -485,8 +508,8 @@ variables, IaC, backups, and rollback are documented in
 - One normalized error envelope for every API response.
 - Account deletion is self-service and removes the account, Library, and Stats
   from PostgreSQL immediately.
-- See the [terms of use](https://blendifymusic.com/terms), the
-  [privacy policy](https://blendifymusic.com/privacy) and
+- See the [terms of use](https://melofuse.app/terms), the
+  [privacy policy](https://melofuse.app/privacy) and
   [`docs/engineering/ai-data-handling.md`](docs/engineering/ai-data-handling.md).
 
 ## Documentation
@@ -504,13 +527,13 @@ variables, IaC, backups, and rollback are documented in
 
 Spotify Web API (catalog, playback, publishing), Last.fm API (discovery data),
 [Soundiiz](https://soundiiz.com) (Guest playlist transfer, when enabled), and OpenAI
-(request interpretation, behind the private AI service). Blendify credits
+(request interpretation, behind the private AI service). Melofuse credits
 Spotify and Last.fm wherever their data is shown, per each provider's terms.
 
 ## Language deep links
 
-Blendify opens in an explicit language with `?lang=es`, `?lang=en`, or
-`?lang=pt` (for example `https://blendifymusic.com/?lang=en`).
+Melofuse opens in an explicit language with `?lang=es`, `?lang=en`, or
+`?lang=pt` (for example `https://melofuse.app/?lang=en`).
 Precedence: valid `?lang=` > stored preference > browser language > English.
 A valid `?lang=` is saved as the new preference; invalid values are ignored.
 

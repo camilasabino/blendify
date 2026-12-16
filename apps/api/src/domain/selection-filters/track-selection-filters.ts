@@ -1,4 +1,4 @@
-import type { ReleaseRange, SelectionFilters } from '@blendify/contracts';
+import type { ReleaseRange, SelectionFilters } from '@melofuse/contracts';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
 import { isLiveVersion } from '@/domain/track/live-version';
 import { trackMatchesReleaseRange } from '@/domain/track/track-release';

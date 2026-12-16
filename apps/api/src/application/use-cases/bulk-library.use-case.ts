@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { BulkLibraryAction, BulkLibraryResult } from '@blendify/contracts';
+import type { BulkLibraryAction, BulkLibraryResult } from '@melofuse/contracts';
 import {
   PLAYLIST_REPOSITORY,
   PlaylistRepositoryPort,
@@ -32,7 +32,7 @@ export class BulkLibraryUseCase {
     let affected = 0;
     let failed = playlistIds.filter((id) => !ownedIds.has(id)).length;
 
-    if (action === 'remove_from_blendify') {
+    if (action === 'remove_from_melofuse') {
       for (const playlist of owned) {
         try {
           await this.removeLocal.execute(userId, playlist.id);
@@ -40,7 +40,7 @@ export class BulkLibraryUseCase {
         } catch (error) {
           failed += 1;
           this.logger.warn(
-            `remove_from_blendify failed for ${playlist.id}: ${messageOf(error)}`,
+            `remove_from_melofuse failed for ${playlist.id}: ${messageOf(error)}`,
           );
         }
       }

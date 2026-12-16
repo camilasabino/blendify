@@ -1,5 +1,5 @@
 import { ChevronDown, Music2 } from 'lucide-react'
-import { MAX_ARTISTS, MAX_GENRES } from '@blendify/contracts'
+import { MAX_ARTISTS, MAX_GENRES } from '@melofuse/contracts'
 import type { Artist, Genre } from '@/lib/api'
 import { ArtistChipList } from '@/components/artists/artist-chip-list'
 import { ArtistSearch } from '@/components/artists/artist-search'

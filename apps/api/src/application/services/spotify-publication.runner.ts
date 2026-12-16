@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { PlaylistKind } from '@blendify/contracts';
+import type { PlaylistKind } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import type { Playlist } from '@/domain/playlist/playlist.entity';
 import {

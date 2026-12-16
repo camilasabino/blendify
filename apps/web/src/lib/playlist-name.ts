@@ -1,4 +1,4 @@
-import { buildMixPlaylistName } from '@blendify/contracts'
+import { buildMixPlaylistName } from '@melofuse/contracts'
 
 type DescriptionKey =
   | 'playlist.description.empty'
@@ -22,7 +22,7 @@ type NameTranslate = (
   vars?: Record<string, string | number>,
 ) => string
 
-export const GENERATED_NAME_PREFIX = 'Blendify · '
+export const GENERATED_NAME_PREFIX = 'Melofuse · '
 
 export function buildDefaultPlaylistName(input: {
   names: string[]
@@ -65,13 +65,13 @@ export function buildDefaultPlaylistDescription(
   if (clean.length === 0) {
     return translate
       ? truncate(translate('playlist.description.empty'), 300)
-      : 'Made with Blendify.'
+      : 'Made with Melofuse.'
   }
   if (clean.length === 1) {
     return truncate(
       translate
         ? translate('playlist.description.one', { name: clean[0] })
-        : `Made with Blendify from ${clean[0]}.`,
+        : `Made with Melofuse from ${clean[0]}.`,
       300,
     )
   }
@@ -82,7 +82,7 @@ export function buildDefaultPlaylistDescription(
             first: clean[0],
             second: clean[1],
           })
-        : `Made with Blendify from ${clean[0]} and ${clean[1]}.`,
+        : `Made with Melofuse from ${clean[0]} and ${clean[1]}.`,
       300,
     )
   }
@@ -92,7 +92,7 @@ export function buildDefaultPlaylistDescription(
           first: clean[0],
           count: clean.length - 1,
         })
-      : `Made with Blendify from ${clean[0]} and ${clean.length - 1} more.`,
+      : `Made with Melofuse from ${clean[0]} and ${clean.length - 1} more.`,
     300,
   )
 }

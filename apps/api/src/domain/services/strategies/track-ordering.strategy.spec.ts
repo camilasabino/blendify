@@ -4,7 +4,7 @@ import {
   SortByTitleStrategy,
   createOrderingStrategy,
 } from './track-ordering.strategy';
-import { TrackOrderMode } from '@blendify/contracts';
+import { TrackOrderMode } from '@melofuse/contracts';
 import { Track } from '@/domain/track/track.entity';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';

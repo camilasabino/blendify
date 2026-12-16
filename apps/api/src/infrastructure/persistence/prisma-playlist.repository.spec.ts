@@ -6,7 +6,7 @@ import {
   emptySelectionFilters,
   type PlaylistGeneration,
   type PlaylistSeedDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { Playlist as PlaylistModel } from '@prisma/client';
 import { toPlaylistDetail } from '@/application/dto/playlist-response.dto';
 import { Playlist } from '@/domain/playlist/playlist.entity';

@@ -1,4 +1,4 @@
-import type { PlaylistDetail, PlaylistGeneration } from '@blendify/contracts'
+import type { PlaylistDetail, PlaylistGeneration } from '@melofuse/contracts'
 import {
   ORDER_OPTIONS,
   POPULARITY_OPTIONS,

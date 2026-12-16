@@ -6,12 +6,12 @@ import {
 } from './playlist-name'
 
 describe('buildDefaultPlaylistName', () => {
-  it('names a single artist with Blendify · Mix', () => {
+  it('names a single artist with Melofuse · Mix', () => {
     expect(
       buildDefaultPlaylistName({
         names: ['Radiohead'],
       }),
-    ).toBe('Blendify · Mix · Radiohead')
+    ).toBe('Melofuse · Mix · Radiohead')
   })
 
   it('summarizes many artists after Mix', () => {
@@ -19,7 +19,7 @@ describe('buildDefaultPlaylistName', () => {
       buildDefaultPlaylistName({
         names: ['A', 'B', 'C', 'D'],
       }),
-    ).toBe('Blendify · Mix · A + 3')
+    ).toBe('Melofuse · Mix · A + 3')
   })
 
   it('names genres the same way', () => {
@@ -27,21 +27,21 @@ describe('buildDefaultPlaylistName', () => {
       buildDefaultPlaylistName({
         names: ['Jazz', 'Acid Jazz'],
       }),
-    ).toBe('Blendify · Mix · Jazz + Acid Jazz')
+    ).toBe('Melofuse · Mix · Jazz + Acid Jazz')
   })
 
   it('falls back when names are empty', () => {
     expect(buildDefaultPlaylistName({ names: ['  ', ''] })).toBe(
-      'Blendify · Mix',
+      'Melofuse · Mix',
     )
   })
 
   it('uses the active language when a translator is provided', () => {
     const translate = (key: string, vars?: Record<string, string | number>) => {
       if (key === 'playlist.name.mixEmpty') {
-        return 'Blendify · Mezcla'
+        return 'Melofuse · Mezcla'
       }
-      return `Blendify · Mezcla · ${vars?.seeds ?? ''}`
+      return `Melofuse · Mezcla · ${vars?.seeds ?? ''}`
     }
 
     expect(
@@ -49,34 +49,34 @@ describe('buildDefaultPlaylistName', () => {
         names: ['Radiohead'],
         translate,
       }),
-    ).toBe('Blendify · Mezcla · Radiohead')
+    ).toBe('Melofuse · Mezcla · Radiohead')
   })
 })
 
 describe('buildDefaultPlaylistName with a region', () => {
   const translate = (key: string, vars?: Record<string, string | number>) =>
     key === 'playlist.name.mixEmpty'
-      ? 'Blendify · Mezcla'
-      : `Blendify · Mezcla · ${vars?.seeds ?? ''}`
+      ? 'Melofuse · Mezcla'
+      : `Melofuse · Mezcla · ${vars?.seeds ?? ''}`
 
   it('appends the region label after the seed summary', () => {
     expect(
       buildDefaultPlaylistName({ names: ['Rock'], regionLabel: 'Argentina' }),
-    ).toBe('Blendify · Mix · Rock · Argentina')
+    ).toBe('Melofuse · Mix · Rock · Argentina')
     expect(
       buildDefaultPlaylistName({
         names: ['Rock', 'Pop'],
         regionLabel: 'Reino Unido',
         translate,
       }),
-    ).toBe('Blendify · Mezcla · Rock + Pop · Reino Unido')
+    ).toBe('Melofuse · Mezcla · Rock + Pop · Reino Unido')
     expect(
       buildDefaultPlaylistName({
         names: ['Rock', 'Pop', 'Indie'],
         regionLabel: 'Reino Unido',
         translate,
       }),
-    ).toBe('Blendify · Mezcla · Rock + 2 · Reino Unido')
+    ).toBe('Melofuse · Mezcla · Rock + 2 · Reino Unido')
   })
 
   it('keeps the region when a long localized summary is truncated', () => {
@@ -87,7 +87,7 @@ describe('buildDefaultPlaylistName with a region', () => {
     })
 
     expect(name).toHaveLength(100)
-    expect(name.startsWith('Blendify · Mezcla · XXX')).toBe(true)
+    expect(name.startsWith('Melofuse · Mezcla · XXX')).toBe(true)
     expect(name.endsWith('… · Reino Unido')).toBe(true)
   })
 })
@@ -95,10 +95,10 @@ describe('buildDefaultPlaylistName with a region', () => {
 describe('buildDiscoverPlaylistName', () => {
   it('includes the seed and falls back for blank seeds', () => {
     expect(buildDiscoverPlaylistName('Cher')).toBe(
-      'Blendify · Discover · Cher',
+      'Melofuse · Discover · Cher',
     )
     expect(buildDiscoverPlaylistName('  ')).toBe(
-      'Blendify · Discover · Discover',
+      'Melofuse · Discover · Discover',
     )
   })
 })
@@ -129,15 +129,15 @@ describe('buildDefaultPlaylistDescription', () => {
   })
 
   it('keeps the English fallback for non-UI callers', () => {
-    expect(buildDefaultPlaylistDescription([])).toBe('Made with Blendify.')
+    expect(buildDefaultPlaylistDescription([])).toBe('Made with Melofuse.')
     expect(buildDefaultPlaylistDescription(['Sade'])).toBe(
-      'Made with Blendify from Sade.',
+      'Made with Melofuse from Sade.',
     )
     expect(buildDefaultPlaylistDescription(['A', 'B'])).toBe(
-      'Made with Blendify from A and B.',
+      'Made with Melofuse from A and B.',
     )
     expect(buildDefaultPlaylistDescription(['A', 'B', 'C'])).toBe(
-      'Made with Blendify from A and 2 more.',
+      'Made with Melofuse from A and 2 more.',
     )
   })
 })

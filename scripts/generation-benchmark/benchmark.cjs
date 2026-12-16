@@ -107,7 +107,7 @@ function composeApp(env, appTokens, matching) {
 }
 
 function parseRequest(raw) {
-  const contracts = requireFromApi('@blendify/contracts');
+  const contracts = requireFromApi('@melofuse/contracts');
   const schema = raw.kind.startsWith('discover_')
     ? contracts.GenerateDiscoverRequestSchema
     : contracts.GenerateMixRequestSchema;

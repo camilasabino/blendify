@@ -35,8 +35,8 @@ export const TRACK_URIS = [
 
 export function previewPlaylist(): SpotifyPreviewPlaylist {
   return {
-    name: 'Blendify · Mix · Sade',
-    description: 'Made with Blendify from Sade.',
+    name: 'Melofuse · Mix · Sade',
+    description: 'Made with Melofuse from Sade.',
     generation: {
       version: 2,
       exclusions: { artists: [], tracks: [] },

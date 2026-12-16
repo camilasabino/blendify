@@ -12,7 +12,7 @@ SCRIPTS="$ROOT/apps/api/scripts/backup"
 PSQL="${PSQL:-psql}"
 PG_DUMP="${PG_DUMP:-pg_dump}"
 PG_RESTORE="${PG_RESTORE:-pg_restore}"
-NAME="blendify-restore-drill"
+NAME="melofuse-restore-drill"
 PORT=55433
 WORK="$(mktemp -d)"
 RESTORE_TMP="$WORK/restore-tmp"; mkdir -p "$RESTORE_TMP"
@@ -62,7 +62,7 @@ docker run --rm -d --name "$NAME" -e POSTGRES_PASSWORD=drill -e POSTGRES_DB=dril
 for _ in $(seq 1 40); do docker exec "$NAME" pg_isready -U postgres -d drill >/dev/null 2>&1 && break; sleep 1; done
 sleep 2
 DATABASE_URL="postgresql://postgres:drill@127.0.0.1:$PORT/drill" \
-  npm exec -w @blendify/api -- prisma migrate deploy >/dev/null
+  npm exec -w @melofuse/api -- prisma migrate deploy >/dev/null
 check "migrations applied" "7" "$(q 'SELECT count(*) FROM _prisma_migrations')"
 
 step "2. Synthetic data"

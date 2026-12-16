@@ -1,4 +1,4 @@
-import type { AiGeneratedPlaylist, AiIntentSummary } from '@blendify/contracts'
+import type { AiGeneratedPlaylist, AiIntentSummary } from '@melofuse/contracts'
 import { useGenreMixPlaylistName } from '@/components/playlist/genre-mix-playlist-name'
 
 export function useAiSuggestedTitle(

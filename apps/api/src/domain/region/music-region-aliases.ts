@@ -3,7 +3,7 @@ import {
   genreLookupKey,
   MUSIC_REGIONS,
   type MusicRegion,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { singularTokenForms } from '@/domain/genre/genre-inflection';
 import musicRegionAliases from './data/music-region-aliases.json';
 

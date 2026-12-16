@@ -1,4 +1,4 @@
-import { PopularityMode } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
 import { Artist } from '@/domain/artist/artist.entity';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
@@ -73,7 +73,7 @@ describe('GenerateArtistMixUseCase', () => {
       offset: 0,
     });
     expect(result).toMatchObject({
-      name: 'Blendify · Mix · Sade',
+      name: 'Melofuse · Mix · Sade',
       seeds: [
         {
           type: 'artist',

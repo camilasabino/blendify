@@ -30,7 +30,7 @@ describe('static search files', () => {
   it('matches the landing document to the English metadata', () => {
     const data = webApplicationStructuredData('en')
     const jsonLd = indexHtml.match(
-      /<script type="application\/ld\+json" id="blendify-structured-data">([\s\S]*?)<\/script>/,
+      /<script type="application\/ld\+json" id="melofuse-structured-data">([\s\S]*?)<\/script>/,
     )
 
     expect(indexHtml).toContain('<html lang="en">')
@@ -40,7 +40,7 @@ describe('static search files', () => {
     expect(indexHtml).not.toContain('<link rel="canonical"')
     expect(indexHtml).toContain('canonical.setAttribute(\'href\', pageUrl)')
     expect(indexHtml).toContain('property="og:type" content="website"')
-    expect(indexHtml).toContain('property="og:site_name" content="Blendify"')
+    expect(indexHtml).toContain('property="og:site_name" content="Melofuse"')
     expect(indexHtml).toContain(`property="og:url" content="${SITE_ORIGIN}/"`)
     expect(indexHtml).toContain(`property="og:image" content="${SOCIAL_IMAGE_URL}"`)
     expect(indexHtml).toContain(`property="og:image:alt"\n      content="${SOCIAL_IMAGE_ALT}"`)

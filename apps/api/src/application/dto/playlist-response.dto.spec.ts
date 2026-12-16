@@ -2,7 +2,7 @@ import {
   GeneratedPlaylistSchema,
   TrackSchema,
   type PlaylistGeneration,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
@@ -127,8 +127,8 @@ describe('toGeneratedPlaylistResponse', () => {
     const track = makeTrack({ isrc: 'USUM72105936' });
     const response = toGeneratedPlaylistResponse(
       GeneratedPlaylist.create({
-        name: 'Blendify · Mix · Justin Bieber',
-        description: 'Made with Blendify.',
+        name: 'Melofuse · Mix · Justin Bieber',
+        description: 'Made with Melofuse.',
         generation,
         seeds: [{ type: 'artist', id: 'bieber-id', name: 'Justin Bieber' }],
         tracks: [track],
@@ -142,8 +142,8 @@ describe('toGeneratedPlaylistResponse', () => {
 
     expect(GeneratedPlaylistSchema.parse(response)).toEqual(response);
     expect(response).toEqual({
-      name: 'Blendify · Mix · Justin Bieber',
-      description: 'Made with Blendify.',
+      name: 'Melofuse · Mix · Justin Bieber',
+      description: 'Made with Melofuse.',
       generation,
       seeds: [{ type: 'artist', id: 'bieber-id', name: 'Justin Bieber' }],
       tracks: [toTrackResponse(track)],
@@ -161,7 +161,7 @@ describe('toGeneratedPlaylistResponse', () => {
   it('omits artwork that has no Spotify link', () => {
     const response = toGeneratedPlaylistResponse(
       GeneratedPlaylist.create({
-        name: 'Blendify · Mix · Justin Bieber',
+        name: 'Melofuse · Mix · Justin Bieber',
         generation,
         seeds: [{ type: 'artist', id: 'bieber-id', name: 'Justin Bieber' }],
         tracks: [makeTrack()],
@@ -175,7 +175,7 @@ describe('toGeneratedPlaylistResponse', () => {
   it('exposes the transfer offer with an ISO expiry', () => {
     const response = toGeneratedPlaylistResponse(
       GeneratedPlaylist.create({
-        name: 'Blendify · Mix · Justin Bieber',
+        name: 'Melofuse · Mix · Justin Bieber',
         generation,
         seeds: [{ type: 'artist', id: 'bieber-id', name: 'Justin Bieber' }],
         tracks: [makeTrack()],

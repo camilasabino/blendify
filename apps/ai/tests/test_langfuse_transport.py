@@ -80,7 +80,7 @@ USER_AGENT_SENTINEL = "LANGFUSE_TRANSPORT_USER_AGENT_SENTINEL"
 BAGGAGE_SENTINEL = "LANGFUSE_TRANSPORT_BAGGAGE_SENTINEL"
 CONTENT_SENTINELS = (PROMPT_SENTINEL, OUTPUT_SENTINEL, USER_AGENT_SENTINEL, BAGGAGE_SENTINEL)
 SECRETS = (*FAKE_LANGFUSE_SECRETS, SERVICE_TOKEN)
-EXPECTED_RESOURCE = {"service.name": "blendify-ai", "deployment.environment.name": "development"}
+EXPECTED_RESOURCE = {"service.name": "melofuse-ai", "deployment.environment.name": "development"}
 ALLOWED_KEYS = EXPORTABLE_SPAN_ATTRIBUTES | LANGFUSE_DESTINATION_ATTRIBUTES
 PROTO_KINDS = {
     SpanKind.SERVER: ProtoSpan.SpanKind.SPAN_KIND_SERVER,
@@ -289,7 +289,7 @@ def test_runtime_payload_keeps_hierarchy_identity_models_and_per_attempt_usage(
     assert [len(trace.generations) for trace in traces] == [1, 1, 2]
     assert interpretation.server.span.trace_id == bytes.fromhex(UPSTREAM_TRACE_ID)
     assert interpretation.server.span.parent_span_id == bytes.fromhex(UPSTREAM_SPAN_ID)
-    assert interpretation.server.attributes["blendify.request_id"] == REQUEST_ID
+    assert interpretation.server.attributes["melofuse.request_id"] == REQUEST_ID
     assert refinement.server.span.parent_span_id == b""
     assert recovered.server.span.parent_span_id == b""
 

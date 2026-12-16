@@ -2,7 +2,7 @@ import {
   ArtistMixRequestSchema,
   PlaylistGenerationSchema,
   PlaylistSeedSchema,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import { z } from 'zod';
 import { MAX_TRACKS } from '@/domain/constants';
 

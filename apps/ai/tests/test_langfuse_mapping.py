@@ -70,8 +70,8 @@ LANGFUSE = {
         f"Authorization=Basic%20{FAKE_AUTH},x-langfuse-ingestion-version=4"
     ),
 }
-RESOURCE = Resource({"service.name": "blendify-ai", "deployment.environment.name": "development"})
-SCOPE = InstrumentationScope("blendify.ai", "1.0.0")
+RESOURCE = Resource({"service.name": "melofuse-ai", "deployment.environment.name": "development"})
+SCOPE = InstrumentationScope("melofuse.ai", "1.0.0")
 ALLOWED_KEYS = EXPORTABLE_SPAN_ATTRIBUTES | LANGFUSE_DESTINATION_ATTRIBUTES
 
 
@@ -153,10 +153,10 @@ def _model_attributes(**overrides: AttributeValue) -> dict[str, AttributeValue]:
         "gen_ai.response.model": FAKE_MODEL,
         "gen_ai.usage.input_tokens": FAKE_USAGE.input_tokens,
         "gen_ai.usage.output_tokens": FAKE_USAGE.output_tokens,
-        "blendify.ai.operation": "intent_interpretation",
-        "blendify.ai.prompt.version": INTENT_PROMPT_VERSION,
-        "blendify.ai.attempt": 1,
-        "blendify.ai.result": "ok",
+        "melofuse.ai.operation": "intent_interpretation",
+        "melofuse.ai.prompt.version": INTENT_PROMPT_VERSION,
+        "melofuse.ai.attempt": 1,
+        "melofuse.ai.result": "ok",
     }
     attributes.update(overrides)
     return attributes
@@ -194,16 +194,16 @@ def _refine(settings: Settings, provider: IntentModelProvider, telemetry: Teleme
 
 def test_request_and_use_case_spans_are_explicit_span_observations() -> None:
     server = langfuse_observation(
-        _span(SpanKind.SERVER, {"http.method": "POST", "blendify.request_id": REQUEST_ID})
+        _span(SpanKind.SERVER, {"http.method": "POST", "melofuse.request_id": REQUEST_ID})
     )
     use_case = langfuse_observation(
         _span(
             SpanKind.INTERNAL,
             {
-                "blendify.ai.operation": "intent_interpretation",
-                "blendify.ai.prompt.version": INTENT_PROMPT_VERSION,
-                "blendify.ai.result": "failed",
-                "blendify.ai.error_code": "MODEL_TIMEOUT",
+                "melofuse.ai.operation": "intent_interpretation",
+                "melofuse.ai.prompt.version": INTENT_PROMPT_VERSION,
+                "melofuse.ai.result": "failed",
+                "melofuse.ai.error_code": "MODEL_TIMEOUT",
                 "error.type": "MODEL_TIMEOUT",
                 "gen_ai.request.model": FAKE_REQUEST_MODEL,
             },
@@ -211,7 +211,7 @@ def test_request_and_use_case_spans_are_explicit_span_observations() -> None:
     )
 
     assert _destination(server) == {TYPE: "span"}
-    assert _attributes(server)["blendify.request_id"] == REQUEST_ID
+    assert _attributes(server)["melofuse.request_id"] == REQUEST_ID
     assert _destination(use_case) == {
         TYPE: "span",
         f"{METADATA}operation": "intent_interpretation",
@@ -272,7 +272,7 @@ def test_client_span_without_a_model_operation_is_a_plain_span() -> None:
     [True, 1.5, "has space", "x" * 65, "ñ", "", ("tuple",)],
 )
 def test_metadata_values_must_be_bounded_scalars(value: AttributeValue) -> None:
-    span = langfuse_observation(_span(SpanKind.INTERNAL, {"blendify.ai.outcome": value}))
+    span = langfuse_observation(_span(SpanKind.INTERNAL, {"melofuse.ai.outcome": value}))
 
     assert _destination(span) == {TYPE: "span"}
 
@@ -571,7 +571,7 @@ def _assert_destination_safe(telemetry: Telemetry) -> None:
         assert span.status.description is None
         assert all(not link.attributes for link in span.links)
         assert dict(span.resource.attributes) == {
-            "service.name": "blendify-ai",
+            "service.name": "melofuse-ai",
             "deployment.environment.name": "development",
         }
         assert not any(

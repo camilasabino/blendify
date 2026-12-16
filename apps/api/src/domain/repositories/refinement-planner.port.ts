@@ -1,7 +1,7 @@
 import type {
   PlanRefinementRequest,
   PlanRefinementResponse,
-} from '@blendify/contracts/ai-service';
+} from '@melofuse/contracts/ai-service';
 
 export const REFINEMENT_PLANNER = 'REFINEMENT_PLANNER' as const;
 

@@ -1,4 +1,4 @@
-import type { AiSeedType, PlaylistKind } from '@blendify/contracts';
+import type { AiSeedType, PlaylistKind } from '@melofuse/contracts';
 import { MAX_ARTISTS, MAX_GENRES } from '@/domain/constants';
 import type { AiIntent } from './ai-intent';
 

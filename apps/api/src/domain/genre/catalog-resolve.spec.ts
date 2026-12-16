@@ -13,7 +13,7 @@ import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider
 import { Track } from '@/domain/track/track.entity';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
-import { PopularityMode } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
 
 function makeTrack(id: string, artistId = 'a1'): Track {
   return Track.create({

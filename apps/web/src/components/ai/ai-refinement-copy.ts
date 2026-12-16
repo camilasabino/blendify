@@ -3,7 +3,7 @@ import type {
   AiRefinementClarificationDto,
   AiTrackReference,
   PlaylistKind,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { REGION_LABEL_KEYS, type GenreLabelSource } from '@/components/genres/genre-labels'
 import { releaseRangeLabel } from '@/components/playlist/release-decades'
 import type { MessageKey } from '@/i18n/messages'

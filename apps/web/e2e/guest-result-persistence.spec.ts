@@ -12,7 +12,7 @@ import {
   guestJazzPlaylistWithTransfer,
 } from './fixtures/playlists'
 
-const STORAGE_KEY = 'blendify.guestResult'
+const STORAGE_KEY = 'melofuse.guestResult'
 const SOUNDIIZ_URL = 'https://app.soundiiz.com/e2e-mock-transfer'
 
 async function startJazzMix(page: Page, { navigate = true } = {}) {
@@ -66,12 +66,12 @@ test.describe('Guest result persistence', () => {
     await startJazzMix(page)
     generation.release()
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
 
     await page.reload()
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
     await page.getByRole('button', { name: 'Prepare transfer' }).click()
     await expect(
@@ -97,7 +97,7 @@ test.describe('Guest result persistence', () => {
     await startJazzMix(page)
     generation.release()
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
 
     await goTo(page, 'Discover')
@@ -107,7 +107,7 @@ test.describe('Guest result persistence', () => {
     await page.goBack()
     await expect(page).toHaveURL(/\/app\/mix$/)
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
   })
 
@@ -125,7 +125,7 @@ test.describe('Guest result persistence', () => {
     await page.reload()
     await expect(page.getByRole('button', { name: 'Generate playlist' })).toBeVisible()
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toHaveCount(0)
   })
 
@@ -203,7 +203,7 @@ test.describe('Guest leave protection', () => {
     await startJazzMix(page)
     generation.release()
     await expect(
-      page.getByRole('heading', { name: 'Blendify · Mix · Jazz' }),
+      page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
     expect(await storedResult(page)).not.toBeNull()
 

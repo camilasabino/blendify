@@ -12,7 +12,7 @@ import type {
   PlaylistTransferDto,
   PublishAiPlaylistRequest,
   TrackDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 import { PreviewExpiry } from '@/components/playlist/preview-expiry'
 import {
   keptPositions,

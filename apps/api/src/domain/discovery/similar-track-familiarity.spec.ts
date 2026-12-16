@@ -1,4 +1,4 @@
-import { PopularityMode } from '@blendify/contracts';
+import { PopularityMode } from '@melofuse/contracts';
 import { catalogCandidateBudget } from '@/domain/genre/catalog-window';
 import {
   orderSimilarTrackCandidates,

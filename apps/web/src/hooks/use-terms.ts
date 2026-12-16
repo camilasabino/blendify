@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { TERMS_VERSION } from '@blendify/contracts'
+import { TERMS_VERSION } from '@melofuse/contracts'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 

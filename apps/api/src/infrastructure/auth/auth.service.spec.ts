@@ -50,7 +50,7 @@ describe('AuthService cookie options', () => {
     auth.clearSessionCookie(res);
 
     expect(cookie).toHaveBeenCalledWith(
-      'blendify_session',
+      'melofuse_session',
       'token',
       expect.objectContaining({
         httpOnly: true,
@@ -59,7 +59,7 @@ describe('AuthService cookie options', () => {
       }),
     );
     expect(clearCookie).toHaveBeenCalledWith(
-      'blendify_session',
+      'melofuse_session',
       expect.objectContaining({
         httpOnly: true,
         secure: true,

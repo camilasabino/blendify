@@ -3,7 +3,7 @@ import type {
   PlaylistGeneration,
   PlaylistSeedDto,
   TrackDto,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import type { SpotifyDestination } from '@/domain/publication/spotify-destination';
 import { SPOTIFY_PREVIEW_TTL_MS } from './spotify-preview.policy';
 

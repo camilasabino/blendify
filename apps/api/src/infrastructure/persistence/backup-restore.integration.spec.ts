@@ -100,7 +100,7 @@ describeWithPostgres('Backup and restore against Postgres', () => {
 
   beforeAll(() => {
     databases.prepare();
-    root = mkdtempSync(join(tmpdir(), 'blendify-restore-'));
+    root = mkdtempSync(join(tmpdir(), 'melofuse-restore-'));
     stubs = join(root, 'bin');
     tmp = join(root, 'tmp');
     mkdirSync(stubs);

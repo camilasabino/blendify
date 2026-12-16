@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { PlaylistTransferDto } from '@blendify/contracts'
+import type { PlaylistTransferDto } from '@melofuse/contracts'
 import type { TrackCuration } from '@/components/playlist/track-curation'
 import type { GenerationProgress } from '@/lib/api'
 import type { GenerationOutcome } from '@/lib/playlist-generation'

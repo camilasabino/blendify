@@ -6,7 +6,7 @@ export function useDocumentTitle(pageTitle: string) {
   const locale = useLocaleStore((state) => state.locale)
 
   useLayoutEffect(() => {
-    document.title = `${pageTitle} · Blendify`
+    document.title = `${pageTitle} · Melofuse`
     return () => {
       document.title = DOCUMENT_TITLE[locale]
     }

@@ -11,7 +11,7 @@ import type {
   SpotifyFailureCategory,
   SpotifyFailureDetails,
   SpotifyWaitSource,
-} from '@blendify/contracts';
+} from '@melofuse/contracts';
 import {
   recordProviderError,
   recordProviderRequest,
@@ -191,7 +191,7 @@ export class SpotifyApiClient {
     const backoff = READ_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
     return {
       ms: backoff + Math.floor(this.random() * READ_RETRY_MAX_JITTER_MS),
-      source: 'blendify',
+      source: 'melofuse',
     };
   }
 

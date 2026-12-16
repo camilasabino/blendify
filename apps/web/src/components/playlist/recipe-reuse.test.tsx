@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
-import type { PlaylistDetail, PlaylistGeneration } from '@blendify/contracts'
+import type { PlaylistDetail, PlaylistGeneration } from '@melofuse/contracts'
 import { DiscoverPlaylistForm } from '@/components/playlist/discover-playlist-form'
 import { MixPlaylistForm } from '@/components/playlist/mix-playlist-form'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
@@ -260,8 +260,8 @@ describe('recipe reuse forms', () => {
           type: 'result',
           playlist: jazzPreview({
             playlist: {
-              name: 'Blendify · Mix · Sade',
-              description: 'Made with Blendify.',
+              name: 'Melofuse · Mix · Sade',
+              description: 'Made with Melofuse.',
               generation: {
                 ...artistGeneration(),
                 seeds: [{ id: 'sade', name: 'Sade' }],

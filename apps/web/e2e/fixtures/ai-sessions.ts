@@ -7,13 +7,13 @@ import type {
   AiSessionDestinationDto,
   AiSessionStateDto,
   TrackDto,
-} from '@blendify/contracts'
+} from '@melofuse/contracts'
 
 export const AI_REVIEW_SESSION_ID = 'visual-review-session'
 export const AI_REVIEW_ACCESS_KEY = 'visual-review-key'
 export const AI_REVIEW_PROMPT =
   'About an hour of happy deep cuts from Radiohead and Interpol, 30 songs, no Coldplay, for a long run'
-export const AI_REVIEW_COVER_URL = 'https://artwork.blendify.test/cover.svg'
+export const AI_REVIEW_COVER_URL = 'https://artwork.melofuse.test/cover.svg'
 
 const EXPIRES_AT = '2099-01-01T00:00:00.000Z'
 const TRACK_TITLES = [
@@ -149,8 +149,8 @@ export function generatedState(
   return state(intent, {
     status: 'generated',
     playlist: {
-      name: 'Blendify · Mix · Radiohead + Interpol',
-      description: 'Made with Blendify from Radiohead and Interpol.',
+      name: 'Melofuse · Mix · Radiohead + Interpol',
+      description: 'Made with Melofuse from Radiohead and Interpol.',
       seeds: [
         { type: 'artist', id: 'visual-seed-1', name: 'Radiohead' },
         { type: 'artist', id: 'visual-seed-2', name: 'Interpol' },
