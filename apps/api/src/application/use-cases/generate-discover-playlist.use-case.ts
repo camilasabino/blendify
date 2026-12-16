@@ -55,7 +55,11 @@ import {
 } from '@/domain/playlist/discover-playlist-name';
 import { primaryArtistName } from '@/domain/discovery/similar-track-query';
 import { orderSimilarTrackCandidates } from '@/domain/discovery/similar-track-familiarity';
-import { seedResolveAttemptLimit } from '@/domain/genre/catalog-resolve';
+import {
+  isFatalCatalogError,
+  seedResolveAttemptLimit,
+} from '@/domain/genre/catalog-resolve';
+import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
 import { orderBySimilarityRankingBands } from '@/domain/discovery/similar-artist-ranking-bands';
 import {
   isSeedArtistCandidate,
@@ -69,6 +73,7 @@ import {
 } from '@/application/dto/generate-discover-playlist.dto';
 import { ARTIST_MIX_WORK_POLICY } from './artist-mix-work-policy';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
+import { CatalogArtistIdentity } from '@/application/services/catalog-artist-identity';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import {
   GenerationProgressTracker,
@@ -318,7 +323,15 @@ export class GenerateDiscoverPlaylistUseCase {
       seedTrack,
       similarRaw,
       input,
-      { tracker, acceptTrack, artistQualifier },
+      {
+        tracker,
+        acceptTrack,
+        artistQualifier,
+        identity: new CatalogArtistIdentity(
+          catalog,
+          DISCOVER_FALLBACK_SIMILAR_ARTISTS_LIMIT,
+        ),
+      },
     );
 
     const tracksByArtist = groupTracksByArtist(selected);
@@ -466,7 +479,7 @@ export class GenerateDiscoverPlaylistUseCase {
     input: TrackDiscoverInput,
     context: TrackSelectionContext,
   ): Promise<{ relatedTracks: Track[]; seedArtistTracks: Track[] }> {
-    const { tracker, acceptTrack, artistQualifier } = context;
+    const { tracker, acceptTrack, artistQualifier, identity } = context;
     const target = input.targetTrackCount;
     const seedArtistId = seedTrack.artistId.getValue();
     const isRelated = (track: Track) => !isSeedArtistTrack(track, seedArtistId);
@@ -490,6 +503,7 @@ export class GenerateDiscoverPlaylistUseCase {
         countsTowardLimit: isRelated,
         acceptTrack,
         artistQualifier,
+        identity,
       },
     );
     const resolved = [
@@ -506,6 +520,7 @@ export class GenerateDiscoverPlaylistUseCase {
           reportMatched,
           acceptTrack,
           artistQualifier,
+          identity,
         },
       )),
     ];
@@ -533,6 +548,8 @@ export class GenerateDiscoverPlaylistUseCase {
           onMatched: (matched) => reportMatched(relatedTracks.length + matched),
           acceptTrack,
           artistQualifier,
+          identity,
+          artistId: seedArtistId,
         },
       );
       seedArtistTracks.push(...extra.tracks);
@@ -553,6 +570,7 @@ export class GenerateDiscoverPlaylistUseCase {
       reportMatched: (matched: number) => void;
       acceptTrack?: TrackAcceptance;
       artistQualifier: ArtistFilterQualifier | null;
+      identity: CatalogArtistIdentity;
     },
   ): Promise<Track[]> {
     const found = state.resolved.filter(state.isRelated).length;
@@ -585,6 +603,7 @@ export class GenerateDiscoverPlaylistUseCase {
         countsTowardLimit: state.isRelated,
         acceptTrack: state.acceptTrack,
         artistQualifier: state.artistQualifier,
+        identity: state.identity,
       },
     );
     return more.tracks;
@@ -650,6 +669,7 @@ export class GenerateDiscoverPlaylistUseCase {
     const resolved = await catalog.resolveTrack(
       snapshot.artistName,
       snapshot.name,
+      { artistId: snapshot.artistId },
     );
     if (resolved) {
       return resolved;
@@ -894,6 +914,8 @@ export class GenerateDiscoverPlaylistUseCase {
       countsTowardLimit?: (track: Track) => boolean;
       acceptTrack?: TrackAcceptance;
       artistQualifier?: ArtistFilterQualifier | null;
+      identity: CatalogArtistIdentity;
+      artistId?: string;
     },
   ): Promise<{ tracks: Track[]; attempted: number }> {
     const resolved: Track[] = [];
@@ -917,11 +939,21 @@ export class GenerateDiscoverPlaylistUseCase {
       ) {
         continue;
       }
-      attempted += 1;
-      const track = await catalog.resolveTrack(
-        candidate.artistName,
-        candidate.name,
+      const scope = await candidateArtistScopeOf(
+        options.identity,
+        candidate,
+        options.artistId,
       );
+      if (scope === null) {
+        continue;
+      }
+
+      attempted += 1;
+      const track = scope
+        ? await catalog.resolveTrack(candidate.artistName, candidate.name, {
+            artistId: scope,
+          })
+        : await catalog.resolveTrack(candidate.artistName, candidate.name);
       if (!track) {
         options.onMatched?.(counted);
         continue;
@@ -939,6 +971,32 @@ export class GenerateDiscoverPlaylistUseCase {
     }
 
     return { tracks: resolved, attempted };
+  }
+}
+
+async function candidateArtistScopeOf(
+  identity: CatalogArtistIdentity,
+  candidate: SimilarTrackRef,
+  knownArtistId: string | undefined,
+): Promise<string | null | undefined> {
+  if (knownArtistId) {
+    return knownArtistId;
+  }
+  if (!candidate.artist) {
+    return undefined;
+  }
+
+  try {
+    const artist = await identity.resolveCreditedArtist(candidate.artist.name);
+    return artist?.id.getValue() ?? null;
+  } catch (error) {
+    if (
+      isFatalCatalogError(error) ||
+      error instanceof CatalogWorkBudgetExhaustedError
+    ) {
+      throw error;
+    }
+    return null;
   }
 }
 
@@ -998,6 +1056,7 @@ type TrackSelectionContext = {
   tracker: GenerationProgressTracker;
   acceptTrack?: TrackAcceptance;
   artistQualifier: ArtistFilterQualifier | null;
+  identity: CatalogArtistIdentity;
 };
 
 function candidateArtist(candidate: SimilarTrackRef): DiscoveryArtistIdentity {

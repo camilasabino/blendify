@@ -4,12 +4,12 @@ import {
   type PopularityMode,
   type SelectionFilters,
 } from '@melofuse/contracts';
-import { pickUniqueArtistMatch } from '@/domain/artist/artist-name-match';
 import { Artist } from '@/domain/artist/artist.entity';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
+import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
 import {
   isFatalCatalogError,
   isSpotifyQuotaError,
@@ -45,11 +45,13 @@ import {
 } from '@/domain/repositories/provider-quota.port';
 import { Track } from '@/domain/track/track.entity';
 import { GENRE_MIX_MAX_TRACKS_PER_ARTIST } from '@/domain/genre/genre-generation.constants';
+import { MAX_GENRES } from '@/domain/constants';
 import {
   trackSelectionFilters,
   withTrackSelectionFilters,
 } from '@/domain/selection-filters/track-selection-filters';
 import { ArtistFilterQualifier } from './artist-filter-qualifier';
+import { CatalogArtistIdentity } from './catalog-artist-identity';
 import { ArtistTagLookup } from './artist-tag-lookup';
 import { RegionalGenreArtistPool } from './regional-genre-artist-pool';
 
@@ -63,7 +65,8 @@ const MAX_SEED_ARTIST_FALLBACK_LIMIT = 8;
 const SEED_ARTIST_CANDIDATE_BUFFER = 4;
 const MIN_SEED_ARTIST_CANDIDATE_LIMIT = 10;
 const MAX_SEED_ARTIST_CANDIDATE_LIMIT = 16;
-const ARTIST_NAME_MATCH_CANDIDATE_LIMIT = 10;
+const MAX_ARTIST_IDENTITY_SEARCHES_PER_GENERATION =
+  MAX_GENRES * MAX_SEED_ARTIST_CANDIDATE_LIMIT;
 const ARTIST_CHART_TRACK_LIMIT = 50;
 const ARTIST_CHART_LOOKUP_CONCURRENCY = 4;
 
@@ -81,6 +84,8 @@ type GenreArtistFilters = {
 };
 
 type RegionalArtistSource = {
+  artist: SimilarArtistCandidate;
+  catalogArtistId?: string | null;
   cursor: CatalogChartCursor<CatalogTrackCandidate>;
   accepted: number;
   exhausted: boolean;
@@ -116,6 +121,7 @@ export class GenreTrackCatalogService {
 
     const filters = options?.filters ?? emptySelectionFilters();
     const artistFilters = this.artistFilters(filters);
+    const identity = new CatalogArtistIdentity(provider, 0);
     const acceptTrack = withTrackSelectionFilters(
       trackSelectionFilters(filters),
       options?.acceptTrack,
@@ -128,8 +134,14 @@ export class GenreTrackCatalogService {
     const claimedKeys = new Set<string>();
 
     // Serial genre fetches keep Spotify Dev Mode quota usage predictable.
-    for (const genre of genres) {
+    for (const [index, genre] of genres.entries()) {
       this.quota.assertAvailable();
+      identity.allowSearchesUpTo(
+        Math.floor(
+          (MAX_ARTIST_IDENTITY_SEARCHES_PER_GENERATION * (index + 1)) /
+            genres.length,
+        ),
+      );
       const baseMatched = matched;
       const pool = new AcceptedTrackPool(tracksPerSeed, {
         maxPerArtist: GENRE_MIX_MAX_TRACKS_PER_ARTIST,
@@ -139,6 +151,7 @@ export class GenreTrackCatalogService {
       });
       const result = await this.resolveGenre(
         provider,
+        identity,
         genre,
         popularity,
         pool,
@@ -191,6 +204,7 @@ export class GenreTrackCatalogService {
 
   private async resolveGenre(
     provider: CatalogProviderPort,
+    identity: CatalogArtistIdentity,
     genre: CatalogGenre,
     popularity: PopularityMode,
     pool: AcceptedTrackPool,
@@ -205,6 +219,7 @@ export class GenreTrackCatalogService {
     const regionalArtists = regionalPool
       ? await this.resolveRegionalArtistTracks(
           provider,
+          identity,
           regionalPool,
           genre.id,
           popularity,
@@ -228,6 +243,7 @@ export class GenreTrackCatalogService {
       this.quota.assertAvailable();
       coverUrl = await this.resolveSeedArtistTracks(
         provider,
+        identity,
         genre,
         pool,
         regionalArtists ?? vocalQualifier,
@@ -286,6 +302,7 @@ export class GenreTrackCatalogService {
    */
   private async resolveRegionalArtistTracks(
     provider: CatalogProviderPort,
+    identity: CatalogArtistIdentity,
     regionalPool: RegionalGenreArtistPool,
     genreId: string,
     popularity: PopularityMode,
@@ -306,9 +323,11 @@ export class GenreTrackCatalogService {
         break;
       }
 
-      const charts = await this.loadArtistCharts(next.slice(qualified.length));
+      const added = next.slice(qualified.length);
+      const charts = await this.loadArtistCharts(added);
       sources.push(
-        ...charts.map((chart) => ({
+        ...charts.map((chart, index) => ({
+          artist: added[index],
           cursor: new CatalogChartCursor(chart, popularity),
           accepted: 0,
           exhausted: false,
@@ -318,6 +337,7 @@ export class GenreTrackCatalogService {
 
       attemptsLeft -= await this.resolveRegionalSources(
         provider,
+        identity,
         sources,
         pool,
         attemptsLeft,
@@ -337,6 +357,7 @@ export class GenreTrackCatalogService {
 
   private async resolveRegionalSources(
     provider: CatalogProviderPort,
+    identity: CatalogArtistIdentity,
     sources: RegionalArtistSource[],
     pool: AcceptedTrackPool,
     maxAttempts: number,
@@ -354,10 +375,22 @@ export class GenreTrackCatalogService {
         if (pool.isFull || attempted >= maxAttempts) {
           break;
         }
+        if (source.catalogArtistId === undefined) {
+          source.catalogArtistId = await this.catalogArtistId(
+            identity,
+            source.artist,
+          );
+        }
+        const artistId = source.catalogArtistId;
+        if (artistId === null) {
+          source.exhausted = true;
+          continue;
+        }
+
         source.cursor.markAttempted(entry);
         attempted += 1;
-        const track = await resolveCatalogRef(provider, entry);
-        if (track && pool.offer(track)) {
+        const track = await resolveCatalogRef(provider, entry, artistId);
+        if (track?.artistId.getValue() === artistId && pool.offer(track)) {
           source.accepted += 1;
           onMatched();
         }
@@ -365,6 +398,27 @@ export class GenreTrackCatalogService {
     }
 
     return attempted;
+  }
+
+  private async catalogArtistId(
+    identity: CatalogArtistIdentity,
+    artist: SimilarArtistCandidate,
+  ): Promise<string | null> {
+    try {
+      const match = await identity.resolveCreditedArtist(artist.name);
+      return match?.id.getValue() ?? null;
+    } catch (error) {
+      if (
+        isFatalCatalogError(error) ||
+        error instanceof CatalogWorkBudgetExhaustedError
+      ) {
+        throw error;
+      }
+      this.logger.warn(
+        `Regional artist resolve failed: ${errorMessage(error)}`,
+      );
+      return null;
+    }
   }
 
   /** One round-robin window per artist: first picks of every artist come first. */
@@ -450,6 +504,7 @@ export class GenreTrackCatalogService {
   /** Returns the cover of the first seed artist when the fallback ran. */
   private async resolveSeedArtistTracks(
     provider: CatalogProviderPort,
+    identity: CatalogArtistIdentity,
     genre: CatalogGenre,
     pool: AcceptedTrackPool,
     artistSource: SimilarArtistCandidate[] | ArtistFilterQualifier | null,
@@ -480,7 +535,7 @@ export class GenreTrackCatalogService {
       this.quota.assertAvailable();
 
       const artist = await this.resolveOneSeedArtist(
-        provider,
+        identity,
         candidate.name,
         seen,
         pool.size,
@@ -599,20 +654,13 @@ export class GenreTrackCatalogService {
   }
 
   private async resolveOneSeedArtist(
-    provider: CatalogProviderPort,
+    identity: CatalogArtistIdentity,
     candidateName: string,
     seen: Set<string>,
     resolvedCount: number,
   ): Promise<SeedFanoutOutcome<Artist>> {
     try {
-      const artists = await provider.searchArtists(
-        candidateName,
-        ARTIST_NAME_MATCH_CANDIDATE_LIMIT,
-      );
-      const match = pickUniqueArtistMatch(
-        candidateName,
-        artists.filter((artist) => !this.isJunkArtist(artist)),
-      );
+      const match = await identity.resolveSeedArtist(candidateName);
       if (!match) {
         return null;
       }
@@ -639,17 +687,6 @@ export class GenreTrackCatalogService {
       );
       return null;
     }
-  }
-
-  private isJunkArtist(artist: Artist): boolean {
-    const name = artist.name.trim().toLowerCase();
-    return (
-      !name ||
-      name === 'various artists' ||
-      name === 'various' ||
-      name === 'unknown' ||
-      name === 'unknown artist'
-    );
   }
 
   private isJunkTrack(track: Track): boolean {
