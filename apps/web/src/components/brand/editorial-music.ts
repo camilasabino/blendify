@@ -4,7 +4,13 @@ export const SEED_TINTS = {
   sage: '#8fbfa8',
 } as const
 
-type SeedTint = (typeof SEED_TINTS)[keyof typeof SEED_TINTS]
+const EDITORIAL_TINTS = {
+  amber: 'var(--color-accent)',
+  ivory: 'var(--color-ink)',
+  mutedAmber: 'var(--color-amber-muted)',
+} as const
+
+type SeedTint = (typeof EDITORIAL_TINTS)[keyof typeof EDITORIAL_TINTS]
 
 type EditorialSeed = Readonly<{ name: string; tint: SeedTint }>
 
@@ -15,9 +21,9 @@ export const EDITORIAL_MIX: Readonly<{
   tracks: readonly EditorialTrack[]
 }> = {
   seeds: [
-    { name: 'Led Zeppelin', tint: SEED_TINTS.clay },
-    { name: 'Muddy Waters', tint: SEED_TINTS.sand },
-    { name: 'Etta James', tint: SEED_TINTS.sage },
+    { name: 'Led Zeppelin', tint: EDITORIAL_TINTS.amber },
+    { name: 'Muddy Waters', tint: EDITORIAL_TINTS.ivory },
+    { name: 'Etta James', tint: EDITORIAL_TINTS.mutedAmber },
   ],
   tracks: [
     { title: 'Stairway to Heaven', seed: 0 },

@@ -10,14 +10,14 @@ import { SpotifyAccessLink } from '@/components/layout/spotify-access-link'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { MelofuseLogo } from '@/components/brand/melofuse-mark'
 import { LandingHeroArt } from '@/components/landing/landing-hero-art'
-import { CreationMethodArt } from '@/components/home/creation-method-art'
+import { CreationMethodTile } from '@/components/landing/creation-method-tile'
 import { Footer } from '@/components/layout/footer'
 import { useT } from '@/i18n/use-t'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import { clearAppReturnTarget } from '@/lib/app-return-target'
 import { APP_HOME_PATH } from '@/lib/app-routes'
 import type { AppCapabilities } from '@/lib/capabilities'
-import { CREATION_METHODS, creationMethodLimit } from '@/lib/creation-methods'
+import { CREATION_METHODS } from '@/lib/creation-methods'
 import { cn, focusRing, shellGutter } from '@/lib/utils'
 
 export function LandingPage() {
@@ -167,34 +167,13 @@ function WaysToStart() {
         </h2>
         <ul
           className={cn(
-            'm-0 grid list-none gap-10 p-0 md:gap-6',
+            'm-0 grid list-none gap-4 p-0',
             CREATION_METHODS.length > 2 ? 'md:grid-cols-3' : 'md:grid-cols-2',
           )}
         >
-          {CREATION_METHODS.map((method) => {
-            const limit = creationMethodLimit(method.id, t)
-            return (
-              <li key={method.id} className="min-w-0 space-y-5">
-                <div
-                  aria-hidden
-                  className="flex min-h-52 items-center rounded-panel border border-divider bg-panel p-5 sm:p-6"
-                >
-                  <div className="w-full">
-                    <CreationMethodArt id={method.id} />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <h3 className="type-title text-ink">{t(method.labelKey)}</h3>
-                  <p className="max-w-[40ch] text-ink-secondary">
-                    {t(method.descriptionKey)}
-                  </p>
-                  {limit ? (
-                    <p className="type-caption text-ink-muted">{limit}</p>
-                  ) : null}
-                </div>
-              </li>
-            )
-          })}
+          {CREATION_METHODS.map((method) => (
+            <CreationMethodTile key={method.id} method={method} />
+          ))}
         </ul>
       </div>
     </section>

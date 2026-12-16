@@ -20,6 +20,19 @@ describe('LandingHeroArt', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
+  it('matches six ring pairs to the artist indicators, in one repeating sequence', () => {
+    const { container } = render(<LandingHeroArt />)
+    const palette = ['var(--color-accent)', 'var(--color-ink)', 'var(--color-amber-muted)']
+    const pairs = [...container.querySelectorAll('svg g[stroke]')]
+    const indicators = [...container.querySelectorAll<HTMLElement>('ol li span.w-0\\.75')]
+
+    expect(pairs.map((pair) => pair.getAttribute('stroke'))).toEqual([...palette, ...palette])
+    for (const pair of pairs) {
+      expect(pair.querySelectorAll('circle')).toHaveLength(2)
+    }
+    expect(indicators.map((bar) => bar.style.backgroundColor)).toEqual([...palette, ...palette])
+  })
+
   it('puts the master-cut isotype on the amber record label', () => {
     const { container } = render(<LandingHeroArt />)
     const mark = container.querySelector('path')

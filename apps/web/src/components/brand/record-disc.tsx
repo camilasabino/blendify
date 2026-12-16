@@ -19,8 +19,17 @@ type RecordDiscProps = Readonly<{
   ringStep?: number
   ringWidth?: number
   label?: RecordLabel
+  lineArt?: boolean
+  spinning?: boolean
   className?: string
 }>
+
+function labelMarkTransform(spinning: boolean): string {
+  const offsetX = spinning ? 0 : LABEL_MARK_OFFSET_X
+  const offsetY = spinning ? 0 : LABEL_MARK_OFFSET_Y
+
+  return `translate(${100 + offsetX} ${100 + offsetY}) scale(${LABEL_MARK_WIDTH / LABEL_MARK.width}) translate(${-LABEL_MARK.width / 2} ${-LABEL_MARK.height / 2})`
+}
 
 function ringRadii(start: number, end: number, step: number): number[] {
   const radii: number[] = []
@@ -35,6 +44,8 @@ export function RecordDisc({
   ringStep = 3.2,
   ringWidth = 0.8,
   label = 'plain',
+  lineArt = false,
+  spinning = false,
   className,
 }: RecordDiscProps) {
   const grooveSpan = GROOVE_OUTER_RADIUS - GROOVE_INNER_RADIUS
@@ -51,20 +62,28 @@ export function RecordDisc({
         cx={100}
         cy={100}
         r={OUTER_RADIUS}
-        className="fill-canvas stroke-line-strong"
-        strokeWidth={1}
+        className={
+          lineArt ? 'line-art fill-canvas stroke-charcoal-500' : 'fill-canvas stroke-line-strong'
+        }
+        strokeWidth={lineArt ? undefined : 1}
       />
       {bands.map((tint, index) => {
         const start = GROOVE_INNER_RADIUS + index * (bandWidth + BAND_GAP)
         return (
-          <g key={`${tint}-${index}`} fill="none" stroke={tint} strokeWidth={ringWidth}>
+          <g
+            key={`${tint}-${index}`}
+            fill="none"
+            stroke={tint}
+            strokeWidth={lineArt ? undefined : ringWidth}
+          >
             {ringRadii(start, start + bandWidth, ringStep).map((radius) => (
               <circle
                 key={radius}
                 cx={100}
                 cy={100}
                 r={radius}
-                strokeOpacity={0.62}
+                className={lineArt ? 'line-art' : undefined}
+                strokeOpacity={lineArt ? undefined : 0.62}
               />
             ))}
           </g>
@@ -73,9 +92,13 @@ export function RecordDisc({
       <circle cx={100} cy={100} r={LABEL_RADIUS} className="fill-accent" />
       {label === 'brand' ? (
         <g
-          transform={`translate(${100 + LABEL_MARK_OFFSET_X} ${100 + LABEL_MARK_OFFSET_Y}) scale(${LABEL_MARK_WIDTH / LABEL_MARK.width}) translate(${-LABEL_MARK.width / 2} ${-LABEL_MARK.height / 2})`}
+          className={
+            spinning ? 'origin-[100px_100px] motion-safe:animate-record-spin' : undefined
+          }
         >
-          <path d={LABEL_MARK.path} className="fill-charcoal-950" />
+          <g transform={labelMarkTransform(spinning)}>
+            <path d={LABEL_MARK.path} className="fill-charcoal-950" />
+          </g>
         </g>
       ) : null}
       {label === 'spindle' ? (

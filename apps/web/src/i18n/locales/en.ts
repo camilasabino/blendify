@@ -1199,8 +1199,6 @@ export const en = {
   'account.connectedWithSpotify': 'Connected with Spotify',
   'landing.waysTitle': 'Ways to start',
   'landing.exampleNote': 'An illustrative blend. Not affiliated with the artists named.',
-  'home.mixLimit': 'Up to {artists} artists or {genres} genres',
-  'home.discoverLimit': 'One artist or one song',
   'home.subtitleSpotify': 'Start from music you already love. You always see a preview first, and no playlist is created in your Spotify account until you save it.',
   'home.recentTitle': 'Recently saved',
   'home.recentViewAll': 'View Library',
