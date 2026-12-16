@@ -119,9 +119,10 @@ describe('Spotify artist results presentation', () => {
     await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sad')
     await screen.findByRole('option', { name: 'Sade' })
 
-    expect(screen.getByText('Search results from')).toBeVisible()
-    expect(screen.getByRole('img', { name: 'Spotify' })).toBeVisible()
-    expect(within(screen.getByRole('listbox')).queryByText('Search results from')).toBeNull()
+    expect(screen.getAllByRole('img', { name: 'Content from Spotify' })).toHaveLength(1)
+    expect(
+      within(screen.getByRole('listbox')).queryByRole('img', { name: 'Content from Spotify' }),
+    ).toBeNull()
   })
 
   it('builds the artist link from the stable id when the provider sent no URL', async () => {

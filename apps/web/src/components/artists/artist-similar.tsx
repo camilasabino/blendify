@@ -7,7 +7,7 @@ import {
   type Artist,
   type SimilarArtistSuggestion,
 } from '@/lib/api'
-import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
+import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SeedChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
 import { Spinner } from '@/components/ui/spinner'
@@ -310,10 +310,7 @@ export function ArtistSimilarSuggestions({
         />
       ) : null}
 
-      <LastFmAttribution
-        href={lastFmArtistUrl(seed.name)}
-        className="border-t border-divider pt-3"
-      />
+      <ProviderCredits lastFmHref={lastFmArtistUrl(seed.name)} />
     </div>
   )
 }

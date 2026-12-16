@@ -126,7 +126,7 @@ describe("Stats artist images", () => {
         true,
       );
     });
-    expect(container.querySelector('img:not([alt="Spotify"])')).toBeNull();
+    expect(container.querySelector('img:not([alt="Content from Spotify"])')).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

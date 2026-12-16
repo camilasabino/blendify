@@ -1308,26 +1308,37 @@ Operational notes:
   URL must never be logged (section 11). If any of them appears in the logs,
   set `GUEST_TRANSFER_ENABLED=false` until it is fixed.
 
-## 17. Spotify attribution
+## 17. Provider attribution
 
-Every surface that shows Spotify metadata or artwork credits Spotify and links
-back to the Spotify object it came from. Links use the validated URL returned by
-Spotify (`external_urls.spotify`) when there is one; otherwise the web app builds
-the canonical `https://open.spotify.com/{artist|track|playlist}/{id}` URL from
-the stable Spotify identifier it already holds, without any extra request. Only
-`https://open.spotify.com/…` destinations are rendered; anything else, and
+Surfaces that show Spotify metadata or artwork credit Spotify once per content
+block and link back to the Spotify object. Links use the validated URL returned
+by Spotify (`external_urls.spotify`) when there is one; otherwise the web app
+builds the canonical `https://open.spotify.com/{artist|track|playlist}/{id}` URL
+from the stable Spotify identifier it already holds, without any extra request.
+Only `https://open.spotify.com/…` destinations are rendered; anything else, and
 identifiers that are not alphanumeric, produce no link. Last.fm and MusicBrainz
 content is never linked as Spotify content.
 
+Credits are rendered by the shared `ProviderCredits` component
+(`apps/web/src/components/brand/provider-credits.tsx`): the Spotify full logo
+and, where Last.fm data shaped the content, a textual Last.fm credit. It draws no
+container, background or separator. Do not repeat the logo inside a block.
+
+The link-back is the item's name, in the existing type style. A separate neutral
+external-link icon is used only where the row already has another primary
+interaction (selecting a search option, playing a track). An item does not get
+two links to the same destination.
+
 | Surface | Link-back | Attribution |
 |---|---|---|
-| Artist and track search | Icon link beside each option (never nested in it) | Footer inside the results popup |
-| Selected seeds and artist chips in Mix | Icon link | Per-item icon link |
-| Selected seed in Discover | The artist or track name is the link | The full logo, once, below the seed card |
-| Guest, AI and Spotify Mode previews | Icon link per track; cover links to its source | "Track details from" (+ "and artwork" with Spotify artwork) and the full logo |
-| AI refinement diff | Icon link per proposed or removed track | "Track details from" and the full logo |
-| Library | Open in Spotify, when the publication is still available, uses the stored playlist URL | No Spotify cover or track-detail credit. A saved cover is the image Blendify keeps and is loaded from the API |
-| Stats | Artist photo and name link to the artist profile | "Artist details and images from" and the full logo |
+| Artist and track search | External-link icon beside each option (never nested in it) | Logo in a fixed footer of the results popup, outside the scrolling list |
+| Selected artists in Mix | Chip name | Logo once, below the chips |
+| Selected seed in Discover | Artist or track name | Logo once, below the seed card |
+| Similar-artist suggestions | — | Last.fm credit |
+| Guest, AI and Spotify Mode previews | Track title; external-link icon on rows with playback controls | One `ProviderCredits` with the logo and the Last.fm credit |
+| AI refinement diff | Removed track titles; added and moved tracks are linked in the proposed playlist below | None of its own; covered by the result's credit |
+| Library | Open in Spotify for the stored playlist; names in the expanded recipe | Logo once per expanded artist or track recipe. A saved cover is the image Blendify keeps and is loaded from the API |
+| Stats | Artist name | Logo once, in the block footer |
 
 Metadata is shown as Spotify provides it: titles are never rewritten, every
 credited artist is listed in Spotify's order (`artists`), and truncated text is
@@ -1337,11 +1348,12 @@ they are not display metadata. Explicit tracks (`explicit: true`) show a compact
 "E" mark with a localized label; a missing classification is shown as nothing
 and is never treated as clean.
 
-Spotify artwork is shown whole (`object-contain`, square) with a 4 px corner
-radius, 8 px on large screens, and nothing is drawn over it. Artist photos keep
-the circular mask used across the product. Blendify-generated playlist covers
-(title, palette and an outlined Blendify mark) are never composed from Spotify
-artwork and do not reuse Spotify's green.
+Spotify album artwork is shown whole (`object-contain`, square), without
+overlap, and nothing is drawn over it. Artist photos keep the circular mask used
+across the product. Blendify-generated playlist covers (title, palette and an
+outlined Blendify mark) are never composed from Spotify artwork and do not reuse
+Spotify's green. The official Spotify embed renders its own chrome, which
+Blendify does not modify.
 
 Brand assets are the unmodified official files from Spotify's Design &
 Branding Guidelines, kept in `apps/web/src/assets/spotify/` (see its
@@ -1351,14 +1363,16 @@ used:
 
 | Place | Asset | Size |
 |---|---|---|
-| Attribution lines ("Track details from" and similar + logo), Discover selected seed (logo only) | Full logo, white | 72 px wide (minimum 70 px) |
-| Connect Spotify buttons, account menu | Icon, white (brand context already clear from the label/account) | 21 px, 11 px gap (half icon height) |
-| Per-artist / per-track links (search results, Mix chips and seeds, track rows) | Icon, white | 21 px inside a 43 px target (11 px exclusion zone) |
+| `ProviderCredits` | Full logo, white | 72 px wide (minimum 70 px), with at least half the icon height clear on every side |
+| Connect Spotify buttons | Icon, white | 21 px, 11 px gap (half icon height) |
 
-Search-result links sit next to (not inside) the `role="option"` element, are
-reachable with Tab while the list is open, and activating them never selects
-the option. Playback rows keep the play button and the Spotify link as sibling
-controls.
+External-link icons are Lucide's `ExternalLink`, not a Spotify mark. In search
+results they sit next to (not inside) the `role="option"` element, are reachable
+with Tab while the list is open, and activating them never selects the option.
+
+Last.fm's specific branding requirements (logo use, exact wording, placement)
+have not been confirmed against the current official terms. The textual credit
+with a link to Last.fm is provisional until they are.
 
 <a id="18-data-deletion-requests"></a>
 

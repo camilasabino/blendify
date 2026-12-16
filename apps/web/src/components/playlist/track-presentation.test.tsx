@@ -101,6 +101,18 @@ describe('GeneratedTrackList', () => {
     )
   })
 
+  it('makes the track title the only link of the row, with no extra icon', () => {
+    render(<GeneratedTrackList tracks={[collaboration]} />)
+
+    const row = screen.getByRole('listitem')
+    const link = within(row).getByRole('link')
+    expect(link).toHaveTextContent(collaboration.name)
+    expect(link).toHaveAttribute('title', collaboration.name)
+    expect(link).toHaveClass('truncate', 'hover:underline')
+    expect(link).not.toHaveClass('underline')
+    expect(row.querySelector('svg.lucide-external-link')).toBeNull()
+  })
+
   it('does not trust a provider URL outside open.spotify.com', () => {
     render(
       <GeneratedTrackList
@@ -216,7 +228,7 @@ describe('AiRefinementDiff track changes', () => {
     preservedPositions: [],
   }
 
-  it('credits Spotify, links proposed and removed tracks and flags explicit ones', () => {
+  it('links only removed track titles, since proposed ones are linked in the playlist below', () => {
     const { container } = render(
       <AiRefinementDiff
         diff={diff}
@@ -230,12 +242,13 @@ describe('AiRefinementDiff track changes', () => {
 
     const links = within(details).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      collaboration.externalUrl,
       'https://open.spotify.com/track/5uLU6hMCjMI75M1A2tKUQD',
     ])
+    expect(within(details).getByText(collaboration.name).closest('a')).toBeNull()
     expect(within(details).getAllByText('Lead, Duffy, Third')).toHaveLength(2)
     expect(within(details).getAllByRole('img', { name: 'Explicit content' })).toHaveLength(1)
-    expect(within(details).getByText('Track details from')).toBeVisible()
-    expect(within(details).getByRole('img', { name: 'Spotify' })).toBeVisible()
+    expect(links[0]).toHaveTextContent(clean.name)
+    expect(details.querySelector('svg.lucide-external-link')).toBeNull()
+    expect(within(details).queryByRole('img', { name: 'Content from Spotify' })).toBeNull()
   })
 })

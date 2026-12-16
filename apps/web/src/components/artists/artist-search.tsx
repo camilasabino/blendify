@@ -1,5 +1,5 @@
 import { api, getApiErrorMessage, isRequestLimited, isSpotifyRateLimited, type Artist } from '@/lib/api'
-import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
+import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SpotifyLink } from '@/components/brand/spotify-link'
 import { SearchCombobox } from '@/components/ui/search-combobox'
 import { useT } from '@/i18n/use-t'
@@ -36,7 +36,7 @@ export function ArtistSearch(props: ArtistSearchProps) {
       }
       disabled={props.disabled}
       className={props.className}
-      footer={<SpotifyAttribution label={t('attribution.searchResults')} />}
+      footer={<ProviderCredits spotify />}
       renderOption={(artist, selected) => (
         <>
           {artist.imageUrl ? (

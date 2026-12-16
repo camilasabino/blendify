@@ -94,7 +94,7 @@ function SearchComboboxOptions<T extends { id: string }>({
   footer?: ReactNode
 }>) {
   return (
-    <div className="absolute z-20 mt-2 max-h-72 w-full overflow-auto rounded-card border border-line-strong bg-raised p-1 shadow-popover animate-fade-in">
+    <div className="absolute z-20 mt-2 flex max-h-72 w-full flex-col overflow-hidden rounded-card border border-line-strong bg-raised p-1 shadow-popover animate-fade-in">
       {isError ? (
         <div className="px-3 py-2">
           <FieldError>{errorLabel(error)}</FieldError>
@@ -103,7 +103,13 @@ function SearchComboboxOptions<T extends { id: string }>({
       {!isError && !isFetching && items.length === 0 ? (
         <p className="px-3 py-2 text-sm text-ink-secondary">{emptyLabel}</p>
       ) : null}
-      <ul id={listId} role="listbox" aria-label={resultsLabel} hidden={!showOptions}>
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={resultsLabel}
+        hidden={!showOptions}
+        className="min-h-0 overflow-y-auto"
+      >
         {items.map((item, index) => {
           const selected = selectedIds.has(item.id)
           const active = index === activeIndex
@@ -145,7 +151,7 @@ function SearchComboboxOptions<T extends { id: string }>({
         })}
       </ul>
       {footer && showOptions ? (
-        <div className="border-t border-divider px-3 pb-1 pt-2">{footer}</div>
+        <div className="shrink-0 px-3 pb-2 pt-3">{footer}</div>
       ) : null}
     </div>
   )

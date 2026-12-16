@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { Music2 } from 'lucide-react'
 import type { RankedSeedUsage, UserUsageStats } from '@/lib/api'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
-import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
+import { ProviderCredits } from '@/components/brand/provider-credits'
 import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { EmptyState } from '@/components/ui/feedback'
@@ -56,33 +56,6 @@ function ArtistAvatar({
       className="size-10"
       onError={() => setFailedUrl(imageUrl)}
     />
-  )
-}
-
-function ArtistLeading({
-  imageUrl,
-  href,
-  label,
-}: Readonly<{
-  imageUrl: string | undefined
-  href: string | null
-  label: string
-}>) {
-  const avatar = <ArtistAvatar imageUrl={imageUrl} />
-  if (!href || !imageUrl) {
-    return avatar
-  }
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={label}
-      title={label}
-      className={cn('shrink-0 rounded-full', focusRing)}
-    >
-      {avatar}
-    </a>
   )
 }
 
@@ -263,13 +236,7 @@ export function UsageStatsView({
           title={t('stats.topArtists')}
           items={stats.topArtists}
           empty={t('stats.topEmpty')}
-          leading={(item) => (
-            <ArtistLeading
-              imageUrl={artistImages[item.seedKey]}
-              href={artistHref(item)}
-              label={t('spotify.openArtist', { name: item.name })}
-            />
-          )}
+          leading={(item) => <ArtistAvatar imageUrl={artistImages[item.seedKey]} />}
           displayName={(item) => (
             <ArtistName
               name={item.name}
@@ -277,12 +244,7 @@ export function UsageStatsView({
               label={t('spotify.openArtist', { name: item.name })}
             />
           )}
-          footer={
-            <SpotifyAttribution
-              label={t('attribution.artistImages')}
-              className="text-ink-muted"
-            />
-          }
+          footer={<ProviderCredits spotify />}
         />
         <RankBars
           title={t('stats.topGenres')}

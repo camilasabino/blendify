@@ -1,10 +1,12 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
 import { cn } from '@/lib/utils'
 
 export type StackSeed = Readonly<{
   id: string
   name: string
   imageUrl?: string | null
+  artwork?: 'album'
   icon?: ReactNode
 }>
 
@@ -31,11 +33,16 @@ export function SeedStack({
     'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-3',
     ringClassName,
   )
-  const discStyle = (index: number): CSSProperties => ({
-    width: size,
-    height: size,
-    marginLeft: index === 0 ? 0 : -size * 0.3,
-  })
+  const tile =
+    'relative flex shrink-0 items-center justify-center overflow-hidden rounded-[4px]'
+  const discStyle = (index: number): CSSProperties => {
+    const overlaps = index > 0 && visible[index]?.artwork !== 'album'
+    return {
+      width: size,
+      height: size,
+      marginLeft: overlaps ? -size * 0.3 : 0,
+    }
+  }
 
   return (
     <div role="img" aria-label={label} className={cn('inline-flex items-center', className)}>
@@ -43,7 +50,7 @@ export function SeedStack({
         <SeedDisc
           key={seed.id}
           seed={seed}
-          className={cn(disc, 'bg-selected-strong')}
+          className={cn(seed.artwork === 'album' ? tile : disc, 'bg-selected-strong')}
           style={discStyle(index)}
           initialSize={size * 0.4}
         />
@@ -77,24 +84,57 @@ function SeedDisc({
 
   return (
     <span aria-hidden className={className} style={style}>
-      {imageUrl ? (
-        <img
-          src={imageUrl}
-          alt=""
-          loading="lazy"
-          onError={() => setFailedUrl(imageUrl)}
-          className="size-full object-cover"
-        />
-      ) : seed.icon ? (
-        seed.icon
-      ) : (
-        <span
-          className="font-display font-semibold text-ink-secondary"
-          style={{ fontSize: initialSize }}
-        >
-          {seed.name.trim().slice(0, 1).toUpperCase()}
-        </span>
-      )}
+      <SeedVisual
+        seed={seed}
+        imageUrl={imageUrl}
+        initialSize={initialSize}
+        onError={() => setFailedUrl(imageUrl)}
+      />
+    </span>
+  )
+}
+
+function SeedVisual({
+  seed,
+  imageUrl,
+  initialSize,
+  onError,
+}: Readonly<{
+  seed: StackSeed
+  imageUrl: string | null
+  initialSize: number
+  onError: () => void
+}>) {
+  if (imageUrl && seed.artwork === 'album') {
+    return (
+      <SpotifyArtwork
+        src={imageUrl}
+        loading="lazy"
+        onError={onError}
+        className="size-full lg:rounded-[4px]"
+      />
+    )
+  }
+  if (imageUrl) {
+    return (
+      <img
+        src={imageUrl}
+        alt=""
+        loading="lazy"
+        onError={onError}
+        className="size-full object-cover"
+      />
+    )
+  }
+  if (seed.icon) {
+    return seed.icon
+  }
+  return (
+    <span
+      className="font-display font-semibold text-ink-secondary"
+      style={{ fontSize: initialSize }}
+    >
+      {seed.name.trim().slice(0, 1).toUpperCase()}
     </span>
   )
 }

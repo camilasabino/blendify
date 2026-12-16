@@ -6,10 +6,9 @@ import type {
   GenerationProgress,
   PlaylistTransferDto,
 } from '@blendify/contracts'
-import { LastFmAttribution } from '@/components/brand/lastfm-attribution'
+import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
-import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { PreviewRecipe } from '@/components/playlist/preview-recipe'
 import { PreviewStage } from '@/components/playlist/preview-stage'
@@ -37,6 +36,7 @@ import { useGenerationFill } from '@/hooks/use-generation-feedback'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
 import type { AppMode } from '@/lib/capabilities'
+import { LASTFM_URL } from '@/lib/lastfm'
 import type { GenerationOutcome } from '@/lib/playlist-generation'
 import { cn, focusRing } from '@/lib/utils'
 
@@ -305,14 +305,7 @@ function GuestReadyResult({
       music={
         <>
           <GeneratedTrackList tracks={playlist.tracks} />
-          <SpotifyAttribution
-            label={
-              artwork
-                ? t('guestResult.attributionWithArtwork')
-                : t('guestResult.attribution')
-            }
-          />
-          <LastFmAttribution />
+          <ProviderCredits spotify lastFmHref={LASTFM_URL} />
         </>
       }
     />

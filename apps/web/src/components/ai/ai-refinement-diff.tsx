@@ -2,10 +2,9 @@ import type { ReactNode } from 'react'
 import { ArrowRight, ArrowUpDown, Minus, Plus } from 'lucide-react'
 import type { AiRefinementDiffDto, TrackDto } from '@blendify/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
-import { SpotifyAttribution } from '@/components/brand/spotify-attribution'
 import { useGenreLabel } from '@/components/genres/genre-labels'
-import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
 import { useT } from '@/i18n/use-t'
+import { trackSpotifyUrl } from '@/lib/spotify-links'
 import { formatCreditedArtists, formatListeningTime } from '@/lib/utils'
 import { AiRefinementBadge } from './ai-refinement-badge'
 import { intentChangeView, type IntentChangeView } from './ai-refinement-copy'
@@ -111,6 +110,7 @@ export function AiRefinementDiff({
             />
             <TrackChanges
               title={t('ai.refine.diff.removed')}
+              linked
               items={tracks.removed.map((item) => ({
                 key: `removed-${item.trackId}`,
                 position: item.position,
@@ -139,7 +139,6 @@ export function AiRefinementDiff({
                 ),
               }))}
             />
-            <SpotifyAttribution label={t('guestResult.attribution')} />
           </div>
         </details>
       ) : null}
@@ -216,7 +215,13 @@ type TrackChangeItem = Readonly<{
   badge: ReactNode
 }>
 
-function TrackChanges({ title, items }: Readonly<{ title: string; items: TrackChangeItem[] }>) {
+function TrackChanges({
+  title,
+  items,
+  linked = false,
+}: Readonly<{ title: string; items: TrackChangeItem[]; linked?: boolean }>) {
+  const t = useT()
+
   if (items.length === 0) {
     return null
   }
@@ -234,6 +239,11 @@ function TrackChanges({ title, items }: Readonly<{ title: string; items: TrackCh
                 <TrackTitle
                   name={item.track.name}
                   explicit={item.track.explicit}
+                  href={linked ? trackSpotifyUrl(item.track) : null}
+                  linkLabel={t('guestResult.openTrackInSpotify', {
+                    track: item.track.name,
+                    artists: formatCreditedArtists(item.track),
+                  })}
                   className="text-ink"
                 />
               ) : (
@@ -249,7 +259,6 @@ function TrackChanges({ title, items }: Readonly<{ title: string; items: TrackCh
               ) : null}
             </span>
             {item.badge}
-            {item.track ? <TrackSpotifyLink track={item.track} /> : null}
           </li>
         ))}
       </ul>
