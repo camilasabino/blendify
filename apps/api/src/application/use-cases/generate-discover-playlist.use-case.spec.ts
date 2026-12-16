@@ -26,6 +26,10 @@ function slug(value: string): string {
   return value.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
 }
 
+function uniqueCatalogArtist(name: string): Artist {
+  return Artist.create({ id: ArtistId.create(slug(name)), name });
+}
+
 function makeTrack(artistName: string, trackName: string): Track {
   const id = `${slug(artistName)}--${slug(trackName)}`;
   return Track.create({
@@ -704,6 +708,9 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
       );
     const catalog = {
       searchTracks: jest.fn().mockResolvedValue([fixture.seed]),
+      searchArtists: jest.fn((name: string) =>
+        Promise.resolve([uniqueCatalogArtist(name)]),
+      ),
       resolveTrack,
     } as unknown as CatalogProviderPort;
     const discovery = {
@@ -967,6 +974,9 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     );
     const catalog = {
       searchTracks: jest.fn().mockResolvedValue([SEED_TRACK]),
+      searchArtists: jest.fn((name: string) =>
+        Promise.resolve([uniqueCatalogArtist(name)]),
+      ),
       resolveTrack,
     } as unknown as CatalogProviderPort;
     const useCase = new GenerateDiscoverPlaylistUseCase(
@@ -1121,6 +1131,9 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     const resolveTrack = jest.fn();
     const catalog = {
       searchTracks: jest.fn().mockResolvedValue([SEED_TRACK]),
+      searchArtists: jest.fn((name: string) =>
+        Promise.resolve([uniqueCatalogArtist(name)]),
+      ),
       resolveTrack,
     } as unknown as CatalogProviderPort;
     const discovery = {

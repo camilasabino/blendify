@@ -219,3 +219,64 @@ describe('pickResolvedTrack across scripts', () => {
     },
   );
 });
+
+describe('pickResolvedTrack same-name homonyms', () => {
+  const arctic = track('a1', 'Hiding Tonight', 'turner-arctic', 'Alex Turner');
+  const techno = track('t1', 'Hiding Tonight', 'turner-techno', 'Alex Turner');
+
+  it.each([
+    ['in Spotify order', [arctic, techno]],
+    ['in reverse order', [techno, arctic]],
+  ])('rejects a title two homonyms share %s', (_label, candidates) => {
+    expect(
+      pickResolvedTrack(candidates, 'Alex Turner', 'Hiding Tonight'),
+    ).toBeNull();
+  });
+
+  it('rejects a homonym holding only a versioned title', () => {
+    const versioned = track(
+      't2',
+      'Hiding Tonight - Original Mix',
+      'turner-techno',
+      'Alex Turner',
+    );
+
+    expect(
+      pickResolvedTrack([arctic, versioned], 'Alex Turner', 'Hiding Tonight'),
+    ).toBeNull();
+  });
+
+  it('keeps a title only one homonym has', () => {
+    const other = track('t3', 'Deep Impact', 'turner-techno', 'Alex Turner');
+
+    expect(
+      pickResolvedTrack([other, arctic], 'Alex Turner', 'Hiding Tonight')?.id,
+    ).toEqual(arctic.id);
+  });
+
+  it('keeps several versions credited to the same artist', () => {
+    const live = track(
+      'a2',
+      'Hiding Tonight - Live',
+      'turner-arctic',
+      'Alex Turner',
+    );
+
+    expect(
+      pickResolvedTrack([live, arctic], 'Alex Turner', 'Hiding Tonight')?.id,
+    ).toEqual(arctic.id);
+  });
+
+  it('rejects non-Latin homonyms sharing a title', () => {
+    expect(
+      pickResolvedTrack(
+        [
+          track('k1', 'Группа крови', 'kino-band', 'Кино'),
+          track('k2', 'Группа крови', 'kino-dj', 'Кино'),
+        ],
+        'Кино',
+        'Группа крови',
+      ),
+    ).toBeNull();
+  });
+});
