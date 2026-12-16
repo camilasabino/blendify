@@ -87,8 +87,8 @@ describe('static search files', () => {
     expect(published.equals(brand)).toBe(true)
   })
 
-  it('keeps the sitemap and robots files outside the SPA fallback', () => {
-    expect(wrangler).toContain('"not_found_handling": "single-page-application"')
+  it('answers unknown paths with a 404 and leaves the search files as static assets', () => {
+    expect(wrangler).toContain('"not_found_handling": "404-page"')
     expect(wrangler).not.toContain('sitemap.xml')
     expect(wrangler).not.toContain('robots.txt')
     expect(headers).toContain('X-Robots-Tag: noindex, follow')

@@ -115,7 +115,7 @@ export function applyRouteMetadata(pathname: string, locale: Locale) {
   syncStructuredData(locale, page.structuredData)
 }
 
-function publicPage(pathname: string, locale: Locale): PublicPage | null {
+export function publicPage(pathname: string, locale: Locale): PublicPage | null {
   if (pathname === '/') {
     return {
       title: DOCUMENT_TITLE[locale],
