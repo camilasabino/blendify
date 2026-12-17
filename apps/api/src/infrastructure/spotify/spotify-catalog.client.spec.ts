@@ -861,8 +861,12 @@ describe('SpotifyCatalogClient.resolveTrack cache', () => {
     const { cache, store } = createCache();
     const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
 
-    expect(await client.resolveTrack('Sade', 'Smooth Operator')).toBeNull();
-    expect(await client.resolveTrack('Sade', 'Smooth Operator')).toBeNull();
+    await expect(
+      client.resolveTrack('Sade', 'Smooth Operator'),
+    ).rejects.toBeInstanceOf(CatalogUnavailableError);
+    await expect(
+      client.resolveTrack('Sade', 'Smooth Operator'),
+    ).rejects.toBeInstanceOf(CatalogUnavailableError);
 
     expect(store.size).toBe(0);
     expect(raw).toHaveBeenCalledTimes(2);

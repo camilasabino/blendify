@@ -2,6 +2,7 @@ import { PreviewError } from '@/domain/errors/preview.error';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { AiSessionError } from '@/domain/errors/ai-session.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
+import { InvalidProviderResponseError } from '@/domain/errors/invalid-provider-response.error';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
@@ -33,6 +34,21 @@ describe('toApiErrorResponse', () => {
     const response = toApiErrorResponse(
       new CatalogUnavailableError({
         cause: new Error('Spotify searchArtists failed (401): secret detail'),
+      }),
+    );
+
+    expect(response).toEqual({
+      statusCode: 503,
+      code: 'CATALOG_UNAVAILABLE',
+      message:
+        'The music catalog is temporarily unavailable. Try again shortly.',
+    });
+  });
+
+  it('maps a catalog page with nothing usable to the unavailable catalog 503', () => {
+    const response = toApiErrorResponse(
+      new CatalogUnavailableError({
+        cause: new InvalidProviderResponseError('searchTracks'),
       }),
     );
 

@@ -2,6 +2,14 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { SpotifyAppTokenProvider } from './spotify-app-token.provider';
+import { SpotifyCatalogClient } from './spotify-catalog.client';
+import type { SpotifyApiClient } from './spotify-api.client';
+import {
+  __resetSpotifyRateLimitForTests,
+  getSpotifyQuotaRetryAfterSeconds,
+  getSpotifyQuotaWaitSource,
+  isSpotifyQuotaBlocked,
+} from './spotify-rate-limit';
 
 const mockPost = jest.fn();
 
@@ -72,6 +80,7 @@ describe('SpotifyAppTokenProvider', () => {
   afterEach(() => {
     jest.useRealTimers();
     logError.mockRestore();
+    __resetSpotifyRateLimitForTests();
   });
 
   it('requests a client credentials token with basic auth', async () => {
@@ -194,6 +203,95 @@ describe('SpotifyAppTokenProvider', () => {
     await expect(createProvider().getAccessToken()).rejects.toMatchObject({
       code: 'SPOTIFY_RATE_LIMITED',
       details: expect.objectContaining({ retryAfterSeconds: 12 }),
+    });
+  });
+
+  describe('a token endpoint rate limit', () => {
+    const fail = () =>
+      createProvider()
+        .getAccessToken()
+        .catch((reason: unknown) => reason);
+
+    it('starts the shared cooldown for the time Spotify asked', async () => {
+      mockPost.mockRejectedValue(httpError(429, { 'retry-after': '12' }));
+
+      await expect(fail()).resolves.toMatchObject({
+        code: 'SPOTIFY_RATE_LIMITED',
+        details: { retryAfterSeconds: 12, retryAfterSource: 'spotify' },
+      });
+
+      expect(isSpotifyQuotaBlocked()).toBe(true);
+      expect(getSpotifyQuotaRetryAfterSeconds()).toBe(12);
+      expect(getSpotifyQuotaWaitSource()).toBe('spotify');
+    });
+
+    it('understands an HTTP date in Retry-After', async () => {
+      const at = new Date(start + 90_000).toUTCString();
+      mockPost.mockRejectedValue(httpError(429, { 'retry-after': at }));
+
+      await expect(fail()).resolves.toMatchObject({
+        details: { retryAfterSeconds: 90, retryAfterSource: 'spotify' },
+      });
+      expect(getSpotifyQuotaRetryAfterSeconds()).toBe(90);
+    });
+
+    it('falls back to the default cooldown when Spotify gives no wait', async () => {
+      mockPost.mockRejectedValue(httpError(429));
+
+      await expect(fail()).resolves.toMatchObject({
+        code: 'SPOTIFY_RATE_LIMITED',
+        details: { retryAfterSeconds: 20, retryAfterSource: 'melofuse' },
+      });
+      expect(isSpotifyQuotaBlocked()).toBe(true);
+    });
+
+    it('is not started by other token failures', async () => {
+      mockPost.mockRejectedValue(httpError(500));
+
+      await fail();
+
+      expect(isSpotifyQuotaBlocked()).toBe(false);
+    });
+
+    describe('seen by the catalog client', () => {
+      function catalogOver(provider: SpotifyAppTokenProvider) {
+        const raw = jest.fn(() =>
+          Promise.resolve({ data: { artists: { items: [] } } }),
+        );
+        const api = { raw } as unknown as SpotifyApiClient;
+        return { raw, catalog: new SpotifyCatalogClient(api, provider, 'AR') };
+      }
+
+      it('is not asked for a token again while the cooldown lasts', async () => {
+        mockPost.mockRejectedValueOnce(httpError(429, { 'retry-after': '30' }));
+        const { catalog, raw } = catalogOver(createProvider());
+
+        await expect(catalog.searchArtists('Sade')).rejects.toMatchObject({
+          code: 'SPOTIFY_RATE_LIMITED',
+        });
+        jest.setSystemTime(start + 10_000);
+        await expect(catalog.searchArtists('Sade')).rejects.toMatchObject({
+          code: 'SPOTIFY_RATE_LIMITED',
+          details: { retryAfterSeconds: 20, retryAfterSource: 'spotify' },
+        });
+
+        expect(mockPost).toHaveBeenCalledTimes(1);
+        expect(raw).not.toHaveBeenCalled();
+      });
+
+      it('recovers on its own once the cooldown has passed', async () => {
+        mockPost
+          .mockRejectedValueOnce(httpError(429, { 'retry-after': '30' }))
+          .mockResolvedValueOnce(tokenResponse('fresh-token'));
+        const { catalog, raw } = catalogOver(createProvider());
+
+        await expect(catalog.searchArtists('Sade')).rejects.toBeDefined();
+        jest.setSystemTime(start + 30_000);
+
+        await expect(catalog.searchArtists('Sade')).resolves.toEqual([]);
+        expect(mockPost).toHaveBeenCalledTimes(2);
+        expect(raw).toHaveBeenCalledTimes(1);
+      });
     });
   });
 

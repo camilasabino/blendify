@@ -158,6 +158,21 @@ export function __resetSpotifyRateLimitForTests(): void {
   quotaWaitSource = 'melofuse';
 }
 
+export function armSpotifyQuotaCooldown(
+  error: AxiosError,
+  logger?: Logger,
+): void {
+  const provided = readSpotifyRetryAfterSeconds(error);
+  const retrySec = provided ?? DEFAULT_RETRY_AFTER_SECONDS;
+  const reason = readQuotaReason(error) ?? 'rate_limit';
+  lastQuotaReason = reason;
+  quotaWaitSource = provided === null ? 'melofuse' : 'spotify';
+  quotaBlockedUntil = Date.now() + retrySec * 1000;
+  logger?.warn(
+    `Spotify 429 (${reason}) wait=${retrySec}s source=${quotaWaitSource} — no auto-retry`,
+  );
+}
+
 export function attachSpotifyRateLimit(
   api: AxiosInstance,
   logger?: Logger,
@@ -218,15 +233,7 @@ export function attachSpotifyRateLimit(
       const status = error.response?.status;
 
       if (status === 429) {
-        const provided = readSpotifyRetryAfterSeconds(error);
-        const retrySec = provided ?? DEFAULT_RETRY_AFTER_SECONDS;
-        const reason = readQuotaReason(error) ?? 'rate_limit';
-        lastQuotaReason = reason;
-        quotaWaitSource = provided === null ? 'melofuse' : 'spotify';
-        quotaBlockedUntil = Date.now() + retrySec * 1000;
-        logger?.warn(
-          `Spotify 429 (${reason}) wait=${retrySec}s source=${quotaWaitSource} — no auto-retry`,
-        );
+        armSpotifyQuotaCooldown(error, logger);
       } else {
         nextSlot = Date.now() + MIN_GAP_MS;
       }

@@ -3,6 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import axios, { AxiosInstance } from 'axios';
 import { createOutboundHttp } from '@/infrastructure/http/outbound-http.logging';
 import { createSpotifyQuotaError } from './spotify-quota-error';
+import {
+  armSpotifyQuotaCooldown,
+  getSpotifyQuotaReason,
+  getSpotifyQuotaRetryAfterSeconds,
+  getSpotifyQuotaWaitSource,
+} from './spotify-rate-limit';
 import { SPOTIFY_HTTP_TIMEOUT_MS } from './spotify.constants';
 
 const EXPIRY_SKEW_MS = 60_000;
@@ -96,11 +102,12 @@ export class SpotifyAppTokenProvider {
     this.logger.error(
       `Spotify app token request failed (${status ?? 'network error'})`,
     );
-    if (status === 429) {
+    if (axios.isAxiosError(error) && status === 429) {
+      armSpotifyQuotaCooldown(error, this.logger);
       return createSpotifyQuotaError({
-        retryAfterSeconds: readRetryAfterSeconds(error),
-        retryAfterSource: 'spotify',
-        reason: 'rate_limit',
+        retryAfterSeconds: getSpotifyQuotaRetryAfterSeconds(),
+        retryAfterSource: getSpotifyQuotaWaitSource(),
+        reason: getSpotifyQuotaReason(),
       });
     }
     return new Error(
@@ -130,16 +137,4 @@ function parseTokenResponse(
     return null;
   }
   return { accessToken, expiresInSeconds: expiresIn };
-}
-
-function readRetryAfterSeconds(error: unknown): number | null {
-  if (!axios.isAxiosError(error)) {
-    return null;
-  }
-  const raw: unknown = error.response?.headers?.['retry-after'];
-  const seconds =
-    typeof raw === 'string' || typeof raw === 'number'
-      ? Number(raw)
-      : Number.NaN;
-  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
 }
