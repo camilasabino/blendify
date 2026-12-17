@@ -208,7 +208,7 @@ describe('Create with AI generation', () => {
     expect(init.headers).toMatchObject({ Accept: 'application/x-ndjson' })
     const progressPanel = progressHeading.closest('section') as HTMLElement
     expect(within(progressPanel).getByRole('status')).toHaveTextContent(
-      'Finding music for your request',
+      'Looking for the songs you described',
     )
 
     await act(async () => {
@@ -273,7 +273,7 @@ describe('Create with AI generation', () => {
       within(result).getByText('This Fuselist isn’t saved to Spotify.'),
     ).toBeVisible()
     const trackList = within(result).getByRole('list', {
-      name: 'Songs in this playlist',
+      name: 'Songs in this Fuselist',
     })
     expect(within(trackList).getByText('Song 1')).toBeVisible()
     expect(within(trackList).getAllByText(/Radiohead/).length).toBeGreaterThan(
@@ -297,7 +297,7 @@ describe('Create with AI generation', () => {
       name: 'Here’s what we heard',
     })
     expect(
-      within(summary).getByText('The request used to create this preview.'),
+      within(summary).getByText('The request behind this Fuselist.'),
     ).toBeVisible()
     expect(within(summary).getByText('Radiohead · Interpol')).toBeVisible()
     expect(within(summary).getByText('Coldplay')).toBeVisible()
@@ -405,7 +405,7 @@ describe('Create with AI generation', () => {
     ).toBeNull()
     expect(
       screen.getByText(
-        'You specified a genre. Mood is currently used only to choose genres when no genre is specified.',
+        'You named a genre. For now, we only use mood to pick genres when you don’t name one.',
       ),
     ).toBeVisible()
     expect(document.body.textContent).not.toMatch(
@@ -465,7 +465,7 @@ describe('Create with AI generation failures', () => {
     await waitFor(() => expect(heading).toHaveFocus())
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
-      'Melofuse couldn’t find “Radiohed” on Spotify.',
+      'We couldn’t find “Radiohed” on Spotify.',
     )
     expect(
       within(panel).queryByRole('button', { name: 'Try again' }),
@@ -671,7 +671,7 @@ describe('Create with AI generation failures', () => {
 
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
-      'Creating your playlist was interrupted. Try again.',
+      'We got cut off while creating your Fuselist. Try again.',
     )
     expect(
       within(panel).getByRole('button', { name: 'Try again' }),
@@ -790,7 +790,7 @@ describe('Create with AI session restore', () => {
     })
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
-      'Melofuse couldn’t find “Radiohed” on Spotify.',
+      'We couldn’t find “Radiohed” on Spotify.',
     )
     expect(
       within(panel).queryByRole('button', { name: 'Try again' }),
@@ -1157,7 +1157,7 @@ describe('Create with AI generation copy', () => {
       hint: 'Verás las canciones antes de guardar nada.',
       eyebrow: 'Tu Fuselist',
       unmetTitle: 'Algunas preferencias no se pudieron aplicar del todo',
-      context: 'El pedido con el que se creó esta vista previa.',
+      context: 'El pedido detrás de esta Fuselist.',
       editTitle: 'Editar título',
       titleLabel: 'Título de la playlist',
       done: 'Listo',
@@ -1168,7 +1168,7 @@ describe('Create with AI generation copy', () => {
       hint: 'Você vê as músicas antes de salvar qualquer coisa.',
       eyebrow: 'Sua Fuselist',
       unmetTitle: 'Algumas preferências não puderam ser aplicadas por completo',
-      context: 'O pedido usado para criar esta prévia.',
+      context: 'O pedido por trás desta Fuselist.',
       editTitle: 'Editar título',
       titleLabel: 'Título da playlist',
       done: 'Concluir',

@@ -148,7 +148,7 @@ describe('English refinement copy', () => {
   it('describes the preserved artist semantics precisely', () => {
     expect(
       refinementClarificationMessage(clarification('preserved_artist_not_found'), t),
-    ).toBe('There are no songs by Björk in the current playlist to keep.')
+    ).toBe('There are no songs by Björk in this Fuselist to keep.')
   })
 
   it('explains model clarifications as refinement problems, not first-request ones', () => {
@@ -161,7 +161,7 @@ describe('English refinement copy', () => {
         t,
       ),
     ).toBe(
-      'Melofuse needs more detail to make this change. Give an exact number of songs or minutes, or name what to add, remove or keep.',
+      'We need a bit more detail. Give an exact number of songs or minutes, or name what to add, remove or keep.',
     )
     expect(
       refinementClarificationMessage(
@@ -174,7 +174,7 @@ describe('English refinement copy', () => {
         t,
       ),
     ).toBe(
-      'Melofuse can’t make these changes yet: “no more than two songs per artist”. Try a different refinement.',
+      'We can’t make these changes yet: “no more than two songs per artist”. Try something else.',
     )
     for (const reason of ['not_a_playlist_request', 'mixed_seed_types', 'unsupported_ordering'] as const) {
       const message = refinementClarificationMessage(clarification(reason), t)
@@ -186,7 +186,7 @@ describe('English refinement copy', () => {
         t,
       ),
     ).toBe(
-      'Discover starts from one artist. Try a refinement that names just one, or ask for a mix instead.',
+      'Discover starts from one artist. Name just one, or ask for a mix instead.',
     )
   })
 

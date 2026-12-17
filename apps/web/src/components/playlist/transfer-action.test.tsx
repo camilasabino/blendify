@@ -78,7 +78,7 @@ describe('TransferAction', () => {
     expect(
       screen.queryByRole('button', { name: 'Prepare transfer' }),
     ).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Generate again' }))
+    await user.click(screen.getByRole('button', { name: 'Fuse again' }))
     expect(onRegenerate).toHaveBeenCalledOnce()
   })
 

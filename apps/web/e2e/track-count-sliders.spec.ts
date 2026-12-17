@@ -57,7 +57,7 @@ test.describe("Track count sliders", () => {
     });
 
     await page.goto("/create/discover");
-    const slider = page.getByRole("slider", { name: "Playlist size" });
+    const slider = page.getByRole("slider", { name: 'How many songs' });
     await expect(slider).toHaveValue("10");
     await expect(page.getByText("10 songs")).toBeVisible();
     await slider.focus();
@@ -208,7 +208,7 @@ test.describe("Track count slider touch", () => {
   test("changes the discover count from a touch", async ({ page }) => {
     await mockGuestSession(page);
     await page.goto("/create/discover");
-    const slider = page.getByRole("slider", { name: "Playlist size" });
+    const slider = page.getByRole("slider", { name: 'How many songs' });
     await slider.scrollIntoViewIfNeeded();
     const box = await slider.boundingBox();
     if (!box) {

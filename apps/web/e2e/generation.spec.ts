@@ -51,7 +51,7 @@ test.describe('Guest generation journey', () => {
     await expect(
       page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
-    const songs = page.getByRole('list', { name: 'Songs in this playlist' })
+    const songs = page.getByRole('list', { name: 'Songs in this Fuselist' })
     await expect(songs.getByText('So What')).toBeVisible()
     await expect(
       songs.getByText('Miles Davis, John Coltrane · Kind of Blue'),

@@ -125,7 +125,7 @@ describe('PreviewExpiry', () => {
   })
 
   it.each([
-    ['es', 'Caduca en 8 min'],
+    ['es', 'Expira en 8 min'],
     ['pt', 'Expira em 8 min'],
   ] as const)('is localized in %s', (locale, message) => {
     useLocaleStore.getState().setLocale(locale)

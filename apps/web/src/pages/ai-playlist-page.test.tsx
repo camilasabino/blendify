@@ -121,7 +121,7 @@ describe('Create with AI page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
-    expect(screen.getByText('Describe the playlist you want first.')).toBeVisible()
+    expect(screen.getByText('Tell us what you want to hear first.')).toBeVisible()
     expect(promptField()).toHaveAttribute('aria-invalid', 'true')
     expect(sessionCalls(calls)).toEqual([])
   })
@@ -301,7 +301,7 @@ describe('Create with AI page', () => {
       .closest('div') as HTMLElement
     expect(notApplied).toHaveTextContent('Mood: Energetic')
     expect(notApplied).toHaveTextContent(
-      'You specified a genre. Mood is currently used only to choose genres when no genre is specified.',
+      'You named a genre. For now, we only use mood to pick genres when you don’t name one.',
     )
     expect(document.body.textContent).not.toMatch(/couldn’t|guarantee|partially/i)
   })

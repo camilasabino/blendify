@@ -171,7 +171,7 @@ async function scrollToPreview(page, offset = 96) {
     const label = [...document.querySelectorAll('p, span, div')].find(
       (node) =>
         node.children.length <= 1 &&
-        /^(preview · not saved yet|playlist preview)$/i.test(node.textContent.trim()),
+        /^(fuselist · not saved yet|your fuselist)$/i.test(node.textContent.trim()),
     )
     if (label) {
       window.scrollTo(0, label.getBoundingClientRect().top + window.scrollY - top)

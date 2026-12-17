@@ -112,7 +112,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
     await expect(
       page.getByText(
-        'Another change to this playlist is waiting for your review. Apply or dismiss it before refining again.',
+        'There’s a change waiting for your review. Apply or dismiss it first.',
       ),
     ).toBeVisible()
     expect(refinements).toHaveLength(1)
@@ -151,7 +151,7 @@ test.describe('Create with AI refinement', () => {
 
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
     await expect(page.getByText('Argentine Rock', { exact: false }).first()).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Songs in the proposed playlist' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Songs in the proposed Fuselist' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toHaveCount(0)
     await expect(
       page.getByText('Apply or dismiss the proposed changes before saving.'),
@@ -233,10 +233,10 @@ test.describe('Create with AI refinement', () => {
 
     await expect(page.getByRole('heading', { name: 'Let’s try that another way' })).toBeFocused()
     await expect(
-      page.getByText('There are no songs by Björk in the current playlist to keep.'),
+      page.getByText('There are no songs by Björk in this Fuselist to keep.'),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
-    await expect(page.getByRole('list', { name: 'Songs in this playlist' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Songs in this Fuselist' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Describe it differently' }).click()
     const textarea = page.getByRole('textbox', { name: 'What would you like to change?' })
@@ -278,11 +278,11 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
     await expect(
       page.getByText(
-        'No songs would change. Apply to save these settings, and Melofuse will follow them in your next changes.',
+        'No songs would change. Apply to keep these settings, and we’ll follow them in your next changes.',
       ),
     ).toBeVisible()
     await expect(page.getByText('Your current songs stay the same.')).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Songs in the proposed playlist' })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'Songs in the proposed Fuselist' })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Apply changes' }).click()
 
@@ -312,7 +312,7 @@ test.describe('Create with AI refinement', () => {
     await submitRefinement(page, 'Sin canciones de rock')
 
     await expect(page.getByRole('heading', { name: 'Let’s try that another way' })).toBeFocused()
-    await expect(page.getByText(/can’t reliably exclude songs by genre yet/)).toBeVisible()
+    await expect(page.getByText(/can’t reliably leave songs out by genre yet/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
   })
 
@@ -339,10 +339,10 @@ test.describe('Create with AI refinement', () => {
     await page.goto('/create/ai')
 
     await expect(page.getByRole('heading', { name: 'Couldn’t prepare these changes' })).toBeVisible()
-    await expect(page.getByText('Your current playlist hasn’t changed.')).toBeVisible()
+    await expect(page.getByText('Your Fuselist hasn’t changed.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toHaveCount(0)
-    await expect(page.getByRole('list', { name: 'Songs in this playlist' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Songs in this Fuselist' })).toBeVisible()
     await page.getByRole('button', { name: 'Dismiss' }).click()
     await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeFocused()
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeEnabled()
@@ -364,7 +364,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'No changes needed' })).toBeFocused()
     await expect(
       page.getByText(
-        'That proposal is no longer current. Melofuse loaded the latest version of your playlist.',
+        'That proposal is out of date. We loaded the latest version of your Fuselist.',
       ),
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toHaveCount(0)
@@ -402,7 +402,7 @@ test.describe('Create with AI refinement', () => {
 
     await expect(
       page.getByText(
-        'That proposal is no longer current. Melofuse loaded the latest version of your playlist.',
+        'That proposal is out of date. We loaded the latest version of your Fuselist.',
       ),
     ).toBeVisible()
     expect(server.state.refinement?.id).toBe('e2e-refinement-newer')

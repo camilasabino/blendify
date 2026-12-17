@@ -470,7 +470,7 @@ describe("Spotify Discover generation across navigation", () => {
     ).toBeDisabled();
     expect(
       screen.getByText(
-        "Wait for your Mix to finish before creating another playlist.",
+        'Wait for your Mix to finish before starting another.',
       ),
     ).toBeVisible();
     expect(streams[0].signal?.aborted).toBe(false);
@@ -696,7 +696,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     ).toBeDisabled();
     expect(
       screen.getByText(
-        "Wait for your Mix to finish before creating another playlist.",
+        'Wait for your Mix to finish before starting another.',
       ),
     ).toBeVisible();
     expect(generationCalls(api.calls)).toHaveLength(1);
@@ -820,7 +820,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     ).toBeVisible();
     expect(screen.getByRole("link", { name: /Open in Spotify/ })).toBeVisible();
     expect(
-      screen.queryByRole("list", { name: "Songs in this playlist" }),
+      screen.queryByRole("list", { name: 'Songs in this Fuselist' }),
     ).toBeNull();
   });
 

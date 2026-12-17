@@ -178,7 +178,7 @@ describe('Preview curation in Spotify Mode', () => {
 
     const last = removeButton('So What')
     expect(last).toHaveAttribute('aria-disabled', 'true')
-    expect(last).toHaveAccessibleDescription('A playlist needs at least one song.')
+    expect(last).toHaveAccessibleDescription('A Fuselist needs at least one song.')
     await user.click(last)
     expect(screen.getByText('So What')).toBeVisible()
     expect(screen.getByText('1 song · 9 min')).toBeVisible()

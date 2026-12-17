@@ -43,7 +43,7 @@ describe('Create with AI disabled', () => {
       ),
     ).toBeVisible()
     expect(
-      screen.queryByText(/describe what you want to hear/i),
+      screen.queryByText(/tell us what you want to hear/i),
     ).not.toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
     expect(calls.filter((call) => call.url.startsWith('/api/ai/'))).toEqual([])

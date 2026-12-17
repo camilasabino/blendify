@@ -379,15 +379,15 @@ describe('Discover track-count slider', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    const count = slider('Playlist size')
+    const count = slider('How many songs')
     expect(count).toHaveValue('10')
     expect(count).toHaveAttribute('min', '1')
     expect(count).toHaveAttribute('max', '50')
     expect(count).toHaveAttribute('step', '1')
     expect(count).toHaveAttribute('aria-valuetext', '10 songs')
 
-    setSlider('Playlist size', 23)
-    expect(slider('Playlist size')).toHaveValue('23')
+    setSlider('How many songs', 23)
+    expect(slider('How many songs')).toHaveValue('23')
     expect(screen.getByText('23 songs')).toBeVisible()
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
 
@@ -401,10 +401,10 @@ describe('Discover track-count slider', () => {
     await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     await user.click(screen.getByRole('button', { name: 'Try different settings' }))
-    expect(slider('Playlist size')).toHaveValue('23')
+    expect(slider('How many songs')).toHaveValue('23')
     await user.click(screen.getByRole('radio', { name: 'Song' }))
-    expect(slider('Playlist size')).toHaveValue('23')
-    setSlider('Playlist size', 31)
+    expect(slider('How many songs')).toHaveValue('23')
+    setSlider('How many songs', 31)
 
     await user.type(screen.getByRole('combobox', { name: 'Song' }), 'stay')
     await user.click(
@@ -429,7 +429,7 @@ describe('Discover track-count slider', () => {
       useLocaleStore.getState().setLocale('es')
     })
 
-    expect(slider('Tamaño de la playlist')).toHaveAttribute(
+    expect(slider('Cuántas canciones')).toHaveAttribute(
       'aria-valuetext',
       '10 canciones',
     )
@@ -446,7 +446,7 @@ describe('Discover track-count slider', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    expect(slider('Playlist size')).toHaveValue('10')
+    expect(slider('How many songs')).toHaveValue('10')
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
@@ -457,7 +457,7 @@ describe('Discover track-count slider', () => {
     await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     await user.click(screen.getByRole('button', { name: 'Create another' }))
-    expect(slider('Playlist size')).toHaveValue('10')
+    expect(slider('How many songs')).toHaveValue('10')
 
     const posts = calls.filter((call) => call.url === '/api/generate/discover')
     expect(posts).toHaveLength(1)
@@ -475,7 +475,7 @@ describe('Discover track-count slider', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    setSlider('Playlist size', 1)
+    setSlider('How many songs', 1)
     expect(screen.getByText('1 song')).toBeVisible()
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
     await user.click(
@@ -499,7 +499,7 @@ describe('Discover track-count slider', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    setSlider('Playlist size', 30)
+    setSlider('How many songs', 30)
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
@@ -516,7 +516,7 @@ describe('Discover track-count slider', () => {
     streams[0].close()
 
     await screen.findByRole('button', { name: 'Try again' })
-    setSlider('Playlist size', 10)
+    setSlider('How many songs', 10)
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(streams).toHaveLength(2))
 

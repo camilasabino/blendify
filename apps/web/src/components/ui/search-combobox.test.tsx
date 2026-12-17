@@ -38,7 +38,7 @@ function renderCombobox({
           resultsLabel="Artist results"
           placeholder="Search"
           clearLabel="Clear"
-          emptyLabel="No results"
+          emptyLabel='No Melofusions by that name'
           errorLabel={() => 'Failed'}
         />
         <button type="submit">Create</button>

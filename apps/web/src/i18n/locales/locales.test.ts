@@ -114,7 +114,7 @@ describe('locale contracts', () => {
     )
 
     expect(en['ai.promptPlaceholder']).toBe(
-      'For example: 25 British indie rock tracks from 2000 to 2015, no Oasis, shuffled',
+      'For example: 25 British indie rock songs from 2000 to 2015, no Oasis, shuffled',
     )
     expect(es['ai.promptPlaceholder']).toBe(
       'Por ejemplo: 25 canciones de indie rock británico entre 2000 y 2015, sin Oasis, en orden aleatorio',
@@ -124,7 +124,7 @@ describe('locale contracts', () => {
     )
 
     expect(en['ai.suggestion.artists']).toBe(
-      '30 tracks from Radiohead and Interpol, balancing hits and deeper cuts',
+      '30 songs from Radiohead and Interpol, balancing hits and deeper cuts',
     )
     expect(en['ai.suggestion.genres']).toBe(
       'Pop from the 2000s and 2010s, female vocals, no live versions',

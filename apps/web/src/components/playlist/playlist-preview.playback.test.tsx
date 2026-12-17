@@ -205,7 +205,7 @@ describe('PlaylistPreview Connect playback', () => {
     renderPreview()
 
     await openDeviceMode(user)
-    expect(screen.getByText('Playing to Mac.')).toBeVisible()
+    expect(screen.getByText('Playing on Mac.')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Play all' }))
 
     await waitFor(() => {

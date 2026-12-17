@@ -636,8 +636,8 @@ describe('MixPlaylistForm pasted artist list', () => {
   })
 
   it.each([
-    ['es', 'No encontramos: Prnce. Revisa los nombres e intenta de nuevo.'],
-    ['pt', 'Não encontramos: Prnce. Confira os nomes e tente novamente.'],
+    ['es', 'No encontramos: Prnce. Revisa los nombres y vuelve a intentarlo.'],
+    ['pt', 'Não encontramos: Prnce. Confira os nomes e tente de novo.'],
   ] as const)('names the unresolved artists in %s', async (locale, message) => {
     renderWithResponses({ artists: [sade], unresolved: ['Prnce'] })
     act(() => useLocaleStore.getState().setLocale(locale))
@@ -670,7 +670,7 @@ describe('MixPlaylistForm generation modes', () => {
     expect(screen.getByText('Your Fuselist is ready')).toBeVisible()
     expect(screen.queryByText('Fuselist · not saved yet')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
-    const songs = screen.getByRole('list', { name: 'Songs in this playlist' })
+    const songs = screen.getByRole('list', { name: 'Songs in this Fuselist' })
     expect(within(songs).getByText('So What')).toBeVisible()
     expect(
       within(songs).getByText('Miles Davis, John Coltrane · Kind of Blue'),

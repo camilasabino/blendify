@@ -406,7 +406,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
     ).toBeVisible();
     expect(screen.getByText("Jazz, blended.")).toBeVisible();
     expect(screen.getByText("1 song · 9 min")).toBeVisible();
-    const songs = screen.getByRole("list", { name: "Songs in this playlist" });
+    const songs = screen.getByRole("list", { name: 'Songs in this Fuselist' });
     expect(songs).toHaveTextContent("So What");
     expect(songs).toHaveTextContent(
       "Miles Davis, John Coltrane · Kind of Blue",

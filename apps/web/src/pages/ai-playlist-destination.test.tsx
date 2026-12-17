@@ -597,7 +597,7 @@ describe('Create with AI Spotify destination', () => {
 
     expect(
       await screen.findByRole('alert', {}, { timeout: 6_000 }),
-    ).toHaveTextContent('Couldn’t save the playlist to Spotify. Try again.')
+    ).toHaveTextContent('We couldn’t save the playlist to Spotify. Try again.')
     expect(publishButton()).toBeEnabled()
     expect(
       screen.queryByRole('button', { name: 'Connect Spotify' }),

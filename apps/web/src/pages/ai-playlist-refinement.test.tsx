@@ -290,7 +290,7 @@ describe('Create with AI refinement', () => {
     ).toBeDisabled()
     expect(screen.getAllByText('Fine-tuning…').length).toBeGreaterThan(0)
     expect(
-      screen.getByRole('list', { name: 'Songs in this playlist' }),
+      screen.getByRole('list', { name: 'Songs in this Fuselist' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: SUGGESTED_TITLE }),
@@ -346,7 +346,7 @@ describe('Create with AI refinement', () => {
     expect(within(review).getByText('Replacements')).toBeInTheDocument()
     expect(within(review).getByText('“more energetic”')).toBeInTheDocument()
     const proposedList = within(review).getByRole('list', {
-      name: 'Songs in the proposed playlist',
+      name: 'Songs in the proposed Fuselist',
     })
     expect(within(proposedList).getAllByText('Kept')).toHaveLength(2)
     await user.click(
@@ -354,7 +354,7 @@ describe('Create with AI refinement', () => {
     )
     expect(within(proposedList).getAllByText('Added')).toHaveLength(2)
     expect(
-      screen.queryByRole('list', { name: 'Songs in this playlist' }),
+      screen.queryByRole('list', { name: 'Songs in this Fuselist' }),
     ).toBeNull()
     expect(
       screen.queryByRole('button', { name: 'Prepare transfer' }),
@@ -499,7 +499,7 @@ describe('Create with AI refinement', () => {
 
     expect(
       await screen.findByText(
-        'That proposal is no longer current. Melofuse loaded the latest version of your playlist.',
+        'That proposal is out of date. We loaded the latest version of your Fuselist.',
       ),
     ).toBeInTheDocument()
     await waitFor(() => expect(reads).toBe(2))
@@ -532,7 +532,7 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Another change to this playlist is waiting for your review. Apply or dismiss it before refining again.',
+        'There’s a change waiting for your review. Apply or dismiss it first.',
       ),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply changes' })).toBeEnabled()
@@ -557,7 +557,7 @@ describe('Create with AI refinement', () => {
           unsupportedConstraints: [],
         },
       } satisfies AiRefinementDto,
-      'There are no songs by Björk in the current playlist to keep.',
+      'There are no songs by Björk in this Fuselist to keep.',
     ],
     [
       'conflicting changes',
@@ -596,7 +596,7 @@ describe('Create with AI refinement', () => {
       expect(screen.getByText(message)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
       expect(
-        screen.getByRole('list', { name: 'Songs in this playlist' }),
+        screen.getByRole('list', { name: 'Songs in this Fuselist' }),
       ).toBeInTheDocument()
 
       await user.click(
@@ -631,7 +631,7 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Your playlist and settings already match that request, so Melofuse didn’t change anything.',
+        'Your Fuselist already matches that, so we didn’t change anything.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
@@ -659,7 +659,7 @@ describe('Create with AI refinement', () => {
       .closest('section') as HTMLElement
     expect(
       within(review).getByText(
-        'No songs would change. Apply to save these settings, and Melofuse will follow them in your next changes.',
+        'No songs would change. Apply to keep these settings, and we’ll follow them in your next changes.',
       ),
     ).toBeInTheDocument()
     expect(within(review).getByText('Avoiding artists')).toBeInTheDocument()
@@ -669,11 +669,11 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(
       within(review).queryByRole('list', {
-        name: 'Songs in the proposed playlist',
+        name: 'Songs in the proposed Fuselist',
       }),
     ).toBeNull()
     expect(within(review).queryByText('Replacements')).toBeNull()
-    expect(within(review).queryByText('Retained')).toBeNull()
+    expect(within(review).queryByText('Unchanged')).toBeNull()
     expect(
       within(review).getByRole('button', { name: 'Cancel' }),
     ).toBeInTheDocument()
@@ -728,8 +728,8 @@ describe('Create with AI refinement', () => {
       .getByRole('heading', { name: 'Not applied' })
       .closest('div') as HTMLElement
     expect(notApplied).toHaveTextContent('Mood: Energetic')
-    expect(notApplied).toHaveTextContent('You specified a genre.')
-    expect(review.textContent).not.toMatch(/Melofuse will follow them|couldn’t/)
+    expect(notApplied).toHaveTextContent('You named a genre.')
+    expect(review.textContent).not.toMatch(/we’ll follow them|couldn’t/)
   })
 
   it('does not present a proposal that changes songs as settings-only', async () => {
@@ -740,7 +740,7 @@ describe('Create with AI refinement', () => {
 
     expect(screen.queryByText('Your current songs stay the same.')).toBeNull()
     expect(
-      screen.getByRole('list', { name: 'Songs in the proposed playlist' }),
+      screen.getByRole('list', { name: 'Songs in the proposed Fuselist' }),
     ).toBeInTheDocument()
   })
 
@@ -765,7 +765,7 @@ describe('Create with AI refinement', () => {
     )
 
     expect(
-      screen.getByText(/Melofuse can’t reliably exclude songs by genre yet/),
+      screen.getByText(/We can’t reliably leave songs out by genre yet/),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
   })
