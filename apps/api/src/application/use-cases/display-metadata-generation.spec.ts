@@ -1,18 +1,12 @@
 import { PopularityMode } from '@melofuse/contracts';
-import { Track } from '@/domain/track/track.entity';
-import { ArtistId } from '@/domain/value-objects/artist-id.vo';
-import { TrackId } from '@/domain/value-objects/track-id.vo';
-import {
-  artistSnapshot,
-  createWorld,
-  slug,
-  titles,
-} from './generation-world.testing';
+import { createWorld, titles } from './generation-harness.testing';
 
 type DisplayVariant = {
   explicit?: boolean;
-  credits?: (artistName: string) => Array<{ id: string; name: string }>;
+  guestCreditedFirst?: boolean;
 };
+
+const ARTISTS = ['Sade', 'Portishead'];
 
 function seededRandom(seed: number): () => number {
   let state = seed;
@@ -30,34 +24,32 @@ async function generateWith(variant: DisplayVariant) {
       Portishead: titles('Portishead', 12),
     },
   });
-  world.resolveTrack.mockImplementation((artistName: string, title: string) => {
-    const id = `${slug(artistName)}--${slug(title)}`;
-    return Promise.resolve(
-      Track.create({
-        id: TrackId.create(id),
-        name: title,
-        artistId: ArtistId.create(slug(artistName)),
-        artistName,
-        durationMs: 200_000,
-        popularity: 50,
-        uri: `spotify:track:${id}`,
-        explicit: variant.explicit,
-        artists: variant.credits?.(artistName),
-      }),
-    );
-  });
+  const guest = world.artist('Guest');
+  for (const recording of world.spotify.tracks()) {
+    recording.explicit = variant.explicit;
+    if (variant.guestCreditedFirst) {
+      recording.artistIds = [guest.id, ...recording.artistIds];
+    }
+  }
 
   const playlist = await world.artistMix.execute({
     kind: 'artist_mix',
-    artistIds: ['sade', 'portishead'],
-    artists: [artistSnapshot('Sade'), artistSnapshot('Portishead')],
+    artistIds: ARTISTS.map(world.artistId),
+    artists: ARTISTS.map(world.snapshot),
     tracksPerSeed: 6,
     popularity: PopularityMode.BALANCED,
   });
 
+  const selectedIds = new Set(ARTISTS.map(world.artistId));
+  expect(
+    playlist.tracks.filter(
+      (track) => !selectedIds.has(track.artistId.getValue()),
+    ),
+  ).toEqual([]);
+
   return playlist.tracks.map((track) => ({
-    id: track.id.getValue(),
-    artistId: track.artistId.getValue(),
+    title: track.name,
+    artistName: track.artistName,
   }));
 }
 
@@ -79,12 +71,7 @@ describe('display metadata does not steer generation', () => {
   it('selects the same tracks whatever the credited artist order', async () => {
     const baseline = await generateWith({});
 
-    const reordered = await generateWith({
-      credits: (artistName) => [
-        { id: 'guest-id', name: 'Guest' },
-        { id: slug(artistName), name: artistName },
-      ],
-    });
+    const reordered = await generateWith({ guestCreditedFirst: true });
 
     expect(reordered).toEqual(baseline);
   });

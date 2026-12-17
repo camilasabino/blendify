@@ -11,12 +11,14 @@ import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-un
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
+import { Track } from '@/domain/track/track.entity';
+import { ArtistId } from '@/domain/value-objects/artist-id.vo';
+import { TrackId } from '@/domain/value-objects/track-id.vo';
 import {
   SPOTIFY_PREVIEW_MAX_BYTES,
   SPOTIFY_PREVIEW_TTL_MS,
 } from '@/domain/preview/spotify-preview.policy';
 import { DESTINATION_LEASE_MS } from '@/application/services/destination-lease.policy';
-import { makeTrack } from './generation-world.testing';
 import {
   OWNER,
   REMOTE,
@@ -45,6 +47,22 @@ const REQUEST = {
 } as PlaylistGenerationRequest;
 
 const SAVE = { name: 'Late night', persistToLibrary: true } as const;
+
+const trackIds = new Map<string, string>();
+
+function makeTrack(artistName: string, title: string): Track {
+  const id = trackIds.get(title) ?? `preview-track-${trackIds.size + 1}`;
+  trackIds.set(title, id);
+  return Track.create({
+    id: TrackId.create(id),
+    name: title,
+    artistId: ArtistId.create('preview-artist-1'),
+    artistName,
+    durationMs: 200_000,
+    popularity: 50,
+    uri: `spotify:track:${id}`,
+  });
+}
 
 function generated(titles: string[] = ['Z', 'A', 'M']): GeneratedPlaylist {
   const stored = previewPlaylist();

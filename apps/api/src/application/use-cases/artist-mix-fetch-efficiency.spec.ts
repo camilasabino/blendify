@@ -1,12 +1,11 @@
 import { PopularityMode } from '@melofuse/contracts';
 import type { Track } from '@/domain/track/track.entity';
 import {
-  artistSnapshot,
   createWorld,
   titles,
   versionKeys,
   type WorldInput,
-} from './generation-world.testing';
+} from './generation-harness.testing';
 
 const ARTISTS = ['Alpha', 'Bravo', 'Charlie'];
 const TRACKS_PER_SEED = 10;
@@ -26,8 +25,8 @@ async function generate(
   const playlist = await world.artistMix.execute(
     {
       kind: 'artist_mix',
-      artistIds: artists.map((name) => artistSnapshot(name).id),
-      artists: artists.map(artistSnapshot),
+      artistIds: artists.map(world.artistId),
+      artists: artists.map(world.snapshot),
       tracksPerSeed: TRACKS_PER_SEED,
       popularity: PopularityMode.BALANCED,
     },

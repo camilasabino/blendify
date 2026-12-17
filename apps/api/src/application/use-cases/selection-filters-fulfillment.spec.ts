@@ -5,14 +5,12 @@ import type {
   SimilarTrackCandidate,
 } from '@/domain/repositories/discovery-catalog.port';
 import type { Track } from '@/domain/track/track.entity';
-import type { TrackRelease } from './generation-world.testing';
 import {
-  artistSnapshot,
   createWorld,
-  makeTrack,
   numbered,
   titles,
-} from './generation-world.testing';
+  type TrackRelease,
+} from './generation-harness.testing';
 
 const INACTIVE: SelectionFilters = {
   region: null,
@@ -93,8 +91,8 @@ describe('selection filters target fulfillment', () => {
         run: () =>
           world.artistMix.execute({
             kind: 'artist_mix',
-            artistIds: ['soda-stereo'],
-            artists: [artistSnapshot('Soda Stereo')],
+            artistIds: [world.artistId('Soda Stereo')],
+            artists: [world.snapshot('Soda Stereo')],
             tracksPerSeed: 10,
             popularity: PopularityMode.BALANCED,
             filters: { ...INACTIVE, ...filters },
@@ -136,8 +134,8 @@ describe('selection filters target fulfillment', () => {
 
       const playlist = await world.artistMix.execute({
         kind: 'artist_mix',
-        artistIds: ['soda-stereo'],
-        artists: [artistSnapshot('Soda Stereo')],
+        artistIds: [world.artistId('Soda Stereo')],
+        artists: [world.snapshot('Soda Stereo')],
         tracksPerSeed: 10,
         popularity: PopularityMode.POPULAR,
         filters: { ...INACTIVE, excludeLive: true },
@@ -195,8 +193,8 @@ describe('selection filters target fulfillment', () => {
       const playlist = await world.artistMix.execute(
         {
           kind: 'artist_mix',
-          artistIds: ['soda-stereo'],
-          artists: [artistSnapshot('Soda Stereo')],
+          artistIds: [world.artistId('Soda Stereo')],
+          artists: [world.snapshot('Soda Stereo')],
           tracksPerSeed: 10,
           popularity: PopularityMode.BALANCED,
           filters: { ...INACTIVE, releaseRange: { toYear: 1989 } },
@@ -278,8 +276,8 @@ describe('selection filters target fulfillment', () => {
 
       const playlist = await world.artistMix.execute({
         kind: 'artist_mix',
-        artistIds: ['soda-stereo'],
-        artists: [artistSnapshot('Soda Stereo')],
+        artistIds: [world.artistId('Soda Stereo')],
+        artists: [world.snapshot('Soda Stereo')],
         tracksPerSeed: 10,
         popularity: PopularityMode.BALANCED,
         filters: { ...INACTIVE, excludeLive: true },
@@ -311,11 +309,8 @@ describe('selection filters target fulfillment', () => {
 
       const playlist = await world.artistMix.execute({
         kind: 'artist_mix',
-        artistIds: ['soda-stereo', 'charly-garc-a'],
-        artists: [
-          artistSnapshot('Soda Stereo'),
-          { id: 'charly-garc-a', name: 'Charly García' },
-        ],
+        artistIds: ['Soda Stereo', 'Charly García'].map(world.artistId),
+        artists: ['Soda Stereo', 'Charly García'].map(world.snapshot),
         tracksPerSeed: 5,
         popularity: PopularityMode.BALANCED,
         filters: { ...INACTIVE, releaseRange: { toYear: 1989 } },
@@ -341,8 +336,8 @@ describe('selection filters target fulfillment', () => {
 
         const pending = world.artistMix.execute({
           kind: 'artist_mix',
-          artistIds: ['soda-stereo'],
-          artists: [artistSnapshot('Soda Stereo')],
+          artistIds: [world.artistId('Soda Stereo')],
+          artists: [world.snapshot('Soda Stereo')],
           tracksPerSeed: 5,
           popularity: PopularityMode.BALANCED,
           filters: { ...INACTIVE, ...filter },
@@ -509,14 +504,11 @@ describe('selection filters target fulfillment', () => {
         releases: releasedIn(yearsOf([[songs, 1993]])),
       });
       const live = new Set(titles('Act 1 Voice', 2));
-      world.resolveTrack.mockImplementation((artistName, title) =>
-        Promise.resolve(
-          makeTrack(artistName, live.has(title) ? `${title} (Live)` : title, {
-            releaseDate: '1993',
-            releaseDatePrecision: 'year',
-          }),
-        ),
-      );
+      for (const recording of world.spotify.tracks()) {
+        if (live.has(recording.title)) {
+          recording.title = `${recording.title} (Live)`;
+        }
+      }
 
       const playlist = await world.genreMix.execute({
         kind: 'genre_mix',
@@ -598,8 +590,8 @@ describe('selection filters target fulfillment', () => {
     ) {
       return world.discover.execute({
         kind: 'discover_artist',
-        artistId: 'sade',
-        artist: { id: 'sade', name: 'Sade' },
+        artistId: world.artistId('Sade'),
+        artist: world.snapshot('Sade'),
         targetTrackCount,
         popularity: PopularityMode.POPULAR,
         orderMode: 'random',
@@ -746,23 +738,16 @@ describe('selection filters target fulfillment', () => {
   });
 
   describe('Discover Track', () => {
-    const SEED = makeTrack('Sade', 'Smooth Operator');
-
     function discoverTrack(
       world: ReturnType<typeof createWorld>,
       targetTrackCount: number,
       filters: Partial<SelectionFilters>,
     ) {
-      world.catalog.searchTracks.mockResolvedValue([SEED]);
+      const seed = world.trackSnapshot('Sade', 'Smooth Operator');
       return world.discover.execute({
         kind: 'discover_track',
-        trackId: SEED.id.getValue(),
-        track: {
-          id: SEED.id.getValue(),
-          name: SEED.name,
-          artistId: SEED.artistId.getValue(),
-          artistName: SEED.artistName,
-        },
+        trackId: seed.id,
+        track: seed,
         targetTrackCount,
         popularity: PopularityMode.POPULAR,
         orderMode: 'random',

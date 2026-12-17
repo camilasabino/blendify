@@ -53,6 +53,7 @@ jobs:
       - run: npm run prisma:generate -w @melofuse/api
       - run: npm run format:check
       - run: npm run lint
+      - run: npm run typecheck:e2e -w @melofuse/web
       - run: npm run build
         env:
           VITE_API_URL: https://api.melofuse.app

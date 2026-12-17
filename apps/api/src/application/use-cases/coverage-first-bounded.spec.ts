@@ -11,13 +11,11 @@ import { GeneratePlaylistUseCase } from './generate-playlist.use-case';
 import type { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import type { GenerateGenreMixUseCase } from './generate-genre-mix.use-case';
 import {
-  artistSnapshot,
   createWorld,
-  makeTrack,
   numbered,
   titles,
   type TrackRelease,
-} from './generation-world.testing';
+} from './generation-harness.testing';
 
 const BOUNDED = ARTIST_MIX_WORK_POLICY.COVERAGE_FIRST_BOUNDED;
 const DECADE = { fromYear: 2020, toYear: 2026 } as const;
@@ -57,8 +55,8 @@ describe('coverage-first-bounded policy selection', () => {
 
     await world.artistMix.execute({
       kind: 'artist_mix',
-      artistIds: ['sade'],
-      artists: [artistSnapshot('Sade')],
+      artistIds: [world.artistId('Sade')],
+      artists: [world.snapshot('Sade')],
       tracksPerSeed: 3,
       popularity: PopularityMode.BALANCED,
     });
@@ -97,7 +95,7 @@ describe('coverage-first-bounded policy selection', () => {
       name: '',
       description: '',
       artistIds: ['sade'],
-      artists: [artistSnapshot('Sade')],
+      artists: [{ id: 'sade', name: 'Sade' }],
       tracksPerSeed: 3,
       popularity: PopularityMode.BALANCED,
       orderMode: 'random',
@@ -132,8 +130,8 @@ describe('coverage-first-bounded scheduling', () => {
     await world.artistMix.execute(
       {
         kind: 'artist_mix',
-        artistIds: names.map((name) => artistSnapshot(name).id),
-        artists: names.map(artistSnapshot),
+        artistIds: names.map(world.artistId),
+        artists: names.map(world.snapshot),
         tracksPerSeed: 1,
         maxTracks: 3,
         popularity: PopularityMode.BALANCED,
@@ -161,8 +159,8 @@ describe('coverage-first-bounded scheduling', () => {
       world.artistMix.execute(
         {
           kind: 'artist_mix',
-          artistIds: names.map((name) => artistSnapshot(name).id),
-          artists: names.map(artistSnapshot),
+          artistIds: names.map(world.artistId),
+          artists: names.map(world.snapshot),
           tracksPerSeed: 1,
           maxTracks: 3,
           popularity: PopularityMode.BALANCED,
@@ -187,8 +185,8 @@ describe('coverage-first-bounded scheduling', () => {
     const playlist = await world.artistMix.execute(
       {
         kind: 'artist_mix',
-        artistIds: ['act-1'],
-        artists: [artistSnapshot('Act 1')],
+        artistIds: [world.artistId('Act 1')],
+        artists: [world.snapshot('Act 1')],
         tracksPerSeed: 1,
         popularity: PopularityMode.BALANCED,
         filters: FILTERS,
@@ -230,31 +228,33 @@ describe('coverage-first-bounded catalog budget', () => {
       }),
     );
     const inFlight = { resolve: 0, search: 0, maxResolve: 0, maxSearch: 0 };
-    const resolveTrack = world.catalog.resolveTrack.getMockImplementation();
-    world.catalog.resolveTrack.mockImplementation(async (artistName, title) => {
+    const resolveTrack = world.catalog.resolveTrack.getMockImplementation()!;
+    world.catalog.resolveTrack.mockImplementation(async (...args) => {
       inFlight.resolve += 1;
       inFlight.maxResolve = Math.max(inFlight.maxResolve, inFlight.resolve);
       try {
-        return resolveTrack
-          ? await resolveTrack(artistName, title)
-          : makeTrack(artistName, title);
+        return await resolveTrack(...args);
       } finally {
         inFlight.resolve -= 1;
       }
     });
-    world.catalog.searchTracks.mockImplementation(() => {
+    const searchTracks = world.catalog.searchTracks.getMockImplementation()!;
+    world.catalog.searchTracks.mockImplementation(async (...args) => {
       inFlight.search += 1;
       inFlight.maxSearch = Math.max(inFlight.maxSearch, inFlight.search);
-      inFlight.search -= 1;
-      return Promise.resolve([]);
+      try {
+        return await searchTracks(...args);
+      } finally {
+        inFlight.search -= 1;
+      }
     });
 
     await expect(
       world.artistMix.execute(
         {
           kind: 'artist_mix',
-          artistIds: names.map((name) => artistSnapshot(name).id),
-          artists: names.map(artistSnapshot),
+          artistIds: names.map(world.artistId),
+          artists: names.map(world.snapshot),
           tracksPerSeed: 1,
           maxTracks: 10,
           popularity: PopularityMode.BALANCED,
@@ -300,8 +300,8 @@ describe('coverage-first-bounded fallback', () => {
     const playlist = await world.artistMix.execute(
       {
         kind: 'artist_mix',
-        artistIds: ['act-1', 'act-2'],
-        artists: [artistSnapshot('Act 1'), artistSnapshot('Act 2')],
+        artistIds: [world.artistId('Act 1'), world.artistId('Act 2')],
+        artists: [world.snapshot('Act 1'), world.snapshot('Act 2')],
         tracksPerSeed: 2,
         maxTracks: 3,
         popularity: PopularityMode.BALANCED,
@@ -323,52 +323,32 @@ describe('coverage-first-bounded fallback', () => {
   });
 
   it('still applies live, decade, and homonym guards to the cached fallback page', async () => {
-    const world = filteredWorld(
-      { 'Act 1': [] },
-      () => ({
+    const world = createWorld({ artistCharts: { 'Act 1': [] } });
+    world.spotify.listArtistSearch('Act 1', [
+      world.track('Act 1', 'Act 1 Song 10', {
+        releaseDate: '2015-01-01',
+        releaseDatePrecision: 'day',
+      }),
+      world.track('Act 1', 'Act 1 Live Night', {
+        releaseDate: '2023-01-01',
+        releaseDatePrecision: 'day',
+        albumName: 'Live at the Forum',
+      }),
+      world.track('Other Act', 'Homonym Hit', {
         releaseDate: '2023-01-01',
         releaseDatePrecision: 'day',
       }),
-      {
-        'Act 1': [
-          'Act 1 Song 10',
-          'Act 1 Live Night',
-          'Act 1 Song 12',
-          'Homonym Hit',
-        ],
-      },
-    );
-    world.catalog.searchTracks.mockImplementation((query: string) => {
-      const artistName = /artist:"([^"]*)"/.exec(query)?.[1] ?? '';
-      if (artistName !== 'Act 1') {
-        return Promise.resolve([]);
-      }
-      return Promise.resolve([
-        makeTrack(artistName, 'Act 1 Song 10', {
-          releaseDate: '2015-01-01',
-          releaseDatePrecision: 'day',
-        }),
-        makeTrack(artistName, 'Act 1 Live Night', {
-          releaseDate: '2023-01-01',
-          releaseDatePrecision: 'day',
-          albumName: 'Live at the Forum',
-        }),
-        makeTrack(artistName, 'Act 1 Song 12', {
-          releaseDate: '2023-01-01',
-          releaseDatePrecision: 'day',
-        }),
-        makeTrack('Other Act', 'Homonym Hit', {
-          releaseDate: '2023-01-01',
-          releaseDatePrecision: 'day',
-        }),
-      ]);
-    });
+      world.track('Act 1', 'Act 1 Song 12', {
+        releaseDate: '2023-01-01',
+        releaseDatePrecision: 'day',
+      }),
+    ]);
 
     const playlist = await world.artistMix.execute(
       {
         kind: 'artist_mix',
-        artistIds: ['act-1'],
-        artists: [artistSnapshot('Act 1')],
+        artistIds: [world.artistId('Act 1')],
+        artists: [world.snapshot('Act 1')],
         tracksPerSeed: 1,
         popularity: PopularityMode.BALANCED,
         filters: FILTERS,
@@ -420,12 +400,8 @@ describe('coverage-first-bounded expansion', () => {
     const playlist = await world.artistMix.execute(
       {
         kind: 'artist_mix',
-        artistIds: ['act-1', 'act-2', 'act-3'],
-        artists: [
-          artistSnapshot('Act 1'),
-          artistSnapshot('Act 2'),
-          artistSnapshot('Act 3'),
-        ],
+        artistIds: ['Act 1', 'Act 2', 'Act 3'].map(world.artistId),
+        artists: ['Act 1', 'Act 2', 'Act 3'].map(world.snapshot),
         tracksPerSeed: 1,
         maxTracks: 3,
         popularity: PopularityMode.BALANCED,
@@ -463,8 +439,8 @@ describe('coverage-first-bounded expansion', () => {
     const playlist = await world.artistMix.execute(
       {
         kind: 'artist_mix',
-        artistIds: names.map((name) => artistSnapshot(name).id),
-        artists: names.map(artistSnapshot),
+        artistIds: names.map(world.artistId),
+        artists: names.map(world.snapshot),
         tracksPerSeed: 1,
         maxTracks: 3,
         popularity: PopularityMode.BALANCED,
@@ -508,8 +484,8 @@ describe('coverage-first-bounded partial semantics', () => {
     const playlist = await world.artistMix.execute(
       {
         kind: 'artist_mix',
-        artistIds: names.map((name) => artistSnapshot(name).id),
-        artists: names.map(artistSnapshot),
+        artistIds: names.map(world.artistId),
+        artists: names.map(world.snapshot),
         tracksPerSeed: 1,
         maxTracks: 10,
         popularity: PopularityMode.BALANCED,
@@ -542,8 +518,8 @@ describe('coverage-first-bounded partial semantics', () => {
     const pending = world.artistMix.execute(
       {
         kind: 'artist_mix',
-        artistIds: names.map((name) => artistSnapshot(name).id),
-        artists: names.map(artistSnapshot),
+        artistIds: names.map(world.artistId),
+        artists: names.map(world.snapshot),
         tracksPerSeed: 1,
         maxTracks: 10,
         popularity: PopularityMode.BALANCED,
@@ -575,8 +551,8 @@ describe('default-policy Artist Mix regressions', () => {
 
     const playlist = await world.artistMix.execute({
       kind: 'artist_mix',
-      artistIds: ['sade'],
-      artists: [artistSnapshot('Sade')],
+      artistIds: [world.artistId('Sade')],
+      artists: [world.snapshot('Sade')],
       tracksPerSeed: 5,
       popularity: PopularityMode.BALANCED,
       filters: FILTERS,

@@ -141,7 +141,7 @@ test.describe('Spotify Mode preview expiry', () => {
     page,
   }) => {
     const response = gate()
-    const destinations = [{ status: 'publishing' }, publishedDestination]
+    const destinations = [{ status: 'publishing' as const }, publishedDestination]
     let saves = 0
     await page.route(`**/api/previews/${PREVIEW_ID}/save`, async (route) => {
       saves += 1

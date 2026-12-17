@@ -1,43 +1,20 @@
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import { exclusionMatcher } from '@/domain/ai/ai-track-selection';
-import { Artist } from '@/domain/artist/artist.entity';
 import type { AiIntent } from '@/domain/ai/ai-intent';
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { PopularityMode } from '@melofuse/contracts';
-import { createWorld } from './generation-world.testing';
+import { createWorld, type World } from './generation-harness.testing';
 
-function idOf(value: string): string {
-  return Buffer.from(value, 'utf8').toString('hex');
-}
-
-function makeArtist(name: string): Artist {
-  return Artist.create({ id: ArtistId.create(idOf(name)), name });
-}
-
-function makeTrack(artistName: string, title: string): Track {
-  const id = idOf(`${artistName}\u0000${title}`);
-  return Track.create({
-    id: TrackId.create(id),
-    name: title,
-    artistId: ArtistId.create(idOf(artistName)),
-    artistName,
-    durationMs: 200_000,
-    popularity: 50,
-    uri: `spotify:track:${id}`,
-  });
-}
-
-function world(input: Parameters<typeof createWorld>[0]) {
-  const created = createWorld(input);
-  created.resolveTrack.mockImplementation((artistName, title) =>
-    Promise.resolve(makeTrack(artistName, title)),
+function spotifyAnswersArtistSearch(world: World, names: readonly string[]) {
+  const items = names.map((name) =>
+    world.spotify.artistJson(world.artist(name)),
   );
-  created.catalog.searchArtists.mockImplementation((name) =>
-    Promise.resolve([makeArtist(name)]),
+  world.spotify.on(
+    (request) => request.path === '/search' && request.params.type === 'artist',
+    { body: { artists: { items } } },
   );
-  return created;
 }
 
 describe('Mix with non-Latin titles', () => {
@@ -54,12 +31,12 @@ describe('Mix with non-Latin titles', () => {
       ['Группа крови', 'Перемен', 'Кукушка', 'Пачка сигарет', 'Война'],
     ],
   ])('keeps every %s track of one artist', async (_label, name, chart) => {
-    const { artistMix } = world({ artistCharts: { [name]: chart } });
+    const world = createWorld({ artistCharts: { [name]: chart } });
 
-    const playlist = await artistMix.execute({
+    const playlist = await world.artistMix.execute({
       kind: 'artist_mix',
-      artistIds: [idOf(name)],
-      artists: [{ id: idOf(name), name }],
+      artistIds: [world.artistId(name)],
+      artists: [world.snapshot(name)],
       tracksPerSeed: 5,
       popularity: PopularityMode.BALANCED,
     });
@@ -67,15 +44,15 @@ describe('Mix with non-Latin titles', () => {
     expect(playlist.tracks.map((track) => track.name).sort()).toEqual(
       [...chart].sort(),
     );
+    expect(
+      new Set(playlist.tracks.map((track) => track.artistId.getValue())),
+    ).toEqual(new Set([world.artistId(name)]));
   });
 });
 
 describe('Mix with a pending artist', () => {
-  const execute = (
-    artistMix: ReturnType<typeof world>['artistMix'],
-    name: string,
-  ) =>
-    artistMix.execute({
+  const execute = (world: World, name: string) =>
+    world.artistMix.execute({
       kind: 'artist_mix',
       artistIds: ['pending:1'],
       artists: [{ id: 'pending:1', name }],
@@ -86,28 +63,26 @@ describe('Mix with a pending artist', () => {
   it.each(['Кино', 'Radiohead', '!!!'])(
     'fails instead of generating from an unrelated artist for %s',
     async (name) => {
-      const { artistMix, catalog, resolveTrack } = world({});
-      catalog.searchArtists.mockResolvedValue([makeArtist('Алиса')]);
+      const world = createWorld();
+      spotifyAnswersArtistSearch(world, ['Алиса']);
 
-      await expect(execute(artistMix, name)).rejects.toMatchObject({
+      await expect(execute(world, name)).rejects.toMatchObject({
         code: 'ARTIST_RESOLVE_FAILED',
       });
-      expect(resolveTrack).not.toHaveBeenCalled();
+      expect(world.catalog.searchArtists).toHaveBeenCalled();
+      expect(world.resolveTrack).not.toHaveBeenCalled();
     },
   );
 
   it('generates from the valid match when it is not the first hit', async () => {
-    const { artistMix, catalog } = world({
-      artistCharts: { Кино: ['Перемен'] },
-    });
-    catalog.searchArtists.mockResolvedValue([
-      makeArtist('Алиса'),
-      makeArtist('Кино'),
+    const world = createWorld({ artistCharts: { Кино: ['Перемен'] } });
+    spotifyAnswersArtistSearch(world, ['Алиса', 'Кино']);
+
+    const playlist = await execute(world, 'Кино');
+
+    expect(playlist.tracks.map((track) => track.artistId.getValue())).toEqual([
+      world.artistId('Кино'),
     ]);
-
-    const playlist = await execute(artistMix, 'Кино');
-
-    expect(playlist.tracks.map((track) => track.artistName)).toEqual(['Кино']);
   });
 });
 
@@ -115,23 +90,23 @@ describe('Discover with non-Latin names', () => {
   const similar = ['Алиса', 'ДДТ', 'Аквариум', 'Пикник', 'Агата Кристи'];
 
   it('keeps non-Latin similar artists for a non-Latin seed artist', async () => {
-    const { discover, catalog } = world({
+    const world = createWorld({
+      artists: ['Кино'],
       similarArtists: ['Кино', ...similar],
       artistCharts: Object.fromEntries(
         similar.map((name) => [name, [`${name} один`, `${name} два`]]),
       ),
     });
-    catalog.getArtistsByIds.mockResolvedValue([makeArtist('Кино')]);
 
-    const playlist = await discover.execute({
+    const playlist = await world.discover.execute({
       kind: 'discover_artist',
-      artistId: idOf('Кино'),
-      artist: { id: idOf('Кино'), name: 'Кино' },
+      artistId: world.artistId('Кино'),
+      artist: world.snapshot('Кино'),
       targetTrackCount: 5,
       popularity: PopularityMode.BALANCED,
     });
 
-    expect(catalog.searchArtists).not.toHaveBeenCalledWith(
+    expect(world.catalog.searchArtists).not.toHaveBeenCalledWith(
       'Кино',
       expect.anything(),
     );
@@ -142,24 +117,18 @@ describe('Discover with non-Latin names', () => {
   });
 
   it('keeps distinct non-Latin candidates for a non-Latin seed track', async () => {
-    const seed = makeTrack('Кино', 'Группа крови');
-    const { discover, catalog } = world({
+    const world = createWorld({
       similarTracks: similar.map((artistName) => ({
         artistName,
         name: `${artistName} песня`,
       })),
     });
-    catalog.searchTracks.mockResolvedValue([seed]);
+    const seed = world.trackSnapshot('Кино', 'Группа крови');
 
-    const playlist = await discover.execute({
+    const playlist = await world.discover.execute({
       kind: 'discover_track',
-      trackId: seed.id.getValue(),
-      track: {
-        id: seed.id.getValue(),
-        name: seed.name,
-        artistId: seed.artistId.getValue(),
-        artistName: seed.artistName,
-      },
+      trackId: seed.id,
+      track: seed,
       targetTrackCount: 5,
       popularity: PopularityMode.BALANCED,
     });
@@ -195,34 +164,43 @@ describe('Create with AI with non-Latin names', () => {
     };
   }
 
-  function resolverFor(input: { artists?: Artist[]; tracks?: Track[] }) {
-    const { catalog } = createWorld({});
-    catalog.searchArtists.mockResolvedValue(input.artists ?? []);
-    catalog.searchTracks.mockResolvedValue(input.tracks ?? []);
-    return new AiIntentResolver({ forMarket: () => catalog });
+  function resolverFor(world: World) {
+    return new AiIntentResolver({ forMarket: () => world.catalog });
+  }
+
+  function entity(artistName: string, title: string): Track {
+    return Track.create({
+      id: TrackId.create('unused-track-id'),
+      name: title,
+      artistId: ArtistId.create('unused-artist-id'),
+      artistName,
+      durationMs: 200_000,
+      popularity: 50,
+      uri: 'spotify:track:unused-track-id',
+    });
   }
 
   it.each(['Кино', '坂本龍一', '새소년', '!!!'])(
     'resolves the seed artist %s',
     async (name) => {
-      const resolver = resolverFor({
-        artists: [makeArtist('Radiohead'), makeArtist(name)],
-      });
+      const world = createWorld();
+      spotifyAnswersArtistSearch(world, ['Radiohead', name]);
 
       await expect(
-        resolver.resolve(intent({ artists: [name] })),
+        resolverFor(world).resolve(intent({ artists: [name] })),
       ).resolves.toMatchObject({
         status: 'resolved',
-        seeds: { artists: [{ id: idOf(name), name }] },
+        seeds: { artists: [{ id: world.artistId(name), name }] },
       });
     },
   );
 
   it('does not resolve a Latin seed artist to an artist in another script', async () => {
-    const resolver = resolverFor({ artists: [makeArtist('Кино')] });
+    const world = createWorld();
+    spotifyAnswersArtistSearch(world, ['Кино']);
 
     await expect(
-      resolver.resolve(intent({ artists: ['Radiohead'] })),
+      resolverFor(world).resolve(intent({ artists: ['Radiohead'] })),
     ).resolves.toEqual({
       status: 'not_found',
       seedType: 'artist',
@@ -231,13 +209,17 @@ describe('Create with AI with non-Latin names', () => {
   });
 
   it('resolves a title-only seed track to that title', async () => {
-    const wanted = makeTrack('Кино', 'Группа крови');
-    const resolver = resolverFor({
-      tracks: [makeTrack('Алиса', 'Трасса Е'), wanted],
+    const world = createWorld();
+    const other = world.track('Алиса', 'Трасса Е');
+    const wanted = world.track('Кино', 'Группа крови');
+    world.spotify.on((request) => request.params.type === 'track', {
+      body: {
+        tracks: { items: [other, wanted].map(world.spotify.trackJson) },
+      },
     });
 
     await expect(
-      resolver.resolve(
+      resolverFor(world).resolve(
         intent({
           kind: 'discover_track',
           seedTracks: [{ title: 'Группа крови', artist: null }],
@@ -245,7 +227,7 @@ describe('Create with AI with non-Latin names', () => {
       ),
     ).resolves.toMatchObject({
       status: 'resolved',
-      seeds: { track: { id: wanted.id.getValue() } },
+      seeds: { track: { id: wanted.id } },
     });
   });
 
@@ -255,9 +237,9 @@ describe('Create with AI with non-Latin names', () => {
       tracks: [{ title: 'Группа крови', artist: null }],
     });
 
-    expect(isExcluded(makeTrack('Кино', 'Группа крови'))).toBe(true);
-    expect(isExcluded(makeTrack('Кино', 'Перемен'))).toBe(false);
-    expect(isExcluded(makeTrack('YOASOBI', '群青'))).toBe(false);
+    expect(isExcluded(entity('Кино', 'Группа крови'))).toBe(true);
+    expect(isExcluded(entity('Кино', 'Перемен'))).toBe(false);
+    expect(isExcluded(entity('YOASOBI', '群青'))).toBe(false);
   });
 
   it.each(['Кино', '坂本龍一', '새소년', '!!!'])(
@@ -265,8 +247,8 @@ describe('Create with AI with non-Latin names', () => {
     (name) => {
       const isExcluded = exclusionMatcher({ artists: [name], tracks: [] });
 
-      expect(isExcluded(makeTrack(name, 'Song'))).toBe(true);
-      expect(isExcluded(makeTrack('Алиса', 'Song'))).toBe(false);
+      expect(isExcluded(entity(name, 'Song'))).toBe(true);
+      expect(isExcluded(entity('Алиса', 'Song'))).toBe(false);
     },
   );
 });

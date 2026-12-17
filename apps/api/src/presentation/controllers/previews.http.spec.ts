@@ -27,7 +27,7 @@ import { SaveSpotifyPreviewUseCase } from '@/application/use-cases/save-spotify-
 import {
   createWorld as createGenerationWorld,
   titles,
-} from '@/application/use-cases/generation-world.testing';
+} from '@/application/use-cases/generation-harness.testing';
 import { memoryPreviewRepository } from '@/application/use-cases/spotify-preview-world.testing';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
@@ -55,10 +55,12 @@ const SPOTIFY = {
   url: 'https://open.spotify.com/playlist/spotify-playlist-1',
 };
 
+const SADE = { id: '7kQp2NxR4vTe', name: 'Sade' };
+
 const MIX_BODY = {
   kind: 'artist_mix',
-  artistIds: ['sade'],
-  artists: [{ id: 'sade', name: 'Sade' }],
+  artistIds: [SADE.id],
+  artists: [SADE],
   tracksPerSeed: 4,
   popularity: 'balanced',
 };
@@ -103,6 +105,7 @@ function createWorld(
   } = {},
 ) {
   const generation = createGenerationWorld({
+    artists: [SADE],
     artistCharts: options.charts ?? { Sade: titles('Sade', 8) },
     similarArtists: options.similarArtists,
   });
@@ -376,7 +379,7 @@ describe('Spotify previews over HTTP', () => {
       await post('/api/previews/mix')
         .send({
           kind: 'discover_artist',
-          artistId: 'sade',
+          artistId: SADE.id,
           targetTrackCount: 5,
           popularity: 'balanced',
         })
@@ -384,8 +387,8 @@ describe('Spotify previews over HTTP', () => {
       const res = await post('/api/previews/discover')
         .send({
           kind: 'discover_artist',
-          artistId: 'sade',
-          artist: { id: 'sade', name: 'Sade' },
+          artistId: SADE.id,
+          artist: SADE,
           targetTrackCount: 3,
           popularity: 'balanced',
         })

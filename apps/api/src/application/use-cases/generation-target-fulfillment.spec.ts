@@ -5,13 +5,11 @@ import type {
 } from '@/domain/repositories/discovery-catalog.port';
 import type { Track } from '@/domain/track/track.entity';
 import {
-  artistSnapshot,
   createWorld,
-  makeTrack,
   numbered,
   titles,
   versionKeys,
-} from './generation-world.testing';
+} from './generation-harness.testing';
 
 describe('generation target fulfillment', () => {
   beforeEach(() => {
@@ -46,8 +44,8 @@ describe('generation target fulfillment', () => {
 
       const playlist = await world.artistMix.execute({
         kind: 'artist_mix',
-        artistIds: ['sade'],
-        artists: [artistSnapshot('Sade')],
+        artistIds: [world.artistId('Sade')],
+        artists: [world.snapshot('Sade')],
         tracksPerSeed: 5,
         popularity: PopularityMode.BALANCED,
       });
@@ -63,8 +61,8 @@ describe('generation target fulfillment', () => {
 
       const playlist = await world.artistMix.execute({
         kind: 'artist_mix',
-        artistIds: ['radiohead', 'interpol'],
-        artists: [artistSnapshot('Radiohead'), artistSnapshot('Interpol')],
+        artistIds: ['Radiohead', 'Interpol'].map(world.artistId),
+        artists: ['Radiohead', 'Interpol'].map(world.snapshot),
         tracksPerSeed: 5,
         popularity: PopularityMode.BALANCED,
       });
@@ -84,8 +82,8 @@ describe('generation target fulfillment', () => {
       const playlist = await world.artistMix.execute(
         {
           kind: 'artist_mix',
-          artistIds: ['radiohead'],
-          artists: [artistSnapshot('Radiohead')],
+          artistIds: [world.artistId('Radiohead')],
+          artists: [world.snapshot('Radiohead')],
           tracksPerSeed: 10,
           popularity: PopularityMode.POPULAR,
         },
@@ -108,8 +106,8 @@ describe('generation target fulfillment', () => {
 
       const playlist = await world.artistMix.execute({
         kind: 'artist_mix',
-        artistIds: ['radiohead', 'interpol'],
-        artists: [artistSnapshot('Radiohead'), artistSnapshot('Interpol')],
+        artistIds: ['Radiohead', 'Interpol'].map(world.artistId),
+        artists: ['Radiohead', 'Interpol'].map(world.snapshot),
         tracksPerSeed: 5,
         popularity: PopularityMode.BALANCED,
       });
@@ -272,8 +270,8 @@ describe('generation target fulfillment', () => {
 
       const playlist = await world.discover.execute({
         kind: 'discover_artist',
-        artistId: 'sade',
-        artist: { id: 'sade', name: 'Sade' },
+        artistId: world.artistId('Sade'),
+        artist: world.snapshot('Sade'),
         targetTrackCount: 12,
         popularity: PopularityMode.POPULAR,
         orderMode: 'random',
@@ -285,24 +283,17 @@ describe('generation target fulfillment', () => {
   });
 
   describe('Discover Track', () => {
-    const SEED = makeTrack('Sade', 'Smooth Operator');
-
     function discoverTrack(
       world: ReturnType<typeof createWorld>,
       targetTrackCount: number,
       options?: { acceptTrack?: (track: Track) => boolean },
     ) {
-      world.catalog.searchTracks.mockResolvedValue([SEED]);
+      const seed = world.trackSnapshot('Sade', 'Smooth Operator');
       return world.discover.execute(
         {
           kind: 'discover_track',
-          trackId: SEED.id.getValue(),
-          track: {
-            id: SEED.id.getValue(),
-            name: SEED.name,
-            artistId: SEED.artistId.getValue(),
-            artistName: SEED.artistName,
-          },
+          trackId: seed.id,
+          track: seed,
           targetTrackCount,
           popularity: PopularityMode.POPULAR,
           orderMode: 'random',
@@ -349,9 +340,10 @@ describe('generation target fulfillment', () => {
       const playlist = await discoverTrack(world, 15);
 
       expect(playlist.tracks).toHaveLength(15);
-      expect(playlist.tracks.some((track) => track.id.equals(SEED.id))).toBe(
-        false,
-      );
+      const seedId = world.trackSnapshot('Sade', 'Smooth Operator').id;
+      expect(
+        playlist.tracks.some((track) => track.id.getValue() === seedId),
+      ).toBe(false);
     });
 
     it('never counts a rejected track toward the target', async () => {
@@ -401,8 +393,8 @@ describe('generation target fulfillment', () => {
       ) {
         return world.discover.execute({
           kind: 'discover_artist',
-          artistId: 'radiohead',
-          artist: { id: 'radiohead', name: 'Radiohead' },
+          artistId: world.artistId('Radiohead'),
+          artist: world.snapshot('Radiohead'),
           targetTrackCount,
           popularity: PopularityMode.POPULAR,
           orderMode: 'random',
@@ -473,7 +465,7 @@ describe('generation target fulfillment', () => {
 
         expect(playlist.tracks).toHaveLength(8);
         expect(world.discovery.getTopTagsForArtist).not.toHaveBeenCalledWith(
-          expect.objectContaining({ name: 'radiohead' }),
+          expect.objectContaining({ name: 'Radiohead' }),
         );
       });
 
@@ -574,22 +566,15 @@ describe('generation target fulfillment', () => {
     });
 
     describe('Discover Track', () => {
-      const SEED = makeTrack('Sade', 'Smooth Operator');
-
       function discoverTrack(
         world: ReturnType<typeof createWorld>,
         targetTrackCount: number,
       ) {
-        world.catalog.searchTracks.mockResolvedValue([SEED]);
+        const seed = world.trackSnapshot('Sade', 'Smooth Operator');
         return world.discover.execute({
           kind: 'discover_track',
-          trackId: SEED.id.getValue(),
-          track: {
-            id: SEED.id.getValue(),
-            name: SEED.name,
-            artistId: SEED.artistId.getValue(),
-            artistName: SEED.artistName,
-          },
+          trackId: seed.id,
+          track: seed,
           targetTrackCount,
           popularity: PopularityMode.POPULAR,
           orderMode: 'random',

@@ -1,54 +1,72 @@
 import { PopularityMode } from '@melofuse/contracts';
-import { createWorld, makeTrack } from './generation-world.testing';
+import { createWorld, type World } from './generation-harness.testing';
 
-const SELECTED = makeTrack('Sade', 'Smooth Operator');
-const UNRELATED = makeTrack('Other Artist', 'Other Song');
+const ARTIST = 'Sade';
+const TITLE = 'Smooth Operator';
+const SEED_QUERY = `track:"${TITLE}" artist:"${ARTIST}"`;
 const SIMILAR = ['Anita Baker', 'Maxwell', 'Seal', 'Basia', 'Everything'].map(
   (artistName) => ({ artistName, name: `${artistName} Tune` }),
 );
 
-function setup(input: {
-  hits: (typeof SELECTED)[];
-  resolved: typeof SELECTED | null;
-}) {
-  const world = createWorld({ similarTracks: SIMILAR });
-  world.catalog.searchTracks.mockResolvedValue(input.hits);
-  world.resolveTrack.mockImplementation((artistName, title) =>
-    Promise.resolve(
-      artistName === SELECTED.artistName
-        ? input.resolved
-        : makeTrack(artistName, title),
-    ),
+type Hits = 'nothing' | 'unrelated' | 'selected-second';
+
+function unrelatedTrack(world: World) {
+  return world.trackSnapshot('Other Artist', 'Other Song');
+}
+
+function setup(hits: Hits, options: { reissue?: boolean } = {}) {
+  const world = createWorld({ artists: [ARTIST], similarTracks: SIMILAR });
+  const unrelated = world.track('Other Artist', 'Other Song');
+  const selected =
+    hits === 'selected-second'
+      ? world.trackSnapshot(ARTIST, TITLE)
+      : {
+          id: 'selected-id-absent-from-the-catalog',
+          name: TITLE,
+          artistId: world.artistId(ARTIST),
+          artistName: ARTIST,
+          uri: 'spotify:track:selected-id-absent-from-the-catalog',
+        };
+  if (options.reissue) {
+    world.track(ARTIST, `${TITLE} - Remastered`);
+  }
+  world.spotify.listSearch(
+    SEED_QUERY,
+    {
+      nothing: [],
+      unrelated: [unrelated],
+      'selected-second': [unrelated, world.track(ARTIST, TITLE)],
+    }[hits],
   );
 
   const execute = (uri?: string) =>
     world.discover.execute({
       kind: 'discover_track',
-      trackId: SELECTED.id.getValue(),
-      track: {
-        id: SELECTED.id.getValue(),
-        name: SELECTED.name,
-        artistId: SELECTED.artistId.getValue(),
-        artistName: SELECTED.artistName,
-        uri,
-      },
+      trackId: selected.id,
+      track: { ...selected, uri },
       targetTrackCount: 5,
       popularity: PopularityMode.BALANCED,
     });
 
-  return { ...world, execute };
+  return { ...world, selected, execute };
 }
 
 describe('Discover by Track seed resolution', () => {
-  it.each([
-    ['the search returns only unrelated tracks', [UNRELATED], undefined],
-    ['the search returns nothing', [], undefined],
-    ['the snapshot URI belongs to another track', [UNRELATED], UNRELATED.uri],
-    ['the snapshot URI is malformed', [], 'spotify:track:'],
+  it.each<[string, Hits, (world: World) => string | undefined]>([
+    ['the search returns only unrelated tracks', 'unrelated', () => undefined],
+    ['the search returns nothing', 'nothing', () => undefined],
+    [
+      'the snapshot URI belongs to another track',
+      'unrelated',
+      (world) => unrelatedTrack(world).uri,
+    ],
+    ['the snapshot URI is malformed', 'nothing', () => 'spotify:track:'],
   ])(
     'fails without recommending anything when %s',
-    async (_label, hits, uri) => {
-      const { execute, discovery } = setup({ hits, resolved: null });
+    async (_label, hits, uriFor) => {
+      const world = setup(hits);
+      const { execute, discovery } = world;
+      const uri = uriFor(world);
 
       await expect(execute(uri)).rejects.toMatchObject({
         code: 'TRACK_RESOLVE_FAILED',
@@ -58,27 +76,18 @@ describe('Discover by Track seed resolution', () => {
   );
 
   it('uses the selected track when it is in the results but not first', async () => {
-    const { execute, resolveTrack } = setup({
-      hits: [UNRELATED, SELECTED],
-      resolved: null,
-    });
+    const { execute, resolveTrack, selected } = setup('selected-second');
 
     const playlist = await execute();
 
-    expect(playlist.seeds[0]).toMatchObject({ id: SELECTED.id.getValue() });
-    expect(resolveTrack).not.toHaveBeenCalledWith(
-      SELECTED.artistName,
-      SELECTED.name,
-      { artistId: SELECTED.artistId.getValue() },
-    );
+    expect(playlist.seeds[0]).toMatchObject({ id: selected.id });
+    expect(resolveTrack).not.toHaveBeenCalledWith(ARTIST, TITLE, {
+      artistId: selected.artistId,
+    });
   });
 
   it('does not replace the selected id with another version matching by artist and title', async () => {
-    const reissue = makeTrack('Sade', 'Smooth Operator - Remastered');
-    const { execute, discovery } = setup({
-      hits: [UNRELATED],
-      resolved: reissue,
-    });
+    const { execute, discovery } = setup('unrelated', { reissue: true });
 
     await expect(execute()).rejects.toMatchObject({
       code: 'TRACK_RESOLVE_FAILED',
@@ -86,20 +95,20 @@ describe('Discover by Track seed resolution', () => {
     expect(discovery.getSimilarTracks).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['unrelated tracks', [UNRELATED]],
-    ['nothing', []],
+  it.each<[string, Hits]>([
+    ['unrelated tracks', 'unrelated'],
+    ['nothing', 'nothing'],
   ])(
     'keeps the manual selection when the search returns %s',
     async (_label, hits) => {
-      const { execute } = setup({ hits, resolved: null });
+      const { execute, selected } = setup(hits);
 
-      const playlist = await execute(SELECTED.uri);
+      const playlist = await execute(selected.uri);
 
       expect(playlist.seeds[0]).toMatchObject({
-        id: SELECTED.id.getValue(),
-        name: SELECTED.name,
-        artistName: SELECTED.artistName,
+        id: selected.id,
+        name: TITLE,
+        artistName: ARTIST,
       });
     },
   );

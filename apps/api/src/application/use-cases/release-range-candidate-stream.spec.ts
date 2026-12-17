@@ -1,18 +1,13 @@
 import { PopularityMode, type SelectionFilters } from '@melofuse/contracts';
 import { seedResolveAttemptLimit } from '@/domain/genre/catalog-resolve';
-import { Track } from '@/domain/track/track.entity';
-import { ArtistId } from '@/domain/value-objects/artist-id.vo';
-import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { planCoverageFirstBoundedWork } from './artist-mix-work-policy';
 import {
-  artistSnapshot,
   createWorld,
-  makeTrack,
   numbered,
-  slug,
   titles,
   type TrackRelease,
-} from './generation-world.testing';
+  type World,
+} from './generation-harness.testing';
 
 const DECADE = { fromYear: 2020, toYear: 2026 } as const;
 const INACTIVE: SelectionFilters = {
@@ -22,6 +17,8 @@ const INACTIVE: SelectionFilters = {
   excludeLive: false,
 };
 const YEAR_QUERY = /year:2020-2026/;
+const yearQuery = (artistName: string) =>
+  `artist:"${artistName}" year:2020-2026`;
 
 function released(year: number, albumName?: string): TrackRelease {
   return {
@@ -32,24 +29,13 @@ function released(year: number, albumName?: string): TrackRelease {
 }
 
 function datedTrack(
+  world: World,
   artistName: string,
   title: string,
-  id: string,
   year: number,
   albumName?: string,
-): Track {
-  return Track.create({
-    id: TrackId.create(id),
-    name: title,
-    artistId: ArtistId.create(slug(artistName)),
-    artistName,
-    durationMs: 200_000,
-    popularity: null,
-    uri: `spotify:track:${id}`,
-    albumName,
-    releaseDate: `${year}-01-01`,
-    releaseDatePrecision: 'day',
-  });
+) {
+  return world.recording(artistName, title, released(year, albumName));
 }
 
 function chartOf(artistName: string, count: number, year: number) {
@@ -58,6 +44,21 @@ function chartOf(artistName: string, count: number, year: number) {
     chart.map((title) => [title, released(year)]),
   );
   return { chart, releases };
+}
+
+function recordCalls(world: World): string[] {
+  const calls: string[] = [];
+  const searchTracks = world.catalog.searchTracks.getMockImplementation()!;
+  world.catalog.searchTracks.mockImplementation((query, options) => {
+    calls.push(`search:${query}`);
+    return searchTracks(query, options);
+  });
+  const resolveTrack = world.resolveTrack.getMockImplementation()!;
+  world.resolveTrack.mockImplementation((artistName, title, options) => {
+    calls.push(`resolve:${title}`);
+    return resolveTrack(artistName, title, options);
+  });
+  return calls;
 }
 
 describe('release-range candidate stream', () => {
@@ -80,8 +81,8 @@ describe('release-range candidate stream', () => {
     ) {
       return world.artistMix.execute({
         kind: 'artist_mix',
-        artistIds: [slug(artist)],
-        artists: [artistSnapshot(artist)],
+        artistIds: [world.artistId(artist)],
+        artists: [world.snapshot(artist)],
         tracksPerSeed,
         maxTracks: tracksPerSeed,
         popularity,
@@ -96,29 +97,17 @@ describe('release-range candidate stream', () => {
         artistCharts: { [artist]: chart },
         releases,
       });
-      const calls: string[] = [];
-      world.catalog.searchTracks.mockImplementation((query: string) => {
-        calls.push(`search:${query}`);
-        if (!YEAR_QUERY.test(String(query))) {
-          return Promise.resolve([]);
-        }
-        return Promise.resolve([
-          datedTrack(artist, 'Mirrorball', 'mirrorball', 2022),
-          datedTrack(artist, 'Body Paint', 'body-single', 2022, 'Body Paint'),
-          datedTrack(artist, 'Body Paint', 'body-album', 2022, 'The Car'),
-          datedTrack(artist, 'Sculptures', 'sculptures', 2022, 'The Car'),
-          datedTrack(artist, 'Opening Night', 'opening', 2026),
-          datedTrack(artist, 'Old Live', 'old-live', 2022, 'Live at the Arena'),
-          datedTrack(artist, 'Too Early', 'too-early', 2019),
-          makeTrack('Other Act', 'Homonym', released(2022)),
-        ]);
-      });
-      world.resolveTrack.mockImplementation(
-        (artistName: string, title: string) => {
-          calls.push(`resolve:${title}`);
-          return Promise.resolve(makeTrack(artistName, title, releases[title]));
-        },
-      );
+      world.spotify.listSearch(yearQuery(artist), [
+        datedTrack(world, artist, 'Mirrorball', 2022),
+        datedTrack(world, artist, 'Body Paint', 2022, 'Body Paint'),
+        datedTrack(world, artist, 'Body Paint', 2022, 'The Car'),
+        datedTrack(world, artist, 'Sculptures', 2022, 'The Car'),
+        datedTrack(world, artist, 'Opening Night', 2026),
+        datedTrack(world, artist, 'Old Live', 2022, 'Live at the Arena'),
+        datedTrack(world, artist, 'Too Early', 2019),
+        datedTrack(world, 'Other Act', 'Homonym', 2022),
+      ]);
+      const calls = recordCalls(world);
 
       const playlist = await mix(world, 4, PopularityMode.RARITIES, {
         releaseRange: DECADE,
@@ -157,15 +146,10 @@ describe('release-range candidate stream', () => {
         artistCharts: { [artist]: chart },
         releases,
       });
-      world.catalog.searchTracks.mockImplementation((query: string) => {
-        if (!YEAR_QUERY.test(String(query))) {
-          return Promise.resolve([]);
-        }
-        return Promise.resolve([
-          datedTrack(artist, 'Search One', 'search-one', 2022),
-          datedTrack(artist, 'Search Two', 'search-two', 2023),
-        ]);
-      });
+      world.spotify.listSearch(yearQuery(artist), [
+        datedTrack(world, artist, 'Search One', 2022),
+        datedTrack(world, artist, 'Search Two', 2023),
+      ]);
 
       const playlist = await mix(world, 4, PopularityMode.RARITIES, {
         releaseRange: DECADE,
@@ -192,7 +176,6 @@ describe('release-range candidate stream', () => {
         artistCharts: { [artist]: chart },
         releases,
       });
-      world.catalog.searchTracks.mockResolvedValue([]);
 
       await expect(
         mix(world, 4, PopularityMode.BALANCED, { releaseRange: DECADE }),
@@ -216,8 +199,8 @@ describe('release-range candidate stream', () => {
     ) {
       return world.discover.execute({
         kind: 'discover_artist',
-        artistId: 'seed',
-        artist: { id: 'seed', name: 'Seed' },
+        artistId: world.artistId('Seed'),
+        artist: world.snapshot('Seed'),
         targetTrackCount: 10,
         popularity,
         orderMode: 'random',
@@ -248,20 +231,11 @@ describe('release-range candidate stream', () => {
         totalNeeded: 10,
         sourceCount: 10,
       });
-      world.catalog.searchTracks.mockImplementation((query: string) => {
-        const artistName = /artist:"([^"]*)"/.exec(String(query))?.[1] ?? '';
-        if (!YEAR_QUERY.test(String(query))) {
-          return Promise.resolve([]);
-        }
-        return Promise.resolve([
-          datedTrack(
-            artistName,
-            `${artistName} Year Hit`,
-            `${slug(artistName)}-year`,
-            2023,
-          ),
+      for (const name of peers) {
+        world.spotify.listSearch(yearQuery(name), [
+          datedTrack(world, name, `${name} Year Hit`, 2023),
         ]);
-      });
+      }
 
       const playlist = await discover(world, PopularityMode.RARITIES, {
         releaseRange: DECADE,
@@ -295,20 +269,14 @@ describe('release-range candidate stream', () => {
         totalNeeded: 10,
         sourceCount: 10,
       });
-      world.catalog.searchTracks.mockImplementation((query: string) => {
-        const artistName = /artist:"([^"]*)"/.exec(String(query))?.[1] ?? '';
-        if (!YEAR_QUERY.test(String(query)) || !yearPeers.has(artistName)) {
-          return Promise.resolve([]);
-        }
-        return Promise.resolve([
-          datedTrack(
-            artistName,
-            `${artistName} Year Only`,
-            `${slug(artistName)}-year`,
-            2022,
-          ),
-        ]);
-      });
+      for (const name of peers) {
+        world.spotify.listSearch(
+          yearQuery(name),
+          yearPeers.has(name)
+            ? [datedTrack(world, name, `${name} Year Only`, 2022)]
+            : [],
+        );
+      }
 
       const playlist = await discover(world, PopularityMode.BALANCED, {
         releaseRange: DECADE,
@@ -340,16 +308,10 @@ describe('release-range candidate stream', () => {
 
     it('F: does not spend the resolve budget on the rarities tail before the year-aware search', async () => {
       const world = peerWorld((_name, index) => (index === 0 ? 2023 : 2012));
-      const calls: string[] = [];
-      world.catalog.searchTracks.mockImplementation((query: string) => {
-        calls.push(`search:${query}`);
-        return Promise.resolve([]);
-      });
-      const resolveTrack = world.resolveTrack.getMockImplementation();
-      world.resolveTrack.mockImplementation(async (artistName, title) => {
-        calls.push(`resolve:${title}`);
-        return resolveTrack ? resolveTrack(artistName, title) : null;
-      });
+      for (const name of peers) {
+        world.spotify.listSearch(yearQuery(name), []);
+      }
+      const calls = recordCalls(world);
 
       const playlist = await discover(world, PopularityMode.RARITIES, {
         releaseRange: DECADE,
@@ -368,34 +330,24 @@ describe('release-range candidate stream', () => {
   describe('Arctic Monkeys-like regression', () => {
     it('returns the year-aware page instead of zero tracks from a 2006–2013 chart', async () => {
       const artist = 'Arctic Monkeys';
-      const { chart, releases } = chartOf(artist, 50, 2011);
+      const chart = titles(artist, 50);
       const world = createWorld({
         artistCharts: { [artist]: chart },
-        releases,
+        unresolvable: new Set(chart),
       });
-      const calls: string[] = [];
-      world.catalog.searchTracks.mockImplementation((query: string) => {
-        calls.push(String(query));
-        if (!YEAR_QUERY.test(String(query))) {
-          return Promise.resolve([]);
-        }
-        return Promise.resolve([
-          datedTrack(artist, 'Body Paint', 'body-single', 2022, 'Body Paint'),
-          datedTrack(artist, 'Mirrorball', 'mirrorball', 2022),
-          datedTrack(artist, 'Body Paint', 'body-album', 2022, 'The Car'),
-          datedTrack(artist, 'Opening Night', 'opening', 2026),
-          datedTrack(artist, 'Sculptures', 'sculptures', 2022, 'The Car'),
-        ]);
-      });
-      world.resolveTrack.mockImplementation(() => {
-        calls.push('resolve');
-        return Promise.resolve(null);
-      });
+      world.spotify.listSearch(yearQuery(artist), [
+        datedTrack(world, artist, 'Body Paint', 2022, 'Body Paint'),
+        datedTrack(world, artist, 'Mirrorball', 2022),
+        datedTrack(world, artist, 'Body Paint', 2022, 'The Car'),
+        datedTrack(world, artist, 'Opening Night', 2026),
+        datedTrack(world, artist, 'Sculptures', 2022, 'The Car'),
+      ]);
+      const calls = recordCalls(world);
 
       const playlist = await world.artistMix.execute({
         kind: 'artist_mix',
-        artistIds: [slug(artist)],
-        artists: [artistSnapshot(artist)],
+        artistIds: [world.artistId(artist)],
+        artists: [world.snapshot(artist)],
         tracksPerSeed: 10,
         maxTracks: 10,
         popularity: PopularityMode.RARITIES,
@@ -403,8 +355,10 @@ describe('release-range candidate stream', () => {
         filters: { ...INACTIVE, releaseRange: DECADE, excludeLive: true },
       });
 
-      expect(calls[0]).toBe('artist:"Arctic Monkeys" year:2020-2026');
-      expect(calls.indexOf('resolve')).toBeGreaterThan(0);
+      expect(calls[0]).toBe('search:artist:"Arctic Monkeys" year:2020-2026');
+      expect(
+        calls.findIndex((call) => call.startsWith('resolve:')),
+      ).toBeGreaterThan(0);
       expect(playlist.tracks).toHaveLength(4);
       expect(
         playlist.tracks.filter((track) => track.name === 'Body Paint'),
