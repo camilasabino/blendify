@@ -296,7 +296,7 @@ describe('SpotifyPreviewResult', () => {
     expect(
       screen.getByRole('button', { name: 'Connect Spotify' }),
     ).toBeVisible()
-    expect(screen.getByText(/The preview stays here/)).toBeVisible()
+    expect(screen.getByText(/The selection stays here/)).toBeVisible()
   })
 
   it('holds Save back until the wait of a rate limit has passed', () => {

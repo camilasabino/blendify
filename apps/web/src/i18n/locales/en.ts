@@ -638,11 +638,11 @@ export const en = {
   'transfer.regenerate':
     'Fuse again',
   'transfer.errorInvalid':
-    'This playlist can no longer be transferred. Generate it again to transfer it.',
+    'This playlist can no longer be transferred. Create it again to transfer it.',
   'transfer.errorExpired':
-    'The transfer option for this playlist expired. Generate the playlist again to transfer it.',
+    'The transfer option for this playlist expired. Create the playlist again to transfer it.',
   'transfer.errorRejected':
-    'Soundiiz couldn’t accept this playlist. Try generating a different one.',
+    'Soundiiz couldn’t accept this playlist. Try creating a different one.',
   'transfer.errorUnavailable':
     'Soundiiz isn’t responding right now. Try again in {wait}.',
   'transfer.errorUnavailableLater':
@@ -852,7 +852,7 @@ export const en = {
   'ai.destination.outcomeUnknown':
     'We couldn’t confirm whether the playlist was saved. Check your Spotify account: it may already be there.',
   'ai.destination.reconnect':
-    'Spotify needs you to connect again before saving this playlist. The preview stays here.',
+    'Spotify needs you to connect again before saving this playlist. The selection stays here.',
   'ai.refine.open':
     'Fine-tune',
   'ai.refine.openHint':
@@ -1126,7 +1126,7 @@ export const en = {
   'spotifyPreview.unavailableTitle':
     'This Fuselist is no longer available',
   'spotifyPreview.unavailableMaybeSaved':
-    'Melofuse can no longer find this preview or confirm whether it was saved. If you were saving it, check your playlists in Spotify before generating again. A new preview may have different songs.',
+    'Melofuse can no longer find this selection or confirm whether it was saved. If you were saving it, check your playlists in Spotify before creating another one. A new selection may have different songs.',
   'spotifyPreview.lost':
     'We can’t find this Fuselist anymore. You can fuse it again with the same settings, but the songs may be different.',
   'spotifyPreview.generateAgain':
@@ -1150,7 +1150,7 @@ export const en = {
   'spotifySave.reason.libraryNotSaved':
     'The playlist is on Spotify with all its songs, but Melofuse couldn’t add it to your Library.',
   'spotifySave.reason.interrupted':
-    'Saving was interrupted before Melofuse could confirm it. The playlist may exist in your Spotify account, so check there before generating again.',
+    'Saving was interrupted before Melofuse could confirm it. The playlist may exist in your Spotify account, so check there before creating another one.',
   'runStatus.preview.mix':
     'Your Mix is ready · not saved yet',
   'runStatus.preview.discover':

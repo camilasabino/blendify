@@ -537,7 +537,7 @@ describe('Create with AI Spotify destination', () => {
       await user.click(publishButton())
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Spotify needs you to connect again before saving this playlist. The preview stays here.',
+        'Spotify needs you to connect again before saving this playlist. The selection stays here.',
       )
       expect(
         screen.queryByRole('button', { name: 'Save to Spotify' }),

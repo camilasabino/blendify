@@ -645,11 +645,11 @@ export const pt: Record<MessageKey, string> = {
   'transfer.regenerate':
     'Criar de novo',
   'transfer.errorInvalid':
-    'Esta playlist não pode mais ser transferida. Gere-a de novo para transferi-la.',
+    'Esta playlist não pode mais ser transferida. Crie-a de novo para transferi-la.',
   'transfer.errorExpired':
-    'A opção de transferência desta playlist expirou. Gere a playlist de novo para transferi-la.',
+    'A opção de transferência desta playlist expirou. Crie a playlist de novo para transferi-la.',
   'transfer.errorRejected':
-    'O Soundiiz não conseguiu aceitar esta playlist. Tente gerar outra.',
+    'O Soundiiz não conseguiu aceitar esta playlist. Tente criar outra.',
   'transfer.errorUnavailable':
     'O Soundiiz não está respondendo agora. Tente novamente em {wait}.',
   'transfer.errorUnavailableLater':
@@ -859,7 +859,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.destination.outcomeUnknown':
     'Não conseguimos confirmar se a playlist foi salva. Confira sua conta do Spotify: ela pode já estar lá.',
   'ai.destination.reconnect':
-    'O Spotify precisa que você se conecte de novo antes de salvar esta playlist. A prévia continua aqui.',
+    'O Spotify precisa que você se conecte de novo antes de salvar esta playlist. A seleção continua aqui.',
   'ai.refine.open':
     'Afinar',
   'ai.refine.openHint':
@@ -1133,7 +1133,7 @@ export const pt: Record<MessageKey, string> = {
   'spotifyPreview.unavailableTitle':
     'Esta Fuselist não está mais disponível',
   'spotifyPreview.unavailableMaybeSaved':
-    'O Melofuse não encontra mais esta prévia nem consegue confirmar se ela foi salva. Se você estava salvando, confira suas playlists no Spotify antes de gerar de novo. Uma nova prévia pode ter músicas diferentes.',
+    'O Melofuse não encontra mais esta seleção nem consegue confirmar se ela foi salva. Se você estava salvando, confira suas playlists no Spotify antes de criar outra. Uma nova seleção pode ter músicas diferentes.',
   'spotifyPreview.lost':
     'Não encontramos mais esta Fuselist. Você pode criá-la de novo com os mesmos ajustes, mas as músicas podem ser diferentes.',
   'spotifyPreview.generateAgain':
@@ -1157,7 +1157,7 @@ export const pt: Record<MessageKey, string> = {
   'spotifySave.reason.libraryNotSaved':
     'A playlist está no Spotify com todas as músicas, mas o Melofuse não conseguiu adicioná-la à sua biblioteca.',
   'spotifySave.reason.interrupted':
-    'O salvamento foi interrompido antes de o Melofuse conseguir confirmá-lo. A playlist pode existir na sua conta do Spotify, então confira lá antes de gerar de novo.',
+    'O salvamento foi interrompido antes de o Melofuse conseguir confirmá-lo. A playlist pode existir na sua conta do Spotify, então confira lá antes de criar outra.',
   'runStatus.preview.mix':
     'Sua mistura está pronta · ainda não salva',
   'runStatus.preview.discover':
