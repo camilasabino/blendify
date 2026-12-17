@@ -3,6 +3,7 @@ import {
   mockAuthenticatedSession,
   mockGenerationStream,
   mockGenres,
+  mockRecipeArtwork,
 } from './fixtures/api-mocks'
 import { generationProgress, jazzPreview } from './fixtures/playlists'
 
@@ -66,9 +67,7 @@ test.describe('Recipe reuse', () => {
     await page.route('**/api/playlists/playlist-2', (route) =>
       route.fulfill({ json: discoverRecipe }),
     )
-    await page.route('**/api/catalog/artwork', (route) =>
-      route.fulfill({ json: { artists: {}, tracks: {} } }),
-    )
+    await mockRecipeArtwork(page)
   })
 
   test('hydrates from the URL and generates only after an explicit request', async ({

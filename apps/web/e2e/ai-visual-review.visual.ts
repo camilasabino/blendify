@@ -27,13 +27,7 @@ const MAX_STATUS_CHECKS = 60
 const COVER_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2f6b"/><stop offset="1" stop-color="#e8a838"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/></svg>'
 
-async function blockUnmockedRequests(page: Page) {
-  await page.route('**/api/**', (route) =>
-    route.fulfill({
-      status: 404,
-      json: { statusCode: 404, code: 'NOT_FOUND', message: 'Not mocked in visual review' },
-    }),
-  )
+async function mockReviewDefaults(page: Page) {
   await page.route('https://artwork.melofuse.test/**', (route) =>
     route.fulfill({ contentType: 'image/svg+xml', body: COVER_SVG }),
   )
@@ -74,13 +68,13 @@ async function capture(page: Page, name: string) {
 }
 
 async function openRestored(page: Page, sessionState: AiSessionStateDto | null) {
-  await blockUnmockedRequests(page)
+  await mockReviewDefaults(page)
   await restoreSession(page, sessionState)
   await page.goto('/create/ai')
 }
 
 async function openReviewedLive(page: Page, sessionState: AiSessionStateDto) {
-  await blockUnmockedRequests(page)
+  await mockReviewDefaults(page)
   await page.route('**/api/ai/sessions', (route) =>
     route.fulfill({ status: 201, json: { ...sessionState, accessKey: AI_REVIEW_ACCESS_KEY, execution: undefined, destination: undefined, preservation: undefined, refinement: undefined } }),
   )
@@ -90,7 +84,7 @@ async function openReviewedLive(page: Page, sessionState: AiSessionStateDto) {
 }
 
 async function openRestoredSpotify(page: Page, sessionState: AiSessionStateDto) {
-  await blockUnmockedRequests(page)
+  await mockReviewDefaults(page)
   await mockAuthenticatedSession(page)
   await restoreSession(page, sessionState)
   await page.goto('/create/ai')
@@ -105,7 +99,7 @@ function tracksDurationMs(sessionState: AiSessionStateDto): number {
 
 test.describe('Create with AI visual review', () => {
   test('01 composing', async ({ page }) => {
-    await blockUnmockedRequests(page)
+    await mockReviewDefaults(page)
     await page.goto('/create/ai')
     await expect(page.getByRole('button', { name: 'Review request' })).toBeVisible()
     await capture(page, '01-composing')
@@ -490,7 +484,7 @@ test.describe('Create with AI visual review', () => {
 
     test('35 applied', async ({ page }) => {
       const base = generatedState({ withArtwork: true })
-      await blockUnmockedRequests(page)
+      await mockReviewDefaults(page)
       await restoreSession(page, pendingState(candidate(), base))
       await page.route(`${REFINE_URL}/${AI_REFINEMENT_ID}/apply`, (route) =>
         route.fulfill({ json: appliedState(candidate(), base) }),
@@ -570,7 +564,7 @@ test.describe('Create with AI visual review', () => {
     const REFINE_URL = `${SESSION_URL}/refinements`
 
     async function failInterpretation(page: Page, status: number, body: object) {
-      await blockUnmockedRequests(page)
+      await mockReviewDefaults(page)
       await page.route('**/api/ai/sessions', (route) => route.fulfill({ status, json: body }))
       await page.goto('/create/ai')
       await page.getByRole('textbox', { name: 'Playlist request' }).fill(AI_REVIEW_PROMPT)
@@ -600,7 +594,7 @@ test.describe('Create with AI visual review', () => {
     })
 
     test('42 session expired', async ({ page }) => {
-      await blockUnmockedRequests(page)
+      await mockReviewDefaults(page)
       await restoreSession(page, generatedState({ withArtwork: true }))
       await page.route(SESSION_URL, (route) =>
         route.fulfill({
@@ -616,7 +610,7 @@ test.describe('Create with AI visual review', () => {
     })
 
     test('43 restore failed', async ({ page }) => {
-      await blockUnmockedRequests(page)
+      await mockReviewDefaults(page)
       await restoreSession(page, generatedState({ withArtwork: true }))
       await page.route(SESSION_URL, (route) =>
         route.fulfill({
@@ -668,7 +662,7 @@ test.describe('Create with AI visual review', () => {
     test('46 stale proposal reloaded', async ({ page }) => {
       const base = generatedState({ withArtwork: true })
       const server = { state: pendingState(candidateRefinement(base), base) }
-      await blockUnmockedRequests(page)
+      await mockReviewDefaults(page)
       await restoreSession(page, server.state)
       await page.route(SESSION_URL, (route) => route.fulfill({ json: server.state }))
       await page.route(`${REFINE_URL}/${AI_REFINEMENT_ID}/apply`, (route) =>
@@ -686,7 +680,7 @@ test.describe('Create with AI visual review', () => {
     })
 
     test('47 Spotify reauthorization in Brazilian Portuguese', async ({ page }) => {
-      await blockUnmockedRequests(page)
+      await mockReviewDefaults(page)
       await mockAuthenticatedSession(page)
       await restoreSession(page, generatedState({ withArtwork: true }))
       await page.route(`${SESSION_URL}/publish`, (route) =>
@@ -704,7 +698,7 @@ test.describe('Create with AI visual review', () => {
     })
 
     test('48 interpretation timed out in Spanish', async ({ page }) => {
-      await blockUnmockedRequests(page)
+      await mockReviewDefaults(page)
       await page.route('**/api/ai/sessions', (route) =>
         route.fulfill({
           status: 504,

@@ -3,6 +3,7 @@ import { goTo } from './fixtures/navigation'
 import {
   mockAuthenticatedSession,
   mockEmptyLibrary,
+  mockEmptyUsageStats,
   mockGenerationStream,
   mockGenres,
   mockGuestSession,
@@ -31,6 +32,7 @@ test.describe('App routes', () => {
     await mockAuthenticatedSession(page)
     await mockGenres(page)
     await mockEmptyLibrary(page)
+    await mockEmptyUsageStats(page)
   })
 
   for (const { path, heading, former } of ROUTES) {

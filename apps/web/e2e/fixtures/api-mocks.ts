@@ -1,6 +1,11 @@
 import type { Page, Route } from '@playwright/test'
 import { TERMS_VERSION } from '@melofuse/contracts'
-import type { GenreDto, UserDto } from '@melofuse/contracts'
+import type {
+  GenreDto,
+  RecipeArtwork,
+  UserDto,
+  UserUsageStats,
+} from '@melofuse/contracts'
 
 const ACCEPTED_TERMS = { version: TERMS_VERSION, accepted: true }
 
@@ -47,6 +52,30 @@ export async function mockGenres(
   genres: GenreDto[] = [{ id: 'jazz', name: 'Jazz' }],
 ): Promise<void> {
   await page.route('**/api/genres', (route) => route.fulfill({ json: { genres } }))
+  await page.route('**/api/genres/explore?*', (route) =>
+    route.fulfill({ json: { genres: [], hasMore: false } }),
+  )
+}
+
+export async function mockRecipeArtwork(page: Page): Promise<void> {
+  await page.route('**/api/catalog/artwork', (route) =>
+    route.fulfill({ json: { artists: {}, tracks: {} } satisfies RecipeArtwork }),
+  )
+}
+
+export async function mockEmptyUsageStats(page: Page): Promise<void> {
+  await page.route('**/api/stats', (route) =>
+    route.fulfill({
+      json: {
+        artistMixCount: 0,
+        genreMixCount: 0,
+        uniqueArtists: 0,
+        uniqueGenres: 0,
+        topArtists: [],
+        topGenres: [],
+      } satisfies UserUsageStats,
+    }),
+  )
 }
 
 export async function mockEmptyLibrary(page: Page): Promise<void> {
