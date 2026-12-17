@@ -155,9 +155,23 @@ npm run visual:ai -w @melofuse/web   # Create with AI screenshots, in visual-rev
 ## Tests
 
 Vitest with Testing Library covers components, hooks, and pages. The
-Playwright suite in `e2e/` drives a real browser against the dev server and
-mocks Melofuse's own API with `page.route` (`e2e/fixtures/`). It never reaches
-Spotify, Last.fm, Soundiiz, or an AI provider, and it must stay that way.
+Playwright suite in `e2e/` drives a real browser and mocks Melofuse's own API
+with `page.route` (`e2e/fixtures/`). It never reaches Spotify, Last.fm,
+Soundiiz, or an AI provider, and it must stay that way.
+
+`test:e2e`, `test:e2e:ui` and `visual:ai` share the same isolation
+(`e2e/isolation/`), with no setup and no need to stop `npm run dev`:
+
+- Each run starts its own Vite server from the current checkout, on a free
+  port. It never reuses a running server, and `PLAYWRIGHT_BASE_URL` is rejected.
+- The app is served with `VITE_API_URL=http://api.melofuse-e2e.invalid`.
+  `VITE_*` values from the shell and from `.env*` files are ignored.
+- Requests are denied by default. A request that no mock handles is blocked and
+  fails the test with its method and path, whether it goes to the API, a
+  provider, or another local server. Mock it with `page.route` in the test or
+  in `e2e/fixtures/`.
+
+Import `test` from `e2e/fixtures/test`: that fixture installs the request guard.
 
 ### Credential hygiene
 

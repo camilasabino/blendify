@@ -8,6 +8,7 @@ import { goTo } from './fixtures/navigation'
 import {
   mockAuthenticatedSession,
   mockEmptyLibrary,
+  mockEmptyUsageStats,
   mockGenerationStream,
   mockGenres,
 } from './fixtures/api-mocks'
@@ -89,6 +90,7 @@ test.describe('Spotify Mix preview and save', () => {
     await mockAuthenticatedSession(page)
     await mockGenres(page)
     await mockEmptyLibrary(page)
+    await mockEmptyUsageStats(page)
   })
 
   test('generates a preview without saving, then saves once with the edited title', async ({

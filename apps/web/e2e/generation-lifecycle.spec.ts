@@ -4,6 +4,7 @@ import { goTo } from './fixtures/navigation'
 import {
   mockAuthenticatedSession,
   mockEmptyLibrary,
+  mockEmptyUsageStats,
   mockGenerationStream,
   mockGenres,
 } from './fixtures/api-mocks'
@@ -14,6 +15,7 @@ test.describe('Spotify generation across navigation', () => {
     await mockAuthenticatedSession(page)
     await mockGenres(page)
     await mockEmptyLibrary(page)
+    await mockEmptyUsageStats(page)
   })
 
   test('keeps a running Mix visible in the shell, finishes once, and restores the result on Mix', async ({

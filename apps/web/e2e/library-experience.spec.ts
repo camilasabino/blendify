@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures/test'
-import { mockAuthenticatedSession } from './fixtures/api-mocks'
+import { mockAuthenticatedSession, mockRecipeArtwork } from './fixtures/api-mocks'
 
 const TINY_JPEG = Buffer.from(
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwAA//2Q==',
@@ -74,6 +74,7 @@ const trackRecipe = {
 test.describe('Library experience', () => {
   test.beforeEach(async ({ page }) => {
     await mockAuthenticatedSession(page)
+    await mockRecipeArtwork(page)
     await page.route(/\/api\/playlists(\?.*)?$/, (route) =>
       route.fulfill({
         json: { playlists: library, total: library.length, limit: 10, offset: 0 },

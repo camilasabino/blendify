@@ -1,4 +1,5 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type BrowserContext } from '@playwright/test'
+import { NetworkGuard } from '../isolation/network-guard'
 import { recordQaNetworkDiagnostic } from './qa-network-diagnostic'
 import { redactUrlsInText } from './qa-redaction'
 
@@ -54,32 +55,45 @@ const SPOTIFY_IFRAME_API_STUB = `
 })();
 `
 
+async function stubSpotifyEmbeds(context: BrowserContext): Promise<void> {
+  await context.route(
+    'https://open.spotify.com/embed/iframe-api/**',
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: SPOTIFY_IFRAME_API_STUB,
+      }),
+  )
+  await context.route('https://open.spotify.com/embed/**', (route) => {
+    if (route.request().url().includes('/embed/iframe-api/')) {
+      return route.fallback()
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><title>Spotify embed stub</title><body>stub</body>',
+    })
+  })
+}
+
 export const test = base.extend<{
+  networkGuard: NetworkGuard
   failOnPageErrors: void
   qaNetworkDiagnostic: void
 }>({
+  networkGuard: async ({ baseURL }, provide) => {
+    await provide(new NetworkGuard(baseURL))
+  },
+  context: async ({ context, networkGuard }, provide) => {
+    await networkGuard.install(context)
+    await stubSpotifyEmbeds(context)
+    await provide(context)
+    networkGuard.assertNothingBlocked()
+  },
   failOnPageErrors: [
     async ({ page }, use) => {
       const errors: Error[] = []
-      await page.route(
-        'https://open.spotify.com/embed/iframe-api/**',
-        (route) =>
-          route.fulfill({
-            status: 200,
-            contentType: 'application/javascript',
-            body: SPOTIFY_IFRAME_API_STUB,
-          }),
-      )
-      await page.route('https://open.spotify.com/embed/**', (route) => {
-        if (route.request().url().includes('/embed/iframe-api/')) {
-          return route.fallback()
-        }
-        return route.fulfill({
-          status: 200,
-          contentType: 'text/html',
-          body: '<!doctype html><title>Spotify embed stub</title><body>stub</body>',
-        })
-      })
       page.on('pageerror', (error) => {
         if (SPOTIFY_EMBED_NOISE.test(error.message)) {
           return
