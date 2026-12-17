@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 24x24 32x32 48x48" />
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
     <meta name="theme-color" content="#14110e" />
@@ -42,18 +43,28 @@
     <script type="application/ld+json" id="melofuse-structured-data">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Melofuse",
-        "url": "https://melofuse.app/",
-        "description": "Fuse the music you love into Spotify playlists. Generate from artists, genres, or songs, discover related music, or describe what you want with Create with AI.",
-        "applicationCategory": "MusicApplication",
-        "operatingSystem": "Web",
-        "browserRequirements": "Requires JavaScript and a modern web browser.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Melofuse",
+            "alternateName": "melofuse.app",
+            "url": "https://melofuse.app/"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Melofuse",
+            "url": "https://melofuse.app/",
+            "description": "Fuse the music you love into Spotify playlists. Generate from artists, genres, or songs, discover related music, or describe what you want with Create with AI.",
+            "applicationCategory": "MusicApplication",
+            "operatingSystem": "Web",
+            "browserRequirements": "Requires JavaScript and a modern web browser.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
       }
     </script>
     <script>
