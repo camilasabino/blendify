@@ -11,6 +11,7 @@ import {
   ARTIST_IDENTITY_SEARCH_WINDOW,
   normalizeArtistName,
   pickNamedArtist,
+  pickSuggestedArtist,
 } from '@/domain/artist/artist-name-match';
 import { artistNameVariants } from '@/domain/discovery/similar-track-query';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
@@ -35,6 +36,8 @@ export type SimilarArtistSuggestionDto = {
   match?: number;
 };
 
+type ResolvedArtistNames = { artists: ArtistDto[]; unresolved: string[] };
+
 @Injectable()
 export class SearchArtistsUseCase {
   private readonly logger = new Logger(SearchArtistsUseCase.name);
@@ -53,10 +56,25 @@ export class SearchArtistsUseCase {
     return artists.map(toArtistDto);
   }
 
-  async resolveNames(
+  resolveNames(
     names: string[],
     market?: string | null,
-  ): Promise<{ artists: ArtistDto[]; unresolved: string[] }> {
+  ): Promise<ResolvedArtistNames> {
+    return this.resolveWith(pickNamedArtist, names, market);
+  }
+
+  resolveSuggestedNames(
+    names: string[],
+    market?: string | null,
+  ): Promise<ResolvedArtistNames> {
+    return this.resolveWith(pickSuggestedArtist, names, market);
+  }
+
+  private async resolveWith(
+    pickArtist: typeof pickNamedArtist,
+    names: string[],
+    market?: string | null,
+  ): Promise<ResolvedArtistNames> {
     const catalog = this.catalogs.forMarket(market);
     const resolved = [];
     const unresolved: string[] = [];
@@ -67,7 +85,7 @@ export class SearchArtistsUseCase {
         name,
         ARTIST_IDENTITY_SEARCH_WINDOW,
       );
-      const best = pickNamedArtist(name, matches);
+      const best = pickArtist(name, matches);
       if (!best) {
         unresolved.push(name);
         continue;

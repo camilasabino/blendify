@@ -14,6 +14,7 @@ import { SpotifyIndependent } from '@/presentation/guards/spotify-access.guard';
 
 const ResolveArtistsSchema = z.object({
   names: z.array(z.string().trim().min(1)).max(MAX_ARTISTS),
+  origin: z.literal('suggestion').optional(),
 });
 
 @ApiTags('artists')
@@ -74,6 +75,10 @@ export class ArtistsController {
     @Body(new ZodValidationPipe(ResolveArtistsSchema))
     body: z.output<typeof ResolveArtistsSchema>,
   ): Promise<{ artists: unknown[]; unresolved: string[] }> {
-    return this.search.resolveNames(body.names ?? []);
+    if (body.origin === 'suggestion') {
+      return this.search.resolveSuggestedNames(body.names);
+    }
+
+    return this.search.resolveNames(body.names);
   }
 }

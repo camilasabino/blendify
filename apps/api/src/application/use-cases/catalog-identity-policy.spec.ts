@@ -650,6 +650,28 @@ describe('references selected by Spotify id', () => {
     ).toEqual([]);
   });
 
+  it('a homonym dropped from More like can still be used by selecting its id', async () => {
+    const generators = world(
+      [famous, chosen],
+      [...songsBy(famous), ...songsBy(chosen, ['Rainbow Chaser', 'Pentecost'])],
+      { charts: { Nirvana: [...SONGS, 'Rainbow Chaser', 'Pentecost'] } },
+    );
+
+    await expect(
+      generators.search.resolveSuggestedNames(['Nirvana']),
+    ).resolves.toEqual({ artists: [], unresolved: ['Nirvana'] });
+
+    const playlist = await generators.artistMix.execute({
+      kind: 'artist_mix',
+      artistIds: [chosen.id],
+      artists: [{ id: chosen.id, name: chosen.name }],
+      tracksPerSeed: 4,
+      popularity: PopularityMode.BALANCED,
+    });
+
+    expect(creditedBesidesFillers(playlist.tracks)).toEqual([chosen.id]);
+  });
+
   it('Discover Artist fails instead of replacing an unloadable seed id with a same-name artist', async () => {
     const generators = world([famous], songsBy(famous), {
       similarArtists: FILLERS.map((artist) => ({
