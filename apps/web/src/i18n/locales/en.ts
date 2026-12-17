@@ -199,7 +199,7 @@ export const en = {
   'create.openSpotify': 'Open in Spotify',
   'create.copyLink': 'Copy link',
   'create.copied': 'Copied',
-  'preview.player': 'Listen to your Fuselist',
+  'preview.publishedPlayer': 'Listen to your playlist',
   'preview.modeLabel': 'Listen',
   'preview.modeHere': 'Listen here',
   'preview.modeDevice': 'Play on a device',
@@ -778,6 +778,7 @@ export const en = {
   'ai.summary.subtitle':
     'Does it sound right? If not, edit your request.',
   'ai.summary.contextSubtitle': 'The request behind this Fuselist.',
+  'ai.summary.contextSubtitlePublished': 'The request behind this playlist.',
   'ai.summary.basedOn': 'Based on',
   'ai.summary.genres': 'Genres',
   'ai.summary.region': 'Region',
@@ -803,6 +804,8 @@ export const en = {
   'ai.summary.unmet': 'Not used',
   'ai.summary.unmetHint':
     'We can’t use these details yet, so they won’t affect this Fuselist.',
+  'ai.summary.unmetHintPublished':
+    'We can’t use these details yet, so they won’t affect this playlist.',
   'ai.editRequest': 'Edit request',
   'ai.startOver': 'Start over',
   'ai.createPlaylist': 'Create Fuselist',
@@ -822,10 +825,13 @@ export const en = {
   'ai.result.durationRequested': 'about {minutes} min requested',
   'ai.unmet.title': 'Some preferences couldn’t be fully applied',
   'ai.unmet.trackCount': 'You asked for {requested} songs; this Fuselist has {actual}.',
+  'ai.unmet.trackCountPublished': 'You asked for {requested} songs; this playlist has {actual}.',
   'ai.unmet.duration': 'You asked for about {requested} min; this Fuselist runs {actual}.',
+  'ai.unmet.durationPublished': 'You asked for about {requested} min; this playlist runs {actual}.',
   'ai.moodNotApplied.title': 'Not applied',
   'ai.moodNotApplied.seed':
     'This Fuselist starts from the artists or song you named. For now, we only use mood to pick genres when you don’t name one.',
+  'ai.moodNotApplied.seedPublished': 'This playlist starts from the artists or song you named. For now, we only use mood to pick genres when you don’t name one.',
   'ai.moodNotApplied.explicitGenre':
     'You named a genre. For now, we only use mood to pick genres when you don’t name one.',
   'ai.generationError.title': 'We couldn’t create your Fuselist',

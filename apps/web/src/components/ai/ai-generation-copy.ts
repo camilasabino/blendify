@@ -151,13 +151,14 @@ export type UnmetConstraintView = Readonly<{ key: string; label: string; message
 export function unmetConstraintView(
   constraint: AiGenerationUnmetConstraint,
   t: Translate,
+  isPublished = false,
 ): UnmetConstraintView {
   switch (constraint.type) {
     case 'track_count':
       return {
         key: constraint.type,
         label: t('ai.summary.songs'),
-        message: t('ai.unmet.trackCount', {
+        message: t(isPublished ? 'ai.unmet.trackCountPublished' : 'ai.unmet.trackCount', {
           requested: constraint.requested,
           actual: constraint.actual,
         }),
@@ -166,7 +167,7 @@ export function unmetConstraintView(
       return {
         key: constraint.type,
         label: t('ai.summary.duration'),
-        message: t('ai.unmet.duration', {
+        message: t(isPublished ? 'ai.unmet.durationPublished' : 'ai.unmet.duration', {
           requested: constraint.requestedMinutes,
           actual: formatListeningTime(constraint.actualDurationMs),
         }),

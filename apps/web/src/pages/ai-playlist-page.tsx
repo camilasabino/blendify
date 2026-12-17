@@ -361,6 +361,7 @@ export function AiPlaylistPage() {
               <AiIntentSummary
                 intent={reviewed.intent}
                 variant="context"
+                isPublished={flow.destination?.status === 'published'}
                 headingRef={targets.summary}
               />
             ) : null

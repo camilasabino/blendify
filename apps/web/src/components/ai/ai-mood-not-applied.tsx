@@ -8,6 +8,7 @@ type AiMoodNotAppliedProps = Readonly<{
   reason: AiMoodNotAppliedReason
   heading?: 'h3' | 'h4'
   className?: string
+  isPublished?: boolean
 }>
 
 export function AiMoodNotApplied({
@@ -15,8 +16,13 @@ export function AiMoodNotApplied({
   reason,
   heading: Heading = 'h3',
   className,
+  isPublished = false,
 }: AiMoodNotAppliedProps) {
   const t = useT()
+  const reasonKey =
+    isPublished && reason === 'seed_not_mood_based'
+      ? 'ai.moodNotApplied.seedPublished'
+      : MOOD_NOT_APPLIED_REASON_KEYS[reason]
 
   return (
     <div className={cn('space-y-1.5 border-t border-divider pt-4', className)}>
@@ -25,7 +31,7 @@ export function AiMoodNotApplied({
         <span className="text-ink-muted">{t('ai.summary.mood')}: </span>
         {t(MOOD_LABEL_KEYS[mood])}
       </p>
-      <p className="text-sm text-ink-muted">{t(MOOD_NOT_APPLIED_REASON_KEYS[reason])}</p>
+      <p className="text-sm text-ink-muted">{t(reasonKey)}</p>
     </div>
   )
 }

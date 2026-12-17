@@ -137,9 +137,11 @@ export function AiGeneratedPlaylist({
             <div className="flex items-start gap-4">
               <GuestCover artwork={artwork} fallbackId={playlist.name} />
               <div className="min-w-0 flex-1 space-y-2">
-                <StatusBadge tone="accent" icon={Clock}>
-                  {t('ai.result.eyebrow')}
-                </StatusBadge>
+                {published ? null : (
+                  <StatusBadge tone="accent" icon={Clock}>
+                    {t('ai.result.eyebrow')}
+                  </StatusBadge>
+                )}
                 <PlaylistTitleField
                   titleId={titleId}
                   title={title}
@@ -162,7 +164,10 @@ export function AiGeneratedPlaylist({
             </div>
             {interpretation}
             {showTracks ? (
-              <AiUnmetConstraints constraints={result.unmetConstraints} />
+              <AiUnmetConstraints
+                constraints={result.unmetConstraints}
+                isPublished={published !== null}
+              />
             ) : null}
             {isSpotifyDestination(destination) ? null : (
               <p className="text-sm text-ink-secondary">

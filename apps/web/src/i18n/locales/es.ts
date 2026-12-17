@@ -203,7 +203,7 @@ export const es: Record<MessageKey, string> = {
   'create.openSpotify': 'Abrir en Spotify',
   'create.copyLink': 'Copiar enlace',
   'create.copied': 'Copiado',
-  'preview.player': 'Escucha tu Fuselist',
+  'preview.publishedPlayer': 'Escucha tu playlist',
   'preview.modeLabel': 'Escuchar',
   'preview.modeHere': 'Escuchar aquí',
   'preview.modeDevice': 'Reproducir en un dispositivo',
@@ -789,6 +789,7 @@ export const es: Record<MessageKey, string> = {
   'ai.summary.subtitle':
     '¿Suena bien? Si no, edita tu pedido.',
   'ai.summary.contextSubtitle': 'El pedido detrás de esta Fuselist.',
+  'ai.summary.contextSubtitlePublished': 'El pedido detrás de esta playlist.',
   'ai.summary.basedOn': 'Basado en',
   'ai.summary.genres': 'Géneros',
   'ai.summary.region': 'Región',
@@ -814,6 +815,8 @@ export const es: Record<MessageKey, string> = {
   'ai.summary.unmet': 'No se usarán',
   'ai.summary.unmetHint':
     'Todavía no podemos usar estos detalles, así que no afectarán esta Fuselist.',
+  'ai.summary.unmetHintPublished':
+    'Todavía no podemos usar estos detalles, así que no afectarán esta playlist.',
   'ai.editRequest': 'Editar pedido',
   'ai.startOver': 'Empezar de nuevo',
   'ai.createPlaylist': 'Crear Fuselist',
@@ -833,10 +836,13 @@ export const es: Record<MessageKey, string> = {
   'ai.result.durationRequested': 'pediste unos {minutes} min',
   'ai.unmet.title': 'Algunas preferencias no se pudieron aplicar del todo',
   'ai.unmet.trackCount': 'Pediste {requested} canciones; esta Fuselist tiene {actual}.',
+  'ai.unmet.trackCountPublished': 'Pediste {requested} canciones; esta playlist tiene {actual}.',
   'ai.unmet.duration': 'Pediste unos {requested} min; esta Fuselist dura {actual}.',
+  'ai.unmet.durationPublished': 'Pediste unos {requested} min; esta playlist dura {actual}.',
   'ai.moodNotApplied.title': 'No aplicado',
   'ai.moodNotApplied.seed':
     'Esta Fuselist parte de los artistas o la canción que nombraste. Por ahora, solo usamos el estado de ánimo para elegir géneros cuando no indicas ninguno.',
+  'ai.moodNotApplied.seedPublished': 'Esta playlist parte de los artistas o la canción que nombraste. Por ahora, solo usamos el estado de ánimo para elegir géneros cuando no indicas ninguno.',
   'ai.moodNotApplied.explicitGenre':
     'Indicaste un género. Por ahora, solo usamos el estado de ánimo para elegir géneros cuando no indicas ninguno.',
   'ai.generationError.title': 'No pudimos crear tu Fuselist',

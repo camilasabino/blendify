@@ -202,7 +202,7 @@ export const pt: Record<MessageKey, string> = {
   'create.openSpotify': 'Abrir no Spotify',
   'create.copyLink': 'Copiar link',
   'create.copied': 'Copiado',
-  'preview.player': 'Ouça sua Fuselist',
+  'preview.publishedPlayer': 'Ouça sua playlist',
   'preview.modeLabel': 'Ouvir',
   'preview.modeHere': 'Ouvir aqui',
   'preview.modeDevice': 'Reproduzir em um dispositivo',
@@ -784,6 +784,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.summary.subtitle':
     'Soa bem? Se não, edite seu pedido.',
   'ai.summary.contextSubtitle': 'O pedido por trás desta Fuselist.',
+  'ai.summary.contextSubtitlePublished': 'O pedido por trás desta playlist.',
   'ai.summary.basedOn': 'Baseado em',
   'ai.summary.genres': 'Gêneros',
   'ai.summary.region': 'Região',
@@ -809,6 +810,8 @@ export const pt: Record<MessageKey, string> = {
   'ai.summary.unmet': 'Não serão usados',
   'ai.summary.unmetHint':
     'Ainda não conseguimos usar esses detalhes, então eles não vão afetar esta Fuselist.',
+  'ai.summary.unmetHintPublished':
+    'Ainda não conseguimos usar esses detalhes, então eles não vão afetar esta playlist.',
   'ai.editRequest': 'Editar pedido',
   'ai.startOver': 'Começar de novo',
   'ai.createPlaylist': 'Criar Fuselist',
@@ -828,10 +831,13 @@ export const pt: Record<MessageKey, string> = {
   'ai.result.durationRequested': 'você pediu cerca de {minutes} min',
   'ai.unmet.title': 'Algumas preferências não puderam ser aplicadas por completo',
   'ai.unmet.trackCount': 'Você pediu {requested} músicas; esta Fuselist tem {actual}.',
+  'ai.unmet.trackCountPublished': 'Você pediu {requested} músicas; esta playlist tem {actual}.',
   'ai.unmet.duration': 'Você pediu cerca de {requested} min; esta Fuselist dura {actual}.',
+  'ai.unmet.durationPublished': 'Você pediu cerca de {requested} min; esta playlist dura {actual}.',
   'ai.moodNotApplied.title': 'Não aplicado',
   'ai.moodNotApplied.seed':
     'Esta Fuselist parte dos artistas ou da música que você citou. Por enquanto, só usamos o clima para escolher gêneros quando você não informa nenhum.',
+  'ai.moodNotApplied.seedPublished': 'Esta playlist parte dos artistas ou da música que você citou. Por enquanto, só usamos o clima para escolher gêneros quando você não informa nenhum.',
   'ai.moodNotApplied.explicitGenre':
     'Você informou um gênero. Por enquanto, só usamos o clima para escolher gêneros quando você não informa nenhum.',
   'ai.generationError.title': 'Não conseguimos criar sua Fuselist',

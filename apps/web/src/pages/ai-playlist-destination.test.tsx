@@ -12,6 +12,7 @@ import {
 import {
   AI_SESSION_ID,
   aiGeneration,
+  aiIntent,
   aiTracks,
   candidateReadyRefinement,
   generatedAiSessionState,
@@ -666,6 +667,99 @@ describe('Create with AI Spotify destination', () => {
     ).not.toHaveFocus()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
     expect(destinationCalls(calls)).toHaveLength(0)
+  })
+
+  describe('object naming across the publish boundary', () => {
+    function renderWithDestination(
+      destination: AiSessionDestinationDto | null,
+    ) {
+      const generation = aiGeneration({
+        intent: {
+          ...aiIntent,
+          mood: 'dark',
+          moodNotAppliedReason: 'seed_not_mood_based',
+        },
+        unmetConstraints: [
+          { type: 'track_count', requested: 30, actual: 20 },
+          {
+            type: 'duration',
+            requestedMinutes: 90,
+            actualDurationMs: 3_600_000,
+          },
+        ],
+      })
+      return renderGenerated(
+        {},
+        { state: generatedAiSessionState(generation, destination) },
+      )
+    }
+
+    it('calls a playlist confirmed on Spotify a playlist', async () => {
+      await renderWithDestination({
+        status: 'published',
+        spotifyUrl: SPOTIFY_URL,
+        savedToLibrary: true,
+        spotifyId: 'playlist-1',
+        coverUploadFailed: false,
+      })
+
+      expect(screen.queryByText('Your Fuselist')).toBeNull()
+      expect(document.body).not.toHaveTextContent(/Fuselist/)
+      expect(document.body).toHaveTextContent(
+        'You asked for 30 songs; this playlist has 20.',
+      )
+      expect(document.body).toHaveTextContent(
+        /You asked for about 90 min; this playlist runs/,
+      )
+      expect(document.body).toHaveTextContent(
+        'This playlist starts from the artists or song you named.',
+      )
+    })
+
+    it.each<[string, AiSessionDestinationDto | null]>([
+      ['before saving', null],
+      [
+        'after preparing a Soundiiz transfer',
+        {
+          status: 'transfer_prepared',
+          transfer: {
+            url: SOUNDIIZ_URL,
+            expiresAt: '2099-01-01T00:00:00.000Z',
+            trackCount: 20,
+          },
+          positions: WHOLE_SELECTION.map(({ position }) => position),
+        },
+      ],
+      [
+        'when Spotify did not confirm the save',
+        {
+          status: 'publish_incomplete',
+          spotifyUrl: null,
+          reason: 'outcome_unknown',
+        },
+      ],
+      [
+        'when the save is incomplete',
+        {
+          status: 'publish_incomplete',
+          spotifyUrl: SPOTIFY_URL,
+          reason: 'tracks_incomplete',
+        },
+      ],
+    ])('keeps the Fuselist naming %s', async (_, destination) => {
+      await renderWithDestination(destination)
+
+      expect(screen.getByText('Your Fuselist')).toBeVisible()
+      expect(document.body).toHaveTextContent(
+        'You asked for 30 songs; this Fuselist has 20.',
+      )
+      expect(document.body).toHaveTextContent(
+        /You asked for about 90 min; this Fuselist runs/,
+      )
+      expect(document.body).toHaveTextContent(
+        'This Fuselist starts from the artists or song you named.',
+      )
+    })
   })
 
   it('explains a partial or uncertain publish without offering a retry', async () => {
