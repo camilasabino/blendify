@@ -1239,4 +1239,30 @@ export const pt: Record<MessageKey, string> = {
   'reuse.durationResult': 'Ajustamos as músicas para cerca de {minutes} minutos.',
   'reuse.omittedSeeds':
     'Não conseguimos usar {names}. Todo o resto está incluído.',
+  'recovery.update.title': 'Há uma nova versão do Melofuse',
+  'recovery.update.body':
+    'Publicamos uma atualização enquanto esta página estava aberta e ela não conseguiu terminar de carregar. Recarregue para continuar com a versão mais recente.',
+  'recovery.update.reloading': 'Atualizando o Melofuse…',
+  'recovery.updateBusy.body':
+    'Publicamos uma atualização enquanto esta página estava aberta. Não recarregamos porque ainda estamos criando uma Fuselist. Volte para continuar acompanhando ou recarregue quando ela estiver pronta.',
+  'recovery.offline.title': 'Você está sem conexão',
+  'recovery.offline.body':
+    'Não conseguimos carregar esta página. Verifique sua conexão e recarregue.',
+  'recovery.unexpected.title': 'Não conseguimos mostrar esta página',
+  'recovery.unexpected.body':
+    'Algo deu errado do nosso lado. Tente de novo ou volte para Criar.',
+  'recovery.fatal.body':
+    'Algo deu errado e a página parou. Recarregue para continuar.',
+  'recovery.apiUnavailable.title': 'Não conseguimos conectar agora',
+  'recovery.apiUnavailable.body':
+    'Não conseguimos falar com nossos servidores para verificar sua sessão. Tente de novo em instantes.',
+  'recovery.reload': 'Recarregar página',
+  'recovery.goBack': 'Voltar',
+  'recovery.backToCreate': 'Voltar para Criar',
+  'recovery.unsaved.title': 'Não conseguimos abrir essa página',
+  'recovery.unsaved.updateBody':
+    'Há uma nova versão do Melofuse e essa página não carregou. Suas alterações continuam aqui. Fique para concluí-las e depois recarregue. Se sair agora, elas serão perdidas.',
+  'recovery.unsaved.offlineBody':
+    'Parece que você está sem conexão e essa página não carregou. Suas alterações continuam aqui. Fique para concluí-las ou saia e elas serão perdidas.',
+  'recovery.unsaved.leave': 'Sair mesmo assim',
 }

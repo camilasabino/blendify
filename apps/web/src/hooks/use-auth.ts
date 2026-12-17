@@ -67,7 +67,8 @@ async function endSession(): Promise<void> {
 }
 
 async function runSessionRefresh(retries: boolean): Promise<void> {
-  const { setSession, setLoading, setInitialized } = useAuthStore.getState()
+  const { setSession, setLoading, setInitialized, setSessionUnreachable } =
+    useAuthStore.getState()
   setLoading(true)
   const delays = retries ? RETRY_DELAYS_MS : [0]
 
@@ -85,6 +86,7 @@ async function runSessionRefresh(retries: boolean): Promise<void> {
         result.reconnectRequired,
         result.terms,
       )
+      setSessionUnreachable(false)
       needsRetry = false
       break
     }
@@ -95,6 +97,8 @@ async function runSessionRefresh(retries: boolean): Promise<void> {
     // Don't invent a logout: leave user as-is and retry when the tab
     // becomes visible again (typical after `npm run restart`).
     needsRetry = true
+    const { user, terms } = useAuthStore.getState()
+    setSessionUnreachable(user === null && terms === null)
   }
 
   setLoading(false)
@@ -139,9 +143,11 @@ export function useAuthBootstrap(): void {
     }
     document.addEventListener('visibilitychange', retryIfNeeded)
     window.addEventListener('focus', retryIfNeeded)
+    window.addEventListener('online', retryIfNeeded)
     return () => {
       document.removeEventListener('visibilitychange', retryIfNeeded)
       window.removeEventListener('focus', retryIfNeeded)
+      window.removeEventListener('online', retryIfNeeded)
     }
   }, [])
 }

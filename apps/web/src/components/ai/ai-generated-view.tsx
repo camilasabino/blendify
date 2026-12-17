@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button'
 import { useAiRateLimitWait } from '@/hooks/use-ai-rate-limit-wait'
 import { useAiRefinementDraft } from '@/hooks/use-ai-refinement-draft'
 import { useMinutesUntil } from '@/hooks/use-minutes-until'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import type {
   AiFlowState,
   AiRefinementActivity,
@@ -118,6 +119,7 @@ export function AiGeneratedView({
   const blockedBy = isExpired ? expiryId : null
   const suggestedTitle = useAiSuggestedTitle(flow.intent, flow.result.playlist)
   const draft = useAiRefinementDraft(flow.preservation)
+  useUnsavedWork(draft.text.trim() !== '')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const refineButtonRef = useRef<HTMLButtonElement>(null)
   const reviewHeadingRef = useRef<HTMLHeadingElement>(null)
