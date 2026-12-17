@@ -50,6 +50,18 @@ function operationOf(provider, url, params) {
   return 'other';
 }
 
+// Axios parses JSON in transformResponse, after the adapter: here the body is raw.
+function errorCodeOf(body) {
+  if (typeof body !== 'string') {
+    return body?.error;
+  }
+  try {
+    return JSON.parse(body)?.error;
+  } catch {
+    return undefined;
+  }
+}
+
 function createGuard({ transport, caps = {} }) {
   const limits = {
     spotify: Math.min(caps.spotify ?? HARD_CAPS.spotify, HARD_CAPS.spotify),
@@ -77,7 +89,7 @@ function createGuard({ transport, caps = {} }) {
       stop(`${provider}_429`);
     } else if (
       provider === 'lastfm' &&
-      body?.error === LASTFM_RATE_LIMIT_ERROR
+      errorCodeOf(body) === LASTFM_RATE_LIMIT_ERROR
     ) {
       stop('lastfm_rate_limited');
     } else if (typeof status === 'number' && status >= 500) {
