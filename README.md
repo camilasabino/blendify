@@ -229,8 +229,8 @@ The API reads `apps/api/.env` and falls back to a root `.env` (see the root
 
 Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `LASTFM_API_KEY`,
 `JWT_SECRET` and `SPOTIFY_TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) in
-`apps/api/.env`; the API will not start without the key. Discover and
-similar-artist calls need Last.fm Pro on the account that owns
+`apps/api/.env`; the API will not start without the key. Every Last.fm call
+needs an active Last.fm Pro subscription on the account that owns
 `LASTFM_API_KEY` (see `docs/deployment.md`). Use
 `http://127.0.0.1:3000/api/auth/spotify/callback` as the redirect URI —
 Spotify rejects `localhost`, and origins must match exactly. The scopes are in

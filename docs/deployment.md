@@ -949,6 +949,11 @@ Melofuse does not scrobble, so Discover, similar artists, and tag charts all
 require that subscription. Activating Pro on the key's account is the
 operational fix; the API does not fall over to another discovery provider.
 
+Keeping that subscription renewing is an operational obligation. Under clause 2.2
+of the [Last.fm API Terms](https://www.last.fm/api/tos), a lapse ends the right
+to use the API immediately, and termination requires deleting the stored Last.fm
+data.
+
 A missing key is `LASTFM_NOT_CONFIGURED`. A Last.fm failure while loading
 similar artists or tracks is `LASTFM_SIMILAR_FAILED` (HTTP 422). A thin but
 successful answer is `DISCOVER_NOT_ENOUGH_SIMILAR`, not a provider failure.
@@ -2227,7 +2232,7 @@ configuration change (section 21.6).
 
 | Setting | Where | Value | Effect |
 |---|---|---|---|
-| `GUEST_SPOTIFY_ACCESS_ENABLED` | `api` | `false` | Only allowlisted accounts reach Spotify-backed routes. Unset or empty behaves as `false`; an invalid value stops the API at startup |
+| `GUEST_SPOTIFY_ACCESS_ENABLED` | `api` | `false` | Only allowlisted accounts reach Spotify-backed routes and Last.fm similar artists. Unset or empty behaves as `false`; an invalid value stops the API at startup |
 | `SPOTIFY_ALLOWED_USER_IDS` | `api` | Spotify user IDs, comma-separated | The authorized accounts. Empty means nobody; the API logs a warning |
 | `GUEST_TRANSFER_ENABLED` | `api` | `false` | No Soundiiz transfer, for anyone |
 | `AI_SERVICE_URL` | `api` | `http://ai.railway.internal:8000` | Create with AI for allowed callers. Unset switches it off for everyone, including existing sessions (section 19) |
@@ -2241,13 +2246,17 @@ stops granting access.
 
 ### 21.2 What stays public
 
-Health, genre taxonomy, similar artists (Last.fm only), Spotify login and
-callback, `GET /api/auth/me`, logout, Stats reset and account deletion (both
-still require a session), `POST /api/terms/accept`, and the landing, terms,
-privacy and `/spotify-access` pages. Genre taxonomy and similar artists are
-independent of the access tier but, like every route outside the exemptions of
-section 24.2, also require acceptance of the Terms of Use. Every other API route
-requires an allowed caller.
+Health, genre taxonomy, Spotify login and callback, `GET /api/auth/me`, logout,
+Stats reset and account deletion (both still require a session),
+`POST /api/terms/accept`, and the landing, terms, privacy and `/spotify-access`
+pages. Genre taxonomy is independent of the access tier but, like every route
+outside the exemptions of section 24.2, also requires acceptance of the Terms of
+Use. Every other API route requires an allowed caller.
+
+`GET /api/artists/similar` calls only Last.fm and requires an allowed caller too:
+clause 2.5 of the [Last.fm API Terms](https://www.last.fm/api/tos) requires
+Last.fm's prior written approval before giving public access to pages that use
+its web services.
 
 The login callback is the one path by which a signed-out caller still reaches
 Spotify. It validates the OAuth `state`, applies the `login` rate limit (10
@@ -2286,8 +2295,9 @@ unrestricted. Neither widens what the API allows.
 Signed out, no session cookie:
 
 - [ ] `GET /api/auth/me` returns `{"user":null,"spotifyAccess":false}`.
-- [ ] `GET /api/artists/search?q=test` and `GET /api/tracks/search?q=test`
-      return `401 SPOTIFY_ACCESS_RESTRICTED`.
+- [ ] `GET /api/artists/search?q=test`, `GET /api/tracks/search?q=test` and
+      `GET /api/artists/similar?name=test` return
+      `401 SPOTIFY_ACCESS_RESTRICTED`.
 - [ ] `POST /api/transfers` with the production `Origin` returns `401`.
 - [ ] `GET /api/health` returns `200`.
 - [ ] `GET /api/genres` returns `403 TERMS_ACCEPTANCE_REQUIRED` with the current
@@ -2309,7 +2319,8 @@ approval for that paid run.
 ### 21.5 Rollback
 
 Do not roll `api` back to a deployment that predates the access policy: it
-restores anonymous access, whatever the variables say.
+restores anonymous access, whatever the variables say. A deployment in which
+similar artists was still public reopens that route.
 
 | Problem | Action |
 |---|---|
@@ -2319,7 +2330,9 @@ restores anonymous access, whatever the variables say.
 
 ### 21.6 Lifting it
 
-Once Business Tier is granted:
+The flag also opens every route that calls Last.fm, so it needs Last.fm's
+written approval for public access (section 21.2) as well as Business Tier. Once
+both are granted:
 
 1. Set `GUEST_SPOTIFY_ACCESS_ENABLED=true` on `api` and in
    `.railway/railway.ts`, and update the expectation in
