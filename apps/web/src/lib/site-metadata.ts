@@ -11,6 +11,9 @@ export const ROBOTS_PRIVATE = 'noindex, follow'
 
 export const STRUCTURED_DATA_ID = 'melofuse-structured-data'
 
+export const SITE_NAME = 'Melofuse'
+const SITE_ALTERNATE_NAME = new URL(SITE_ORIGIN).hostname
+
 export const SOCIAL_IMAGE_URL = `${SITE_ORIGIN}/social-preview.png`
 export const SOCIAL_IMAGE_WIDTH = '1280'
 export const SOCIAL_IMAGE_HEIGHT = '640'
@@ -72,11 +75,26 @@ export function isIndexablePath(pathname: string): pathname is IndexablePath {
   return (INDEXABLE_PATHS as readonly string[]).includes(pathname)
 }
 
-export function webApplicationStructuredData(locale: Locale) {
+export function landingStructuredData(locale: Locale) {
   return {
     '@context': 'https://schema.org',
+    '@graph': [webSiteStructuredData(), webApplicationStructuredData(locale)],
+  }
+}
+
+function webSiteStructuredData() {
+  return {
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAME,
+    url: canonicalUrl('/'),
+  }
+}
+
+export function webApplicationStructuredData(locale: Locale) {
+  return {
     '@type': 'WebApplication',
-    name: 'Melofuse',
+    name: SITE_NAME,
     url: canonicalUrl('/'),
     description: LANDING_DESCRIPTION[locale],
     applicationCategory: 'MusicApplication',
@@ -104,7 +122,7 @@ export function applyRouteMetadata(pathname: string, locale: Locale) {
   upsertMeta('name', 'robots', ROBOTS_INDEXABLE)
   upsertCanonical(page.canonical)
   upsertMeta('property', 'og:type', 'website')
-  upsertMeta('property', 'og:site_name', 'Melofuse')
+  upsertMeta('property', 'og:site_name', SITE_NAME)
   upsertMeta('property', 'og:title', page.title)
   upsertMeta('property', 'og:description', page.description)
   upsertMeta('property', 'og:url', page.canonical)
@@ -214,5 +232,5 @@ function syncStructuredData(locale: Locale, include: boolean) {
     script.setAttribute('type', 'application/ld+json')
     document.head.appendChild(script)
   }
-  script.textContent = JSON.stringify(webApplicationStructuredData(locale))
+  script.textContent = JSON.stringify(landingStructuredData(locale))
 }

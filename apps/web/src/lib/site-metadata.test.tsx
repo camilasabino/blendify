@@ -19,6 +19,7 @@ import {
   applyRouteMetadata,
   canonicalUrl,
   isIndexablePath,
+  landingStructuredData,
   webApplicationStructuredData,
 } from './site-metadata'
 
@@ -78,7 +79,7 @@ describe('public route metadata', () => {
     expect(meta('property', 'og:image:height')).toBe(SOCIAL_IMAGE_HEIGHT)
     expect(meta('name', 'twitter:image')).toBe(SOCIAL_IMAGE_URL)
     expect(meta('name', 'twitter:image:alt')).toBe(SOCIAL_IMAGE_ALT)
-    expect(structuredData()).toEqual(webApplicationStructuredData('en'))
+    expect(structuredData()).toEqual(landingStructuredData('en'))
 
     document.title = 'Library · Melofuse'
     applyRouteMetadata('/library', 'pt')
@@ -102,7 +103,7 @@ describe('public route metadata', () => {
     expect(canonical()).toBe(`${SITE_ORIGIN}/`)
     expect(meta('property', 'og:url')).toBe(`${SITE_ORIGIN}/`)
     expect(meta('property', 'og:image')).toBe(SOCIAL_IMAGE_URL)
-    expect(structuredData()).toEqual(webApplicationStructuredData('en'))
+    expect(structuredData()).toEqual(landingStructuredData('en'))
   })
 
   it('assigns each public route its own canonical and clears private and unknown routes', () => {
@@ -128,6 +129,23 @@ describe('public route metadata', () => {
     expect(canonical()).toBeNull()
     expect(meta('property', 'og:url')).toBeNull()
     expect(structuredData()).toBeNull()
+  })
+
+  it.each(LOCALES)('declares a single, locale-independent site name for %s', (locale) => {
+    applyRouteMetadata('/', locale)
+
+    expect(
+      document.head.querySelectorAll('script[type="application/ld+json"]'),
+    ).toHaveLength(1)
+    const graph: { '@type': string }[] = structuredData()['@graph']
+    expect(graph.map((node) => node['@type'])).toEqual(['WebSite', 'WebApplication'])
+    expect(graph[0]).toEqual({
+      '@type': 'WebSite',
+      name: 'Melofuse',
+      alternateName: 'melofuse.app',
+      url: 'https://melofuse.app/',
+    })
+    expect(graph[0]).toEqual(landingStructuredData('en')['@graph'][0])
   })
 
   it('keeps structured data factual', () => {
@@ -181,7 +199,7 @@ describe('route changes do not leave search metadata behind', () => {
     expect(canonical()).toBe(`${SITE_ORIGIN}/`)
     expect(meta('property', 'og:url')).toBe(`${SITE_ORIGIN}/`)
     expect(meta('name', 'twitter:title')).toBe(DOCUMENT_TITLE.en)
-    expect(structuredData()).toEqual(webApplicationStructuredData('en'))
+    expect(structuredData()).toEqual(landingStructuredData('en'))
   })
 })
 

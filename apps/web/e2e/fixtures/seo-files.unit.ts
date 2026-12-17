@@ -13,6 +13,7 @@ import {
   SOCIAL_IMAGE_URL,
   SOCIAL_IMAGE_WIDTH,
   canonicalUrl,
+  landingStructuredData,
   webApplicationStructuredData,
 } from '../../src/lib/site-metadata'
 
@@ -20,6 +21,12 @@ const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.
 
 function readWebFile(name: string) {
   return readFileSync(path.join(webRoot, name), 'utf8')
+}
+
+function pngSize(name: string) {
+  const file = readFileSync(path.join(webRoot, 'public', name))
+  expect(file.subarray(1, 4).toString('ascii')).toBe('PNG')
+  return { width: file.readUInt32BE(16), height: file.readUInt32BE(20) }
 }
 
 describe('static search files', () => {
@@ -53,10 +60,31 @@ describe('static search files', () => {
     expect(indexHtml).toContain(`name="twitter:image" content="${SOCIAL_IMAGE_URL}"`)
     expect(indexHtml).toContain(`name="twitter:image:alt"\n      content="${SOCIAL_IMAGE_ALT}"`)
     expect(jsonLd).not.toBeNull()
-    expect(JSON.parse(jsonLd?.[1] ?? '')).toEqual(data)
+    expect(indexHtml.match(/application\/ld\+json/g)).toHaveLength(1)
+    expect(JSON.parse(jsonLd?.[1] ?? '')).toEqual(landingStructuredData('en'))
     for (const pathname of INDEXABLE_PATHS) {
       expect(indexHtml).toContain(`path === '${pathname}'`)
     }
+  })
+
+  it('declares icons that exist, including a square raster larger than 48px', () => {
+    const doc = new DOMParser().parseFromString(indexHtml, 'text/html')
+    const icons = [...doc.querySelectorAll('link[rel="icon"]')].map((link) => [
+      link.getAttribute('href'),
+      link.getAttribute('type'),
+      link.getAttribute('sizes'),
+    ])
+
+    expect(icons).toEqual([
+      ['/favicon.ico?v=3', null, '16x16 24x24 32x32 48x48'],
+      ['/favicon-96x96.png', 'image/png', '96x96'],
+      ['/favicon.svg?v=3', 'image/svg+xml', 'any'],
+    ])
+    expect(doc.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href')).toBe(
+      '/apple-touch-icon.png?v=3',
+    )
+    expect(pngSize('favicon-96x96.png')).toEqual({ width: 96, height: 96 })
+    expect(pngSize('apple-touch-icon.png')).toEqual({ width: 180, height: 180 })
   })
 
   it('lists each public page once on the canonical origin', () => {
