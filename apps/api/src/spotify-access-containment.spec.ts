@@ -22,6 +22,9 @@ const FRONTEND = 'http://localhost:5173';
 const JWT_SECRET = 'containment-test-secret-0123456789abcdef';
 const CACHED_MARKER = 'Synthetic Cached Artist';
 const SPOTIFY_HOSTS = ['accounts.spotify.com', 'api.spotify.com'];
+const LASTFM_HOST = 'ws.audioscrobbler.com';
+const LASTFM_MARKER = 'Synthetic Neighbor';
+const SIMILAR_ROUTE = 'GET /api/artists/similar?name=Synthetic';
 const AUTHORIZED = 'authorized-user';
 const OUTSIDER = 'outsider-user';
 
@@ -34,14 +37,14 @@ const INDEPENDENT_ROUTES = [
   'GET /api/genres',
   'GET /api/genres/search',
   'GET /api/genres/explore',
-  'GET /api/artists/similar',
   'DELETE /api/account',
   'DELETE /api/stats',
   'POST /api/terms/accept',
 ];
 
-const SPOTIFY_BACKED_ROUTES = [
+const ALLOWLISTED_ROUTES = [
   'GET /api/artists/search',
+  'GET /api/artists/similar',
   'POST /api/artists/resolve',
   'POST /api/catalog/artwork',
   'GET /api/tracks/search',
@@ -174,7 +177,12 @@ function fakeBody(host: string, path: string, config: { params?: unknown }) {
       },
     };
   }
-  return { similarartists: { artist: [] } };
+  if (host === LASTFM_HOST) {
+    return {
+      similarartists: { artist: [{ name: LASTFM_MARKER, match: '1' }] },
+    };
+  }
+  return {};
 }
 
 function recordingAdapter(config: InternalAxiosRequestConfig) {
@@ -195,6 +203,10 @@ function recordingAdapter(config: InternalAxiosRequestConfig) {
     );
   }
   return Promise.resolve(response);
+}
+
+function lastFmCalls(): string[] {
+  return outbound.filter((call) => call.startsWith(LASTFM_HOST));
 }
 
 function spotifyCalls(): string[] {
@@ -384,7 +396,7 @@ describe('Spotify public access containment', () => {
     const app = await boot({ ...RESTRICTED, ...AI_ENABLED });
 
     expect(registeredRoutes(app).sort()).toEqual(
-      [...INDEPENDENT_ROUTES, ...SPOTIFY_BACKED_ROUTES].sort(),
+      [...INDEPENDENT_ROUTES, ...ALLOWLISTED_ROUTES].sort(),
     );
   });
 
@@ -397,7 +409,7 @@ describe('Spotify public access containment', () => {
     ['with an expired session', () => sessionCookie(AUTHORIZED, -60)],
     ['with a deleted user session', () => sessionCookie('deleted-user')],
   ])('anonymous request %s', (_, cookieFor) => {
-    it('is rejected by every Spotify-backed route without any outbound call', async () => {
+    it('is rejected by every allowlisted route without any outbound call', async () => {
       const app = await boot({
         ...RESTRICTED,
         ...AI_ENABLED,
@@ -405,7 +417,7 @@ describe('Spotify public access containment', () => {
       });
       const cookie = await cookieFor();
 
-      for (const route of SPOTIFY_BACKED_ROUTES) {
+      for (const route of ALLOWLISTED_ROUTES) {
         const response = await send(app, route, { cookie, body: {} });
         expect([
           route,
@@ -416,7 +428,7 @@ describe('Spotify public access containment', () => {
       expect(outbound).toEqual([]);
     });
 
-    it('never reaches Spotify through an independent route', async () => {
+    it('never reaches Spotify or Last.fm through an independent route', async () => {
       const app = await boot(RESTRICTED);
       const cookie = await cookieFor();
 
@@ -427,6 +439,7 @@ describe('Spotify public access containment', () => {
         );
       }
       expect(spotifyCalls()).toEqual([]);
+      expect(lastFmCalls()).toEqual([]);
     });
   });
 
@@ -483,6 +496,35 @@ describe('Spotify public access containment', () => {
     ).expect(200);
     expect(JSON.stringify(authorized.body)).toContain(CACHED_MARKER);
     expect(outbound).toEqual([]);
+  });
+
+  it('serves Last.fm similar artists to allowlisted accounts only, cached or not', async () => {
+    const app = await boot(RESTRICTED);
+    const anonymous = () => send(app, SIMILAR_ROUTE);
+    const outsiderCookie = await sessionCookie(OUTSIDER);
+    const outsider = () => send(app, SIMILAR_ROUTE, { cookie: outsiderCookie });
+
+    await anonymous().expect(401);
+    await outsider().expect(403);
+    expect(outbound).toEqual([]);
+
+    const allowed = await send(app, SIMILAR_ROUTE, {
+      cookie: await sessionCookie(AUTHORIZED),
+    }).expect(200);
+
+    expect(allowed.body).toMatchObject({
+      artists: [{ name: LASTFM_MARKER }],
+      source: 'lastfm',
+    });
+    expect(lastFmCalls().length).toBeGreaterThan(0);
+    expect(spotifyCalls()).toEqual([]);
+
+    for (const denied of [await anonymous(), await outsider()]) {
+      expect(denied.body).toMatchObject({
+        code: 'SPOTIFY_ACCESS_RESTRICTED',
+      });
+      expect(JSON.stringify(denied.body)).not.toContain(LASTFM_MARKER);
+    }
   });
 
   it('lets an allowlisted account use the catalog', async () => {
@@ -567,7 +609,7 @@ describe('Spotify public access containment', () => {
     const app = await boot({ ...RESTRICTED, ...AI_ENABLED });
     const cookie = await sessionCookie(OUTSIDER);
 
-    for (const route of SPOTIFY_BACKED_ROUTES) {
+    for (const route of ALLOWLISTED_ROUTES) {
       const response = await send(app, route, { cookie, body: {} });
       expect([
         route,
@@ -609,7 +651,7 @@ describe('Spotify public access containment', () => {
     const app = await boot(RESTRICTED);
     const cookie = await sessionCookie(AUTHORIZED);
 
-    for (const route of SPOTIFY_BACKED_ROUTES.filter((candidate) =>
+    for (const route of ALLOWLISTED_ROUTES.filter((candidate) =>
       candidate.includes('/api/ai/'),
     )) {
       const response = await send(app, route, { cookie, body: {} });

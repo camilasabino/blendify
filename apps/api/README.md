@@ -35,7 +35,9 @@ reports the caller's `spotifyAccess`.
 
 A new route is gated unless marked. `src/spotify-access-containment.spec.ts`
 fails until the route is classified; mark it independent only if it can neither
-call Spotify nor return Spotify content.
+call Spotify or Last.fm nor return their content. `GET /api/artists/similar`
+calls only Last.fm and is gated because Last.fm requires written approval for
+public access.
 
 ## Terms of Use acceptance
 
