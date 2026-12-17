@@ -62,9 +62,9 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
       { length: 1_200 },
       (_, index) => `${prefix}:${index}`,
     );
-    for (const key of keys) {
-      await cache.setJson(key, 1, 60_000, { owner });
-    }
+    await Promise.all(
+      keys.map((key) => cache.setJson(key, 1, 60_000, { owner })),
+    );
 
     await cache.purgeOwner(owner);
 
@@ -86,17 +86,21 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
 
   it('renews a key only for its owner', async () => {
     const key = `melofuse:test:${randomUUID()}`;
+    const client = connection.readyClient()!;
 
-    await cache.setIfAbsent(key, 'owner-a', 200);
-    await expect(cache.renewIfValue(key, 'owner-b', 5_000)).resolves.toBe(
+    await cache.setIfAbsent(key, 'owner-a', 10_000);
+    await expect(cache.renewIfValue(key, 'owner-b', 60_000)).resolves.toBe(
       false,
     );
-    await expect(cache.renewIfValue(key, 'owner-a', 5_000)).resolves.toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(await client.pttl(key)).toBeLessThanOrEqual(10_000);
 
-    await expect(cache.exists(key)).resolves.toBe(true);
+    await expect(cache.renewIfValue(key, 'owner-a', 60_000)).resolves.toBe(
+      true,
+    );
+    expect(await client.pttl(key)).toBeGreaterThan(10_000);
+
     await cache.deleteIfValue(key, 'owner-a');
-    await expect(cache.renewIfValue(key, 'owner-a', 5_000)).resolves.toBe(
+    await expect(cache.renewIfValue(key, 'owner-a', 60_000)).resolves.toBe(
       false,
     );
   });

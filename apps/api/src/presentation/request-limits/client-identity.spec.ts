@@ -1,5 +1,6 @@
 import express, { type Request } from 'express';
 import request from 'supertest';
+import { LoopbackServers } from '@/presentation/http/loopback.testing';
 import {
   normalizeIp,
   resolveClientIdentity,
@@ -31,6 +32,12 @@ function appWithTrustProxy(
   });
   return app;
 }
+
+const servers = new LoopbackServers();
+
+afterEach(async () => {
+  await servers.closeAll();
+});
 
 function identityOf(res: request.Response): {
   identity: ClientIdentity;
@@ -70,16 +77,16 @@ describe('resolveClientIdentity', () => {
   });
 
   it('ignores forwarded headers when proxy trust is disabled', async () => {
-    const res = await request(appWithTrustProxy(undefined))
+    const res = await request(await servers.serve(appWithTrustProxy(undefined)))
       .get('/identity')
       .set('X-Forwarded-For', '198.51.100.9');
     expect(identityOf(res).identity.key).not.toContain('198.51.100.9');
     expect(identityOf(res).identity.kind).toBe('ip');
-    expect(identityOf(res).identity.key).toMatch(/^ip:(127\.0\.0\.1|::1)$/);
+    expect(identityOf(res).identity.key).toBe('ip:127.0.0.1');
   });
 
   it('uses the client address added by the trusted hop', async () => {
-    const res = await request(appWithTrustProxy('1'))
+    const res = await request(await servers.serve(appWithTrustProxy('1')))
       .get('/identity')
       .set('X-Forwarded-For', '192.0.2.66, 198.51.100.9');
     expect(identityOf(res).identity).toEqual({
@@ -89,7 +96,9 @@ describe('resolveClientIdentity', () => {
   });
 
   it('trusts a proxy listed by address', async () => {
-    const res = await request(appWithTrustProxy('loopback'))
+    const res = await request(
+      await servers.serve(appWithTrustProxy('loopback')),
+    )
       .get('/identity')
       .set('X-Forwarded-For', '198.51.100.9');
     expect(identityOf(res).identity).toEqual({
@@ -99,18 +108,18 @@ describe('resolveClientIdentity', () => {
   });
 
   it('does not let spoofed left-most entries become the identity', async () => {
-    const res = await request(appWithTrustProxy('1'))
+    const res = await request(await servers.serve(appWithTrustProxy('1')))
       .get('/identity')
       .set('X-Forwarded-For', '1.1.1.1, 2.2.2.2, 198.51.100.9');
     expect(identityOf(res).identity.key).toBe('ip:198.51.100.9');
   });
 
   it('falls back to the socket address for malformed forwarded values', async () => {
-    const res = await request(appWithTrustProxy('1'))
+    const res = await request(await servers.serve(appWithTrustProxy('1')))
       .get('/identity')
       .set('X-Forwarded-For', 'garbage');
     expect(identityOf(res).identity.key).not.toContain('garbage');
-    expect(identityOf(res).identity.key).toMatch(/^ip:(127\.0\.0\.1|::1)$/);
+    expect(identityOf(res).identity.key).toBe('ip:127.0.0.1');
     expect(identityOf(res).invalid).toBe(true);
   });
 });
@@ -119,7 +128,7 @@ describe('resolveClientIdentity with the Railway X-Forwarded-For source', () => 
   const railway = () => appWithTrustProxy('1', 'railway-x-forwarded-for');
 
   it('uses the left-most entry added by the Railway edge', async () => {
-    const res = await request(railway())
+    const res = await request(await servers.serve(railway()))
       .get('/identity')
       .set('X-Forwarded-For', '203.0.113.10, 100.64.0.2');
     expect(identityOf(res)).toEqual({
@@ -129,26 +138,26 @@ describe('resolveClientIdentity with the Railway X-Forwarded-For source', () => 
   });
 
   it('trims whitespace around the entries', async () => {
-    const res = await request(railway())
+    const res = await request(await servers.serve(railway()))
       .get('/identity')
       .set('X-Forwarded-For', ' 203.0.113.10 , 100.64.0.2 ');
     expect(identityOf(res).identity.key).toBe('ip:203.0.113.10');
   });
 
   it('normalizes IPv6 and IPv4-mapped entries', async () => {
-    const ipv6 = await request(railway())
+    const ipv6 = await request(await servers.serve(railway()))
       .get('/identity')
       .set('X-Forwarded-For', '2001:DB8::10, 100.64.0.2');
     expect(identityOf(ipv6).identity.key).toBe('ip:2001:db8::10');
 
-    const mapped = await request(railway())
+    const mapped = await request(await servers.serve(railway()))
       .get('/identity')
       .set('X-Forwarded-For', '::ffff:203.0.113.10, 100.64.0.2');
     expect(identityOf(mapped).identity.key).toBe('ip:203.0.113.10');
   });
 
   it('always uses the left-most entry of a longer chain', async () => {
-    const res = await request(railway())
+    const res = await request(await servers.serve(railway()))
       .get('/identity')
       .set('X-Forwarded-For', '203.0.113.10, 198.51.100.9, 100.64.0.2');
     expect(identityOf(res).identity.key).toBe('ip:203.0.113.10');
@@ -163,7 +172,7 @@ describe('resolveClientIdentity with the Railway X-Forwarded-For source', () => 
   ])(
     'uses the shared unknown identity when the header is %s',
     async (_case, header) => {
-      const req = request(railway()).get('/identity');
+      const req = request(await servers.serve(railway())).get('/identity');
       const res = await (header === undefined
         ? req
         : req.set('X-Forwarded-For', header));

@@ -6,6 +6,11 @@ import { RedisRequestLimitStore } from './redis-request-limit.store';
 const redisUrl = process.env.REDIS_TEST_URL;
 const describeWithRedis = redisUrl ? describe : describe.skip;
 
+const HELD_LEASE_MS = 30_000;
+const SHORT_LEASE_MS = 300;
+const RENEWED_LEASE_MS = 1_000;
+const RENEWAL_INTERVAL_MS = 200;
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -31,14 +36,20 @@ describeWithRedis('RedisRequestLimitStore against real Redis', () => {
     prefix = `melofuse:test:${randomUUID()}`;
   });
 
-  function permit(id: string, client = 'a', clientLimit = 2, globalLimit = 3) {
+  function permit(
+    id: string,
+    client = 'a',
+    clientLimit = 2,
+    globalLimit = 3,
+    leaseMs = HELD_LEASE_MS,
+  ) {
     return {
       permitId: id,
       clientKey: `${prefix}:{gen}:client:${client}`,
       globalKey: `${prefix}:{gen}:global`,
       clientLimit,
       globalLimit,
-      leaseMs: 300,
+      leaseMs,
     };
   }
 
@@ -100,21 +111,32 @@ describeWithRedis('RedisRequestLimitStore against real Redis', () => {
   });
 
   it('recovers abandoned permits after the lease expires', async () => {
-    await store.acquire(permit('p1'));
-    await store.acquire(permit('p2'));
-    await sleep(350);
+    const abandoned = (id: string) => permit(id, 'a', 2, 3, SHORT_LEASE_MS);
+    await expect(store.acquire(abandoned('p1'))).resolves.toEqual({
+      acquired: true,
+    });
+    await expect(store.acquire(abandoned('p2'))).resolves.toEqual({
+      acquired: true,
+    });
+    await sleep(SHORT_LEASE_MS + 50);
     await expect(store.acquire(permit('p3'))).resolves.toEqual({
       acquired: true,
     });
-    await expect(store.renew(permit('p1'), 300)).resolves.toBe(false);
+    await expect(store.renew(abandoned('p1'), SHORT_LEASE_MS)).resolves.toBe(
+      false,
+    );
   });
 
   it('keeps a renewed permit alive past its original lease', async () => {
-    await store.acquire(permit('p1'));
-    await store.acquire(permit('p2'));
-    for (let i = 0; i < 4; i += 1) {
-      await sleep(150);
-      await expect(store.renew(permit('p1'), 300)).resolves.toBe(true);
+    const leased = (id: string) => permit(id, 'a', 2, 3, RENEWED_LEASE_MS);
+    await store.acquire(leased('p1'));
+    await store.acquire(leased('p2'));
+    const startedAt = Date.now();
+    while (Date.now() - startedAt < RENEWED_LEASE_MS + 200) {
+      await sleep(RENEWAL_INTERVAL_MS);
+      await expect(store.renew(leased('p1'), RENEWED_LEASE_MS)).resolves.toBe(
+        true,
+      );
     }
     await expect(store.acquire(permit('p3'))).resolves.toEqual({
       acquired: true,

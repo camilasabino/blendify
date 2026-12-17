@@ -51,7 +51,10 @@ function renderItem(
   return { ...view, ...api };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe("LibraryItem cover", () => {
   it("never shows seed artwork as the playlist cover", () => {
@@ -288,6 +291,8 @@ describe("LibraryItem playlist link-back", () => {
 
 describe("LibraryItem recipe actions", () => {
   it("offers view and reuse on every publication state", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-30T12:00:00.000Z"));
     renderItem(summary(false, "absent"));
 
     expect(

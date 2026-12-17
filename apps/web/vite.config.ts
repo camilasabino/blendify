@@ -44,6 +44,8 @@ export default defineConfig(({ command, mode }) => {
     test: {
       environment: 'jsdom',
       globals: true,
+      // Date fixtures sit at 12:00Z; zones at UTC+12 or later render the next calendar day.
+      env: { TZ: 'UTC' },
       setupFiles: ['./src/test/setup.ts'],
       // Playwright owns browser specs. Vitest owns the QA redaction unit file.
       include: [...configDefaults.include, 'e2e/fixtures/**/*.unit.ts'],

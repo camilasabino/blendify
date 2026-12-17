@@ -77,6 +77,7 @@ test.describe('Create with AI failure recovery', () => {
   test('an interpretation timeout waits for an explicit Retry before asking again', async ({
     page,
   }) => {
+    await page.clock.install()
     await mockGuestSession(page)
     const interpretations = trackRequests(page, 'POST', /\/api\/ai\/sessions$/)
     let attempts = 0
@@ -100,7 +101,7 @@ test.describe('Create with AI failure recovery', () => {
     await expect(page.getByRole('textbox', { name: 'Playlist request' })).toHaveValue(
       AI_REVIEW_PROMPT,
     )
-    await page.waitForTimeout(500)
+    await page.clock.fastForward('01:00')
     expect(interpretations).toHaveLength(1)
 
     await page.getByRole('button', { name: 'Try again' }).click()

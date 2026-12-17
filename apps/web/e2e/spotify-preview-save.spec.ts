@@ -228,6 +228,7 @@ test.describe('Spotify Mix preview and save', () => {
   })
 
   test('waits out a rate limit and then saves', async ({ page }) => {
+    await page.clock.install()
     const { saves } = trackRequests(page)
     let attempts = 0
     await page.route(SAVE_URL, (route) => {
@@ -235,7 +236,7 @@ test.describe('Spotify Mix preview and save', () => {
       return attempts === 1
         ? route.fulfill({
             status: 429,
-            json: envelope(429, 'RATE_LIMITED', { retryAfterSeconds: 2 }),
+            json: envelope(429, 'RATE_LIMITED', { retryAfterSeconds: 30 }),
           })
         : fulfillState(route, publishedDestination)
     })
@@ -244,7 +245,8 @@ test.describe('Spotify Mix preview and save', () => {
     await saveButton(page).click()
     await expect(page.getByRole('alert')).toContainText(/wait|later|try again/i)
     await expect(saveButton(page)).toBeDisabled()
-    await expect(saveButton(page)).toBeEnabled({ timeout: 5_000 })
+    await page.clock.fastForward(31_000)
+    await expect(saveButton(page)).toBeEnabled()
     await saveButton(page).click()
 
     await expect(page.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
