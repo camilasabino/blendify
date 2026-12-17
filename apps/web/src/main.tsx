@@ -8,6 +8,8 @@ import {
   isSpotifyProviderFailure,
   isSpotifyRateLimited,
 } from '@/lib/api'
+import { RootErrorBoundary } from '@/components/recovery/root-error-boundary'
+import { RouterErrorFallback } from '@/components/recovery/route-recovery'
 import App from './App.tsx'
 import './index.css'
 
@@ -31,12 +33,16 @@ const queryClient = new QueryClient({
   },
 })
 
-const router = createBrowserRouter([{ path: '*', element: <App /> }])
+const router = createBrowserRouter([
+  { path: '*', element: <App />, ErrorBoundary: RouterErrorFallback },
+])
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <RootErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </RootErrorBoundary>
   </StrictMode>,
 )

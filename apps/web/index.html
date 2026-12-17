@@ -69,6 +69,90 @@
     </script>
     <script>
       ;(function () {
+        var COPY = {
+          en: {
+            title: 'We couldn’t show this page',
+            body: 'Something went wrong and the page stopped. Reload to continue.',
+            reload: 'Reload page',
+          },
+          es: {
+            title: 'No pudimos mostrar esta página',
+            body: 'Algo falló y la página se detuvo. Recárgala para continuar.',
+            reload: 'Recargar página',
+          },
+          pt: {
+            title: 'Não conseguimos mostrar esta página',
+            body: 'Algo deu errado e a página parou. Recarregue para continuar.',
+            reload: 'Recarregar página',
+          },
+        }
+        var WATCHDOG_MS = 10000
+
+        function pickLocale() {
+          var stored = null
+          try {
+            stored = localStorage.getItem('melofuse.locale')
+          } catch (error) {}
+          if (stored && COPY[stored]) {
+            return stored
+          }
+          var lang = (navigator.language || 'en').toLowerCase()
+          return lang.indexOf('pt') === 0 ? 'pt' : lang.indexOf('es') === 0 ? 'es' : 'en'
+        }
+
+        function show() {
+          var root = document.getElementById('root')
+          if (!root || root.hasChildNodes()) {
+            return
+          }
+          var copy = COPY[pickLocale()]
+          var wrap = document.createElement('main')
+          wrap.setAttribute('role', 'alert')
+          wrap.style.cssText =
+            'box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:36rem;margin:0 auto;padding:24px;background:#14110e;color:#d3c7b5;font:16px/1.6 "Funnel Sans",ui-sans-serif,system-ui,sans-serif'
+          var title = document.createElement('h1')
+          title.textContent = copy.title
+          title.style.cssText =
+            'margin:0;color:#f3eadb;font:700 32px/1.2 "Funnel Display",ui-sans-serif,system-ui,sans-serif'
+          var body = document.createElement('p')
+          body.textContent = copy.body
+          body.style.margin = '0'
+          var button = document.createElement('button')
+          button.type = 'button'
+          button.textContent = copy.reload
+          button.style.cssText =
+            'align-self:flex-start;height:44px;padding:0 22px;border:0;border-radius:9999px;background:#e9ad50;color:#1d1307;font:600 16px ui-sans-serif,system-ui,sans-serif;cursor:pointer'
+          button.addEventListener('click', function () {
+            location.reload()
+          })
+          wrap.appendChild(title)
+          wrap.appendChild(body)
+          wrap.appendChild(button)
+          root.appendChild(wrap)
+          document.documentElement.style.background = '#14110e'
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target
+            if (target && target.tagName === 'SCRIPT' && target.type === 'module') {
+              show()
+            } else if (
+              target === window &&
+              event.filename &&
+              event.filename.indexOf(location.origin) === 0
+            ) {
+              show()
+            }
+          },
+          true,
+        )
+        window.setTimeout(show, WATCHDOG_MS)
+      })()
+    </script>
+    <script>
+      ;(function () {
         var path = location.pathname || '/'
         var origin = 'https://melofuse.app'
         var indexable = path === '/' || path === '/privacy' || path === '/terms'

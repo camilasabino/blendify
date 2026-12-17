@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 
 export function useUnloadWarning(active: boolean) {
+  useUnsavedWork(active)
+
   useEffect(() => {
     if (!active) {
       return

@@ -31,6 +31,7 @@ import {
 } from '@/hooks/use-ai-session'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { useT } from '@/i18n/use-t'
 import { refreshAiHomeNotice } from '@/lib/ai-home-notice'
 
@@ -112,6 +113,7 @@ export function AiPlaylistPage() {
   } = useAiSession()
   const { mode } = useCapabilities()
   const [prompt, setPrompt] = useState(submittedPrompt)
+  useUnsavedWork(prompt.trim() !== '' && prompt !== submittedPrompt)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [isEditing, setIsEditing] = useState(false)
   const editButtonRef = useRef<HTMLButtonElement>(null)

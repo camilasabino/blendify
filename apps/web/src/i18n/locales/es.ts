@@ -1244,4 +1244,30 @@ export const es: Record<MessageKey, string> = {
   'reuse.durationResult': 'Ajustamos las canciones a unos {minutes} minutos.',
   'reuse.omittedSeeds':
     'No pudimos usar {names}. Todo lo demás está incluido.',
+  'recovery.update.title': 'Hay una nueva versión de Melofuse',
+  'recovery.update.body':
+    'Publicamos una actualización mientras esta página estaba abierta y no pudo terminar de cargar. Recarga para continuar con la última versión.',
+  'recovery.update.reloading': 'Actualizando Melofuse…',
+  'recovery.updateBusy.body':
+    'Publicamos una actualización mientras esta página estaba abierta. No recargamos porque todavía estamos creando una Fuselist. Vuelve atrás para seguir viéndola o recarga cuando esté lista.',
+  'recovery.offline.title': 'Sin conexión',
+  'recovery.offline.body':
+    'No pudimos cargar esta página. Revisa tu conexión y vuelve a cargarla.',
+  'recovery.unexpected.title': 'No pudimos mostrar esta página',
+  'recovery.unexpected.body':
+    'Algo falló de nuestro lado. Vuelve a intentarlo o regresa a Crear.',
+  'recovery.fatal.body':
+    'Algo falló y la página se detuvo. Recárgala para continuar.',
+  'recovery.apiUnavailable.title': 'No podemos conectar ahora',
+  'recovery.apiUnavailable.body':
+    'No pudimos comunicarnos con nuestros servidores para comprobar tu sesión. Vuelve a intentarlo en un momento.',
+  'recovery.reload': 'Recargar página',
+  'recovery.goBack': 'Volver atrás',
+  'recovery.backToCreate': 'Volver a Crear',
+  'recovery.unsaved.title': 'No pudimos abrir esa página',
+  'recovery.unsaved.updateBody':
+    'Hay una versión nueva de Melofuse y esa página no cargó. Tus cambios siguen aquí. Quédate para terminarlos y luego recarga. Si sales ahora, se perderán.',
+  'recovery.unsaved.offlineBody':
+    'Parece que no tienes conexión y esa página no cargó. Tus cambios siguen aquí. Quédate para terminarlos o sal y se perderán.',
+  'recovery.unsaved.leave': 'Salir de todos modos',
 }

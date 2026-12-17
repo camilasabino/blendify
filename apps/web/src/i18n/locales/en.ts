@@ -1230,6 +1230,32 @@ export const en = {
   'reuse.durationCleared': 'Target length removed. The song count is now the limit.',
   'reuse.durationResult': 'We fitted the songs to about {minutes} minutes.',
   'reuse.omittedSeeds': 'We couldn’t use {names}. Everything else is included.',
+  'recovery.update.title': 'There’s a new version of Melofuse',
+  'recovery.update.body':
+    'We released an update while this page was open, so it couldn’t finish loading. Reload to continue with the latest version.',
+  'recovery.update.reloading': 'Updating Melofuse…',
+  'recovery.updateBusy.body':
+    'We released an update while this page was open. We haven’t reloaded because a Fuselist is still being created. Go back to keep watching it, or reload once it’s ready.',
+  'recovery.offline.title': 'You’re offline',
+  'recovery.offline.body':
+    'We couldn’t load this page. Check your connection, then reload.',
+  'recovery.unexpected.title': 'We couldn’t show this page',
+  'recovery.unexpected.body':
+    'Something went wrong on our side. Try again, or go back to Create.',
+  'recovery.fatal.body':
+    'Something went wrong and the page stopped. Reload to continue.',
+  'recovery.apiUnavailable.title': 'We can’t connect right now',
+  'recovery.apiUnavailable.body':
+    'We couldn’t reach our servers to check your session. Try again in a moment.',
+  'recovery.reload': 'Reload page',
+  'recovery.goBack': 'Go back',
+  'recovery.backToCreate': 'Back to Create',
+  'recovery.unsaved.title': 'We couldn’t open that page',
+  'recovery.unsaved.updateBody':
+    'There’s a new version of Melofuse, so that page didn’t load. Your changes are still here. Stay to finish them, then reload. If you leave now, they’ll be lost.',
+  'recovery.unsaved.offlineBody':
+    'You seem to be offline, so that page didn’t load. Your changes are still here. Stay to finish them, or leave and they’ll be lost.',
+  'recovery.unsaved.leave': 'Leave anyway',
 } as const
 
 export type MessageKey = keyof typeof en

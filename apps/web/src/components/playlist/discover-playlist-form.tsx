@@ -63,6 +63,7 @@ import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-c
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
 import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { formatSongCount } from '@/lib/song-count'
 import {
   DISCOVER_TRACK_COUNT,
@@ -146,6 +147,8 @@ export function DiscoverPlaylistForm() {
     resolver: zodResolver(formSchema),
     defaultValues: DEFAULT_VALUES,
   })
+
+  useUnsavedWork(artist !== null || track !== null || form.formState.isDirty)
 
   function clearReuseDraft() {
     setSeedMode('artist')
