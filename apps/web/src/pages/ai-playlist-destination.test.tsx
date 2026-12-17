@@ -161,7 +161,7 @@ describe('Create with AI preview expiry', () => {
       /can no longer be saved or refined/,
     )
     expect(
-      screen.getByRole('button', { name: 'Refine playlist' }),
+      screen.getByRole('button', { name: 'Fine-tune' }),
     ).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Edit title' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Create another' })).toBeEnabled()
@@ -182,7 +182,7 @@ describe('Create with AI preview expiry', () => {
       screen.getByRole('button', { name: 'Prepare transfer' }),
     ).toBeDisabled()
     expect(
-      screen.getByRole('button', { name: 'Refine playlist' }),
+      screen.getByRole('button', { name: 'Fine-tune' }),
     ).toBeDisabled()
   })
 
@@ -197,7 +197,7 @@ describe('Create with AI preview expiry', () => {
     expect(screen.getByText('It can no longer be refined.')).toBeVisible()
     expect(document.body.textContent).not.toMatch(/transferred|Soundiiz/)
     expect(
-      screen.getByRole('button', { name: 'Refine playlist' }),
+      screen.getByRole('button', { name: 'Fine-tune' }),
     ).toBeDisabled()
   })
 
@@ -237,13 +237,13 @@ describe('Create with AI preview expiry', () => {
   it('blocks an open refinement request at expiry but lets the user cancel it', async () => {
     const user = userEvent.setup()
     const { calls } = await renderGenerated({}, { state: expiringIn(9) })
-    await user.click(screen.getByRole('button', { name: 'Refine playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Fine-tune' }))
     const field = screen.getByRole('textbox')
     fireEvent.change(field, { target: { value: 'less mainstream' } })
 
     runOutSessionTime()
 
-    expect(screen.getByRole('button', { name: 'Propose changes' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Preview changes' })).toBeDisabled()
     fireEvent.keyDown(field, { key: 'Enter', metaKey: true })
     expect(calls.filter((call) => call.url.includes('/refinements'))).toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
@@ -432,7 +432,7 @@ describe('Create with AI Spotify destination', () => {
     ).toBeNull()
     expect(
       screen.getByText(
-        'Melofuse will create a private playlist with this title in your Spotify account and add it to your Library.',
+        'It’ll be a private playlist with this title on Spotify, and a Melofusion in your Library.',
       ),
     ).toBeVisible()
     await user.click(publishButton())
@@ -461,7 +461,7 @@ describe('Create with AI Spotify destination', () => {
     await waitFor(() => expect(saved).toHaveFocus())
     expect(
       screen.getByText(
-        'The playlist is now in your Spotify account and your Library.',
+        'It’s a playlist in your Spotify account now, and a Melofusion in your Library.',
       ),
     ).toBeVisible()
     const open = screen.getByRole('link', {

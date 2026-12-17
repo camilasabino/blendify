@@ -23,7 +23,7 @@ async function generateJazzMix(
     .getByText('Genres', { exact: true })
     .click()
   await page.getByRole('button', { name: /Jazz/ }).click()
-  await page.getByRole('button', { name: 'Generate playlist' }).click()
+  await page.getByRole('button', { name: 'Create Fuselist' }).click()
 
   // The submit handler flips to the working state synchronously, before the
   // mocked network call resolves, so this is observable deterministically as

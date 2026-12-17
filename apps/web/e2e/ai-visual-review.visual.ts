@@ -113,7 +113,7 @@ test.describe('Create with AI visual review', () => {
 
   test('03 reviewed', async ({ page }) => {
     await openReviewedLive(page, reviewedState(reviewIntent))
-    await expect(page.getByRole('button', { name: 'Create preview' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
     await capture(page, '03-reviewed')
   })
 
@@ -126,8 +126,8 @@ test.describe('Create with AI visual review', () => {
   test('05 generating', async ({ page }) => {
     await openReviewedLive(page, reviewedState(unsupportedIntent))
     await page.route(`${SESSION_URL}/generate`, () => new Promise<void>(() => undefined))
-    await page.getByRole('button', { name: 'Create preview' }).click()
-    await expect(page.getByRole('heading', { name: 'Creating your playlist…' })).toBeVisible()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await expect(page.getByRole('heading', { name: 'Melofusing your songs…' })).toBeVisible()
     await capture(page, '05-generating')
   })
 
@@ -282,7 +282,7 @@ test.describe('Create with AI visual review', () => {
         sessionReads += 1
       }
     })
-    await expect(page.getByRole('heading', { name: 'Creating your playlist…' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Melofusing your songs…' })).toBeVisible()
     for (let check = 1; check <= MAX_STATUS_CHECKS; check += 1) {
       await page.clock.runFor(STATUS_CHECK_INTERVAL_MS)
       await expect.poll(() => sessionReads).toBeGreaterThanOrEqual(check)
@@ -293,7 +293,7 @@ test.describe('Create with AI visual review', () => {
 
   test('18 restored reviewed', async ({ page }) => {
     await openRestored(page, reviewedState(unsupportedIntent))
-    await expect(page.getByRole('button', { name: 'Create preview' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
     await expect(page.getByText('Not used')).toBeVisible()
     await capture(page, '18-restored-reviewed')
   })
@@ -423,7 +423,7 @@ test.describe('Create with AI visual review', () => {
 
     async function openComposer(page: Page, sessionState = generatedState({ withArtwork: true })) {
       await openRestored(page, sessionState)
-      await page.getByRole('button', { name: 'Refine playlist' }).click()
+      await page.getByRole('button', { name: 'Fine-tune' }).click()
       const textarea = page.getByRole('textbox', { name: 'What would you like to change?' })
       await expect(textarea).toBeFocused()
       return textarea
@@ -431,7 +431,7 @@ test.describe('Create with AI visual review', () => {
 
     test('28 refine CTA', async ({ page }) => {
       await openRestored(page, generatedState({ withArtwork: true }))
-      await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeVisible()
       await capture(page, '28-refine-cta')
     })
 
@@ -455,7 +455,7 @@ test.describe('Create with AI visual review', () => {
       const textarea = await openComposer(page)
       await page.route(REFINE_URL, () => new Promise<void>(() => undefined))
       await textarea.fill('Make it less mainstream')
-      await page.getByRole('button', { name: 'Propose changes' }).click()
+      await page.getByRole('button', { name: 'Preview changes' }).click()
       await expect(page.getByRole('button', { name: 'Refining playlist…' })).toBeDisabled()
       await capture(page, '31-refining')
     })
@@ -491,7 +491,7 @@ test.describe('Create with AI visual review', () => {
       )
       await page.goto('/create/ai')
       await page.getByRole('button', { name: 'Apply changes' }).click()
-      await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeVisible()
       await capture(page, '35-applied')
     })
 
@@ -513,7 +513,7 @@ test.describe('Create with AI visual review', () => {
         }),
       )
       await textarea.fill('Keep the Björk songs')
-      await page.getByRole('button', { name: 'Propose changes' }).click()
+      await page.getByRole('button', { name: 'Preview changes' }).click()
       await expect(page.getByRole('heading', { name: 'This change needs another try' })).toBeVisible()
       await capture(page, '36-refinement-clarification')
     })
@@ -648,11 +648,11 @@ test.describe('Create with AI visual review', () => {
           json: { statusCode: 504, code: 'AI_TIMEOUT', message: 'Timed out' },
         }),
       )
-      await page.getByRole('button', { name: 'Refine playlist' }).click()
+      await page.getByRole('button', { name: 'Fine-tune' }).click()
       await page
         .getByRole('textbox', { name: 'What would you like to change?' })
         .fill('Make it less mainstream')
-      await page.getByRole('button', { name: 'Propose changes' }).click()
+      await page.getByRole('button', { name: 'Preview changes' }).click()
       await expect(page.getByRole('alert')).toHaveText(
         'Reading your request took too long. Try again.',
       )

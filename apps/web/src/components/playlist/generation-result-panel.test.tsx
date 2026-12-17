@@ -133,10 +133,10 @@ describe("GenerationResultPanel", () => {
     expect(
       screen.getByRole("heading", { name: "Melofuse · Mix · Guster" }),
     ).toBeVisible();
-    expect(screen.getByText("Preview · not saved yet")).toBeVisible();
+    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible();
     expect(screen.getByText("10 songs · 40 min")).toBeVisible();
     expect(
-      screen.getByText(/This preview is temporary and isn’t saved yet/),
+      screen.getByText(/This Fuselist is temporary/),
     ).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Save to Spotify" }),
@@ -220,7 +220,7 @@ describe("GenerationResultPanel", () => {
       "Finding songs, 2 of 10 songs",
     );
     expect(
-      screen.getByRole("region", { name: "Generating your preview" }),
+      screen.getByRole("region", { name: 'Melofusing your songs' }),
     ).not.toHaveAttribute("aria-live");
     expect(screen.getByText("2 of 10 songs", { selector: "p" })).toBeVisible();
   });

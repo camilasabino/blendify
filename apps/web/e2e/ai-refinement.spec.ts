@@ -85,11 +85,11 @@ async function routeSettlement(page: Page, server: ServerSession) {
 }
 
 async function submitRefinement(page: Page, text: string) {
-  await page.getByRole('button', { name: 'Refine playlist' }).click()
+  await page.getByRole('button', { name: 'Fine-tune' }).click()
   const textarea = page.getByRole('textbox', { name: 'What would you like to change?' })
   await expect(textarea).toBeFocused()
   await textarea.fill(text)
-  await page.getByRole('button', { name: 'Propose changes' }).click()
+  await page.getByRole('button', { name: 'Preview changes' }).click()
 }
 
 test.describe('Create with AI refinement', () => {
@@ -129,7 +129,7 @@ test.describe('Create with AI refinement', () => {
     await page.getByRole('button', { name: 'Apply changes' }).click()
 
     await expect(page.getByRole('heading', { name: TITLE })).toBeFocused()
-    await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeVisible()
     expect(server.state.refinement).toBeNull()
   })
 
@@ -164,7 +164,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: TITLE })).toBeFocused()
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeVisible()
     await page.getByRole('button', { name: /Show all/ }).click()
     await expect(page.getByText('Proposed Horizon 1')).toBeVisible()
     expect(settlements).toHaveLength(1)
@@ -181,7 +181,7 @@ test.describe('Create with AI refinement', () => {
 
     await page.getByRole('button', { name: 'Cancel' }).click()
 
-    await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeFocused()
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeVisible()
     await expect(page.getByText('Proposed Horizon 1')).toHaveCount(0)
   })
@@ -199,7 +199,7 @@ test.describe('Create with AI refinement', () => {
 
     await submitRefinement(page, 'More popular')
     await page.getByRole('button', { name: 'Apply changes' }).click()
-    await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeVisible()
     await submitRefinement(page, 'Make it popular')
 
     await expect(page.getByRole('heading', { name: 'No changes needed' })).toBeFocused()
@@ -344,7 +344,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Songs in this playlist' })).toBeVisible()
     await page.getByRole('button', { name: 'Dismiss' }).click()
-    await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeFocused()
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeEnabled()
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
     expect(server.state.refinement).toBeNull()

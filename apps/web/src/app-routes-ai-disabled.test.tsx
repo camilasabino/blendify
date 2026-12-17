@@ -39,7 +39,7 @@ describe('Create with AI disabled', () => {
     ).toBeVisible()
     expect(
       screen.getByText(
-        'Choose artists, genres, or a song to build your playlist.',
+        'Mix the artists and genres you love, or start from a song and see where it takes you.',
       ),
     ).toBeVisible()
     expect(
@@ -52,7 +52,7 @@ describe('Create with AI disabled', () => {
   it('hides the Create with AI navigation entry', async () => {
     await renderAppWithAiCreationDisabled('/create/mix')
 
-    await screen.findByRole('heading', { name: 'Create your mix' })
+    await screen.findByRole('heading', { name: 'What goes into your mix?' })
     const nav = screen.getByRole('navigation', { name: 'Create sections' })
     expect(
       within(nav)
@@ -66,7 +66,7 @@ describe('Create with AI disabled', () => {
 
     await screen.findByRole('heading', {
       level: 1,
-      name: 'What do you want to create?',
+      name: 'What are we fusing today?',
     })
     const actions = screen.getByRole('list', { name: 'Ways to create' })
     expect(
@@ -86,7 +86,7 @@ describe('Create with AI disabled', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'What do you want to create?',
+        name: 'What are we fusing today?',
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)

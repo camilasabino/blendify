@@ -76,7 +76,7 @@ async function renderPage(
 }
 
 async function openComposer(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Refine playlist' }))
+  await user.click(screen.getByRole('button', { name: 'Fine-tune' }))
   return screen.getByRole('textbox', {
     name: 'What would you like to change?',
   })
@@ -94,7 +94,7 @@ afterEach(() => {
 })
 
 describe('Create with AI refinement', () => {
-  it('offers Refine playlist next to the destination and opens a focused, labelled composer', async () => {
+  it('offers Fine-tune next to the destination and opens a focused, labelled composer', async () => {
     const user = userEvent.setup()
     await renderPage({})
 
@@ -105,7 +105,7 @@ describe('Create with AI refinement', () => {
 
     expect(textarea).toHaveFocus()
     expect(
-      screen.getByRole('button', { name: 'Propose changes' }),
+      screen.getByRole('button', { name: 'Preview changes' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Make it less mainstream' }),
@@ -125,7 +125,7 @@ describe('Create with AI refinement', () => {
     ).toBeNull()
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Refine playlist' }),
+        screen.getByRole('button', { name: 'Fine-tune' }),
       ).toHaveFocus(),
     )
     expect(
@@ -153,7 +153,7 @@ describe('Create with AI refinement', () => {
     const textarea = await openComposer(user)
 
     await user.type(textarea, 'Make it more popular')
-    await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
     expect(
       await screen.findByRole('link', { name: /Continue on Soundiiz/ }),
@@ -198,7 +198,7 @@ describe('Create with AI refinement', () => {
         screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' }),
       )
       await user.type(textarea, 'make it less mainstream')
-      await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+      await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
       const alert = await screen.findByRole('alert')
       expect(alert).toHaveTextContent('Create with AI is temporarily paused')
@@ -225,7 +225,7 @@ describe('Create with AI refinement', () => {
           await vi.advanceTimersByTimeAsync(step)
         })
       }
-      const submit = screen.getByRole('button', { name: 'Propose changes' })
+      const submit = screen.getByRole('button', { name: 'Preview changes' })
       expect(submit).toBeEnabled()
       expect(refinementCalls(calls)).toHaveLength(1)
 
@@ -247,7 +247,7 @@ describe('Create with AI refinement', () => {
     }
   })
 
-  it('hides Refine playlist once the playlist has a destination', async () => {
+  it('hides Fine-tune once the playlist has a destination', async () => {
     await renderPage(
       {},
       {
@@ -263,7 +263,7 @@ describe('Create with AI refinement', () => {
       },
     )
 
-    expect(screen.queryByRole('button', { name: 'Refine playlist' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Fine-tune' })).toBeNull()
   })
 
   it('sends only the refinement text once, keeps the current playlist visible and blocks destinations while refining', async () => {
@@ -274,14 +274,14 @@ describe('Create with AI refinement', () => {
     })
     const textarea = await openComposer(user)
 
-    await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
     expect(
       screen.getByText('Describe what you’d like to change first.'),
     ).toBeInTheDocument()
     expect(refinementCalls(calls)).toHaveLength(0)
 
     await user.type(textarea, 'Make it more popular')
-    const submit = screen.getByRole('button', { name: 'Propose changes' })
+    const submit = screen.getByRole('button', { name: 'Preview changes' })
     await user.click(submit)
     await user.click(submit)
 
@@ -329,7 +329,7 @@ describe('Create with AI refinement', () => {
     )
     const textarea = await openComposer(user)
     await user.type(textarea, 'Make it more popular')
-    await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
     const review = (
       await screen.findByRole('heading', { name: 'Proposed changes' })
@@ -359,7 +359,7 @@ describe('Create with AI refinement', () => {
     expect(
       screen.queryByRole('button', { name: 'Prepare transfer' }),
     ).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Refine playlist' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Fine-tune' })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Apply changes' }))
 
@@ -373,7 +373,7 @@ describe('Create with AI refinement', () => {
       screen.getByRole('button', { name: 'Prepare transfer' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Refine playlist' }),
+      screen.getByRole('button', { name: 'Fine-tune' }),
     ).toBeInTheDocument()
     expect(
       screen.getAllByText('Changes applied. This is now your current playlist.')
@@ -429,7 +429,7 @@ describe('Create with AI refinement', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Refine playlist' }),
+        screen.getByRole('button', { name: 'Fine-tune' }),
       ).toHaveFocus(),
     )
     await user.click(screen.getByRole('button', { name: 'Show all 20 songs' }))
@@ -476,7 +476,7 @@ describe('Create with AI refinement', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     expect(calls.filter((call) => call.url.endsWith('/apply'))).toHaveLength(1)
     response.resolve(jsonResponse(appliedCandidateState()))
-    await screen.findByRole('button', { name: 'Refine playlist' })
+    await screen.findByRole('button', { name: 'Fine-tune' })
   })
 
   it('reloads the session and explains a stale proposal instead of applying it', async () => {
@@ -525,7 +525,7 @@ describe('Create with AI refinement', () => {
 
     const textarea = await openComposer(user)
     await user.type(textarea, 'Make it less mainstream')
-    await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
     expect(
       await screen.findByRole('heading', { name: 'Proposed changes' }),
@@ -584,7 +584,7 @@ describe('Create with AI refinement', () => {
       })
       const textarea = await openComposer(user)
       await user.type(textarea, 'Keep the Björk songs')
-      await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+      await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
       await waitFor(() =>
         expect(
@@ -800,7 +800,7 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
-    await screen.findByRole('button', { name: 'Refine playlist' })
+    await screen.findByRole('button', { name: 'Fine-tune' })
   })
 
   it('keeps selected positions as bounded changes and marks earlier kept songs as read-only', async () => {
@@ -837,7 +837,7 @@ describe('Create with AI refinement', () => {
       screen.getByRole('checkbox', { name: 'Keep “Song 3” in place' }),
     )
     await user.type(textarea, 'More popular')
-    await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
     await screen.findByRole('heading', { name: 'No changes needed' })
     expect(refinementCalls(calls)[0].body).toEqual({

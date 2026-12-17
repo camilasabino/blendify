@@ -46,7 +46,7 @@ function storeReturnTarget(target: string, markedAt = Date.now()) {
 }
 
 async function appHome() {
-  return screen.findByRole('heading', { name: 'What do you want to create?' })
+  return screen.findByRole('heading', { name: 'What are we fusing today?' })
 }
 
 function stubBrowserLocation(href: string) {
@@ -97,7 +97,7 @@ describe('Landing entry', () => {
 
     expect(
       await screen.findByText(
-        'Choose artists, genres, or a song, or describe what you want to hear.',
+        'Mix artists or genres, follow a song somewhere new, or just tell us what you want to hear.',
       ),
     ).toBeVisible()
     expect(
@@ -125,13 +125,13 @@ describe('Landing entry', () => {
   it.each([
     [
       'es',
-      'Elige artistas, géneros o una canción, o describe lo que quieres escuchar.',
+      'Mezcla artistas o géneros, sigue una canción hacia algo nuevo o cuéntanos qué quieres escuchar.',
       'La conexión con Spotify está limitada a cuentas habilitadas.',
       'Más información',
     ],
     [
       'pt',
-      'Escolha artistas, gêneros ou uma música, ou descreva o que quer ouvir.',
+      'Misture artistas ou gêneros, siga uma música até algo novo ou conte o que você quer ouvir.',
       'A conexão com o Spotify está limitada a contas habilitadas.',
       'Saiba mais',
     ],

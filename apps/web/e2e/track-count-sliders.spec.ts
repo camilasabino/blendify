@@ -75,7 +75,7 @@ test.describe("Track count sliders", () => {
 
     await page.getByRole("combobox").fill("sade");
     await page.getByRole("option", { name: "Sade" }).click();
-    await page.getByRole("button", { name: "Generate playlist" }).click();
+    await page.getByRole("button", { name: 'Create Fuselist' }).click();
 
     await expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({
@@ -175,7 +175,7 @@ test.describe("Track count sliders", () => {
     await expect(slider).toHaveValue("50");
 
     await page.getByRole("button", { name: "Jazz" }).click();
-    await page.getByRole("button", { name: "Generate playlist" }).click();
+    await page.getByRole("button", { name: 'Create Fuselist' }).click();
     await page.getByRole("button", { name: /Show settings/ }).click();
     await expect(slider).toBeDisabled();
     releaseGeneration();

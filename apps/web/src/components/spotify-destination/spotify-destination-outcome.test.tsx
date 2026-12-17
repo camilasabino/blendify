@@ -28,7 +28,7 @@ describe('SpotifyDestinationOutcome', () => {
 
     expect(screen.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
     expect(
-      screen.getByText('The playlist is now in your Spotify account and your Library.'),
+      screen.getByText('It’s a playlist in your Spotify account now, and a Melofusion in your Library.'),
     ).toBeVisible()
     expect(screen.getByText('Couldn’t add the cover.')).toBeVisible()
     expect(screen.getByRole('link', { name: /Open in Spotify/ })).toHaveAttribute('href', URL)

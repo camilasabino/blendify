@@ -232,7 +232,7 @@ describe('recipe reuse forms', () => {
     expect(await screen.findByText('No longer available')).toBeVisible()
     expect(screen.getAllByText('Jazz').length).toBeGreaterThan(1)
     await user.click(screen.getByRole('button', { name: 'Remove Daft Punk' }))
-    await user.click(screen.getByRole('button', { name: 'Generate preview' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     const post = calls.find((call) => call.url === '/api/previews/mix')
     expect(post?.body).toMatchObject({
@@ -280,7 +280,7 @@ describe('recipe reuse forms', () => {
       target: { value: '6' },
     })
     expect(screen.getByText('Target length removed. The song count is now the limit.')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Generate preview' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     await screen.findByText(/Couldn’t use Missing Artist/)
     expect(calls.find((call) => call.url === '/api/previews/mix')?.body).toMatchObject({
@@ -301,7 +301,7 @@ describe('recipe reuse forms', () => {
     renderMix('/create/mix?reuse=missing')
 
     expect(await screen.findByText('This recipe isn’t available.')).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Generate preview' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create Fuselist' })).not.toBeInTheDocument()
   })
 
   it('leaves an in-progress generation in place while the recipe loads', async () => {
@@ -358,7 +358,7 @@ describe('recipe reuse forms', () => {
 
     expect(await screen.findByRole('button', { name: 'Remove Shoegaze' })).toBeVisible()
     expect(screen.getByText('No longer available')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Generate preview' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeDisabled()
     expect(screen.getByText('Add at least one genre to continue.')).toBeVisible()
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
     expect(calls.some((call) => call.url.includes('/api/catalog/artwork'))).toBe(false)
@@ -378,7 +378,7 @@ describe('recipe reuse forms', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
       kind: 'genre_mix',

@@ -24,7 +24,7 @@ async function startJazzMix(page: Page, { navigate = true } = {}) {
     .getByText('Genres', { exact: true })
     .click()
   await page.getByRole('button', { name: /Jazz/ }).click()
-  await page.getByRole('button', { name: 'Generate playlist' }).click()
+  await page.getByRole('button', { name: 'Create Fuselist' }).click()
   await expect(page.getByText('Generating your playlist')).toBeVisible()
 }
 
@@ -123,7 +123,7 @@ test.describe('Guest result persistence', () => {
     expect(await storedResult(page)).toBeNull()
 
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Generate playlist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
     await expect(
       page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toHaveCount(0)
@@ -139,7 +139,7 @@ test.describe('Guest result persistence', () => {
 
     await page.goto('/create/mix')
 
-    await expect(page.getByRole('button', { name: 'Generate playlist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
     await expect.poll(() => storedResult(page)).toBeNull()
   })
 })
@@ -176,7 +176,7 @@ test.describe('Guest leave protection', () => {
     await expect(page).toHaveURL(/\/create$/)
 
     await goTo(page, 'Mix')
-    await expect(page.getByRole('button', { name: 'Generate playlist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
     await expect(page.getByText('Generating your playlist')).toHaveCount(0)
   })
 

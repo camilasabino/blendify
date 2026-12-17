@@ -286,7 +286,7 @@ describe('Create with AI preview curation', () => {
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Song 1'))
 
-    await user.click(screen.getByRole('button', { name: 'Refine playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Fine-tune' }))
     expect(screen.queryByRole('button', { name: 'Done editing' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Remove Song/ })).toBeNull()
     await user.type(
@@ -294,7 +294,7 @@ describe('Create with AI preview curation', () => {
       'make it less mainstream',
     )
     await user.click(screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' }))
-    await user.click(screen.getByRole('button', { name: 'Propose changes' }))
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
     await waitFor(() =>
       expect(posts(calls, `/api/ai/sessions/${AI_SESSION_ID}/refinements`)).toHaveLength(1),

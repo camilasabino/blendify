@@ -149,7 +149,7 @@ describe('SpotifyPreviewResult', () => {
   it('shows an unsaved preview with an explicit Save action and no Spotify link', async () => {
     const { actions, user } = setup({ phase: 'idle' })
 
-    expect(screen.getByText('Preview · not saved yet')).toBeVisible()
+    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
     expect(
       screen.getByRole('switch', { name: 'Add a cover image' }),
     ).toBeChecked()
@@ -368,7 +368,7 @@ describe('SpotifyPreviewResult', () => {
     expect(
       screen.getAllByText(/the songs may be different/).length,
     ).toBeGreaterThan(0)
-    await user.click(screen.getByRole('button', { name: 'Generate again' }))
+    await user.click(screen.getByRole('button', { name: 'Fuse again' }))
     expect(handlers.onGenerateAgain).toHaveBeenCalledOnce()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
   })

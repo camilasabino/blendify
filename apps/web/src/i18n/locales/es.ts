@@ -3,9 +3,9 @@ import type { MessageKey } from './en'
 export const es: Record<MessageKey, string> = {
   'brand.tagline': 'Fusiona la música que te gusta en nuevas playlists.',
   'brand.description':
-    'Elige artistas, géneros o una canción para crear tu playlist.',
+    'Mezcla los artistas y géneros que te gustan, o parte de una canción y descubre adónde te lleva.',
   'brand.descriptionWithAi':
-    'Elige artistas, géneros o una canción, o describe lo que quieres escuchar.',
+    'Mezcla artistas o géneros, sigue una canción hacia algo nuevo o cuéntanos qué quieres escuchar.',
   'nav.logOut': 'Cerrar sesión',
   'nav.deleteAccount': 'Desconectar Spotify y eliminar la cuenta…',
   'account.delete.title': '¿Desconectar Spotify y eliminar tu cuenta de Melofuse?',
@@ -58,7 +58,7 @@ export const es: Record<MessageKey, string> = {
     'Guarda las playlists en tu biblioteca de Melofuse. Desactívalo para guardarlas solo en Spotify; tus estadísticas seguirán actualizándose.',
   'discover.title': 'Empieza con un artista o una canción',
   'discover.subtitle':
-    'Elige un punto de partida y crearemos una playlist con música relacionada.',
+    'Elige uno y seguimos el hilo hasta la música que lo rodea.',
   'discover.modeArtist': 'Artista',
   'discover.modeTrack': 'Canción',
   'discover.stepSeed': 'Punto de partida',
@@ -73,10 +73,10 @@ export const es: Record<MessageKey, string> = {
   'discover.workingHint': 'Buscando canciones relacionadas…',
   'discover.failed': 'No se pudo crear la playlist. Vuelve a intentarlo.',
   'discover.noTracksFound':
-    'No encontramos canciones que cumplan con esta selección. Prueba con otro punto de partida o ajusta los filtros en Refinar resultados.',
+    'No encontramos canciones a partir de esta elección. Prueba con otro punto de partida o quita algún filtro.',
   'discover.resolveFailed':
     'No encontramos esa canción en Spotify. Prueba con otra.',
-  'create.title': 'Crea tu mezcla',
+  'create.title': '¿Qué va en tu mezcla?',
   'create.subtitle':
     'Elige artistas o géneros y ajusta la mezcla.',
   'create.modeArtists': 'Artistas',
@@ -86,7 +86,7 @@ export const es: Record<MessageKey, string> = {
   'create.coverFailed': 'No se pudo agregar la portada.',
   'create.artists': 'Artistas',
   'create.genres': 'Géneros',
-  'create.refineResults': 'Refinar resultados',
+  'create.refineResults': 'Filtros',
   'create.refineResultsNone': 'Opcional · Sin filtros',
   'create.advanced': 'Avanzado',
   'create.noFilters': 'Sin filtros',
@@ -199,7 +199,7 @@ export const es: Record<MessageKey, string> = {
   'create.partialTracks':
     'Encontramos {count} de {requested} canciones. Prueba con otros artistas, géneros u otra opción de familiaridad.',
   'create.noTracksFound':
-    'No encontramos canciones para esta mezcla. Prueba con otros artistas, géneros o ajusta los filtros en Refinar resultados.',
+    'Esta vez no encontramos canciones. Prueba con otros artistas o géneros, o quita algún filtro.',
   'create.openSpotify': 'Abrir en Spotify',
   'create.copyLink': 'Copiar enlace',
   'create.copied': 'Copiado',
@@ -324,11 +324,11 @@ export const es: Record<MessageKey, string> = {
   'artist.suggestMore': 'Mostrar más',
   'library.title': 'Tu biblioteca',
   'library.subtitle':
-    'Las creaciones que guardaste y la receta de cada una.',
+    'Cada Melofusión conserva la receta de una playlist que guardaste, no necesariamente sus canciones originales.',
   'library.loading': 'Cargando biblioteca…',
   'library.loadError': 'No se pudo cargar tu biblioteca.',
   'common.retry': 'Reintentar',
-  'library.emptyTitle': 'Todavía no hay nada guardado',
+  'library.emptyTitle': 'Todavía no hay Melofusiones',
   'library.emptyBody':
     'Cuando «Guardar en la biblioteca» está activo, las nuevas playlists aparecen aquí. Puedes cambiarlo en Preferencias.',
   'library.emptyCta': 'Empezar a mezclar',
@@ -336,7 +336,7 @@ export const es: Record<MessageKey, string> = {
   'library.refreshError':
     'No se pudo comprobar la disponibilidad. Inténtalo en un rato.',
   'library.refreshHint':
-    'Comprueba si las publicaciones siguen en tu biblioteca de Spotify. Las creaciones guardadas no cambian.',
+    'Comprueba si estas playlists siguen en tu biblioteca de Spotify. Tus Melofusiones no cambian.',
   'library.refreshChecked': 'Comprobado. {details}.',
   'library.refreshAvailable': '{count} siguen en tu biblioteca de Spotify',
   'library.refreshAbsent': '{count} no están en tu biblioteca de Spotify',
@@ -371,7 +371,7 @@ export const es: Record<MessageKey, string> = {
     'Tus artistas y géneros más usados. Se conservan aunque borres la biblioteca.',
   'stats.loading': 'Cargando estadísticas…',
   'stats.loadError': 'No se pudieron cargar las estadísticas.',
-  'stats.emptyTitle': 'Todavía no hay estadísticas',
+  'stats.emptyTitle': 'Aquí va a aparecer tu sonido',
   'stats.emptyBody':
     'Crea algunas playlists para ver los artistas y géneros que más usas.',
   'stats.emptyCta': 'Empezar a mezclar',
@@ -403,9 +403,9 @@ export const es: Record<MessageKey, string> = {
   'library.bulkRemoveSelected': 'Quitar {count} de Melofuse',
   'library.bulkRemoveTitle': '¿Quitar de Melofuse?',
   'library.bulkPurgeSelectedConfirm':
-    '¿Quitar {count} publicaciones de tu biblioteca de Spotify? Salen de tu biblioteca. Las creaciones, recetas y portadas siguen en Melofuse, y sus canciones se quedan.',
+    '¿Quitar {count} playlists de tu biblioteca de Spotify? Salen de tu biblioteca, con sus canciones intactas. Sus Melofusiones, recetas y portadas siguen en Melofuse.',
   'library.bulkRemoveSelectedConfirm':
-    '¿Quitar {count} creaciones de Melofuse? Se eliminan sus recetas y portadas guardadas. Spotify no cambia.',
+    '¿Quitar {count} Melofusiones de Melofuse? Se eliminan sus recetas y portadas guardadas. Spotify no cambia.',
   'library.bulkPartialMelofuse':
     'Se quitaron {affected} de Melofuse. {failed} sin cambios.',
   'library.bulkPartialSpotify':
@@ -428,9 +428,9 @@ export const es: Record<MessageKey, string> = {
   'library.removeFromLibrary': 'Quitar de Melofuse',
   'library.purgeSpotify': 'Quitar de Spotify',
   'library.deleteConfirmActive':
-    '¿Quitar «{name}» de Melofuse? Se elimina la creación, la receta y la portada guardadas. Spotify no cambia.',
+    '¿Quitar «{name}» de Melofuse? Se elimina la Melofusión guardada, con su receta y su portada. Spotify no cambia.',
   'library.purgeSpotifyConfirm':
-    '¿Quitar «{name}» de tu biblioteca de Spotify? La publicación sale de tu biblioteca. La creación, la receta y la portada siguen en Melofuse, y sus canciones se quedan.',
+    '¿Quitar «{name}» de tu biblioteca de Spotify? La playlist sale de tu biblioteca, con sus canciones intactas. Su Melofusión, la receta y la portada siguen en Melofuse.',
   'library.removeError':
     'No se pudo quitar esta creación de Melofuse. Inténtalo de nuevo.',
   'library.purgeSpotifyError': 'No se pudo quitar la playlist de Spotify. Revisa tu conexión e inténtalo nuevamente.',
@@ -678,7 +678,7 @@ export const es: Record<MessageKey, string> = {
     'Tu playlist de Descubrir quedó sin terminar',
   'errors.invalidGenerationResponse':
     'Melofuse recibió una respuesta inesperada. Intenta de nuevo.',
-  'create.generateGuest': 'Generar playlist',
+  'create.generateGuest': 'Crear Fuselist',
   'create.generatingGuest': 'Generando…',
   'create.generateNewGuest': 'Generar playlist nueva',
   'create.workingGuest': 'Generando tu playlist',
@@ -689,7 +689,7 @@ export const es: Record<MessageKey, string> = {
   'nav.ai': 'Crear con IA',
   'nav.aiShort': 'IA',
   'ai.eyebrow': 'Crear con IA',
-  'ai.title': 'Describe la playlist que quieres',
+  'ai.title': '¿Qué quieres escuchar?',
   'ai.subtitle':
     'Nombra artistas, una canción o géneros, y agrega detalles como tamaño, familiaridad, época, región o música a evitar. Melofuse te muestra lo que entendió antes de crear nada.',
   'ai.requestTitle': 'Tu pedido',
@@ -785,9 +785,9 @@ export const es: Record<MessageKey, string> = {
   'ai.category.artist_attribute': 'Datos de artistas',
   'ai.category.genre_exclusion': 'Exclusión de género',
   'ai.category.other': 'Otro',
-  'ai.summary.title': 'Esto es lo que entendió Melofuse',
+  'ai.summary.title': 'Esto es lo que entendimos',
   'ai.summary.subtitle':
-    'Revisa estos ajustes. Edita tu pedido si algo no está bien.',
+    '¿Suena bien? Si no, edita tu pedido.',
   'ai.summary.contextSubtitle': 'El pedido con el que se creó esta vista previa.',
   'ai.summary.basedOn': 'Basado en',
   'ai.summary.genres': 'Géneros',
@@ -816,16 +816,16 @@ export const es: Record<MessageKey, string> = {
     'Estos detalles todavía no son compatibles, por lo que no afectarán esta playlist.',
   'ai.editRequest': 'Editar pedido',
   'ai.startOver': 'Empezar de nuevo',
-  'ai.createPlaylist': 'Crear vista previa',
+  'ai.createPlaylist': 'Crear Fuselist',
   'ai.createHint': 'Melofuse creará una vista previa de tu playlist.',
   'ai.cancelEdit': 'Cancelar edición',
   'ai.restoring': 'Cargando tu pedido…',
   'ai.error.restoreFailed': 'No se pudo cargar tu pedido anterior. Vuelve a intentarlo o envíalo de nuevo.',
-  'ai.generating.title': 'Creando tu playlist…',
+  'ai.generating.title': 'Fusionando tu música…',
   'ai.generating.hint': 'Buscando música para tu pedido',
   'ai.generating.stalled': 'Esto está tardando más de lo habitual.',
   'ai.generating.checkAgain': 'Volver a comprobar',
-  'ai.result.eyebrow': 'Vista previa de la playlist',
+  'ai.result.eyebrow': 'Tu Fuselist',
   'ai.result.titleLabel': 'Título de la playlist',
   'ai.result.editTitle': 'Editar título',
   'ai.result.doneEditingTitle': 'Listo',
@@ -851,13 +851,13 @@ export const es: Record<MessageKey, string> = {
   'ai.destination.spotifyHint':
     'Melofuse creará una playlist privada con este título en tu cuenta de Spotify.',
   'ai.destination.spotifyHintLibrary':
-    'Melofuse creará una playlist privada con este título en tu cuenta de Spotify y la agregará a tu biblioteca.',
+    'Será una playlist privada con este título en Spotify, y una Melofusión en tu biblioteca.',
   'ai.destination.save': 'Guardar en Spotify',
   'ai.destination.saving': 'Guardando en Spotify…',
   'ai.destination.saved': 'Guardada en Spotify',
   'ai.destination.savedHint': 'La playlist ya está en tu cuenta de Spotify.',
   'ai.destination.savedHintLibrary':
-    'La playlist ya está en tu cuenta de Spotify y en tu biblioteca.',
+    'Ya es una playlist en tu cuenta de Spotify, y una Melofusión en tu biblioteca.',
   'ai.destination.incompleteTitle': 'No se pudo terminar de guardar en Spotify',
   'ai.destination.failed':
     'No se pudo guardar la playlist en Spotify. Vuelve a intentarlo.',
@@ -866,11 +866,11 @@ export const es: Record<MessageKey, string> = {
   'ai.destination.reconnect':
     'Spotify necesita que vuelvas a conectarte antes de guardar esta playlist. La vista previa se queda aquí.',
   'ai.refine.open':
-    'Refinar playlist',
+    'Afinar',
   'ai.refine.openHint':
     'Cambia esta vista previa antes de guardarla. Nada cambia hasta que apliques la propuesta.',
   'ai.refine.title':
-    'Refinar playlist',
+    'Afina tu Fuselist',
   'ai.refine.label':
     '¿Qué te gustaría cambiar?',
   'ai.refine.hint':
@@ -890,7 +890,7 @@ export const es: Record<MessageKey, string> = {
   'ai.refine.example.trackCount':
     'Que tenga 20 canciones',
   'ai.refine.submit':
-    'Proponer cambios',
+    'Ver cómo quedaría',
   'ai.refine.refining':
     'Refinando la playlist…',
   'ai.refine.cancel':
@@ -1087,30 +1087,30 @@ export const es: Record<MessageKey, string> = {
     'Ver detalles',
   'runStatus.dismiss':
     'Cerrar',
-  'home.title': '¿Qué quieres crear?',
+  'home.title': '¿Qué fusionamos hoy?',
   'home.subtitle':
     'Elige por dónde empezar. Sin conectar Spotify, el resultado es temporal y Melofuse no lo guarda.',
   'home.actionsLabel': 'Formas de crear',
-  'home.mixDescription': 'Combina artistas o géneros en una playlist.',
+  'home.mixDescription': 'Fusiona los artistas o géneros que te gustan.',
   'home.discoverDescription': 'Empieza con un artista o una canción y explora música relacionada.',
   'home.aiDescription': 'Describe la playlist que tienes en mente.',
   'home.connectTitle': '¿Quieres guardar tus playlists directo en Spotify?',
   'home.connectBody':
     'Conecta Spotify para guardar playlists privadas en tu cuenta, tener una biblioteca y ver tus estadísticas. Las opciones de arriba funcionan sin conectar.',
   'spotifyPreview.generate':
-    'Generar vista previa',
+    'Crear Fuselist',
   'spotifyPreview.generating':
     'Generando…',
   'spotifyPreview.generateNew':
-    'Generar nueva vista previa',
+    'Volver a fusionar',
   'spotifyPreview.working':
-    'Generando tu vista previa',
+    'Fusionando tu música',
   'spotifyPreview.leaveNote':
     'Puedes explorar otras secciones mientras esto avanza. No se guarda nada en Spotify hasta que elijas Guardar en Spotify. Mantén esta pestaña abierta hasta que la vista previa esté lista.',
   'spotifyPreview.eyebrow':
-    'Vista previa · aún sin guardar',
+    'Fuselist · aún sin guardar',
   'spotifyPreview.temporary':
-    'Esta vista previa es temporal y aún no está guardada. No se crea ninguna playlist en tu cuenta de Spotify hasta que elijas Guardar en Spotify.',
+    'Esta Fuselist es temporal. Solo se convierte en una playlist en tu cuenta de Spotify cuando eliges Guardar en Spotify.',
   'previewExpiry.minutes': 'Caduca en {minutes} min',
   'previewExpiry.underOneMinute': 'Caduca en menos de 1 min',
   'previewExpiry.expired': 'Esta vista previa caducó. Crea una nueva para continuar.',
@@ -1142,7 +1142,7 @@ export const es: Record<MessageKey, string> = {
   'spotifyPreview.lost':
     'Melofuse ya no encuentra esta vista previa. Puedes generarla de nuevo con los mismos ajustes, pero las canciones pueden ser distintas.',
   'spotifyPreview.generateAgain':
-    'Generar de nuevo',
+    'Volver a fusionar',
   'spotifyPreview.regenerationFailed':
     'No se pudo generar una vista previa nueva. Esta sigue disponible.',
   'spotifyPreview.replaceTitle':
@@ -1207,13 +1207,13 @@ export const es: Record<MessageKey, string> = {
     'No pudimos conectar con Spotify. Inténtalo de nuevo en un momento.',
   'nav.createSection': 'Crear',
   'nav.mix': 'Mezclar',
-  'nav.libraryPlaylists': 'Playlists',
+  'nav.libraryPlaylists': 'Melofusiones',
   'nav.createMenu': 'Secciones de Crear',
   'nav.libraryMenu': 'Secciones de la biblioteca',
   'account.connectedWithSpotify': 'Conectado con Spotify',
   'landing.waysTitle': 'Formas de empezar',
-  'landing.exampleNote': 'Una mezcla de ejemplo. Sin afiliación con los artistas nombrados.',
-  'home.subtitleSpotify': 'Empieza con música que ya te encanta. Siempre ves una vista previa primero, y no se crea ninguna playlist en tu cuenta de Spotify hasta que la guardes.',
+  'landing.exampleNote': 'Una Melofusión de ejemplo. Sin afiliación con los artistas nombrados.',
+  'home.subtitleSpotify': 'Parte de la música que te gusta. Primero verás tu Fuselist, y no se crea ninguna playlist en Spotify hasta que la guardes.',
   'home.recentTitle': 'Guardadas recientemente',
   'home.recentViewAll': 'Ver biblioteca',
   'home.resumeAi': 'Tu pedido de Crear con IA',

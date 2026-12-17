@@ -78,7 +78,7 @@ describe('restricted Spotify access', () => {
     renderApp('/create')
 
     expect(
-      await screen.findByRole('heading', { name: 'What do you want to create?' }),
+      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
     ).toBeVisible()
     const options = screen.getByRole('list', { name: 'Ways to create' })
     expect(within(options).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
@@ -147,7 +147,7 @@ describe('restricted Spotify access', () => {
     renderApp('/create', { user: testUser, access: true })
 
     expect(
-      await screen.findByRole('heading', { name: 'What do you want to create?' }),
+      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
     ).toBeVisible()
     expect(screen.queryByText(RESTRICTED_TITLE)).toBeNull()
   })

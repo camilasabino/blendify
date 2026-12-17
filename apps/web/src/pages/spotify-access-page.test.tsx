@@ -74,7 +74,7 @@ describe('Spotify access page', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'What do you want to create?' }),
+      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
   })

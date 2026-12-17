@@ -67,8 +67,8 @@ describe("DiscoverPlaylistForm Spotify preview", () => {
 
     expect(screen.queryByText("Add a cover image")).not.toBeInTheDocument();
     await pickSade(user);
-    await user.click(screen.getByRole("button", { name: "Generate preview" }));
-    await screen.findByText("Preview · not saved yet");
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await screen.findByText('Fuselist · not saved yet');
 
     const generation = calls.find(
       (call) => call.url === "/api/previews/discover",
@@ -111,15 +111,15 @@ describe("DiscoverPlaylistForm Spotify preview", () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await pickSade(user);
-    await user.click(screen.getByRole("button", { name: "Generate preview" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
     await screen.findByRole("button", { name: "Try again" });
 
     expect(screen.getAllByText("Sade")).toHaveLength(2);
     expect(
-      screen.getByRole("button", { name: "Generate preview" }),
+      screen.getByRole("button", { name: 'Create Fuselist' }),
     ).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByText("Preview · not saved yet");
+    await screen.findByText('Fuselist · not saved yet');
 
     const posts = calls.filter((call) => call.method === "POST");
     expect(posts).toHaveLength(2);
@@ -183,7 +183,7 @@ describe("DiscoverPlaylistForm region filter", () => {
     expect(screen.queryByRole("button", { name: /Region/ })).toBeNull();
     await user.click(toggle);
     const section = screen.getByRole("heading", {
-      name: "Refine results",
+      name: 'Filters',
     }).parentElement!;
     const region = screen.getByRole("button", { name: /Region/ });
     expect(section).toContainElement(region);
@@ -200,7 +200,7 @@ describe("DiscoverPlaylistForm region filter", () => {
       (await screen.findByRole("option", { name: /Sade/ }, { timeout: 3_000 }))
         .firstElementChild!,
     );
-    await user.click(screen.getByRole("button", { name: "Generate playlist" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
     await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
     expect(screen.getByText(/^Sade · Argentina · /)).toBeInTheDocument();
 
@@ -220,7 +220,7 @@ describe("DiscoverPlaylistForm region filter", () => {
       (await screen.findByRole("option", { name: /Stay/ }, { timeout: 3_000 }))
         .firstElementChild!,
     );
-    await user.click(screen.getByRole("button", { name: "Generate playlist" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
 
     await vi.waitFor(() => {
       expect(
@@ -267,7 +267,7 @@ describe("DiscoverPlaylistForm region filter", () => {
 
     await user.click(screen.getByRole("button", { name: "Advanced" }));
     const section = screen.getByRole("heading", {
-      name: "Refine results",
+      name: 'Filters',
     }).parentElement!;
     const selects = within(section)
       .getAllByRole("button")
@@ -317,7 +317,7 @@ describe("DiscoverPlaylistForm region filter", () => {
       (await screen.findByRole("option", { name: /Sade/ }, { timeout: 3_000 }))
         .firstElementChild!,
     );
-    await user.click(screen.getByRole("button", { name: "Generate playlist" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
     await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
 
     const [post] = calls.filter(
@@ -346,7 +346,7 @@ describe("DiscoverPlaylistForm validation errors", () => {
     const { calls } = stubApi({});
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
-    const submit = screen.getByRole("button", { name: "Generate playlist" });
+    const submit = screen.getByRole("button", { name: 'Create Fuselist' });
     fireEvent.submit((submit as HTMLButtonElement).form!);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -454,7 +454,7 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await pickSade(user);
-    await user.click(screen.getByRole("button", { name: "Generate playlist" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
 
     await vi.waitFor(() => {
       expect(calls.some((call) => call.url === "/api/generate/discover")).toBe(
@@ -492,7 +492,7 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
     await user.click(screen.getByRole("radio", { name: "Popular" }));
     await user.click(screen.getByRole("button", { name: "Advanced" }));
     await user.click(screen.getByRole("radio", { name: "Artist A–Z" }));
-    await user.click(screen.getByRole("button", { name: "Generate playlist" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
 
     await vi.waitFor(() => {
       expect(calls.some((call) => call.url === "/api/generate/discover")).toBe(

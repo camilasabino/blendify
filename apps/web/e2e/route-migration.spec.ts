@@ -11,8 +11,8 @@ import {
 import { generationProgress, jazzPreview } from './fixtures/playlists'
 
 const ROUTES = [
-  { path: '/create', heading: 'What do you want to create?', former: '/app' },
-  { path: '/create/mix', heading: 'Create your mix', former: '/app/mix' },
+  { path: '/create', heading: 'What are we fusing today?', former: '/app' },
+  { path: '/create/mix', heading: 'What goes into your mix?', former: '/app/mix' },
   {
     path: '/create/discover',
     heading: 'Your recipe',
@@ -20,7 +20,7 @@ const ROUTES = [
   },
   {
     path: '/create/ai',
-    heading: 'Describe the playlist you want',
+    heading: 'What do you want to hear?',
     former: '/app/ai',
   },
   { path: '/library', heading: 'Your Library', former: '/app/library' },
@@ -81,7 +81,7 @@ test.describe('App routes', () => {
     await expect(page).toHaveURL(/\/library$/)
     await page.goBack()
     await expect(page).toHaveURL(/\/create\/mix$/)
-    await expect(page.getByRole('heading', { name: 'Create your mix' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What goes into your mix?' })).toBeVisible()
     await page.goBack()
     await expect(page).toHaveURL(/\/create$/)
 
@@ -115,8 +115,8 @@ test.describe('App routes', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Generate preview' }).click()
-    await expect(page.getByText('Generating your preview')).toBeVisible()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await expect(page.getByText('Melofusing your songs')).toBeVisible()
     generation.release()
     await expect(preview).toBeVisible()
 
@@ -146,7 +146,7 @@ for (const { landing, api } of POST_LOGIN_LANDINGS) {
       await page.goto(landing)
 
       await expect(
-        page.getByRole('heading', { name: 'What do you want to create?' }),
+        page.getByRole('heading', { name: 'What are we fusing today?' }),
       ).toBeVisible()
       await expect(page).toHaveURL(/\/create$/)
     })

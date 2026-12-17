@@ -3,9 +3,9 @@ import { MUSIC_REGION_NAMES } from '@melofuse/contracts'
 export const en = {
   'brand.tagline': 'Fuse the music you love into new playlists.',
   'brand.description':
-    'Choose artists, genres, or a song to build your playlist.',
+    'Mix the artists and genres you love, or start from a song and see where it takes you.',
   'brand.descriptionWithAi':
-    'Choose artists, genres, or a song, or describe what you want to hear.',
+    'Mix artists or genres, follow a song somewhere new, or just tell us what you want to hear.',
   'nav.logOut': 'Log out',
   'nav.deleteAccount': 'Disconnect Spotify and delete account…',
   'account.delete.title': 'Disconnect Spotify and delete your Melofuse account?',
@@ -57,7 +57,7 @@ export const en = {
     'Saves playlists to your Melofuse Library. Turn this off to save them only on Spotify; your stats will still update.',
   'discover.title': 'Start with one artist or song',
   'discover.subtitle':
-    'Choose a starting point and we’ll build a playlist with related music.',
+    'Pick one and we’ll follow it to the music around it.',
   'discover.modeArtist': 'Artist',
   'discover.modeTrack': 'Song',
   'discover.stepSeed': 'Starting point',
@@ -72,10 +72,10 @@ export const en = {
   'discover.workingHint': 'Finding related songs for your playlist…',
   'discover.failed': 'Couldn’t create the playlist. Please try again.',
   'discover.noTracksFound':
-    'We couldn’t find songs that match this selection. Try a different starting point, or adjust the filters in Refine results.',
+    'We couldn’t find songs around this one. Try another starting point, or remove a filter.',
   'discover.resolveFailed':
     'Couldn’t find that song on Spotify. Try another one.',
-  'create.title': 'Create your mix',
+  'create.title': 'What goes into your mix?',
   'create.subtitle':
     'Choose artists or genres and fine-tune the mix.',
   'create.modeArtists': 'Artists',
@@ -85,7 +85,7 @@ export const en = {
   'create.coverFailed': 'Couldn’t add the cover.',
   'create.artists': 'Artists',
   'create.genres': 'Genres',
-  'create.refineResults': 'Refine results',
+  'create.refineResults': 'Filters',
   'create.refineResultsNone': 'Optional · No filters',
   'create.advanced': 'Advanced',
   'create.noFilters': 'No filters',
@@ -195,7 +195,7 @@ export const en = {
   'create.partialTracks':
     'Found {count} of {requested} songs. Try different artists, genres, or a broader Familiarity setting.',
   'create.noTracksFound':
-    'We couldn’t find songs for this mix. Try different artists or genres, or adjust the filters in Refine results.',
+    'We couldn’t find songs for this one. Try other artists or genres, or remove a filter.',
   'create.openSpotify': 'Open in Spotify',
   'create.copyLink': 'Copy link',
   'create.copied': 'Copied',
@@ -316,11 +316,11 @@ export const en = {
   'artist.suggestMore': 'Show more',
   'library.title': 'Your Library',
   'library.subtitle':
-    'The creations you saved, and the recipe behind each one.',
+    'Each Melofusion keeps the recipe behind a playlist you saved, not necessarily its original songs.',
   'library.loading': 'Loading library…',
   'library.loadError': 'Couldn’t load your library.',
   'common.retry': 'Try again',
-  'library.emptyTitle': 'Nothing saved yet',
+  'library.emptyTitle': 'No Melofusions yet',
   'library.emptyBody':
     'When “Save to Library” is on, new playlists appear here. Change this anytime in Preferences.',
   'library.emptyCta': 'Start mixing',
@@ -328,7 +328,7 @@ export const en = {
   'library.refreshError':
     'Couldn’t check availability. Try again in a bit.',
   'library.refreshHint':
-    'Checks whether publications are still in your Spotify library. Saved creations stay as they are.',
+    'Checks whether these playlists are still in your Spotify library. Your Melofusions don’t change.',
   'library.refreshChecked': 'Checked. {details}.',
   'library.refreshAvailable': '{count} still in your Spotify library',
   'library.refreshAbsent': '{count} not in your Spotify library',
@@ -363,7 +363,7 @@ export const en = {
     'Your most-used artists and genres — kept even if you clear your Library.',
   'stats.loading': 'Loading stats…',
   'stats.loadError': 'Couldn’t load stats.',
-  'stats.emptyTitle': 'No stats yet',
+  'stats.emptyTitle': 'Your sound will show up here',
   'stats.emptyBody':
     'Create a few playlists to see the artists and genres you use most.',
   'stats.emptyCta': 'Start mixing',
@@ -394,9 +394,9 @@ export const en = {
   'library.bulkRemoveSelected': 'Remove {count} from Melofuse',
   'library.bulkRemoveTitle': 'Remove from Melofuse?',
   'library.bulkPurgeSelectedConfirm':
-    'Remove {count} publications from your Spotify library? They leave your library. The creations, recipes, and covers stay in Melofuse, and their songs are left in place.',
+    'Remove {count} playlists from your Spotify library? They leave your library, with their songs untouched. Their Melofusions, recipes and covers stay in Melofuse.',
   'library.bulkRemoveSelectedConfirm':
-    'Remove {count} creations from Melofuse? This deletes their saved recipes and covers. Spotify is not changed.',
+    'Remove {count} Melofusions from Melofuse? This deletes their saved recipes and covers. Spotify is not changed.',
   'library.bulkPartialMelofuse':
     'Removed {affected} from Melofuse. {failed} left unchanged.',
   'library.bulkPartialSpotify':
@@ -418,9 +418,9 @@ export const en = {
   'library.removeFromLibrary': 'Remove from Melofuse',
   'library.purgeSpotify': 'Remove from Spotify',
   'library.deleteConfirmActive':
-    'Remove “{name}” from Melofuse? This deletes the saved creation, recipe, and cover. Spotify is not changed.',
+    'Remove “{name}” from Melofuse? This deletes the saved Melofusion, with its recipe and cover. Spotify is not changed.',
   'library.purgeSpotifyConfirm':
-    'Remove “{name}” from your Spotify library? The publication leaves your library. The creation, recipe, and cover stay in Melofuse, and its songs are left in place.',
+    'Remove “{name}” from your Spotify library? The playlist leaves your library, with its songs untouched. Its Melofusion, recipe and cover stay in Melofuse.',
   'library.removeError':
     'Couldn’t remove this creation from Melofuse. Try again.',
   'library.purgeSpotifyError':
@@ -667,7 +667,7 @@ export const en = {
     'Your Discover playlist wasn’t finished',
   'errors.invalidGenerationResponse':
     'Melofuse received an unexpected response. Please try again.',
-  'create.generateGuest': 'Generate playlist',
+  'create.generateGuest': 'Create Fuselist',
   'create.generatingGuest': 'Generating…',
   'create.generateNewGuest': 'Generate new playlist',
   'create.workingGuest': 'Generating your playlist',
@@ -678,7 +678,7 @@ export const en = {
   'nav.ai': 'Create with AI',
   'nav.aiShort': 'AI',
   'ai.eyebrow': 'Create with AI',
-  'ai.title': 'Describe the playlist you want',
+  'ai.title': 'What do you want to hear?',
   'ai.subtitle':
     'Name artists, a song or genres, and add details like size, familiarity, era, region, or music to avoid. Melofuse shows what it understood before building anything.',
   'ai.requestTitle': 'Your request',
@@ -774,9 +774,9 @@ export const en = {
   'ai.category.artist_attribute': 'Artist details',
   'ai.category.genre_exclusion': 'Genre exclusion',
   'ai.category.other': 'Other',
-  'ai.summary.title': 'Here’s what Melofuse understood',
+  'ai.summary.title': 'Here’s what we heard',
   'ai.summary.subtitle':
-    'Check these settings. Edit your request if something is off.',
+    'Does it sound right? If not, edit your request.',
   'ai.summary.contextSubtitle': 'The request used to create this preview.',
   'ai.summary.basedOn': 'Based on',
   'ai.summary.genres': 'Genres',
@@ -805,16 +805,16 @@ export const en = {
     'These details aren’t supported yet, so they won’t affect this playlist.',
   'ai.editRequest': 'Edit request',
   'ai.startOver': 'Start over',
-  'ai.createPlaylist': 'Create preview',
+  'ai.createPlaylist': 'Create Fuselist',
   'ai.createHint': 'Melofuse will create a preview of your playlist.',
   'ai.cancelEdit': 'Cancel editing',
   'ai.restoring': 'Loading your request…',
   'ai.error.restoreFailed': 'Couldn’t load your previous request. Try again, or submit it again.',
-  'ai.generating.title': 'Creating your playlist…',
+  'ai.generating.title': 'Melofusing your songs…',
   'ai.generating.hint': 'Finding music for your request',
   'ai.generating.stalled': 'This is taking longer than usual.',
   'ai.generating.checkAgain': 'Check again',
-  'ai.result.eyebrow': 'Playlist preview',
+  'ai.result.eyebrow': 'Your Fuselist',
   'ai.result.titleLabel': 'Playlist title',
   'ai.result.editTitle': 'Edit title',
   'ai.result.doneEditingTitle': 'Done',
@@ -840,13 +840,13 @@ export const en = {
   'ai.destination.spotifyHint':
     'Melofuse will create a private playlist with this title in your Spotify account.',
   'ai.destination.spotifyHintLibrary':
-    'Melofuse will create a private playlist with this title in your Spotify account and add it to your Library.',
+    'It’ll be a private playlist with this title on Spotify, and a Melofusion in your Library.',
   'ai.destination.save': 'Save to Spotify',
   'ai.destination.saving': 'Saving to Spotify…',
   'ai.destination.saved': 'Saved to Spotify',
   'ai.destination.savedHint': 'The playlist is now in your Spotify account.',
   'ai.destination.savedHintLibrary':
-    'The playlist is now in your Spotify account and your Library.',
+    'It’s a playlist in your Spotify account now, and a Melofusion in your Library.',
   'ai.destination.incompleteTitle': 'Couldn’t finish saving to Spotify',
   'ai.destination.failed': 'Couldn’t save the playlist to Spotify. Try again.',
   'ai.destination.outcomeUnknown':
@@ -854,11 +854,11 @@ export const en = {
   'ai.destination.reconnect':
     'Spotify needs you to connect again before saving this playlist. The preview stays here.',
   'ai.refine.open':
-    'Refine playlist',
+    'Fine-tune',
   'ai.refine.openHint':
     'Change this preview before you save it. Nothing changes until you apply the proposal.',
   'ai.refine.title':
-    'Refine playlist',
+    'Fine-tune your Fuselist',
   'ai.refine.label':
     'What would you like to change?',
   'ai.refine.hint':
@@ -878,7 +878,7 @@ export const en = {
   'ai.refine.example.trackCount':
     'Make it 20 songs',
   'ai.refine.submit':
-    'Propose changes',
+    'Preview changes',
   'ai.refine.refining':
     'Refining playlist…',
   'ai.refine.cancel':
@@ -1075,30 +1075,30 @@ export const en = {
     'View details',
   'runStatus.dismiss':
     'Close',
-  'home.title': 'What do you want to create?',
+  'home.title': 'What are we fusing today?',
   'home.subtitle':
     'Choose where to start. Without connecting Spotify, the result is temporary and Melofuse doesn’t save it.',
   'home.actionsLabel': 'Ways to create',
-  'home.mixDescription': 'Combine artists or genres into one playlist.',
+  'home.mixDescription': 'Fuse the artists or genres you love.',
   'home.discoverDescription': 'Start with one artist or song and explore related music.',
   'home.aiDescription': 'Describe the playlist you have in mind.',
   'home.connectTitle': 'Want to save playlists straight to Spotify?',
   'home.connectBody':
     'Connect Spotify to save private playlists to your account, keep a Library and see your stats. The options above work without connecting.',
   'spotifyPreview.generate':
-    'Generate preview',
+    'Create Fuselist',
   'spotifyPreview.generating':
     'Generating…',
   'spotifyPreview.generateNew':
-    'Generate new preview',
+    'Fuse again',
   'spotifyPreview.working':
-    'Generating your preview',
+    'Melofusing your songs',
   'spotifyPreview.leaveNote':
     'You can browse other sections while this runs. Nothing is saved to Spotify until you choose Save to Spotify. Keep this tab open until the preview is ready.',
   'spotifyPreview.eyebrow':
-    'Preview · not saved yet',
+    'Fuselist · not saved yet',
   'spotifyPreview.temporary':
-    'This preview is temporary and isn’t saved yet. No playlist is created in your Spotify account until you choose Save to Spotify.',
+    'This Fuselist is temporary. It becomes a playlist in your Spotify account only when you choose Save to Spotify.',
   'previewExpiry.minutes': 'Expires in {minutes} min',
   'previewExpiry.underOneMinute': 'Expires in less than a minute',
   'previewExpiry.expired': 'This preview has expired. Create a new one to continue.',
@@ -1130,7 +1130,7 @@ export const en = {
   'spotifyPreview.lost':
     'Melofuse can no longer find this preview. You can generate it again with the same settings, but the songs may be different.',
   'spotifyPreview.generateAgain':
-    'Generate again',
+    'Fuse again',
   'spotifyPreview.regenerationFailed':
     'Couldn’t generate a new preview. This one is still available.',
   'spotifyPreview.replaceTitle':
@@ -1195,13 +1195,13 @@ export const en = {
     'We couldn’t connect to Spotify. Try again in a moment.',
   'nav.createSection': 'Create',
   'nav.mix': 'Mix',
-  'nav.libraryPlaylists': 'Playlists',
+  'nav.libraryPlaylists': 'Melofusions',
   'nav.createMenu': 'Create sections',
   'nav.libraryMenu': 'Library sections',
   'account.connectedWithSpotify': 'Connected with Spotify',
   'landing.waysTitle': 'Ways to start',
-  'landing.exampleNote': 'An illustrative blend. Not affiliated with the artists named.',
-  'home.subtitleSpotify': 'Start from music you already love. You always see a preview first, and no playlist is created in your Spotify account until you save it.',
+  'landing.exampleNote': 'An example Melofusion. Not affiliated with the artists named.',
+  'home.subtitleSpotify': 'Start from music you love. You’ll see your Fuselist first, and nothing becomes a playlist on Spotify until you save it.',
   'home.recentTitle': 'Recently saved',
   'home.recentViewAll': 'View Library',
   'home.resumeAi': 'Your Create with AI request',

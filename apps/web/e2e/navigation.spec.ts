@@ -103,14 +103,14 @@ test.describe('Navigation by keyboard', () => {
     await expect(page.getByRole('button', { name: 'Account menu: Camila' })).toBeFocused()
   })
 
-  test('shows Playlists and Stats inside Library and marks the current one', async ({ page }) => {
+  test('shows Melofusions and Stats inside Library and marks the current one', async ({ page }) => {
     await mockAuthenticatedSession(page)
     await mockEmptyLibrary(page)
     await page.goto('/library')
 
     const sections = page.getByRole('navigation', { name: 'Library sections' })
-    await expect(sections.getByRole('link')).toHaveText(['Playlists', 'Stats'])
-    await expect(sections.getByRole('link', { name: 'Playlists' })).toHaveAttribute(
+    await expect(sections.getByRole('link')).toHaveText(['Melofusions', 'Stats'])
+    await expect(sections.getByRole('link', { name: 'Melofusions' })).toHaveAttribute(
       'aria-current',
       'page',
     )

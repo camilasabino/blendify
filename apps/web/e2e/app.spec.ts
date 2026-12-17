@@ -19,7 +19,7 @@ test.describe('Guest bootstrap and shell', () => {
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'What do you want to create?',
+        name: 'What are we fusing today?',
       }),
     ).toBeVisible()
     const actions = page.getByRole('list', { name: 'Ways to create' })
@@ -31,7 +31,7 @@ test.describe('Guest bootstrap and shell', () => {
     await page.goto('/create/mix')
 
     await expect(
-      page.getByRole('heading', { name: 'Create your mix' }),
+      page.getByRole('heading', { name: 'What goes into your mix?' }),
     ).toBeVisible()
 
     const mainNav = page.getByRole('navigation', { name: 'Main menu' }).first()
@@ -61,7 +61,7 @@ test.describe('Guest bootstrap and shell', () => {
   }) => {
     await page.goto('/create/mix')
     await expect(
-      page.getByRole('heading', { name: 'Create your mix' }),
+      page.getByRole('heading', { name: 'What goes into your mix?' }),
     ).toBeVisible()
     const discoverLink = page
       .getByRole('navigation', { name: 'Create sections' })
@@ -87,7 +87,7 @@ test.describe('Guest bootstrap and shell', () => {
     await page.goBack()
 
     await expect(
-      page.getByRole('heading', { name: 'Create your mix' }),
+      page.getByRole('heading', { name: 'What goes into your mix?' }),
     ).toBeVisible()
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
@@ -100,7 +100,7 @@ test.describe('Guest bootstrap and shell', () => {
     await page.goto('/library')
 
     await expect(
-      page.getByRole('heading', { name: 'What do you want to create?' }),
+      page.getByRole('heading', { name: 'What are we fusing today?' }),
     ).toBeVisible()
     await expect(page).toHaveURL(/\/create$/)
 
@@ -159,7 +159,7 @@ test.describe('Spotify connection failure feedback', () => {
 
     await expect(page).toHaveURL(/\/create$/)
     await expect(
-      page.getByRole('heading', { name: 'What do you want to create?' }),
+      page.getByRole('heading', { name: 'What are we fusing today?' }),
     ).toBeVisible()
   })
 

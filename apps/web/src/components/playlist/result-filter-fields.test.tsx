@@ -86,7 +86,7 @@ describe('Advanced filters disclosure', () => {
     )!
     expect(content).toContainElement(region)
     expect(
-      within(content).getByRole('heading', { name: 'Refine results' }),
+      within(content).getByRole('heading', { name: 'Filters' }),
     ).toBeVisible()
     const order = within(content)
       .getAllByRole('button')

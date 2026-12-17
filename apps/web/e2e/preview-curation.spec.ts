@@ -84,7 +84,7 @@ test.describe('Preview curation · Spotify Mode', () => {
         ),
       }),
     )
-    await generateJazz(page, '**/api/previews/mix', curatedPreview, 'Generate preview')
+    await generateJazz(page, '**/api/previews/mix', curatedPreview, 'Create Fuselist')
     await expect(page.getByText('3 songs · 24 min', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Edit songs' }).focus()
@@ -141,7 +141,7 @@ test.describe('Preview curation · Spotify Mode', () => {
           ),
         })
       })
-      await generateJazz(tab, '**/api/previews/mix', curatedPreview, 'Generate preview')
+      await generateJazz(tab, '**/api/previews/mix', curatedPreview, 'Create Fuselist')
       await tab.getByRole('button', { name: 'Edit title' }).click()
       await tab.getByRole('textbox', { name: 'Playlist title' }).fill(title)
       await tab.getByRole('button', { name: 'Done' }).click()
@@ -175,7 +175,7 @@ test.describe('Preview curation · Spotify Mode', () => {
 
   test('keeps the edit controls reachable on a small screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 })
-    await generateJazz(page, '**/api/previews/mix', curatedPreview, 'Generate preview')
+    await generateJazz(page, '**/api/previews/mix', curatedPreview, 'Create Fuselist')
 
     await page.getByRole('button', { name: 'Edit songs' }).click()
     const remove = removeButton(page, 'Second Light')
@@ -210,7 +210,7 @@ test.describe('Preview curation · Guest Mode', () => {
       page,
       '**/api/generate/mix',
       { ...guestJazzPlaylistWithTransfer, tracks: jazzTracks },
-      'Generate playlist',
+      'Create Fuselist',
     )
 
     await page.getByRole('button', { name: 'Edit songs' }).click()

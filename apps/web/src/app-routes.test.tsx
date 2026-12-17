@@ -52,7 +52,7 @@ describe('auth bootstrap', () => {
     renderApp('/create/mix', { strict: true })
 
     expect(
-      await screen.findByRole('heading', { name: 'Create your mix' }),
+      await screen.findByRole('heading', { name: 'What goes into your mix?' }),
     ).toBeVisible()
     await screen.findByRole('button', { name: 'Connect Spotify' })
     expect(calls.filter((call) => call.url === '/api/auth/me')).toHaveLength(1)
@@ -124,7 +124,7 @@ describe('Guest routing', () => {
     renderApp('/create/mix')
 
     expect(
-      await screen.findByRole('heading', { name: 'Create your mix' }),
+      await screen.findByRole('heading', { name: 'What goes into your mix?' }),
     ).toBeVisible()
   })
 
@@ -138,7 +138,7 @@ describe('Guest routing', () => {
     ).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Generate playlist' }),
+      screen.getByRole('button', { name: 'Create Fuselist' }),
     ).toBeInTheDocument()
     expect(screen.queryByText('Add a cover image')).toBeNull()
   })
@@ -149,7 +149,7 @@ describe('Guest routing', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'What do you want to create?',
+        name: 'What are we fusing today?',
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
@@ -164,7 +164,7 @@ describe('Guest routing', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'What do you want to create?',
+        name: 'What are we fusing today?',
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
@@ -182,7 +182,7 @@ describe('Guest routing', () => {
 
   it('shows Mix, Discover, Create with AI, and Connect Spotify only', async () => {
     renderApp('/create/mix')
-    await screen.findByRole('heading', { name: 'Create your mix' })
+    await screen.findByRole('heading', { name: 'What goes into your mix?' })
 
     expect(linkLabels(mainNav())).toEqual(['Create'])
     expect(
@@ -199,7 +199,7 @@ describe('Guest routing', () => {
     renderApp('/create/ai')
 
     expect(
-      await screen.findByRole('heading', { name: 'Describe the playlist you want' }),
+      await screen.findByRole('heading', { name: 'What do you want to hear?' }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent('/create/ai')
   })
@@ -410,7 +410,7 @@ describe('Spotify Mode routing', () => {
   it('shows the full authenticated navigation', async () => {
     stubApi({})
     renderApp('/create/mix')
-    await screen.findByRole('heading', { name: 'Create your mix' })
+    await screen.findByRole('heading', { name: 'What goes into your mix?' })
 
     expect(linkLabels(mainNav())).toEqual(['Create', 'Library'])
     expect(
@@ -431,7 +431,7 @@ describe('Spotify Mode routing', () => {
       await screen.findByRole('heading', { name: 'Your recipe' }),
     ).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Generate preview' }),
+      screen.getByRole('button', { name: 'Create Fuselist' }),
     ).toBeInTheDocument()
   })
 
@@ -469,7 +469,7 @@ describe('Spotify Mode routing', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'What do you want to create?',
+        name: 'What are we fusing today?',
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
@@ -518,7 +518,7 @@ describe('Spotify Mode routing', () => {
     )
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
 
-    await screen.findByRole('heading', { name: 'What do you want to create?' })
+    await screen.findByRole('heading', { name: 'What are we fusing today?' })
     expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
   })
 
@@ -538,8 +538,8 @@ describe('Spotify Mode routing', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-    await user.click(screen.getByRole('button', { name: 'Generate preview' }))
-    await screen.findByText('Generating your preview')
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await screen.findByText('Melofusing your songs')
 
     await user.click(
       screen.getByRole('button', { name: 'Account menu: Camila' }),
@@ -547,7 +547,7 @@ describe('Spotify Mode routing', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
 
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
-    await screen.findByRole('heading', { name: 'What do you want to create?' })
+    await screen.findByRole('heading', { name: 'What are we fusing today?' })
 
     // The generation resolves after logout already completed; its result
     // must not resurrect the authenticated UI or update stale caches.

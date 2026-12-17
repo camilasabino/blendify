@@ -105,7 +105,7 @@ async function generateGuestJazzMix(
 ) {
   await user.click(await screen.findByRole("radio", { name: "Genres" }));
   await user.click(await screen.findByRole("button", { name: /Jazz/ }));
-  await user.click(screen.getByRole("button", { name: "Generate playlist" }));
+  await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
   await screen.findByText("Generating your playlist");
   const stream = streams.at(-1)!;
   stream.push({ type: "result", playlist });
@@ -203,7 +203,7 @@ describe("Guest result persistence", () => {
 
     const mix = renderWithProviders(<App />, { route: "/create/mix" });
     expect(
-      await screen.findByRole("button", { name: "Generate playlist" }),
+      await screen.findByRole("button", { name: 'Create Fuselist' }),
     ).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "Melofuse · Discover · Sade" }),
@@ -286,7 +286,7 @@ describe("Guest result persistence", () => {
     renderWithProviders(<App />, { route: "/create/mix" });
 
     expect(
-      await screen.findByRole("button", { name: "Generate preview" }),
+      await screen.findByRole("button", { name: 'Create Fuselist' }),
     ).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "Melofuse · Mix · Jazz" }),
@@ -316,7 +316,7 @@ describe("Guest result persistence", () => {
     renderWithProviders(<App />, { route: "/create/mix" });
 
     expect(
-      await screen.findByRole("button", { name: "Generate playlist" }),
+      await screen.findByRole("button", { name: 'Create Fuselist' }),
     ).toBeVisible();
     await waitFor(() => expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull());
     expect(generationCalls(calls)).toHaveLength(0);
@@ -348,7 +348,7 @@ describe("Guest leave protection", () => {
     expect(warnsBeforeUnload()).toBe(false);
     await user.click(await screen.findByRole("radio", { name: "Genres" }));
     await user.click(await screen.findByRole("button", { name: /Jazz/ }));
-    await user.click(screen.getByRole("button", { name: "Generate playlist" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
     await screen.findByText("Generating your playlist");
     expect(warnsBeforeUnload()).toBe(true);
 
@@ -421,8 +421,8 @@ describe("Guest leave protection", () => {
 
     await user.click(await screen.findByRole("radio", { name: "Genres" }));
     await user.click(await screen.findByRole("button", { name: /Jazz/ }));
-    await user.click(screen.getByRole("button", { name: "Generate preview" }));
-    await screen.findByText("Generating your preview");
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await screen.findByText('Melofusing your songs');
 
     expect(warnsBeforeUnload()).toBe(true);
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();

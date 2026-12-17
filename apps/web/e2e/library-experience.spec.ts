@@ -108,7 +108,7 @@ test.describe('Library experience', () => {
       .locator('#main-content header')
       .filter({ has: page.getByRole('heading', { level: 1, name: 'Your Library' }) })
     await expect(pageHeader).toBeVisible()
-    await expect(pageHeader.locator('p').first()).toHaveText(/creations you saved/)
+    await expect(pageHeader.locator('p').first()).toHaveText(/keeps the recipe behind a playlist you saved/)
     await expect(page.getByRole('heading', { name: 'Evening room' })).toBeVisible()
     await expect(page.getByText('Not in your Spotify library')).toBeVisible()
     await expect(page.getByText('Not reachable on Spotify')).toBeVisible()
@@ -124,7 +124,7 @@ test.describe('Library experience', () => {
     ).toBeVisible()
     await row.getByRole('link', { name: 'Reuse recipe for A song outward' }).click()
     await expect(page).toHaveURL(/\/create\/discover\?reuse=track-1/)
-    await expect(page.getByRole('button', { name: 'Generate preview' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
 
     const providerCalls = requests.filter((url) =>
       /spotify\.com|last\.fm|api\.spotify|\/api\/ai|generativelanguage|openai/i.test(url),
@@ -171,7 +171,7 @@ test.describe('Library experience', () => {
       }),
     )
     await page.goto('/library')
-    await expect(page.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No Melofusions yet' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Start mixing' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Check availability' })).toHaveCount(0)
   })

@@ -38,8 +38,8 @@ test.describe('Spotify generation across navigation', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Generate preview' }).click()
-    await expect(page.getByText('Generating your preview')).toBeVisible()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await expect(page.getByText('Melofusing your songs')).toBeVisible()
 
     await goTo(page, 'Library')
     await expect(page.getByRole('heading', { name: 'Your Library' })).toBeVisible()
@@ -78,13 +78,13 @@ test.describe('Spotify generation across navigation', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Generate preview' }).click()
-    await expect(page.getByText('Generating your preview')).toBeVisible()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await expect(page.getByText('Melofusing your songs')).toBeVisible()
 
     await page.reload()
 
-    await expect(page.getByRole('heading', { name: 'Create your mix' })).toBeVisible()
-    await expect(page.getByText('Preview · not saved yet')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'What goes into your mix?' })).toBeVisible()
+    await expect(page.getByText('Fuselist · not saved yet')).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Playlist creation' })).toHaveCount(0)
   })
 })

@@ -104,7 +104,7 @@ describe('lazy recipe artwork', () => {
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
     const sadeChip = screen.getByRole('button', { name: 'Remove Sade' }).closest('li')
     expect(sadeChip?.querySelector('span.rounded-full')).toHaveTextContent('S')
-    expect(screen.getByRole('button', { name: 'Generate preview' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
 
     await waitFor(() => {
       expect(document.querySelectorAll(`img[src="${SADE}"]`).length).toBeGreaterThanOrEqual(2)
@@ -153,7 +153,7 @@ describe('lazy recipe artwork', () => {
     expect(missing?.querySelector('img.object-cover')).toBeNull()
     expect(missing?.querySelector('span.rounded-full')).toHaveTextContent('M')
 
-    await user.click(screen.getByRole('button', { name: 'Generate preview' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     expect(calls.find((call) => call.url === '/api/previews/mix')?.body).toMatchObject({
       kind: 'artist_mix',
@@ -182,7 +182,7 @@ describe('lazy recipe artwork', () => {
     const chip = screen.getByRole('button', { name: 'Remove Sade' }).closest('li')
     expect(chip?.querySelector('img.object-cover')).toBeNull()
     expect(chip?.querySelector('span.rounded-full')).toHaveTextContent('S')
-    expect(screen.getByRole('button', { name: 'Generate preview' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(artworkCalls(calls)).toHaveLength(1)
     expect(calls.some((call) => call.url.includes('/api/previews'))).toBe(false)
@@ -201,8 +201,8 @@ describe('lazy recipe artwork', () => {
 
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
     await waitFor(() => expect(artwork.pending).toHaveLength(1))
-    expect(screen.getByRole('button', { name: 'Generate preview' })).toBeEnabled()
-    await user.click(screen.getByRole('button', { name: 'Generate preview' }))
+    expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     expect(calls.some((call) => call.url === '/api/previews/mix')).toBe(true)
     expect(artwork.pending).toHaveLength(1)
   })
@@ -330,7 +330,7 @@ describe('lazy recipe artwork', () => {
     ])
     expect(calls.some((call) => call.url.includes('/api/artists/search'))).toBe(false)
     expect(calls.some((call) => call.url.includes('/api/previews'))).toBe(false)
-    expect(screen.getByRole('button', { name: 'Generate preview' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
   })
 
   it('loads discover track artwork by id', async () => {
