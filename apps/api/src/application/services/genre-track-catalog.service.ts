@@ -13,11 +13,9 @@ import { Artist } from '@/domain/artist/artist.entity';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
-import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
 import {
   isFatalCatalogError,
-  isSpotifyQuotaError,
   resolveCatalogRef,
   resolveChartIntoPool,
   seedResolveAttemptLimit,
@@ -79,9 +77,6 @@ export interface GenreTrackCatalogResult {
   tracksByGenre: Map<string, Track[]>;
   coverCandidates: Map<string, string | undefined>;
 }
-
-/** `null` skips this candidate and continues; `'stop'` ends the seed-fanout loop early (quota hit). */
-type SeedFanoutOutcome<T> = T | null | 'stop';
 
 type GenreArtistFilters = {
   regionalPool: RegionalGenreArtistPool | null;
@@ -546,11 +541,7 @@ export class GenreTrackCatalogService {
         identity,
         candidate.name,
         seen,
-        pool.size,
       );
-      if (artist === 'stop') {
-        break;
-      }
       if (!artist) {
         continue;
       }
@@ -560,14 +551,7 @@ export class GenreTrackCatalogService {
       }
 
       this.quota.assertAvailable();
-      const page = await this.searchTracksForSeedArtist(
-        provider,
-        artist,
-        pool.size,
-      );
-      if (page === 'stop') {
-        break;
-      }
+      const page = await this.searchTracksForSeedArtist(provider, artist);
       if (page !== null) {
         this.offerSeedArtistTracks(page, artist, tracksPerArtist, pool);
       }
@@ -579,22 +563,15 @@ export class GenreTrackCatalogService {
   private async searchTracksForSeedArtist(
     provider: CatalogProviderPort,
     artist: Artist,
-    collectedCount: number,
-  ): Promise<SeedFanoutOutcome<Track[]>> {
+  ): Promise<Track[] | null> {
     try {
       return await provider.searchTracks(`artist:"${artist.name}"`, {
         limit: CATALOG_MATCH_SEARCH_LIMIT,
         offset: 0,
       });
     } catch (error) {
-      if (error instanceof CatalogUnavailableError) {
+      if (isFatalCatalogError(error)) {
         throw error;
-      }
-      if (isSpotifyQuotaError(error)) {
-        if (collectedCount === 0) {
-          throw error;
-        }
-        return 'stop';
       }
       this.logger.warn(
         `Genre artist search failed: ${
@@ -665,8 +642,7 @@ export class GenreTrackCatalogService {
     identity: CatalogArtistIdentity,
     candidateName: string,
     seen: Set<string>,
-    resolvedCount: number,
-  ): Promise<SeedFanoutOutcome<Artist>> {
+  ): Promise<Artist | null> {
     try {
       const match = await identity.resolveCreditedArtist(candidateName);
       if (!match) {
@@ -679,14 +655,8 @@ export class GenreTrackCatalogService {
       seen.add(id);
       return match;
     } catch (error) {
-      if (error instanceof CatalogUnavailableError) {
+      if (isFatalCatalogError(error)) {
         throw error;
-      }
-      if (isSpotifyQuotaError(error)) {
-        if (resolvedCount === 0) {
-          throw error;
-        }
-        return 'stop';
       }
       this.logger.warn(
         `Seed artist resolve failed: ${

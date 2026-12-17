@@ -7,6 +7,7 @@ import {
   trackTitlesMatch,
   trackTitlesMayCollide,
 } from '@/domain/track/track-title-match';
+import type { RecordingCredits } from './spotify-catalog-payload';
 
 /**
  * Choose the best Spotify search hit for an artist+title resolve.
@@ -16,7 +17,11 @@ export function pickResolvedTrack(
   candidates: Track[],
   artistName: string,
   trackName: string,
-  options: { requireArtistNameMatch?: boolean } = {},
+  options: {
+    requireArtistNameMatch?: boolean;
+    /** Never selectable, but their credits still count as homonym evidence. */
+    unreadableRecordings?: readonly RecordingCredits[];
+  } = {},
 ): Track | null {
   if (candidates.length === 0) {
     return null;
@@ -41,7 +46,11 @@ export function pickResolvedTrack(
   }
   if (
     options.requireArtistNameMatch !== false &&
-    isSharedByHomonyms(candidates, artistName, trackName)
+    isSharedByHomonyms(
+      [...candidates, ...(options.unreadableRecordings ?? [])],
+      artistName,
+      trackName,
+    )
   ) {
     return null;
   }
@@ -55,7 +64,7 @@ export function pickResolvedTrack(
 }
 
 function isSharedByHomonyms(
-  candidates: Track[],
+  candidates: readonly RecordingCredits[],
   artistName: string,
   trackName: string,
 ): boolean {

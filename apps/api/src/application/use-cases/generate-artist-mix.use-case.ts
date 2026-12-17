@@ -46,12 +46,10 @@ import {
 } from '@/domain/services/accepted-track-pool';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
-import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
 import { MAX_TRACKS, maxTracksPerSeedForCount } from '@/domain/constants';
 import {
   isFatalCatalogError,
-  isSpotifyQuotaError,
   resolveChartIntoPool,
   seedResolveAttemptLimit,
 } from '@/domain/genre/catalog-resolve';
@@ -765,16 +763,10 @@ export class GenerateArtistMixUseCase {
       });
     } catch (error) {
       source.fallbackPage = [];
-      if (error instanceof CatalogUnavailableError) {
+      if (isFatalCatalogError(error)) {
         throw error;
       }
       if (error instanceof CatalogWorkBudgetExhaustedError) {
-        return;
-      }
-      if (isSpotifyQuotaError(error)) {
-        if (source.pool.size === 0) {
-          throw error;
-        }
         return;
       }
       this.logger.warn(
@@ -889,14 +881,8 @@ export class GenerateArtistMixUseCase {
         }
       }
     } catch (error) {
-      if (error instanceof CatalogUnavailableError) {
+      if (isFatalCatalogError(error)) {
         throw error;
-      }
-      if (isSpotifyQuotaError(error)) {
-        if (source.pool.size === 0) {
-          throw error;
-        }
-        return;
       }
       this.logger.warn(
         `Artist track search fallback failed: ${

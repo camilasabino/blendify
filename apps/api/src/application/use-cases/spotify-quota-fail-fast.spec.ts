@@ -131,12 +131,56 @@ const DISCOVER_TRACK: Flow = {
   },
 };
 
+const ARTIST_MIX_LAST_SEED_FALLBACK: Flow = {
+  name: 'Artist Mix with the search fallback on its last artist',
+  input: () => ({
+    artistCharts: { Zephyrine: ['Amber Lantern'] },
+    searchTracks: { Zephyrine: songs('Amber') },
+  }),
+  run: (world) => artistMix(world, ['Zephyrine']),
+};
+
+const GENRE_MIX_LAST_GENRE_FALLBACK: Flow = {
+  name: 'Genre Mix with the seed-artist fallback on its last genre',
+  input: () => ({
+    tagCharts: {
+      rock: ['Zephyrine', 'Quillon', 'Vantablue', 'Ossuary'].map((name) => ({
+        artistName: name,
+        trackName: `${name} Lantern`,
+      })),
+    },
+    tagArtists: { jazz: [{ name: 'Marlowe' }, { name: 'Brisance' }] },
+    searchTracks: { Marlowe: songs('Umber'), Brisance: songs('Indigo') },
+  }),
+  run: (world) =>
+    world.genreMix.execute({
+      kind: 'genre_mix',
+      genreIds: ['rock', 'jazz'],
+      tracksPerSeed: 4,
+      popularity: PopularityMode.POPULAR,
+    }),
+};
+
+const DISCOVER_ARTIST_SEARCH_FALLBACK: Flow = {
+  name: 'Discover Artist with the search fallback on its last artist',
+  input: () => ({
+    artists: ['Xylograph'],
+    similarArtists: ['Zephyrine', 'Quillon'],
+    artistCharts: { Zephyrine: songs('Amber'), Quillon: ['Cobalt Lantern'] },
+    unresolvable: new Set(['Amber Meridian']),
+  }),
+  run: DISCOVER_ARTIST.run,
+};
+
 const FLOWS = [
   ARTIST_MIX_CHARTS,
   ARTIST_MIX_SEARCH_FALLBACK,
+  ARTIST_MIX_LAST_SEED_FALLBACK,
   GENRE_MIX_CHART,
   GENRE_MIX_SEED_ARTIST_FALLBACK,
+  GENRE_MIX_LAST_GENRE_FALLBACK,
   DISCOVER_ARTIST,
+  DISCOVER_ARTIST_SEARCH_FALLBACK,
   DISCOVER_TRACK,
 ];
 
@@ -224,13 +268,28 @@ describe('a 429 during generation', () => {
       ARTIST_MIX_SEARCH_FALLBACK,
       Array<string>(4).fill(QUOTA),
     ],
+    [
+      ARTIST_MIX_LAST_SEED_FALLBACK.name,
+      ARTIST_MIX_LAST_SEED_FALLBACK,
+      Array<string>(2).fill(QUOTA),
+    ],
     [GENRE_MIX_CHART.name, GENRE_MIX_CHART, Array<string>(4).fill(QUOTA)],
     [
       GENRE_MIX_SEED_ARTIST_FALLBACK.name,
       GENRE_MIX_SEED_ARTIST_FALLBACK,
-      [QUOTA, QUOTA, '2 tracks', '2 tracks'],
+      Array<string>(4).fill(QUOTA),
+    ],
+    [
+      GENRE_MIX_LAST_GENRE_FALLBACK.name,
+      GENRE_MIX_LAST_GENRE_FALLBACK,
+      Array<string>(8).fill(QUOTA),
     ],
     [DISCOVER_ARTIST.name, DISCOVER_ARTIST, Array<string>(9).fill(QUOTA)],
+    [
+      DISCOVER_ARTIST_SEARCH_FALLBACK.name,
+      DISCOVER_ARTIST_SEARCH_FALLBACK,
+      Array<string>(9).fill(QUOTA),
+    ],
     [DISCOVER_TRACK.name, DISCOVER_TRACK, Array<string>(5).fill(QUOTA)],
   ])(
     '%s sends nothing to Spotify after it, wherever it lands',
@@ -297,22 +356,131 @@ describe('a quota error with nothing resolved yet', () => {
   );
 });
 
-describe('partial results when the 429 lands mid-fallback', () => {
+describe('a generation interrupted after it had already resolved tracks', () => {
   const flow = GENRE_MIX_SEED_ARTIST_FALLBACK;
-
-  it('Genre Mix keeps what it had already resolved and reports success', async () => {
-    const world = start(flow);
+  const throttleRequest = (
+    world: World,
+    position: number,
+    reply: SimulatedSpotifyReply,
+  ) => {
+    let throttledAt = 0;
     let seen = 0;
-    world.spotify.on(() => seen++ === 2, QUOTA_EXCEEDED, 1);
+    world.spotify.on(
+      () => {
+        if (seen++ !== position) {
+          return false;
+        }
+        throttledAt = Date.now();
+        return true;
+      },
+      reply,
+      1,
+    );
+    return () => throttledAt;
+  };
 
-    const result = await settle(flow.run(world));
+  it('fails with the quota error Spotify caused, not with the tracks it had', async () => {
+    const world = start(flow);
+    throttleRequest(world, 2, QUOTA_EXCEEDED);
 
-    expect(describeOutcome(result)).toBe('2 tracks');
-    expect(world.spotify.calls).toHaveLength(3);
+    await expect(settle(flow.run(world))).resolves.toMatchObject({
+      status: 'rejected',
+      reason: {
+        code: 'SPOTIFY_QUOTA_EXCEEDED',
+        details: {
+          retryAfterSeconds: RETRY_AFTER_SECONDS,
+          retryAfterSource: 'spotify',
+          reason: 'QUOTA_EXCEEDED',
+        },
+      },
+    });
+    expect(world.spotify.requests).toEqual([
+      'search:artist:Zephyrine',
+      'search:track:artist:"Zephyrine"',
+      'search:artist:Quillon',
+    ]);
+  });
+
+  it('fails as rate limited, with the local wait, when the 429 has no Retry-After', async () => {
+    const world = start(flow);
+    throttleRequest(world, 3, {
+      status: 429,
+      body: { error: { status: 429, message: 'Too many requests' } },
+    });
+
+    await expect(settle(flow.run(world))).resolves.toMatchObject({
+      status: 'rejected',
+      reason: {
+        code: 'SPOTIFY_RATE_LIMITED',
+        details: {
+          retryAfterSeconds: DEFAULT_COOLDOWN_SECONDS,
+          retryAfterSource: 'melofuse',
+          reason: 'rate_limit',
+        },
+      },
+    });
+  });
+
+  it('leaves nothing behind that makes the retry after the cooldown shorter', async () => {
+    const world = start(flow);
+    const throttledAt = throttleRequest(world, 2, QUOTA_EXCEEDED);
+    await settle(flow.run(world));
+
+    jest.setSystemTime(throttledAt() + RETRY_AFTER_SECONDS * 1000);
+
+    expect(describeOutcome(await settle(flow.run(world)))).toBe('4 tracks');
+  });
+
+  it('is also interrupted by a 429 that another request received first', async () => {
+    const world = start(flow);
+    const search = world.catalog.searchArtists.getMockImplementation()!;
+    world.spotify.on('search:artist:probe', QUOTA_EXCEEDED, 1);
+    world.catalog.searchArtists.mockImplementation(async (name, limit) => {
+      if (name === 'Quillon') {
+        await search('probe', 1).catch(() => undefined);
+      }
+      return search(name, limit);
+    });
+
     expect(describeOutcome(await settle(flow.run(world)))).toBe(
       'SPOTIFY_QUOTA_EXCEEDED',
     );
-    expect(world.spotify.calls).toHaveLength(3);
+    expect(world.spotify.requests).toEqual([
+      'search:artist:Zephyrine',
+      'search:track:artist:"Zephyrine"',
+      'search:artist:probe',
+    ]);
+  });
+});
+
+describe('a natural shortage of valid candidates', () => {
+  it.each<[string, Flow, WorldInput, string]>([
+    [
+      'Artist Mix with one matching track and an empty search fallback',
+      ARTIST_MIX_LAST_SEED_FALLBACK,
+      { artistCharts: { Zephyrine: ['Amber Lantern'] } },
+      '1 tracks',
+    ],
+    [
+      'Genre Mix with a seed artist that has no tracks',
+      GENRE_MIX_SEED_ARTIST_FALLBACK,
+      {
+        tagArtists: { rock: [{ name: 'Zephyrine' }, { name: 'Quillon' }] },
+        searchTracks: { Zephyrine: songs('Amber'), Quillon: [] },
+      },
+      '2 tracks',
+    ],
+    [
+      'Discover Artist with charts that run out',
+      DISCOVER_ARTIST_SEARCH_FALLBACK,
+      DISCOVER_ARTIST_SEARCH_FALLBACK.input(),
+      '3 tracks',
+    ],
+  ])('%s is still a partial success', async (_name, flow, input, outcome) => {
+    const world = start({ ...flow, input: () => input });
+
+    expect(describeOutcome(await settle(flow.run(world)))).toBe(outcome);
+    expect(world.spotify.violations).toEqual([]);
   });
 });
 
@@ -365,11 +533,7 @@ describe('generation while a cooldown is active', () => {
     },
   );
 
-  // Discover Artist has no entry check: it reaches the catalog for its seed
-  // and, with that seed cached, Last.fm too, before Artist Mix refuses.
-  const flowsThatCheckFirst = FLOWS.filter((flow) => flow !== DISCOVER_ARTIST);
-
-  it.each(flowsThatCheckFirst.map((flow) => [flow.name, flow] as const))(
+  it.each(FLOWS.map((flow) => [flow.name, flow] as const))(
     '%s is refused before any catalog, token or Last.fm work',
     async (_name, flow) => {
       const world = start(flow);
@@ -386,6 +550,64 @@ describe('generation while a cooldown is active', () => {
       }
       expect(world.spotify.getAccessToken).toHaveBeenCalledTimes(tokens);
       expect(lastFmCalls(world)).toBe(0);
+    },
+  );
+});
+
+describe('the catalog token while a cooldown is active', () => {
+  type Call = [string, (world: World) => Promise<unknown>];
+  const calls: Call[] = [
+    ['searchArtists', (world) => world.catalog.searchArtists('Zephyrine', 10)],
+    ['searchTracks', (world) => world.catalog.searchTracks('artist:"Quillon"')],
+    [
+      'resolveTrack',
+      (world) => world.catalog.resolveTrack('Zephyrine', 'Amber Lantern'),
+    ],
+    [
+      'getArtistsByIds',
+      (world) => world.catalog.getArtistsByIds([world.artistId('Zephyrine')]),
+    ],
+    [
+      'getTracksByIds',
+      (world) =>
+        world.catalog.getTracksByIds([
+          world.track('Zephyrine', 'Amber Lantern').id,
+        ]),
+    ],
+  ];
+
+  it.each(calls)('is not requested by %s', async (_name, call) => {
+    const world = start(ARTIST_MIX_CHARTS);
+    const throttledAt = await throttle(world);
+    const sent = world.spotify.calls.length;
+    world.spotify.getAccessToken.mockClear();
+    jest.setSystemTime(throttledAt + 30_000);
+
+    await expect(settle(call(world))).resolves.toMatchObject({
+      status: 'rejected',
+      reason: {
+        code: 'SPOTIFY_QUOTA_EXCEEDED',
+        details: {
+          retryAfterSeconds: RETRY_AFTER_SECONDS - 30,
+          retryAfterSource: 'spotify',
+          reason: 'QUOTA_EXCEEDED',
+        },
+      },
+    });
+    expect(world.spotify.getAccessToken).not.toHaveBeenCalled();
+    expect(world.spotify.calls).toHaveLength(sent);
+  });
+
+  it.each(calls)(
+    'is requested again by %s once the cooldown expires',
+    async (_name, call) => {
+      const world = start(ARTIST_MIX_CHARTS);
+      const throttledAt = await throttle(world);
+      world.spotify.getAccessToken.mockClear();
+      jest.setSystemTime(throttledAt + RETRY_AFTER_SECONDS * 1000);
+
+      expect((await settle(call(world))).status).toBe('fulfilled');
+      expect(world.spotify.getAccessToken).toHaveBeenCalledTimes(1);
     },
   );
 });

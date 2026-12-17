@@ -163,6 +163,9 @@ export class GenerateDiscoverPlaylistUseCase {
     acceptTrack?: TrackAcceptance,
   ): Promise<GeneratedPlaylist> {
     const tracker = new GenerationProgressTracker(onProgress);
+
+    this.quota.assertAvailable();
+
     const catalog = this.catalogs.forMarket(input.market);
     const similarTarget = discoverSimilarTargetForTracks(
       input.targetTrackCount,

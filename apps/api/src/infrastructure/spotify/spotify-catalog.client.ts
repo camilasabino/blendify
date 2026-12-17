@@ -2,10 +2,12 @@ import { Logger } from '@nestjs/common';
 import axios, { type AxiosRequestConfig } from 'axios';
 import {
   recordCacheLookup,
+  recordProviderError,
   recordProviderRetry,
 } from '@/application/services/generation-metrics';
 import { Artist } from '@/domain/artist/artist.entity';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
+import { InvalidProviderResponseError } from '@/domain/errors/invalid-provider-response.error';
 import {
   isFatalCatalogError,
   isSpotifyQuotaError,
@@ -24,10 +26,18 @@ import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { pickResolvedTrack } from './pick-resolved-track';
 import { SpotifyApiClient } from './spotify-api.client';
+import { throwIfSpotifyQuotaBlocked } from './spotify-quota-guard';
+import { isSpotifyQuotaBlocked } from './spotify-rate-limit';
 import {
-  readSpotifyRelease,
-  type SpotifyAlbumRelease,
-} from './spotify-track-release';
+  isSpotifyArtist,
+  isSpotifyTrack,
+  readRecordingCredits,
+  readSearchPage,
+  type SearchPage,
+  type SpotifyArtist,
+  type SpotifyTrack,
+} from './spotify-catalog-payload';
+import { readSpotifyRelease } from './spotify-track-release';
 import {
   hydrateTrack,
   serializeTrack,
@@ -38,30 +48,6 @@ import { InFlightRequests } from './in-flight-requests';
 export interface CatalogTokenSource {
   getAccessToken(): Promise<string>;
   invalidate(token: string): void;
-}
-
-interface SpotifyImage {
-  url: string;
-}
-
-interface SpotifyArtist {
-  id: string;
-  name: string;
-  images?: SpotifyImage[];
-  external_urls?: { spotify?: string };
-}
-
-interface SpotifyTrack {
-  id: string;
-  name: string;
-  duration_ms: number;
-  popularity?: number;
-  explicit?: boolean;
-  uri: string;
-  artists: { id: string; name: string }[];
-  album?: SpotifyAlbumRelease & { name: string; images?: SpotifyImage[] };
-  external_ids?: { isrc?: string | null };
-  external_urls?: { spotify?: string | null };
 }
 
 type CachedArtist = {
@@ -101,7 +87,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     }
 
     const data = await this.request<{
-      artists: { items: SpotifyArtist[] };
+      artists?: { items?: unknown };
     }>('searchArtists', {
       method: 'GET',
       url: '/search',
@@ -113,7 +99,11 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       },
     });
 
-    const artists = (data.artists?.items ?? []).map(mapArtist);
+    const artists = this.readSearchResults(
+      'searchArtists',
+      data?.artists?.items,
+      isSpotifyArtist,
+    ).readable.map(mapArtist);
     await Promise.all([
       this.cache?.setJson(
         key,
@@ -144,7 +134,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     }
 
     const data = await this.request<{
-      tracks: { items: SpotifyTrack[] };
+      tracks?: { items?: unknown };
     }>('searchTracks', {
       method: 'GET',
       url: '/search',
@@ -157,9 +147,11 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       },
     });
 
-    const tracks = (data.tracks?.items ?? [])
-      .filter((item): item is SpotifyTrack => Boolean(item?.id && item?.uri))
-      .map((item) => mapTrack(item));
+    const tracks = this.readSearchResults(
+      'searchTracks',
+      data?.tracks?.items,
+      isSpotifyTrack,
+    ).readable.map((item) => mapTrack(item));
     await this.cache?.setJson(
       key,
       tracks.map(serializeTrack),
@@ -191,7 +183,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
 
     try {
       const data = await this.request<{
-        tracks?: { items?: SpotifyTrack[] };
+        tracks?: { items?: unknown };
       }>('resolveTrack', {
         method: 'GET',
         url: '/search',
@@ -204,23 +196,17 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
         },
       });
 
-      if (!Array.isArray(data?.tracks?.items)) {
-        return null;
-      }
-      const items = data.tracks.items.filter((item): item is SpotifyTrack =>
-        Boolean(item?.id && item?.uri),
+      const page = this.readSearchResults(
+        'resolveTrack',
+        data?.tracks?.items,
+        isSpotifyTrack,
       );
 
       const scoped = expectedArtistId
-        ? items.filter((item) =>
-            item.artists?.some((a) => a.id === expectedArtistId),
+        ? page.readable.filter((item) =>
+            item.artists.some((a) => a.id === expectedArtistId),
           )
-        : items;
-
-      if (scoped.length === 0) {
-        await this.cacheResolution(key, null);
-        return null;
-      }
+        : page.readable;
 
       const tracks = scoped.map((item) => {
         const credited =
@@ -228,15 +214,19 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
             ? item.artists.find((a) => a.id === expectedArtistId)
             : undefined) ?? item.artists[0];
         return mapTrack(item, {
-          id: credited?.id ?? expectedArtistId ?? 'unknown',
-          name: credited?.name ?? artist,
+          id: credited.id,
+          name: credited.name ?? artist,
         });
       });
 
       const picked = pickResolvedTrack(tracks, artist, title, {
         requireArtistNameMatch: !expectedArtistId,
+        unreadableRecordings: page.unreadable.flatMap(readRecordingCredits),
       });
-      await this.cacheResolution(key, picked);
+      // An unreadable item may have been the match, so a miss proves nothing.
+      if (picked || page.unreadable.length === 0) {
+        await this.cacheResolution(key, picked);
+      }
       return picked;
     } catch (error) {
       if (isFatalCatalogError(error)) {
@@ -309,24 +299,54 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
   }
 
   private async fetchArtist(id: string): Promise<Artist> {
-    const data = await this.request<SpotifyArtist>('getArtist', {
+    const data = await this.request<unknown>('getArtist', {
       method: 'GET',
       url: `/artists/${id}`,
     });
+    if (!isSpotifyArtist(data)) {
+      throw new InvalidProviderResponseError('getArtist');
+    }
     const artist = mapArtist(data);
     await this.cacheArtist(artist);
     return artist;
   }
 
   private async fetchTrack(id: string): Promise<Track> {
-    const data = await this.request<SpotifyTrack>('getTrack', {
+    const data = await this.request<unknown>('getTrack', {
       method: 'GET',
       url: `/tracks/${id}`,
       params: this.marketParam(),
     });
+    if (!isSpotifyTrack(data)) {
+      throw new InvalidProviderResponseError('getTrack');
+    }
     const track = mapTrack(data);
     await this.cacheTrack(track);
     return track;
+  }
+
+  private readSearchResults<T>(
+    operation: string,
+    items: unknown,
+    isReadable: (item: unknown) => item is T,
+  ): SearchPage<T> {
+    const page = readSearchPage(items, isReadable);
+    if (!page || (page.readable.length === 0 && page.unreadable.length > 0)) {
+      throw new CatalogUnavailableError({
+        cause: new InvalidProviderResponseError(operation),
+      });
+    }
+
+    this.warnUnreadable(operation, page.unreadable.length);
+    return page;
+  }
+
+  private warnUnreadable(operation: string, count: number): void {
+    if (count > 0) {
+      this.logger.warn(
+        JSON.stringify({ event: 'spotify_items_discarded', operation, count }),
+      );
+    }
   }
 
   private cacheKey(
@@ -374,6 +394,11 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
   }
 
   private async acquireToken(): Promise<string> {
+    if (isSpotifyQuotaBlocked()) {
+      recordProviderError('spotify', 'local_cooldown');
+      throwIfSpotifyQuotaBlocked();
+    }
+
     try {
       return await this.tokens.getAccessToken();
     } catch (error) {
@@ -463,11 +488,7 @@ function mapTrack(
   item: SpotifyTrack,
   preferredArtist?: { id: string; name: string },
 ): Track {
-  const artist = preferredArtist ??
-    item.artists[0] ?? {
-      id: 'unknown',
-      name: 'Unknown',
-    };
+  const artist = preferredArtist ?? item.artists[0];
   return Track.create({
     id: TrackId.create(item.id),
     name: item.name,

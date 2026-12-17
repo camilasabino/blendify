@@ -324,13 +324,13 @@ describe('incomplete and empty responses', () => {
     ['no tracks key', {}],
     ['no items key', { tracks: {} }],
     ['items that are not a list', { tracks: { items: 'unavailable' } }],
-  ])('%s is not remembered as a missing track', async (_, body) => {
+  ])('%s is an unavailable catalog, not a missing track', async (_, body) => {
     const spotify = catalog();
     spotify.on(label, { body }, 1);
 
     await expect(
       resolvedId(spotify, 'Zephyrine', 'Lantern'),
-    ).resolves.toBeNull();
+    ).rejects.toBeInstanceOf(CatalogUnavailableError);
     await expect(resolvedId(spotify, 'Zephyrine', 'Lantern')).resolves.toBe(
       own.id,
     );
@@ -356,11 +356,11 @@ describe('incomplete and empty responses', () => {
       body: { tracks: { items: [spotify.trackJson(orphan)] } },
     });
 
-    const track = await spotify.catalog.resolveTrack('Zephyrine', 'Lantern', {
-      artistId: band.id,
-    });
-
-    expect(track).toBeNull();
+    await expect(
+      spotify.catalog.resolveTrack('Zephyrine', 'Lantern', {
+        artistId: band.id,
+      }),
+    ).rejects.toBeInstanceOf(CatalogUnavailableError);
   });
 
   it('a search with no hits is an empty list', async () => {
