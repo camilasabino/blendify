@@ -270,6 +270,20 @@ describe('Terms of Use acceptance', () => {
       }
     });
 
+    it('does not let an anonymous acceptance stand in for a signed-in account', async () => {
+      const accept = await call('post', '/api/terms/accept')
+        .send({ version: TERMS_VERSION })
+        .expect(201);
+      const anonymous = setCookies(accept)[0].split(';')[0];
+      await call('get', '/api/probe', anonymous).expect(200);
+
+      await call(
+        'get',
+        '/api/probe',
+        `${await sessionCookie('stale')}; ${anonymous}`,
+      ).expect(403);
+    });
+
     it('does not accept a terms cookie as a session', async () => {
       const accept = await call('post', '/api/terms/accept')
         .send({ version: TERMS_VERSION })

@@ -981,3 +981,31 @@ describe('MixPlaylistForm recipe and defaults', () => {
     expect(submit).toHaveAccessibleDescription(expect.stringContaining('≈ 0'))
   })
 })
+
+describe('MixPlaylistForm pasted artists', () => {
+  it('keeps two artists that share a name but not an id', async () => {
+    setAuthState(testUser)
+    stubApi({
+      'GET /api/genres': () => jsonResponse({ genres: [] }),
+      'POST /api/artists/resolve': () =>
+        jsonResponse({
+          artists: [
+            { id: 'nirvana-us', name: 'Nirvana', imageUrl: null },
+            { id: 'nirvana-uk', name: 'Nirvana', imageUrl: null },
+          ],
+          unresolved: [],
+        }),
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<MixPlaylistForm />)
+
+    await user.click(screen.getByRole('button', { name: 'Paste a list of artists' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Paste a list of artists' }),
+      'Nirvana{enter}NIRVANA',
+    )
+    await user.click(screen.getByRole('button', { name: 'Add artists' }))
+
+    expect(await screen.findAllByRole('button', { name: 'Remove Nirvana' })).toHaveLength(2)
+  })
+})

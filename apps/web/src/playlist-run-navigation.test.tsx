@@ -419,6 +419,26 @@ describe("Spotify generation lifecycle boundaries", () => {
   });
 });
 
+describe("Logout during a Spotify generation", () => {
+  it("drops the run at once, without waiting for the server", async () => {
+    const user = userEvent.setup();
+    const { streams } = stubSpotifyApi({
+      "POST /api/auth/logout": () => new Promise<Response>(() => {}),
+    });
+    renderApp("/create/mix");
+    await startJazzMix(user);
+    await goTo(user, "Discover");
+
+    await user.click(
+      screen.getByRole("button", { name: "Account menu: Camila" }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Log out" }));
+
+    expect(streams[0].signal?.aborted).toBe(true);
+    expect(usePlaylistRunStore.getState().run).toBeNull();
+  });
+});
+
 describe("Spotify Discover generation across navigation", () => {
   it("stays visible in the shell and its result is restored on Discover", async () => {
     const user = userEvent.setup();

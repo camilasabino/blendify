@@ -403,3 +403,21 @@ describe('AiIntentResolver', () => {
     });
   });
 });
+
+describe('AiIntentResolver artist identity', () => {
+  it('keeps distinct artist ids that share a display name', async () => {
+    const { catalog, resolver } = createResolver();
+    catalog.searchArtists
+      .mockResolvedValueOnce([artist('nirvana-us', 'Nirvana')])
+      .mockResolvedValueOnce([artist('nirvana-uk', 'Nirvana')]);
+
+    const resolution = await resolver.resolve(
+      intent({ artists: ['Nirvana', 'NIRVANA'] }),
+    );
+
+    expect(resolution).toMatchObject({
+      status: 'resolved',
+      seeds: { artists: [{ id: 'nirvana-us' }, { id: 'nirvana-uk' }] },
+    });
+  });
+});

@@ -239,6 +239,10 @@ async function flush(): Promise<void> {
   }
 }
 
+function publishedRemote(): PublishedPlaylist {
+  return { spotifyId: REMOTE.id, spotifyUrl: REMOTE.url } as PublishedPlaylist;
+}
+
 function spotifyRejection(): SpotifyProviderError {
   return new SpotifyProviderError('SPOTIFY_REQUEST_REJECTED', {
     operation: 'createPlaylist',
@@ -389,6 +393,7 @@ describe('SpotifyPublicationRunner', () => {
       world.store.read
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(settled);
+      world.publish.mockResolvedValue(publishedRemote());
 
       await expect(world.run()).resolves.toEqual({
         outcome: 'reused',
@@ -505,6 +510,7 @@ describe('SpotifyPublicationRunner', () => {
         };
         return Promise.resolve();
       });
+      world.publish.mockResolvedValue(publishedRemote());
 
       await expect(world.run()).rejects.toBeInstanceOf(InProgress);
       expect(world.publish).not.toHaveBeenCalled();

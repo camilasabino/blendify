@@ -68,6 +68,17 @@ describeWithRedis('RedisRequestLimitStore against real Redis', () => {
     await expect(store.hit(key, 1_000)).resolves.toMatchObject({ count: 1 });
   });
 
+  it('does not extend the window on later hits', async () => {
+    const key = `${prefix}:rl`;
+    await store.hit(key, 1_000);
+    await sleep(600);
+
+    const later = await store.hit(key, 1_000);
+
+    expect(later.count).toBe(2);
+    expect(later.resetInMs).toBeLessThanOrEqual(400);
+  });
+
   it('counts concurrent hits exactly once each', async () => {
     const key = `${prefix}:rl`;
     const hits = await Promise.all(

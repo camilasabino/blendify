@@ -959,6 +959,18 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     );
   }
 
+  it('stops the discovery fallbacks once Last.fm is rate limited', async () => {
+    const context = discover({
+      similarTracks: tracks(2),
+      similarArtists: failure('rate_limited', 'artist.getSimilar', 29),
+      targetTrackCount: 2,
+    });
+
+    await context.run();
+
+    expect(context.getTopTracksForArtist).not.toHaveBeenCalled();
+  });
+
   it('keeps valid candidates when a later fallback fails', async () => {
     const context = discover({
       similarTracks: [
@@ -1163,5 +1175,88 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     expect(logged).not.toContain('Charly');
     expect(logged).not.toContain('Pro Required');
     warn.mockRestore();
+  });
+});
+
+describe('GenerateDiscoverPlaylistUseCase seed exclusion across spellings', () => {
+  const BILINGUAL = seedOf('Kino Кино', 'Blood Type');
+
+  it('never returns the seed track when a candidate spells its artist differently', async () => {
+    const { catalog, publish } = spotifyWith([BILINGUAL]);
+    const neighbors = Array.from({ length: 6 }, (_, index) => ({
+      name: `Neighbor Song ${index}`,
+      artistName: `Neighbor ${index}`,
+      playcount: 10_000 - index,
+    }));
+    neighbors.forEach((entry) => publish(entry.artistName, entry.name));
+    const useCase = new GenerateDiscoverPlaylistUseCase(
+      {} as GenerateArtistMixUseCase,
+      {
+        isConfigured: () => true,
+        getSimilarTracks: jest.fn().mockResolvedValue([
+          {
+            name: BILINGUAL.track.title,
+            artistName: 'Kino',
+            playcount: 20_000,
+          },
+          ...neighbors,
+        ]),
+        getSimilarArtists: jest.fn().mockResolvedValue([]),
+        getTopTracksForArtist: jest.fn().mockResolvedValue([]),
+      } as unknown as DiscoveryCatalogPort,
+      { forMarket: () => catalog },
+      { assertAvailable: jest.fn() },
+    );
+
+    const playlist = await useCase.execute({
+      kind: 'discover_track',
+      trackId: BILINGUAL.track.id,
+      track: snapshotOf(BILINGUAL),
+      targetTrackCount: 7,
+      popularity: PopularityMode.BALANCED,
+    });
+
+    expect(catalog.resolveTrack).toHaveBeenCalledWith(
+      'Kino',
+      BILINGUAL.track.title,
+    );
+    expect(playlist.tracks.map((track) => track.id.getValue())).not.toContain(
+      BILINGUAL.track.id,
+    );
+    expect(playlist.tracks).toHaveLength(6);
+  });
+
+  it('never counts the seed artist as one of its own similar artists', async () => {
+    const artistMix = { execute: jest.fn().mockResolvedValue({ kept: true }) };
+    const { catalog, artist } = spotifyWith();
+    const seed = artist(BILINGUAL.artist.name);
+    const names = ['Alisa', 'Akvarium', 'Zoopark'];
+    names.forEach(artist);
+    const useCase = new GenerateDiscoverPlaylistUseCase(
+      artistMix as unknown as GenerateArtistMixUseCase,
+      {
+        isConfigured: () => true,
+        getSimilarArtists: jest
+          .fn()
+          .mockResolvedValue(['Kino', ...names].map((name) => ({ name }))),
+      } as unknown as DiscoveryCatalogPort,
+      { forMarket: () => catalog },
+      { assertAvailable: jest.fn() },
+    );
+
+    await useCase.execute({
+      kind: 'discover_artist',
+      artistId: seed.id,
+      artist: seed,
+      targetTrackCount: 15,
+      popularity: PopularityMode.BALANCED,
+    });
+
+    expect(catalog.searchArtists).toHaveBeenCalledWith('Kino', 10);
+    const [mixInput] = artistMix.execute.mock.calls[0] as [
+      { artistIds: string[] },
+    ];
+    expect(mixInput.artistIds).not.toContain(seed.id);
+    expect(mixInput.artistIds).toHaveLength(3);
   });
 });

@@ -112,6 +112,21 @@ describe('SpotifyPlaylistClient.readPlaylistPresence', () => {
     );
   });
 
+  it.each([{}, { id: '' }, '<html></html>', null])(
+    'does not read the malformed answer %j as present',
+    async (data) => {
+      const raw = jest.fn().mockResolvedValue({ data });
+      const client = new SpotifyPlaylistClient(
+        'user-1',
+        apiWith(jest.fn(), raw),
+      );
+
+      await expect(client.readPlaylistPresence('sp1')).rejects.toThrow(
+        /readPlaylistPresence|invalid/i,
+      );
+    },
+  );
+
   it('treats HTTP 404 as missing and any other failure as an error', async () => {
     const raw = jest.fn().mockRejectedValue({ status: 404 });
     const client = new SpotifyPlaylistClient('user-1', apiWith(jest.fn(), raw));

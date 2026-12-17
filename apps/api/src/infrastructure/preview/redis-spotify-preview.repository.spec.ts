@@ -320,3 +320,19 @@ describe('RedisSpotifyPreviewRepository', () => {
     expect(unavailableConnection().readyClient()).toBeNull();
   });
 });
+
+describe('RedisSpotifyPreviewRepository account deletion', () => {
+  it('drops the previews of a purged owner', async () => {
+    const cache = new RedisCacheService(unavailableConnection(), 'memory');
+    const repository = new RedisSpotifyPreviewRepository(cache);
+    const created = createSpotifyPreview(
+      { ownerUserId: 'user-1', playlist: previewPlaylist() },
+      new Date(),
+    );
+    await repository.create(created, SPOTIFY_PREVIEW_TTL_MS);
+
+    await cache.purgeOwner('user-1');
+
+    await expect(repository.find(created.id)).resolves.toBeNull();
+  });
+});

@@ -73,6 +73,20 @@ describe('OriginCsrfGuard', () => {
     ).toThrow(/not allowed/);
   });
 
+  it('rejects an origin that only starts with the allowed one', () => {
+    expect(() =>
+      guard.canActivate(ctx({ origin: 'http://localhost:5173.evil.example' })),
+    ).toThrow(/not allowed/);
+  });
+
+  it('requires a matching Origin to sign out', () => {
+    expect(() =>
+      guard.canActivate(
+        ctx({ path: '/api/auth/logout', origin: 'https://evil.example' }),
+      ),
+    ).toThrow(/not allowed/);
+  });
+
   it.each([
     '/api/previews/mix',
     '/api/previews/discover',

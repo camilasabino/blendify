@@ -165,6 +165,23 @@ describe('recipe reuse drafts', () => {
   })
 })
 
+describe('discover track request seed', () => {
+  it('keeps the selected track identity and its snapshot', () => {
+    const selected = {
+      id: 'track-1',
+      name: 'Smooth Operator',
+      artistId: 'sade',
+      artistName: 'Sade',
+      albumImageUrl: null,
+      uri: 'spotify:track:track-1',
+      durationMs: 250_000,
+      popularity: 70,
+    }
+
+    expect(discoverTrackRequestSeed(selected)).toEqual(selected)
+  })
+})
+
 describe('recipe artwork overlay', () => {
   const sade = { id: 'sade', name: 'Sade', imageUrl: null as string | null }
   const portrait = 'https://i.scdn.co/image/sade'
