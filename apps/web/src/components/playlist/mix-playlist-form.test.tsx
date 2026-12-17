@@ -667,8 +667,8 @@ describe('MixPlaylistForm generation modes', () => {
       genreIds: ['jazz'],
     })
 
-    expect(screen.getByText('Playlist generated')).toBeVisible()
-    expect(screen.queryByText('Playlist ready')).toBeNull()
+    expect(screen.getByText('Your Fuselist is ready')).toBeVisible()
+    expect(screen.queryByText('Fuselist · not saved yet')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     const songs = screen.getByRole('list', { name: 'Songs in this playlist' })
     expect(within(songs).getByText('So What')).toBeVisible()
@@ -677,7 +677,7 @@ describe('MixPlaylistForm generation modes', () => {
     ).toBeVisible()
     expect(
       screen.getByText(
-        'This playlist is temporary. It stays in this browser tab until you close the tab, create another playlist or connect Spotify.',
+        'This Fuselist is temporary. It stays in this browser tab until you close the tab, create another one or connect Spotify.',
       ),
     ).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Open in Spotify' })).toBeNull()
@@ -810,7 +810,7 @@ describe('MixPlaylistForm after an interrupted Spotify generation', () => {
       await user.click(await screen.findByRole('button', { name: /Jazz/ }))
       await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
       await screen.findByRole('heading', {
-        name: 'Couldn’t create the playlist',
+        name: 'We couldn’t create your Fuselist',
       })
 
       expect(
@@ -918,14 +918,14 @@ describe('MixPlaylistForm recipe and defaults', () => {
 
     await pickRadiohead(user)
     expect(screen.queryByRole('radio', { name: 'Song title A–Z' })).toBeNull()
-    await user.click(screen.getByRole('radio', { name: 'Lesser-known' }))
+    await user.click(screen.getByRole('radio', { name: 'Deep cuts' }))
     await user.click(screen.getByRole('button', { name: 'Advanced' }))
     await user.click(screen.getByRole('radio', { name: 'Song title A–Z' }))
     await user.click(screen.getByRole('button', { name: 'Advanced' }))
     expect(
       screen.getByRole('button', { name: 'Advanced' }),
     ).toHaveAccessibleDescription('No filters · Order: Song title A–Z')
-    expect(within(recipe()).getByText('Lesser-known')).toBeVisible()
+    expect(within(recipe()).getByText('Deep cuts')).toBeVisible()
     expect(within(recipe()).getByText('Song title A–Z')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
@@ -945,7 +945,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
     const user = userEvent.setup()
 
     expect(
-      within(recipe()).getByText('The artists you choose will appear here.'),
+      within(recipe()).getByText('Your artists will come together here.'),
     ).toBeVisible()
     expect(within(recipe()).getByText('≈ 0')).toBeVisible()
     expect(within(recipe()).getByText('of 50 songs')).toBeVisible()
@@ -964,7 +964,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     expect(
-      within(recipe()).getByText('The genres you choose will appear here.'),
+      within(recipe()).getByText('Your genres will come together here.'),
     ).toBeVisible()
   })
 

@@ -63,7 +63,7 @@ describe('SegmentedControl', () => {
         options={[
           { value: 'a', label: 'Popular' },
           { value: 'b', label: 'Balanced' },
-          { value: 'c', label: 'Lesser-known' },
+          { value: 'c', label: 'Deep cuts' },
         ]}
       />,
     )

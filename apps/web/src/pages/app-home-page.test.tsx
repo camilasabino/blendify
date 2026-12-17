@@ -80,7 +80,7 @@ describe('Create home', () => {
       ).toHaveAttribute('href', '/create/mix')
       expect(
         screen.getByRole('link', {
-          name: /Describe the playlist you have in mind/,
+          name: /Tell us what you want to hear/,
         }),
       ).toHaveAttribute('href', '/create/ai')
     })
@@ -93,8 +93,8 @@ describe('Create home', () => {
       ).getAllByRole('link')
       expect(methods.map((method) => method.textContent)).toEqual([
         'MixFuse the artists or genres you love.',
-        'DiscoverStart with one artist or song and explore related music.',
-        'Create with AIDescribe the playlist you have in mind.',
+        'DiscoverFollow one artist or song to the music around it.',
+        'Create with AITell us what you want to hear.',
       ])
       for (const method of methods) {
         expect(method).toHaveClass('group', 'bg-tile', 'hover:bg-tile-hover')

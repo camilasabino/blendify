@@ -104,7 +104,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await page.clock.fastForward('30:00')
 
     await expect(
-      page.getByRole('heading', { name: 'This preview expired' }),
+      page.getByRole('heading', { name: 'This Fuselist expired' }),
     ).toBeVisible()
     await expect(page.getByText(/^Expires in/)).toHaveCount(0)
   })
@@ -118,7 +118,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
     await expect(
-      page.getByRole('heading', { name: 'This preview expired' }),
+      page.getByRole('heading', { name: 'This Fuselist expired' }),
     ).toBeVisible()
   })
 
@@ -164,7 +164,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await expect.poll(() => saves).toBe(1)
 
     await page.clock.fastForward('31:00')
-    await expect(page.getByRole('heading', { name: 'This preview expired' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'This Fuselist expired' })).toHaveCount(0)
     response.open()
 
     await expect(page.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible({
@@ -278,7 +278,7 @@ test.describe('Create with AI preview expiry', () => {
 
     await expect(
       page.getByText(
-        'You can keep listening, but it can no longer be saved or refined.',
+        'You can keep listening, but it can no longer be saved or fine-tuned.',
         { exact: true },
       ),
     ).toBeVisible()
@@ -372,7 +372,7 @@ test.describe('Create with AI preview expiry', () => {
     await page.clock.fastForward('09:00')
 
     await expect(
-      page.getByText('It can no longer be refined or transferred.', { exact: true }),
+      page.getByText('It can no longer be fine-tuned or transferred.', { exact: true }),
     ).toBeVisible()
     await expect(prepare).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeDisabled()

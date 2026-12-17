@@ -363,7 +363,7 @@ describe('SpotifyPreviewResult', () => {
     const { handlers, user } = setup({ phase: 'expired', mayHaveSaved: false })
 
     expect(
-      screen.getByRole('heading', { name: 'This preview expired' }),
+      screen.getByRole('heading', { name: 'This Fuselist expired' }),
     ).toBeVisible()
     expect(
       screen.getAllByText(/the songs may be different/).length,
@@ -378,7 +378,7 @@ describe('SpotifyPreviewResult', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'This preview is no longer available',
+        name: 'This Fuselist is no longer available',
       }),
     ).toBeVisible()
     expect(
@@ -391,23 +391,23 @@ describe('SpotifyPreviewResult', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'This preview is no longer available',
+        name: 'This Fuselist is no longer available',
       }),
     ).toBeVisible()
     expect(
       screen.getAllByText(
-        /can no longer find this preview\. You can generate it again/,
+        /We can’t find this Fuselist anymore\. You can fuse it again/,
       ).length,
     ).toBeGreaterThan(0)
     expect(screen.queryByText(/check your playlists in Spotify/)).toBeNull()
-    expect(screen.queryByText(/kept for about 30 minutes/)).toBeNull()
+    expect(screen.queryByText(/unsaved Fuselists for about 30 minutes/)).toBeNull()
   })
 
   it('shows the generation error next to a restored previous preview', () => {
     setup({ phase: 'idle' }, { generationError: new Error('x') })
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Couldn’t generate a new preview',
+      'We couldn’t create a new Fuselist',
     )
     expect(
       screen.getByRole('button', { name: 'Save to Spotify' }),

@@ -142,7 +142,7 @@ test.describe('Create with AI failure recovery', () => {
     await submitPrompt(page)
     await page.getByRole('button', { name: 'Create Fuselist' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Couldn’t create your playlist' })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'We couldn’t create your Fuselist' })).toBeFocused()
     await expect(page.getByRole('alert')).toHaveText(
       'Spotify isn’t responding right now. Try again in a few minutes.',
     )

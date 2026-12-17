@@ -25,7 +25,7 @@ async function startJazzMix(page: Page, { navigate = true } = {}) {
     .click()
   await page.getByRole('button', { name: /Jazz/ }).click()
   await page.getByRole('button', { name: 'Create Fuselist' }).click()
-  await expect(page.getByText('Generating your playlist')).toBeVisible()
+  await expect(page.getByText('Melofusing your songs')).toBeVisible()
 }
 
 function countRequests(page: Page, path: string): () => number {
@@ -160,14 +160,14 @@ test.describe('Guest leave protection', () => {
     await startJazzMix(page, { navigate: false })
 
     const dialog = page.getByRole('dialog', {
-      name: 'Leave while your playlist is being generated?',
+      name: 'Leave before your Fuselist is ready?',
     })
     await goTo(page, 'Discover')
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Stay on this page' }).click()
     await expect(dialog).toBeHidden()
     await expect(page).toHaveURL(/\/create\/mix$/)
-    await expect(page.getByText('Generating your playlist')).toBeVisible()
+    await expect(page.getByText('Melofusing your songs')).toBeVisible()
 
     await page.goBack()
     await expect(dialog).toBeVisible()
@@ -177,7 +177,7 @@ test.describe('Guest leave protection', () => {
 
     await goTo(page, 'Mix')
     await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
-    await expect(page.getByText('Generating your playlist')).toHaveCount(0)
+    await expect(page.getByText('Melofusing your songs')).toHaveCount(0)
   })
 
   test('uses the browser confirmation before closing the tab during a generation', async ({

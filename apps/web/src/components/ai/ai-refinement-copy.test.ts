@@ -231,7 +231,7 @@ describe('English refinement copy', () => {
       type: 'value',
       label: 'Familiarity',
       from: 'Balanced',
-      to: 'Lesser-known',
+      to: 'Deep cuts',
     })
     expect(
       intentChangeView({ field: 'excludeArtists', added: ['Coldplay'], removed: [] }, t, identityLabel),

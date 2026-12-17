@@ -120,7 +120,7 @@ async function failGeneration(
   await reviewRequest(user)
   await user.click(createButton())
   const heading = await screen.findByRole('heading', {
-    name: 'Couldn’t create your playlist',
+    name: 'We couldn’t create your Fuselist',
   })
   return { user, calls, heading }
 }
@@ -270,7 +270,7 @@ describe('Create with AI generation', () => {
     expect(within(result).getByText('Your Fuselist')).toBeVisible()
     expect(within(result).getByText('20 songs · 1 h')).toBeVisible()
     expect(
-      within(result).getByText('This is a preview. It isn’t saved to Spotify.'),
+      within(result).getByText('This Fuselist isn’t saved to Spotify.'),
     ).toBeVisible()
     const trackList = within(result).getByRole('list', {
       name: 'Songs in this playlist',
@@ -307,7 +307,7 @@ describe('Create with AI generation', () => {
       ),
     ).toBeNull()
     expect(
-      screen.queryByText('Melofuse will create a preview of your playlist.'),
+      screen.queryByText('You’ll see the songs before anything is saved.'),
     ).toBeNull()
     expect(
       within(result).getByRole('button', { name: 'Create another' }),
@@ -354,10 +354,10 @@ describe('Create with AI generation', () => {
     const items = within(unmet).getAllByRole('listitem')
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent(
-      'Songs: You asked for 30 songs; this playlist has 16.',
+      'Songs: You asked for 30 songs; this Fuselist has 16.',
     )
     expect(items[1]).toHaveTextContent(
-      'Length: You asked for about 60 min; this playlist runs 48 min.',
+      'Length: You asked for about 60 min; this Fuselist runs 48 min.',
     )
     expect(unmet.textContent).not.toContain('Happy')
     expect(unmet.textContent).not.toContain('for a long run')
@@ -431,7 +431,7 @@ describe('Create with AI generation', () => {
     })
     expect(screen.getByText('20 songs · 1 h')).toBeVisible()
     expect(
-      screen.getByText('This is a preview. It isn’t saved to Spotify.'),
+      screen.getByText('This Fuselist isn’t saved to Spotify.'),
     ).toBeVisible()
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       'POST /api/ai/sessions',
@@ -706,7 +706,7 @@ describe('Create with AI generation failures', () => {
     )
     expect(createButton()).toBeEnabled()
     expect(
-      screen.queryByRole('heading', { name: 'Couldn’t create your playlist' }),
+      screen.queryByRole('heading', { name: 'We couldn’t create your Fuselist' }),
     ).toBeNull()
   })
 
@@ -786,7 +786,7 @@ describe('Create with AI session restore', () => {
     renderPage()
 
     const heading = await screen.findByRole('heading', {
-      name: 'Couldn’t create your playlist',
+      name: 'We couldn’t create your Fuselist',
     })
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
@@ -1154,7 +1154,7 @@ describe('Create with AI generation copy', () => {
     {
       locale: 'es',
       create: 'Crear Fuselist',
-      hint: 'Melofuse creará una vista previa de tu playlist.',
+      hint: 'Verás las canciones antes de guardar nada.',
       eyebrow: 'Tu Fuselist',
       unmetTitle: 'Algunas preferencias no se pudieron aplicar del todo',
       context: 'El pedido con el que se creó esta vista previa.',
@@ -1165,7 +1165,7 @@ describe('Create with AI generation copy', () => {
     {
       locale: 'pt',
       create: 'Criar Fuselist',
-      hint: 'O Melofuse vai criar uma prévia da sua playlist.',
+      hint: 'Você vê as músicas antes de salvar qualquer coisa.',
       eyebrow: 'Sua Fuselist',
       unmetTitle: 'Algumas preferências não puderam ser aplicadas por completo',
       context: 'O pedido usado para criar esta prévia.',

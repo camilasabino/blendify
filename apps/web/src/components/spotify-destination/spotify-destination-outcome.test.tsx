@@ -37,7 +37,7 @@ describe('SpotifyDestinationOutcome', () => {
   it('accepts a published destination without the newer optional fields', () => {
     renderOutcome({ status: 'published', spotifyUrl: URL, savedToLibrary: false, spotifyId: 'playlist-1', coverUploadFailed: false })
 
-    expect(screen.getByText('The playlist is now in your Spotify account.')).toBeVisible()
+    expect(screen.getByText('It’s a playlist in your Spotify account now. Enjoy the listen.')).toBeVisible()
     expect(screen.queryByText('Couldn’t add the cover.')).toBeNull()
   })
 

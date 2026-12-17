@@ -121,7 +121,7 @@ describe("buildAvailabilitySummary", () => {
         translate,
       ),
     ).toBe(
-      "Some publications couldn’t be confirmed. 1 still in your Spotify library, 1 not in your Spotify library, 1 not reachable on Spotify. 2 kept their previous status.",
+      "Some playlists couldn’t be confirmed. 1 still in your Spotify library, 1 not in your Spotify library, 1 not reachable on Spotify. 2 kept their previous status.",
     );
     expect(
       buildAvailabilitySummary(
@@ -143,7 +143,7 @@ describe("buildAvailabilitySummary", () => {
         },
         translate,
       ),
-    ).toBe("No publications to check. Saved creations stay in Melofuse.");
+    ).toBe('No playlists to check. Your Melofusions stay in Melofuse.');
   });
 });
 
@@ -160,7 +160,7 @@ describe("spotifySelectionNote", () => {
 
   it("says when none of the selection can leave Spotify", () => {
     expect(spotifySelectionNote(3, 0, translate)).toBe(
-      "None of the selected publications can be removed from Spotify.",
+      'None of the selected playlists can be removed from Spotify.',
     );
   });
 });

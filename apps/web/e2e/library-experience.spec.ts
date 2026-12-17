@@ -150,7 +150,7 @@ test.describe('Library experience', () => {
     await page.goto('/library')
     await page.getByRole('button', { name: 'Check availability' }).click()
     const status = page.locator('p[role="status"]')
-    await expect(status).toContainText('Some publications couldn’t be confirmed')
+    await expect(status).toContainText('Some playlists couldn’t be confirmed')
     await expect(status).toContainText('2 kept their previous status')
     await expect(status).not.toHaveText(/^Checked\./)
 

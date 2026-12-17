@@ -135,12 +135,12 @@ describe('empty playlist generation', () => {
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: /Jazz/ }))
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    await screen.findByRole('heading', { name: 'Generating your playlist' })
+    await screen.findByRole('heading', { name: 'Melofusing your songs' })
 
     usePlaylistRunStore.getState().discard()
 
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'Generating your playlist' })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'Melofusing your songs' })).toBeNull()
     })
     expect(streams[0]?.signal?.aborted).toBe(true)
     expect(screen.queryByRole('alert')).toBeNull()

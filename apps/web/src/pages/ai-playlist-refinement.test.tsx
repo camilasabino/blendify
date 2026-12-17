@@ -115,7 +115,7 @@ describe('Create with AI refinement', () => {
     ).toBeNull()
     expect(
       screen.queryByText(
-        'Finish or dismiss the current refinement before saving this playlist.',
+        'Apply or dismiss the proposed changes before saving.',
       ),
     ).toBeNull()
 
@@ -162,7 +162,7 @@ describe('Create with AI refinement', () => {
       screen.queryByRole('textbox', { name: 'What would you like to change?' }),
     ).toBeNull()
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'This playlist was already saved or transferred, so it can’t be refined. Start over to create another version.',
+      'This Fuselist was already saved or transferred, so it can’t be fine-tuned. Start over to create another one.',
     )
     await waitFor(() =>
       expect(
@@ -286,9 +286,9 @@ describe('Create with AI refinement', () => {
     await user.click(submit)
 
     expect(
-      screen.getByRole('button', { name: 'Refining playlist…' }),
+      screen.getByRole('button', { name: 'Fine-tuning…' }),
     ).toBeDisabled()
-    expect(screen.getAllByText('Refining playlist…').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Fine-tuning…').length).toBeGreaterThan(0)
     expect(
       screen.getByRole('list', { name: 'Songs in this playlist' }),
     ).toBeInTheDocument()
@@ -300,7 +300,7 @@ describe('Create with AI refinement', () => {
     ).toBeNull()
     expect(
       screen.getByText(
-        'Finish or dismiss the current refinement before saving this playlist.',
+        'Apply or dismiss the proposed changes before saving.',
       ),
     ).toBeInTheDocument()
     expect(refinementCalls(calls)).toEqual([
@@ -336,12 +336,12 @@ describe('Create with AI refinement', () => {
     ).closest('section') as HTMLElement
     expect(
       within(review).getByText(
-        'Nothing has changed yet. Apply these changes to update your playlist, or cancel to keep your existing playlist.',
+        'Nothing has changed yet. Apply the changes, or cancel to keep your existing Fuselist.',
       ),
     ).toBeInTheDocument()
     expect(within(review).queryByText(/current one/i)).toBeNull()
     expect(within(review).getByText('Familiarity')).toBeInTheDocument()
-    expect(within(review).getByText('Lesser-known')).toBeInTheDocument()
+    expect(within(review).getByText('Deep cuts')).toBeInTheDocument()
     expect(within(review).getByText('Popular')).toBeInTheDocument()
     expect(within(review).getByText('Replacements')).toBeInTheDocument()
     expect(within(review).getByText('“more energetic”')).toBeInTheDocument()
@@ -376,7 +376,7 @@ describe('Create with AI refinement', () => {
       screen.getByRole('button', { name: 'Fine-tune' }),
     ).toBeInTheDocument()
     expect(
-      screen.getAllByText('Changes applied. This is now your current playlist.')
+      screen.getAllByText('Done. Your Fuselist is up to date.')
         .length,
     ).toBeGreaterThan(0)
     await user.click(screen.getByRole('button', { name: 'Show all 20 songs' }))
@@ -589,7 +589,7 @@ describe('Create with AI refinement', () => {
       await waitFor(() =>
         expect(
           screen.getByRole('heading', {
-            name: 'This change needs another try',
+            name: 'Let’s try that another way',
           }),
         ).toHaveFocus(),
       )
@@ -600,7 +600,7 @@ describe('Create with AI refinement', () => {
       ).toBeInTheDocument()
 
       await user.click(
-        screen.getByRole('button', { name: 'Try a different refinement' }),
+        screen.getByRole('button', { name: 'Describe it differently' }),
       )
 
       const reopened = await screen.findByRole('textbox', {
@@ -636,7 +636,7 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
     await user.click(
-      screen.getByRole('button', { name: 'Continue with current playlist' }),
+      screen.getByRole('button', { name: 'Keep this Fuselist' }),
     )
 
     await screen.findByRole('button', { name: 'Prepare transfer' })
@@ -870,7 +870,7 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Finish or dismiss the current refinement before saving this playlist.',
+        'Apply or dismiss the proposed changes before saving.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()

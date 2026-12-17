@@ -49,9 +49,9 @@ test.describe('Spotify generation across navigation', () => {
     await expect(status.getByRole('link', { name: 'View progress' })).toBeVisible()
 
     generation.release()
-    await expect(status.getByText('Your Mix preview is ready · not saved')).toBeVisible()
+    await expect(status.getByText('Your Mix is ready · not saved yet')).toBeVisible()
 
-    await status.getByRole('link', { name: 'View preview' }).click()
+    await status.getByRole('link', { name: 'View Fuselist' }).click()
     await expect(page).toHaveURL(/\/create\/mix$/)
     await expect(
       page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),

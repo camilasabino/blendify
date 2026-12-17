@@ -79,7 +79,7 @@ test.describe('Guest bootstrap and shell', () => {
 
     await expect(page).toHaveURL(/\/create\/discover$/)
     await expect(
-      page.getByRole('heading', { name: 'Start with one artist or song' }),
+      page.getByRole('heading', { name: 'Start with a song or artist you love' }),
     ).toBeVisible()
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
     await expect(page.getByRole('main')).toBeFocused()

@@ -329,8 +329,8 @@ test.describe('Spotify Mix preview and save', () => {
     await expect(status.getByText('Creating your Mix')).toBeVisible()
 
     stream.release()
-    await expect(status.getByText('Your Mix preview is ready · not saved')).toBeVisible()
-    await status.getByRole('link', { name: 'View preview' }).click()
+    await expect(status.getByText('Your Mix is ready · not saved yet')).toBeVisible()
+    await status.getByRole('link', { name: 'View Fuselist' }).click()
     await saveButton(page).click()
     await goTo(page, 'Stats')
     await expect(status.getByText('Saving your Mix to Spotify')).toBeVisible()
@@ -358,9 +358,9 @@ test.describe('Spotify Mix preview and save', () => {
     await page.getByRole('option', { name: 'Sade' }).click()
     await page.getByRole('button', { name: 'Create Fuselist' }).click()
 
-    const dialog = page.getByRole('dialog', { name: 'Replace the unsaved preview?' })
+    const dialog = page.getByRole('dialog', { name: 'Replace your unsaved Fuselist?' })
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Keep preview' }).click()
+    await dialog.getByRole('button', { name: 'Keep Fuselist' }).click()
     await expect(dialog).toHaveCount(0)
     expect(generations).toHaveLength(1)
 
@@ -384,7 +384,7 @@ test.describe('Spotify Mix preview and save', () => {
 
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(
-      page.getByText('Couldn’t generate a new preview. This one is still available.'),
+      page.getByText('We couldn’t create a new Fuselist. This one is still here.'),
     ).toBeVisible()
     await expect(saveButton(page)).toBeEnabled()
   })
@@ -431,7 +431,7 @@ test.describe('Spotify preview expiry', () => {
 
     await page.clock.fastForward('31:00')
 
-    await expect(page.getByRole('heading', { name: 'This preview expired' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'This Fuselist expired' })).toBeVisible()
     await expect(page.getByText(/the songs may be different/).first()).toBeVisible()
     await expect(saveButton(page)).toHaveCount(0)
 

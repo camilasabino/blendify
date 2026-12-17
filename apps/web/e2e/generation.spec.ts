@@ -28,7 +28,7 @@ async function generateJazzMix(
   // The submit handler flips to the working state synchronously, before the
   // mocked network call resolves, so this is observable deterministically as
   // long as the mocked response is gated until we assert it.
-  await expect(page.getByText('Generating your playlist')).toBeVisible()
+  await expect(page.getByText('Melofusing your songs')).toBeVisible()
   generation.release()
 }
 

@@ -158,7 +158,7 @@ describe('Create with AI page', () => {
     await waitFor(() => expect(heading).toHaveFocus())
     const summary = heading.closest('section') as HTMLElement
     expect(within(summary).getByText('Radiohead · Interpol')).toBeVisible()
-    expect(within(summary).getByText('Lesser-known')).toBeVisible()
+    expect(within(summary).getByText('Deep cuts')).toBeVisible()
     expect(within(summary).getByText('Coldplay')).toBeVisible()
     expect(within(summary).getByText('Not used')).toBeVisible()
     expect(within(summary).getByText(/rainy afternoon/)).toBeVisible()
@@ -166,7 +166,7 @@ describe('Create with AI page', () => {
     expect(within(summary).getByRole('button', { name: 'Start over' })).toBeEnabled()
     expect(within(summary).getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
     expect(
-      within(summary).getByText('Melofuse will create a preview of your playlist.'),
+      within(summary).getByText('You’ll see the songs before anything is saved.'),
     ).toBeVisible()
     expect(
       within(summary).getByText('Does it sound right? If not, edit your request.'),
@@ -439,7 +439,7 @@ describe('Create with AI page', () => {
   })
 
   it.each([
-    ['AI_INVALID_OUTPUT', 502, 'Melofuse couldn’t read your request this time. Try again, or rephrase it.'],
+    ['AI_INVALID_OUTPUT', 502, 'We couldn’t make sense of your request this time. Try again, or put it another way.'],
     ['AI_RATE_LIMITED', 429, 'Create with AI is busy right now. Try again in a moment.'],
   ] as const)('keeps %s recoverable with a Retry action', async (code, status, message) => {
     const user = userEvent.setup()
@@ -546,7 +546,7 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Melofuse can’t use this request as written. Try rephrasing it.',
+      'We can’t use this request as written. Try putting it another way.',
     )
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
     expect(promptField()).toHaveFocus()

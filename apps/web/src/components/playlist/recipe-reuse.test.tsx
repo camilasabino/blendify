@@ -87,8 +87,8 @@ describe('recipe reuse forms', () => {
       expect(screen.getByRole('button', { name: 'Remove Missing Artist' })).toBeVisible()
       expect(screen.getByText(/These settings come from a saved recipe/)).toBeVisible()
       expect(screen.getByRole('slider', { name: 'Songs per artist' })).toHaveValue('8')
-      expect(screen.getByRole('radio', { name: 'Lesser-known' })).toBeChecked()
-      expect(screen.getByText(/Target length is 45 minutes/)).toBeVisible()
+      expect(screen.getByRole('radio', { name: 'Deep cuts' })).toBeChecked()
+      expect(screen.getByText(/We’ll aim for about 45 minutes/)).toBeVisible()
       expect(screen.getByRole('button', { name: 'Remove Radiohead' })).toBeVisible()
       expect(calls.some((call) => call.url.includes('/api/previews'))).toBe(false)
       expect(calls.some((call) => call.url.includes('/api/artists'))).toBe(false)
@@ -275,14 +275,14 @@ describe('recipe reuse forms', () => {
     })
     renderMix()
 
-    expect(await screen.findByText(/Target length is 45 minutes/)).toBeVisible()
+    expect(await screen.findByText(/We’ll aim for about 45 minutes/)).toBeVisible()
     fireEvent.change(screen.getByRole('slider', { name: 'Songs per artist' }), {
       target: { value: '6' },
     })
     expect(screen.getByText('Target length removed. The song count is now the limit.')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
-    await screen.findByText(/Couldn’t use Missing Artist/)
+    await screen.findByText(/We couldn’t use Missing Artist/)
     expect(calls.find((call) => call.url === '/api/previews/mix')?.body).toMatchObject({
       tracksPerSeed: 6,
       targetDurationMinutes: null,

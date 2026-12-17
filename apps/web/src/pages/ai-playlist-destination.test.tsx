@@ -129,7 +129,7 @@ describe('Create with AI preview expiry', () => {
 
     expect(
       screen.getAllByText(
-        'This preview has expired. Create a new one to continue.',
+        'This Fuselist has expired. Create a new one to continue.',
       ),
     ).not.toHaveLength(0)
     expect(screen.getByRole('heading', { name: SUGGESTED_TITLE })).toBeVisible()
@@ -153,12 +153,12 @@ describe('Create with AI preview expiry', () => {
 
     expect(
       screen.getByText(
-        'You can keep listening, but it can no longer be saved or refined.',
+        'You can keep listening, but it can no longer be saved or fine-tuned.',
       ),
     ).toBeVisible()
     expect(publishButton()).toBeDisabled()
     expect(publishButton()).toHaveAccessibleDescription(
-      /can no longer be saved or refined/,
+      /can no longer be saved or fine-tuned/,
     )
     expect(
       screen.getByRole('button', { name: 'Fine-tune' }),
@@ -176,7 +176,7 @@ describe('Create with AI preview expiry', () => {
     runOutSessionTime()
 
     expect(
-      screen.getByText('It can no longer be refined or transferred.'),
+      screen.getByText('It can no longer be fine-tuned or transferred.'),
     ).toBeVisible()
     expect(
       screen.getByRole('button', { name: 'Prepare transfer' }),
@@ -194,7 +194,7 @@ describe('Create with AI preview expiry', () => {
 
     runOutSessionTime()
 
-    expect(screen.getByText('It can no longer be refined.')).toBeVisible()
+    expect(screen.getByText('It can no longer be fine-tuned.')).toBeVisible()
     expect(document.body.textContent).not.toMatch(/transferred|Soundiiz/)
     expect(
       screen.getByRole('button', { name: 'Fine-tune' }),
@@ -349,7 +349,7 @@ describe('Create with AI Guest destination', () => {
     expect(screen.getByText(/Transfer prepared for 20 songs/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Edit title' })).toBeNull()
     expect(
-      screen.getByText('This is a preview. It isn’t saved to Spotify.'),
+      screen.getByText('This Fuselist isn’t saved to Spotify.'),
     ).toBeVisible()
   })
 
@@ -471,7 +471,7 @@ describe('Create with AI Spotify destination', () => {
     expect(open).toHaveAttribute('rel', 'noopener noreferrer')
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
     expect(
-      screen.queryByText('This is a preview. It isn’t saved to Spotify.'),
+      screen.queryByText('This Fuselist isn’t saved to Spotify.'),
     ).toBeNull()
     expect(
       screen.getByRole('heading', { name: 'Late night edit' }),
@@ -506,13 +506,13 @@ describe('Create with AI Spotify destination', () => {
 
     expect(
       screen.getByText(
-        'Melofuse will create a private playlist with this title in your Spotify account.',
+        'It’ll be a private playlist with this title in your Spotify account.',
       ),
     ).toBeVisible()
     await user.click(publishButton())
 
     expect(
-      await screen.findByText('The playlist is now in your Spotify account.'),
+      await screen.findByText('It’s a playlist in your Spotify account now. Enjoy the listen.'),
     ).toBeVisible()
     expect(destinationCalls(calls)[0].body).toEqual({
       name: SUGGESTED_TITLE,

@@ -106,7 +106,7 @@ async function generateGuestJazzMix(
   await user.click(await screen.findByRole("radio", { name: "Genres" }));
   await user.click(await screen.findByRole("button", { name: /Jazz/ }));
   await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
-  await screen.findByText("Generating your playlist");
+  await screen.findByText('Melofusing your songs');
   const stream = streams.at(-1)!;
   stream.push({ type: "result", playlist });
   stream.close();
@@ -174,7 +174,7 @@ describe("Guest result persistence", () => {
     expect(
       await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
-    expect(screen.getByText("Playlist generated")).toBeVisible();
+    expect(screen.getByText('Your Fuselist is ready')).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Prepare transfer" }),
     ).toBeVisible();
@@ -266,9 +266,9 @@ describe("Guest result persistence", () => {
 
     await user.click(screen.getByRole("button", { name: /Show settings/ }));
     await user.click(
-      screen.getByRole("button", { name: "Generate new playlist" }),
+      screen.getByRole("button", { name: 'Fuse again' }),
     );
-    await screen.findByText("Generating your playlist");
+    await screen.findByText('Melofusing your songs');
 
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
@@ -335,7 +335,7 @@ describe("Guest result persistence", () => {
 
     await generateGuestJazzMix(user, streams);
 
-    expect(screen.getByText("Playlist generated")).toBeVisible();
+    expect(screen.getByText('Your Fuselist is ready')).toBeVisible();
   });
 });
 
@@ -349,7 +349,7 @@ describe("Guest leave protection", () => {
     await user.click(await screen.findByRole("radio", { name: "Genres" }));
     await user.click(await screen.findByRole("button", { name: /Jazz/ }));
     await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
-    await screen.findByText("Generating your playlist");
+    await screen.findByText('Melofusing your songs');
     expect(warnsBeforeUnload()).toBe(true);
 
     streams[0].push({ type: "result", playlist: playlistWithTransfer });

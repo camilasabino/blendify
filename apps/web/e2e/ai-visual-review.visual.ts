@@ -207,7 +207,7 @@ test.describe('Create with AI visual review', () => {
         seedNotFound: { seedType: 'artist', names: ['Radiohed'] },
       }),
     )
-    await expect(page.getByRole('heading', { name: 'Couldn’t create your playlist' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'We couldn’t create your Fuselist' })).toBeVisible()
     await capture(page, '11-seed-not-found')
   })
 
@@ -456,7 +456,7 @@ test.describe('Create with AI visual review', () => {
       await page.route(REFINE_URL, () => new Promise<void>(() => undefined))
       await textarea.fill('Make it less mainstream')
       await page.getByRole('button', { name: 'Preview changes' }).click()
-      await expect(page.getByRole('button', { name: 'Refining playlist…' })).toBeDisabled()
+      await expect(page.getByRole('button', { name: 'Fine-tuning…' })).toBeDisabled()
       await capture(page, '31-refining')
     })
 
@@ -514,7 +514,7 @@ test.describe('Create with AI visual review', () => {
       )
       await textarea.fill('Keep the Björk songs')
       await page.getByRole('button', { name: 'Preview changes' }).click()
-      await expect(page.getByRole('heading', { name: 'This change needs another try' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Let’s try that another way' })).toBeVisible()
       await capture(page, '36-refinement-clarification')
     })
 
