@@ -526,3 +526,35 @@ describe('GenreTrackCatalogService regions', () => {
     expect(world.discovery.getTopTracksForTag).not.toHaveBeenCalled();
   });
 });
+
+describe('GenreTrackCatalogService collected tracks', () => {
+  async function collected(entries: CatalogTrackCandidate[], needed: number) {
+    const world = createWorld({ charts: { jazz: entries } });
+    const result = await resolve(world, ['jazz'], undefined, needed);
+    return [...result.tracksByGenre.values()].flat();
+  }
+
+  it('drops compilation tracks credited to Various Artists', async () => {
+    const tracks = await collected(
+      [
+        { artistName: 'Various Artists', trackName: 'Compilation Cut' },
+        { artistName: 'Miles Davis', trackName: 'So What' },
+      ],
+      2,
+    );
+
+    expect(tracks.map((track) => track.name)).toEqual(['So What']);
+  });
+
+  it('caps one artist while collecting, so others can still fill the genre', async () => {
+    const tracks = await collected(
+      Array.from({ length: 8 }, (_, index) => ({
+        artistName: 'Prolific',
+        trackName: `Prolific song ${index}`,
+      })),
+      5,
+    );
+
+    expect(tracks).toHaveLength(3);
+  });
+});

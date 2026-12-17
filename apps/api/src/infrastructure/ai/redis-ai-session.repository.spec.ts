@@ -3,10 +3,11 @@ import {
   AI_SESSION_RECORD_VERSION,
   type AiSession,
 } from '@/domain/ai/ai-session';
-import type {
-  CacheWriteOptions,
+import {
   RedisCacheService,
+  type CacheWriteOptions,
 } from '@/infrastructure/cache/redis-cache.service';
+import { unavailableConnection } from '@/application/use-cases/spotify-preview-world.testing';
 import { RedisAiSessionRepository } from './redis-ai-session.repository';
 
 const TOKEN = 'opaque-client-token';
@@ -283,5 +284,23 @@ describe('RedisAiSessionRepository', () => {
       { coordination: true },
       undefined,
     ]);
+  });
+});
+
+describe('RedisAiSessionRepository account deletion', () => {
+  it('drops the sessions of a purged owner and keeps Guest sessions', async () => {
+    const cache = new RedisCacheService(unavailableConnection(), 'memory');
+    const repository = new RedisAiSessionRepository(cache);
+    await repository.save(
+      'owned',
+      { ...SESSION, ownerUserId: 'user-1' },
+      60_000,
+    );
+    await repository.save('guest', SESSION, 60_000);
+
+    await cache.purgeOwner('user-1');
+
+    await expect(repository.find('owned')).resolves.toBeNull();
+    await expect(repository.find('guest')).resolves.not.toBeNull();
   });
 });

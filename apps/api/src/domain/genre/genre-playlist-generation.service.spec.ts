@@ -144,3 +144,24 @@ describe('GenrePlaylistGenerationService', () => {
     expect(result.allocation.get('pop')).toBe(5);
   });
 });
+
+describe('GenrePlaylistGenerationService track limit', () => {
+  it('never returns more than 50 tracks', () => {
+    const tracksByGenre = new Map(
+      Array.from({ length: 6 }, (_, genre) => [
+        `genre-${genre}`,
+        Array.from({ length: 10 }, (_, index) =>
+          track(`artist-${genre}-${index}`, `Song ${genre}-${index}`),
+        ),
+      ]),
+    );
+
+    const result = new GenrePlaylistGenerationService().generate({
+      tracksByGenre,
+      tracksPerSeed: 10,
+      orderMode: TrackOrderMode.ARTIST,
+    });
+
+    expect(result.tracks).toHaveLength(50);
+  });
+});

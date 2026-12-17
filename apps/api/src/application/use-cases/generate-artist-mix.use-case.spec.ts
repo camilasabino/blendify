@@ -8,6 +8,7 @@ import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
+import { ARTIST_MIX_WORK_POLICY } from './artist-mix-work-policy';
 
 function makeTrack(
   extra: Partial<Parameters<typeof Track.create>[0]> = {},
@@ -197,5 +198,76 @@ describe('GenerateArtistMixUseCase', () => {
     ).rejects.toMatchObject({ code: 'SPOTIFY_QUOTA_EXCEEDED' });
 
     expect(context.forMarket).not.toHaveBeenCalled();
+  });
+});
+
+describe('GenerateArtistMixUseCase selected identity', () => {
+  it('keeps two selected homonyms with distinct ids as separate seeds', async () => {
+    const context = setup();
+    context.searchTracks.mockResolvedValue(
+      ['nirvana-us', 'nirvana-uk'].map((artistId) =>
+        makeTrack({
+          id: TrackId.create(`${artistId}-track`),
+          uri: `spotify:track:${artistId}-track`,
+          name: `Song by ${artistId}`,
+          artistId: ArtistId.create(artistId),
+          artistName: 'Nirvana',
+        }),
+      ),
+    );
+
+    const result = await context.useCase.execute({
+      kind: 'artist_mix',
+      artistIds: ['nirvana-us', 'nirvana-uk'],
+      artists: [
+        { id: 'nirvana-us', name: 'Nirvana' },
+        { id: 'nirvana-uk', name: 'Nirvana' },
+      ],
+      tracksPerSeed: 1,
+      popularity: PopularityMode.BALANCED,
+    });
+
+    expect(result.seeds.map((seed) => seed.id)).toEqual([
+      'nirvana-us',
+      'nirvana-uk',
+    ]);
+    expect(
+      result.tracks.map((track) => track.artistId.getValue()).sort(),
+    ).toEqual(['nirvana-uk', 'nirvana-us']);
+  });
+
+  it('scopes coverage-first chart resolution to the selected artist id', async () => {
+    const resolveTrack = jest.fn().mockResolvedValue(makeTrack());
+    const catalog = {
+      resolveTrack,
+      searchTracks: jest.fn().mockResolvedValue([]),
+    } as unknown as CatalogProviderPort;
+    const useCase = new GenerateArtistMixUseCase(
+      { forMarket: () => catalog },
+      { assertAvailable: jest.fn() },
+      {
+        isConfigured: () => true,
+        getTopTracksForArtist: jest
+          .fn()
+          .mockResolvedValue([
+            { artistName: 'Sade', trackName: 'Smooth Operator' },
+          ]),
+      } as unknown as DiscoveryCatalogPort,
+    );
+
+    await useCase.execute(
+      {
+        kind: 'artist_mix',
+        artistIds: ['artist-1'],
+        artists: [{ id: 'artist-1', name: 'Sade' }],
+        tracksPerSeed: 1,
+        popularity: PopularityMode.BALANCED,
+      },
+      { workPolicy: ARTIST_MIX_WORK_POLICY.COVERAGE_FIRST_BOUNDED },
+    );
+
+    expect(resolveTrack).toHaveBeenCalledWith('Sade', 'Smooth Operator', {
+      artistId: 'artist-1',
+    });
   });
 });

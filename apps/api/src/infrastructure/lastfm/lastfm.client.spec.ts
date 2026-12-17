@@ -364,6 +364,53 @@ describe('LastFmClient tag discovery', () => {
     expect(setJson).not.toHaveBeenCalled();
   });
 
+  it('reads a list that Last.fm collapsed into a single object', async () => {
+    const node = { name: 'Crudo', artist: { name: 'Charly García' } };
+
+    get.mockResolvedValue({
+      data: { similarartists: { artist: { name: 'Neighbor' } } },
+    });
+    await expect(
+      client().getSimilarArtists('Soda Stereo'),
+    ).resolves.toMatchObject([{ name: 'Neighbor' }]);
+
+    get.mockResolvedValue({ data: { tracks: { track: node } } });
+    await expect(client().getTopTracksForTag('rock')).resolves.toMatchObject([
+      { trackName: 'Crudo', artistName: 'Charly García' },
+    ]);
+
+    get.mockResolvedValue({ data: { similartracks: { track: node } } });
+    await expect(
+      client().getSimilarTracks('Soda Stereo', 'Persiana Americana'),
+    ).resolves.toMatchObject([{ name: 'Crudo' }]);
+  });
+
+  it('discards a chart entry that names no artist', async () => {
+    get.mockResolvedValue({
+      data: {
+        tracks: {
+          track: [
+            { name: 'Orphan' },
+            { name: 'Crudo', artist: { name: 'Charly García' } },
+          ],
+        },
+      },
+    });
+
+    const tracks = await client().getTopTracksForTag('rock');
+
+    expect(tracks.map((track) => track.trackName)).toEqual(['Crudo']);
+  });
+
+  it('does not treat a non-numeric error field as a successful answer', async () => {
+    get.mockResolvedValue({ data: { error: '29', message: 'Rate limited' } });
+
+    await expect(
+      client().getSimilarArtists('Soda Stereo'),
+    ).rejects.toMatchObject({ category: 'invalid_response' });
+    expect(setJson).not.toHaveBeenCalled();
+  });
+
   it('keeps a legitimate empty chart distinct from a provider failure', async () => {
     get.mockResolvedValue({ data: { similarartists: { artist: [] } } });
 

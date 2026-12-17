@@ -666,6 +666,27 @@ describe('Spotify preview use cases', () => {
       expect(world.users.findById).not.toHaveBeenCalled();
     });
 
+    it('keeps an unsettled publication on record after the preview expires', async () => {
+      const world = createPreviewWorld();
+      const preview = await createPreview(world);
+      deferredPublish(world);
+      const command = {
+        previewId: preview.previewId,
+        userId: OWNER.id,
+        ...SAVE,
+      };
+      void world.save.execute(command);
+      await flush();
+
+      jest.setSystemTime(Date.now() + SPOTIFY_PREVIEW_TTL_MS + 1);
+
+      const state = await world.get.execute({
+        previewId: preview.previewId,
+        userId: OWNER.id,
+      });
+      expect(state.destination).toMatchObject({ status: 'publish_incomplete' });
+    });
+
     it('coordinates concurrent saves so only one reaches Spotify', async () => {
       const world = createPreviewWorld();
       const preview = await createPreview(world);

@@ -510,3 +510,30 @@ describe('SpotifyTokenService', () => {
     });
   });
 });
+
+describe('SpotifyTokenService isolation between users', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('refreshes each user separately when their calls overlap', async () => {
+    let issued = 0;
+    const { credentials, post, service } = setup(() => {
+      issued += 1;
+      return Promise.resolve(
+        tokenReply({ access_token: `access-for-${issued}` }),
+      );
+    });
+    credentials.connect('user-1');
+    credentials.connect('user-2');
+    const tokens = service();
+
+    const [first, second] = await Promise.all([
+      tokens.getValidAccessToken('user-1'),
+      tokens.getValidAccessToken('user-2'),
+    ]);
+
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(first).not.toBe(second);
+    expect(credentials.rows.get('user-1')?.accessToken).toBe(first);
+    expect(credentials.rows.get('user-2')?.accessToken).toBe(second);
+  });
+});

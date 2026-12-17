@@ -133,6 +133,22 @@ describe('thin application use cases', () => {
     expect(del).toHaveBeenCalledWith('playlist-1');
   });
 
+  it('RemovePlaylistFromLibraryUseCase keeps another user creation', async () => {
+    const del = jest.fn();
+    const playlists = {
+      findById: jest.fn().mockResolvedValue(makePlaylist()),
+      delete: del,
+    } as unknown as PlaylistRepositoryPort;
+
+    await expect(
+      new RemovePlaylistFromLibraryUseCase(playlists).execute(
+        'user-2',
+        'playlist-1',
+      ),
+    ).rejects.toMatchObject({ code: 'PLAYLIST_NOT_FOUND' });
+    expect(del).not.toHaveBeenCalled();
+  });
+
   it('RemovePlaylistFromLibraryUseCase rejects foreign playlists', async () => {
     const playlists = {
       findById: jest.fn().mockResolvedValue(null),

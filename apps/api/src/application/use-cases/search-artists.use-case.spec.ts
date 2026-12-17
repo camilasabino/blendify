@@ -52,6 +52,16 @@ describe('SearchArtistsUseCase', () => {
     expect(forMarket).toHaveBeenCalledWith('AR');
   });
 
+  it('keeps distinct artist ids that share a display name', async () => {
+    searchArtists
+      .mockResolvedValueOnce([makeArtist('a1', 'Nirvana')])
+      .mockResolvedValueOnce([makeArtist('a2', 'Nirvana')]);
+
+    await expect(
+      useCase.resolveNames(['Nirvana', 'NIRVANA']),
+    ).resolves.toMatchObject({ artists: [{ id: 'a1' }, { id: 'a2' }] });
+  });
+
   it('reports every name when none has a valid match', async () => {
     searchArtists
       .mockResolvedValueOnce([makeArtist('a1', 'Unrelated')])

@@ -2138,6 +2138,42 @@ describe('Create with AI sessions over HTTP', () => {
       expect(world.soundiiz.createTransfer).toHaveBeenCalledTimes(2);
     });
 
+    it('prepares a new transfer when a different partial selection is requested', async () => {
+      const sessionKey = await generatedSession();
+
+      await transfer(sessionKey, {
+        name: 'Mix',
+        trackSelection: [{ position: 1, trackId: 'r1' }],
+      }).expect(200);
+      const second = await transfer(sessionKey, {
+        name: 'Mix',
+        trackSelection: [{ position: 2, trackId: 'r2' }],
+      }).expect(200);
+
+      expect(AiSessionStateSchema.parse(second.body).destination).toMatchObject(
+        {
+          positions: [2],
+        },
+      );
+      expect(world.soundiiz.createTransfer).toHaveBeenCalledTimes(2);
+    });
+
+    it('reuses a transfer that was prepared while waiting for the claim', async () => {
+      const sessionKey = await generatedSession();
+      const [[storageKey, generated]] = [...world.stored];
+      await transfer(sessionKey, { name: 'Mix' }).expect(200);
+      const prepared = world.stored.get(storageKey)!;
+      world.stored.set(storageKey, generated);
+      world.sessions.acquireDestinationClaim.mockImplementationOnce(() => {
+        world.stored.set(storageKey, prepared);
+        return Promise.resolve('claim-late');
+      });
+
+      await transfer(sessionKey, { name: 'Mix' }).expect(200);
+
+      expect(world.soundiiz.createTransfer).toHaveBeenCalledTimes(1);
+    });
+
     it('rejects a selection outside the session result without calling Soundiiz', async () => {
       const sessionKey = await generatedSession();
 
