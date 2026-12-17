@@ -148,6 +148,35 @@ describe('public route metadata', () => {
     expect(graph[0]).toEqual(landingStructuredData('en')['@graph'][0])
   })
 
+  it.each(LOCALES)(
+    'defines Melofuse in the landing description for %s without coined terms or access promises',
+    (locale) => {
+      applyRouteMetadata('/', locale)
+      const description = meta('name', 'description') ?? ''
+
+      expect(description).toMatch(/^(O )?Melofuse (is|es|é) /)
+      expect(description).toMatch(/playlists?/i)
+      expect(description).toMatch(/Spotify/)
+      expect(description.length).toBeLessThanOrEqual(160)
+      expect(description).not.toMatch(/Fuselist|Melofusi|Melofus(er|ed)|Guest|Soundiiz|\bfree\b|gratuit/i)
+      expect(meta('property', 'og:description')).toBe(description)
+      expect(meta('name', 'twitter:description')).toBe(description)
+      expect(webApplicationStructuredData(locale).description).toBe(description)
+    },
+  )
+
+  it.each(LOCALES)('names Melofuse a playlist builder in the landing title for %s', (locale) => {
+    applyRouteMetadata('/', locale)
+    const title = DOCUMENT_TITLE[locale]
+
+    expect(title).toMatch(/^Melofuse — (Playlist builder|Creador de playlists|Criador de playlists) /)
+    expect(title).toMatch(/Spotify$/)
+    expect(title).not.toMatch(/generat|generad|gerad/i)
+    expect(document.title).toBe(title)
+    expect(meta('property', 'og:title')).toBe(title)
+    expect(meta('name', 'twitter:title')).toBe(title)
+  })
+
   it('keeps structured data factual', () => {
     const data = webApplicationStructuredData('en')
 
