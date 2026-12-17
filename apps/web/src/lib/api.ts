@@ -399,10 +399,10 @@ export const api = {
     }>(`/api/artists/similar?${params.toString()}`);
   },
 
-  resolveArtists: (names: string[]) =>
+  resolveArtists: (names: string[], origin?: "suggestion") =>
     request<{ artists: Artist[]; unresolved?: string[] }>("/api/artists/resolve", {
       method: "POST",
-      body: { names },
+      body: { names, origin },
     }),
 
   lookupRecipeArtwork: async (

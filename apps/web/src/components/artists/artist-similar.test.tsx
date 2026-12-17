@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api, type Artist } from '@/lib/api'
+import { jsonResponse, stubApi } from '@/test/app-harness'
 import { ArtistSimilarSuggestions } from './artist-similar'
 
 const billEvans: Artist = {
@@ -10,7 +12,7 @@ const billEvans: Artist = {
   externalUrl: 'https://open.spotify.com/artist/artist-1',
 }
 
-function renderSuggestions() {
+function renderSuggestions(onSelect = vi.fn()) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -19,7 +21,7 @@ function renderSuggestions() {
       <ArtistSimilarSuggestions
         selected={[billEvans]}
         max={12}
-        onSelect={vi.fn()}
+        onSelect={onSelect}
       />
     </QueryClientProvider>,
   )
@@ -58,5 +60,65 @@ describe('Last.fm credit on similar-artist suggestions', () => {
       'No suggestions yet. Try another artist from your list.',
     )
     expect(screen.getByRole('link', { name: /Last\.fm/ })).toBeVisible()
+  })
+})
+
+describe('adding a similar-artist suggestion', () => {
+  const chetBaker: Artist = {
+    id: 'artist-2',
+    name: 'Chet Baker',
+    imageUrl: null,
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  async function addSuggestion(response: {
+    artists: Artist[]
+    unresolved: string[]
+  }) {
+    const { calls } = stubApi({
+      'GET /api/artists/similar': () =>
+        jsonResponse({
+          artists: [{ name: 'Chet Baker' }],
+          hasMore: false,
+          source: 'lastfm',
+        }),
+      'POST /api/artists/resolve': () => jsonResponse(response),
+    })
+    const onSelect = vi.fn()
+    renderSuggestions(onSelect)
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Add Chet Baker' }),
+    )
+    return { calls, onSelect }
+  }
+
+  it('asks the API to resolve the name as a suggestion', async () => {
+    const { calls, onSelect } = await addSuggestion({
+      artists: [chetBaker],
+      unresolved: [],
+    })
+
+    await vi.waitFor(() => expect(onSelect).toHaveBeenCalledWith(chetBaker))
+    expect(
+      calls
+        .filter((call) => call.method === 'POST')
+        .map((call) => call.body),
+    ).toEqual([{ names: ['Chet Baker'], origin: 'suggestion' }])
+  })
+
+  it('adds nothing and shows the existing error when the API drops it', async () => {
+    const { onSelect } = await addSuggestion({
+      artists: [],
+      unresolved: ['Chet Baker'],
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t add that artist. Try searching for them instead.',
+    )
+    expect(onSelect).not.toHaveBeenCalled()
   })
 })

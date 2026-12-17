@@ -219,7 +219,7 @@ export function ArtistSimilarSuggestions({
 
   const resolveMutation = useMutation({
     mutationFn: async (name: string) => {
-      const { artists } = await api.resolveArtists([name])
+      const { artists } = await api.resolveArtists([name], 'suggestion')
       return artists[0] ?? null
     },
     onMutate: () => setResolveError(null),
@@ -289,7 +289,9 @@ export function ArtistSimilarSuggestions({
         </FieldError>
       ) : null}
 
-      {resolveError ? <FieldError>{resolveError}</FieldError> : null}
+      {resolveError ? (
+        <FieldError role="alert">{resolveError}</FieldError>
+      ) : null}
 
       {!similarQuery.isLoading && suggestions.length === 0 ? (
         <p className="text-ink-muted">{emptyLabel}</p>

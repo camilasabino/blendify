@@ -79,11 +79,31 @@ export function pickUnambiguousArtist(
   query: string,
   candidates: readonly Artist[],
 ): Artist | undefined {
-  const sameName = candidates.filter((candidate) =>
-    artistNamesMatch(candidate.name, query),
+  return onlyArtist(
+    candidates.filter((candidate) => artistNamesMatch(candidate.name, query)),
   );
-  const ids = new Set(sameName.map((candidate) => candidate.id.getValue()));
-  return ids.size === 1 ? sameName[0] : undefined;
+}
+
+/**
+ * For a suggested name the user clicked without seeing which Spotify artist it
+ * stands for: aliases count, but homonyms identify none, at either tier.
+ */
+export function pickSuggestedArtist(
+  query: string,
+  candidates: readonly Artist[],
+): Artist | undefined {
+  if (candidates.some((candidate) => artistNamesMatch(candidate.name, query))) {
+    return pickUnambiguousArtist(query, candidates);
+  }
+
+  return onlyArtist(
+    candidates.filter((candidate) => isArtistAlias(query, candidate.name)),
+  );
+}
+
+function onlyArtist(matches: readonly Artist[]): Artist | undefined {
+  const ids = new Set(matches.map((candidate) => candidate.id.getValue()));
+  return ids.size === 1 ? matches[0] : undefined;
 }
 
 function isArtistAlias(query: string, candidateName: string): boolean {
