@@ -119,6 +119,22 @@ describe('leaving a form with unsaved changes after a deploy', () => {
     await waitFor(() => expect(reloadPage).toHaveBeenCalledTimes(1))
   })
 
+  it('never holds a log out, even with unsaved changes and a missing page', async () => {
+    const user = userEvent.setup()
+    stubApi({
+      'GET /api/genres': () => jsonResponse({ genres: [] }),
+      'POST /api/auth/logout': () => jsonResponse({ ok: true }),
+    })
+    const { router } = renderWithProviders(<App />, { route: '/create/discover' })
+    await dirtyTheDiscoverForm(user)
+
+    await user.click(screen.getByRole('button', { name: 'Account menu: Camila' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
+
+    expect(router.state.location.pathname).toBe('/create')
+    expect(screen.queryByRole('heading', { name: 'We couldn’t open that page' })).toBeNull()
+  })
+
   it('does not guard a page without changes', async () => {
     const user = userEvent.setup()
     stubApi({ 'GET /api/genres': () => jsonResponse({ genres: [] }) })

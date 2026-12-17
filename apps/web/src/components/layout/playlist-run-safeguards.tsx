@@ -24,9 +24,12 @@ export function PlaylistRunSafeguards() {
   useUnloadWarning(isRunBusy(run) || isResultUnsaved || isPreparingTransfer)
 
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
+    ({ currentLocation, nextLocation, historyAction }) =>
       currentLocation.pathname !== nextLocation.pathname &&
-      (isGuestRunActive || (hasUnsavedWork() && !areRoutesVerified())),
+      (isGuestRunActive ||
+        (historyAction !== 'REPLACE' &&
+          hasUnsavedWork() &&
+          !areRoutesVerified())),
   )
   const isBlocked = blocker.state === 'blocked'
   const isUpdateUnreachable = useRoutePreflight(blocker, !isGuestRunActive)
