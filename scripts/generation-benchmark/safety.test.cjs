@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { after, before, describe, it } = require('node:test');
@@ -101,11 +102,13 @@ function fakeTransport(behave = () => undefined) {
       status,
       statusText: String(status),
       headers: override?.headers ?? {},
-      data:
+      // Axios adapters return the raw body; JSON is parsed after them.
+      data: JSON.stringify(
         override?.data ??
-        (lastfm
-          ? lastfmBody(config.params.method)
-          : spotifyBody(config.url, config.params ?? {})),
+          (lastfm
+            ? lastfmBody(config.params.method)
+            : spotifyBody(config.url, config.params ?? {})),
+      ),
     };
     if (status >= 400) {
       throw new AxiosError(
@@ -204,6 +207,98 @@ describe('guard', () => {
   }
 });
 
+describe('guard behind the real axios http adapter, loopback server', () => {
+  let server;
+  let reply;
+  let received;
+
+  before(async () => {
+    server = http.createServer((request, response) => {
+      received += 1;
+      response.writeHead(reply.status, { 'content-type': reply.type });
+      response.end(reply.body);
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  });
+  after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+
+  function setup(status, body, type = 'application/json') {
+    received = 0;
+    reply = { status, body, type };
+    const axios = requireFromApi('axios');
+    const send = axios.getAdapter('http');
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const guard = createGuard({
+      // The url must be replaced: axios ignores baseURL when url is absolute.
+      transport: (config) =>
+        send({ ...config, baseURL: undefined, url: origin, proxy: false }),
+    });
+    const client = axios.create({ adapter: guard.adapter });
+    return {
+      guard,
+      lastfm: () => client.get('https://ws.audioscrobbler.com/2.0/'),
+      spotify: () => client.get('https://api.spotify.com/v1/search'),
+    };
+  }
+
+  const rateLimited = JSON.stringify({
+    error: 29,
+    message: 'Rate Limit Exceeded',
+  });
+
+  for (const status of [200, 400, 503]) {
+    it(`stops on the first error 29 delivered with HTTP ${status}`, async () => {
+      const { guard, lastfm } = setup(status, rateLimited);
+      await lastfm().catch(() => undefined);
+
+      assert.equal(received, 1);
+      assert.equal(guard.stopReason(), 'lastfm_rate_limited');
+    });
+  }
+
+  it('sends nothing to either provider after error 29', async () => {
+    const { guard, lastfm, spotify } = setup(200, rateLimited);
+    await lastfm();
+
+    await assert.rejects(lastfm(), { code: 'BENCHMARK_STOPPED' });
+    await assert.rejects(spotify(), { code: 'BENCHMARK_STOPPED' });
+    assert.equal(received, 1);
+    assert.deepEqual(guard.used(), { spotify: 0, lastfm: 1 });
+  });
+
+  it('leaves the body for axios to parse', async () => {
+    const { lastfm } = setup(200, rateLimited);
+    const response = await lastfm();
+
+    assert.deepEqual(response.data, JSON.parse(rateLimited));
+  });
+
+  for (const [name, body, type] of [
+    ['another error code', JSON.stringify({ error: 6 }), 'application/json'],
+    ['29 outside the error field', '{"playcount":29}', 'application/json'],
+    ['a body that is not JSON', '<html>error 29</html>', 'text/html'],
+    ['an empty body', '', 'text/plain'],
+    ['a null body', 'null', 'application/json'],
+  ]) {
+    it(`does not stop on ${name}`, async () => {
+      const { guard, lastfm } = setup(200, body, type);
+      await lastfm();
+
+      assert.equal(guard.stopReason(), null);
+    });
+  }
+
+  it('does not read error 29 from a Spotify body', async () => {
+    const { guard, spotify } = setup(200, rateLimited);
+    await spotify();
+
+    assert.equal(guard.stopReason(), null);
+  });
+});
+
 describe('full harness on the real product code, simulated providers', () => {
   before(buildApi);
   after(removeBuild);
@@ -271,13 +366,22 @@ describe('full harness on the real product code, simulated providers', () => {
   });
 
   it('stops on Last.fm error 29, its rate limit inside a 200', async () => {
-    const fake = fakeTransport(({ provider }) =>
-      provider === 'lastfm' ? { data: { error: 29 } } : undefined,
-    );
+    let sentBefore = null;
+    const fake = fakeTransport(({ provider }) => {
+      if (provider !== 'lastfm') {
+        return undefined;
+      }
+      sentBefore ??= fake.seen.length;
+      return { data: { error: 29 } };
+    });
     const { report } = await run(fake);
+    await settle(1_500);
 
     assert.equal(report.stopReason, 'lastfm_rate_limited');
     assert.equal(fake.count('lastfm'), 1);
+    assert.equal(fake.seen.length, sentBefore);
+    assert.equal(report.scenarios.length, 1);
+    assert.equal(report.scenarios[0].outcome, 'interrupted');
   });
 
   it('survives one 5xx and counts its retry against the budget', async () => {
