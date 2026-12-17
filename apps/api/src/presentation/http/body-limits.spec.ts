@@ -1,5 +1,6 @@
 import express from 'express';
 import request from 'supertest';
+import { LoopbackServers } from './loopback.testing';
 import {
   BODY_LIMITS,
   bodyLimitFor,
@@ -15,6 +16,12 @@ function app() {
   });
   return server;
 }
+
+const servers = new LoopbackServers();
+
+afterEach(async () => {
+  await servers.closeAll();
+});
 
 function jsonOfSize(bytes: number): string {
   return JSON.stringify({ data: 'x'.repeat(bytes) });
@@ -74,7 +81,7 @@ describe('bodyLimitFor', () => {
 
 describe('createBodyParser', () => {
   it('accepts bodies within the route limit', async () => {
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/previews/abc123/save')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(450_000))
@@ -82,7 +89,7 @@ describe('createBodyParser', () => {
   });
 
   it('rejects oversized bodies with the normalized envelope', async () => {
-    const res = await request(app())
+    const res = await request(await servers.serve(app()))
       .post('/api/artists/resolve')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(17_000))
@@ -95,7 +102,7 @@ describe('createBodyParser', () => {
   });
 
   it('rejects cover payloads above the Spotify generation limit', async () => {
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/previews/abc123/save')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(530_000))
@@ -103,17 +110,17 @@ describe('createBodyParser', () => {
   });
 
   it('accepts AI publish cover payloads above the default limit', async () => {
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/ai/sessions/abc123/publish')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(450_000))
       .expect(200);
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/ai/sessions/abc123/publish')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(530_000))
       .expect(413);
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/ai/sessions/abc123/transfer')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(17_000))
@@ -121,17 +128,17 @@ describe('createBodyParser', () => {
   });
 
   it('keeps public generation on the smaller profile', async () => {
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/generate/mix')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(30_000))
       .expect(200);
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/generate/discover')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(33_000))
       .expect(413);
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/previews/discover')
       .set('Content-Type', 'application/json')
       .send(jsonOfSize(33_000))
@@ -139,7 +146,7 @@ describe('createBodyParser', () => {
   });
 
   it('applies the default limit to urlencoded bodies', async () => {
-    await request(app())
+    await request(await servers.serve(app()))
       .post('/api/anything')
       .type('form')
       .send(`data=${'x'.repeat(17_000)}`)
@@ -147,7 +154,7 @@ describe('createBodyParser', () => {
   });
 
   it('normalizes malformed JSON', async () => {
-    const res = await request(app())
+    const res = await request(await servers.serve(app()))
       .post('/api/artists/resolve')
       .set('Content-Type', 'application/json')
       .send('{"names": [')

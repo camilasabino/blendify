@@ -1067,9 +1067,14 @@ describe('Guest Mode HTTP boundary', () => {
         concurrency: { ...DEFAULT_GENERATION_CONCURRENCY, perClient: 1 },
       });
       let release: () => void = () => undefined;
+      let markGenerationRunning: () => void = () => undefined;
+      const generationRunning = new Promise<void>((resolve) => {
+        markGenerationRunning = resolve;
+      });
       world.discovery.getTopTracksForArtist.mockImplementationOnce(
         ({ name: artist }: DiscoveryArtistIdentity) =>
           new Promise((resolve) => {
+            markGenerationRunning();
             release = () =>
               resolve(
                 Array.from({ length: 20 }, (_, index) => ({
@@ -1086,7 +1091,7 @@ describe('Guest Mode HTTP boundary', () => {
         .set('Origin', FRONTEND)
         .send(artistMixBody)
         .then((response) => response);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await generationRunning;
 
       const blocked = await request(httpServer())
         .post('/api/generate/discover')

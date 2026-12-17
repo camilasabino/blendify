@@ -279,7 +279,7 @@ describe('Create with AI generation', () => {
     expect(within(trackList).getAllByText(/Radiohead/).length).toBeGreaterThan(
       0,
     )
-    expect(result.textContent).not.toContain('30')
+    expect(result.textContent).not.toMatch(/(?<!\d)30(?!\d)/)
     expect(
       screen.queryByText('Some preferences couldn’t be fully applied'),
     ).toBeNull()

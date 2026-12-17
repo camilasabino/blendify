@@ -16,6 +16,7 @@ import {
   type TestDatabase,
 } from './postgres-database.testing';
 import type { PrismaService } from './prisma.service';
+import { waitUntil } from '@/wait-until.testing';
 
 const describeWithPostgres = requirePostgresForTests()
   ? describe
@@ -35,6 +36,79 @@ describeWithPostgres('Account deletion ledger against Postgres', () => {
     db.rows<{ userId: string }>(
       `SELECT "userId" FROM account_deletions ORDER BY "userId"`,
     );
+
+  const ACTIVATION_LOCKED = 'activation-holds-lock';
+  const LOCK_TEST_TIMEOUT_MS = 60_000;
+  const SIGNAL_TIMEOUT_MS = 20_000;
+
+  function holdTransactionOpen(db: TestDatabase, statements: string[]) {
+    const session = spawn(
+      'psql',
+      ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'],
+      {
+        env: { ...process.env, ...db.env },
+        stdio: ['pipe', 'pipe', 'inherit'],
+      },
+    );
+    let output = '';
+    const listeners = new Set<() => void>();
+    session.stdout.on('data', (chunk: Buffer) => {
+      output += chunk.toString();
+      listeners.forEach((listener) => listener());
+    });
+    const exited = new Promise<void>((resolve, reject) =>
+      session.on('exit', (code) =>
+        code === 0
+          ? resolve()
+          : reject(new Error(`psql session exited with ${code}`)),
+      ),
+    );
+    exited.catch(() => undefined);
+    session.stdin.write(`${statements.join(';\n')};\n`);
+
+    return {
+      exited,
+      signalled: (signal: string) =>
+        new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new Error(`psql never printed "${signal}"`)),
+            SIGNAL_TIMEOUT_MS,
+          );
+          const check = () => {
+            if (output.includes(signal)) {
+              clearTimeout(timer);
+              listeners.delete(check);
+              resolve();
+            }
+          };
+          listeners.add(check);
+          exited.catch((error: unknown) => {
+            clearTimeout(timer);
+            reject(error instanceof Error ? error : new Error(String(error)));
+          });
+          check();
+        }),
+      commit: () => session.stdin.end('COMMIT;\n'),
+      close: () => {
+        session.stdin.destroy();
+        session.kill();
+      },
+    };
+  }
+
+  function hasSessionWaitingOnLock(
+    db: TestDatabase,
+    queryFragment: string,
+  ): boolean {
+    return (
+      db.rows(
+        `SELECT 1 FROM pg_stat_activity
+         WHERE datname = current_database()
+           AND wait_event_type = 'Lock'
+           AND query LIKE '%${queryFragment}%'`,
+      ).length > 0
+    );
+  }
 
   describe('trigger', () => {
     let db: TestDatabase;
@@ -181,48 +255,53 @@ describeWithPostgres('Account deletion ledger against Postgres', () => {
       return db;
     }
 
-    it('makes a concurrent deletion wait for the migration and then records it', async () => {
-      const db = databaseBeforeLedger();
-      insertUser(db, 'before');
-      insertUser(db, 'during');
-      db.sql(`DELETE FROM users WHERE id = 'before'`);
+    it(
+      'makes a concurrent deletion wait for the migration and then records it',
+      async () => {
+        const db = databaseBeforeLedger();
+        insertUser(db, 'before');
+        insertUser(db, 'during');
+        db.sql(`DELETE FROM users WHERE id = 'before'`);
 
-      const activation = spawn(
-        'psql',
-        [
-          '-X',
-          '-q',
-          '-v',
-          'ON_ERROR_STOP=1',
-          '-c',
-          `BEGIN; ${migrationSql(LEDGER_MIGRATION)}; SELECT pg_sleep(2); COMMIT;`,
-        ],
-        { env: { ...process.env, ...db.env }, stdio: 'ignore' },
-      );
-      const finished = new Promise<void>((resolve, reject) =>
-        activation.on('exit', (code) =>
-          code === 0
-            ? resolve()
-            : reject(new Error(`activation exited ${code}`)),
-        ),
-      );
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+        const activation = holdTransactionOpen(db, [
+          'BEGIN',
+          migrationSql(LEDGER_MIGRATION),
+          `SELECT '${ACTIVATION_LOCKED}'`,
+        ]);
+        const prisma = db.client();
+        try {
+          await activation.signalled(ACTIVATION_LOCKED);
 
-      const prisma = db.client();
-      const started = Date.now();
-      await prisma.user.deleteMany({ where: { id: 'during' } });
-      const waited = Date.now() - started;
-      await finished;
-      await prisma.$disconnect();
+          let deletionDone = false;
+          const deletion = prisma.user
+            .deleteMany({ where: { id: 'during' } })
+            .then(() => {
+              deletionDone = true;
+            });
+          await waitUntil(
+            () => hasSessionWaitingOnLock(db, 'DELETE FROM "public"."users"'),
+            'the concurrent deletion to queue behind the activation lock',
+            SIGNAL_TIMEOUT_MS,
+          );
+          expect(deletionDone).toBe(false);
 
-      expect(waited).toBeGreaterThan(500);
-      expect(markers(db)).toEqual([{ userId: 'during' }]);
-      const [coverage] = db.rows<{ covered: boolean }>(
-        `SELECT c."startedAt" <= d."deletedAt" AS covered
+          activation.commit();
+          await activation.exited;
+          await deletion;
+        } finally {
+          activation.close();
+          await prisma.$disconnect();
+        }
+
+        expect(markers(db)).toEqual([{ userId: 'during' }]);
+        const [coverage] = db.rows<{ covered: boolean }>(
+          `SELECT c."startedAt" <= d."deletedAt" AS covered
          FROM deletion_ledger_coverage c, account_deletions d`,
-      );
-      expect(coverage.covered).toBe(true);
-    });
+        );
+        expect(coverage.covered).toBe(true);
+      },
+      LOCK_TEST_TIMEOUT_MS,
+    );
   });
 
   describe('retention', () => {

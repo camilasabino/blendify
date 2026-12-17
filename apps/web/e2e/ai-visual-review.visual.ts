@@ -218,10 +218,11 @@ test.describe('Create with AI visual review', () => {
         code: 'SPOTIFY_QUOTA_EXCEEDED',
         category: 'provider_rate_limited',
         retryAfterSeconds: 14_400,
+        retryAfterSource: 'spotify',
         seedNotFound: null,
       }),
     )
-    await expect(page.getByText(/Try again in about 4 hours/)).toBeVisible()
+    await expect(page.getByText(/asked to wait about 4 hours before trying again/)).toBeVisible()
     await capture(page, '12-rate-limited-with-time')
   })
 
@@ -263,7 +264,7 @@ test.describe('Create with AI visual review', () => {
         seedNotFound: null,
       }),
     )
-    await expect(page.getByText(/was interrupted/)).toBeVisible()
+    await expect(page.getByText('We got cut off while creating your Fuselist. Try again.')).toBeVisible()
     await capture(page, '15-interrupted')
   })
 
@@ -397,12 +398,12 @@ test.describe('Create with AI visual review', () => {
           statusCode: 429,
           code: 'SPOTIFY_RATE_LIMITED',
           message: 'Limited',
-          details: { retryAfterSeconds: 45 },
+          details: { retryAfterSeconds: 45, retryAfterSource: 'spotify' },
         },
       }),
     )
     await page.getByRole('button', { name: 'Save to Spotify' }).click()
-    await expect(page.getByText(/Too many requests/)).toBeVisible()
+    await expect(page.getByText(/asked to wait about 45 seconds before trying again/)).toBeVisible()
     await capture(page, '26-spotify-rate-limited')
   })
 
@@ -589,7 +590,9 @@ test.describe('Create with AI visual review', () => {
         message: 'Too many requests',
         details: { retryAfterSeconds: 40 },
       })
-      await expect(page.getByRole('alert')).toHaveText('Too many requests. Try again in about 40 seconds.')
+      const alert = page.getByRole('alert')
+      await expect(alert).toContainText('Create with AI is temporarily paused')
+      await expect(alert).toContainText('You can try again in about 40 seconds.')
       await capture(page, '41-interpretation-rate-limited')
     })
 

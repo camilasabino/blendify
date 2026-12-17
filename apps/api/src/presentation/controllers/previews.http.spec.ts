@@ -46,6 +46,7 @@ import { listenOnLoopback } from '@/presentation/http/loopback.testing';
 import { requestCorrelation } from '@/presentation/http/request-correlation';
 import { DEFAULT_RATE_LIMITS } from '@/presentation/request-limits/request-limits.config';
 import { inMemoryRequestLimitProviders } from '@/presentation/request-limits/request-limits.testing';
+import { waitUntil } from '@/wait-until.testing';
 import { PreviewsController } from './previews.controller';
 
 const ORIGIN = 'http://127.0.0.1:5173';
@@ -713,25 +714,37 @@ describe('Spotify previews over HTTP', () => {
 
     it('lets only one of many concurrent saves reach Spotify', async () => {
       const preview = await generate();
+      let finishCreatingPlaylist: () => void = () => undefined;
       world.provider.createPlaylist.mockImplementation(
         () =>
-          new Promise((resolve) =>
-            setTimeout(
-              () => resolve({ id: SPOTIFY.id, url: SPOTIFY.url }),
-              150,
-            ),
-          ),
+          new Promise((resolve) => {
+            finishCreatingPlaylist = () =>
+              resolve({ id: SPOTIFY.id, url: SPOTIFY.url });
+          }),
       );
+      const concurrentSaves = 6;
+      let rejectedWhileSaving = 0;
 
-      const responses = await Promise.all(
-        Array.from({ length: 6 }, () => save(preview.previewId)),
+      const responses = Array.from({ length: concurrentSaves }, () =>
+        save(preview.previewId).then((res) => {
+          if (res.status === 409) {
+            rejectedWhileSaving += 1;
+          }
+          return res;
+        }),
       );
+      await waitUntil(
+        () => rejectedWhileSaving === concurrentSaves - 1,
+        'every save but one to be rejected while the playlist is being created',
+      );
+      finishCreatingPlaylist();
+      const settled = await Promise.all(responses);
 
       expect(world.provider.createPlaylist).toHaveBeenCalledTimes(1);
       expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
-      const statuses = responses.map((res) => res.status).sort();
+      const statuses = settled.map((res) => res.status).sort();
       expect(statuses.filter((status) => status === 200)).toHaveLength(1);
-      for (const res of responses.filter((r) => r.status === 409)) {
+      for (const res of settled.filter((r) => r.status === 409)) {
         expect(res.body).toMatchObject({ code: 'PREVIEW_SAVE_IN_PROGRESS' });
       }
       const final = await get(`/api/previews/${preview.previewId}`).expect(200);
