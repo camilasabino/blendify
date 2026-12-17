@@ -1088,6 +1088,7 @@ export const pt: Record<MessageKey, string> = {
     'Ver detalhes',
   'runStatus.dismiss':
     'Fechar',
+  'home.welcome': 'Boas-vindas, Melofuser.',
   'home.title': 'O que vamos unir hoje?',
   'home.subtitle':
     'Escolha por onde começar. Sem conectar o Spotify, o resultado é temporário e o Melofuse não o guarda.',

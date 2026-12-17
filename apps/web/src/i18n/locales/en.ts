@@ -1081,6 +1081,7 @@ export const en = {
     'View details',
   'runStatus.dismiss':
     'Close',
+  'home.welcome': 'Welcome, Melofuser.',
   'home.title': 'What are we fusing today?',
   'home.subtitle':
     'Choose where to start. Without connecting Spotify, the result is temporary and Melofuse doesn’t save it.',

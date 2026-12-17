@@ -8,10 +8,12 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { useRecentPlaylists } from '@/hooks/use-recent-playlists'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
 import type { AppCapabilities } from '@/lib/capabilities'
 import { CREATION_METHODS } from '@/lib/creation-methods'
+import { readPersistToLibraryPreference } from '@/lib/persist-to-library-preference'
 import { cn } from '@/lib/utils'
 
 function homeDescriptionKey(
@@ -34,11 +36,18 @@ export function AppHomePage() {
   const isRestricted = capabilities.isResolved && !capabilities.canGenerate
   const isSpotify = capabilities.isResolved && capabilities.mode === 'spotify'
   const isGuest = capabilities.isResolved && capabilities.mode === 'guest'
+  const recent = useRecentPlaylists(isSpotify && !isRestricted)
+  const showWelcome =
+    isSpotify &&
+    !isRestricted &&
+    recent.data?.playlists.length === 0 &&
+    readPersistToLibraryPreference()
 
   return (
     <PageContainer className="space-y-10">
       <div className="space-y-6">
         <PageHeader
+          eyebrow={showWelcome ? t('home.welcome') : undefined}
           title={t('home.title')}
           description={t(homeDescriptionKey(capabilities, isRestricted))}
         />
