@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { TrackDto } from '@melofuse/contracts'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
 import { setPlaybackStartedWaitMsForTests } from '@/hooks/use-spotify-embed-controller'
+import { useLocaleStore } from '@/i18n/use-locale'
 import * as iframeApi from '@/lib/spotify-iframe-api'
 import type { SpotifyEmbedController } from '@/lib/spotify-iframe-api'
 
@@ -330,5 +331,28 @@ describe('InPagePlaylistPlayer when songs are removed', () => {
     expect(player.loadEntity).not.toHaveBeenCalled()
     expect(player.play).not.toHaveBeenCalled()
     expectSelected(third)
+  })
+})
+
+describe('InPagePlaylistPlayer published playlist embed', () => {
+  afterEach(() => {
+    useLocaleStore.getState().setLocale('en')
+  })
+
+  it.each([
+    ['en', 'Listen to your playlist'],
+    ['es', 'Escucha tu playlist'],
+    ['pt', 'Ouça sua playlist'],
+  ] as const)('names the iframe as a playlist in %s', (locale, title) => {
+    useLocaleStore.getState().setLocale(locale)
+    render(<InPagePlaylistPlayer tracks={[]} spotifyId="playlist-1" />)
+
+    const frame = screen.getByTitle(title)
+    expect(frame.tagName).toBe('IFRAME')
+    expect(frame).toHaveAttribute(
+      'src',
+      expect.stringContaining('playlist-1'),
+    )
+    expect(frame.getAttribute('title')).not.toMatch(/Fuselist/i)
   })
 })

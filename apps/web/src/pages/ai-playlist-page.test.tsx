@@ -92,7 +92,7 @@ describe('Create with AI page', () => {
     renderPage()
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Describe the playlist you want' }),
+      screen.getByRole('heading', { level: 1, name: 'What do you want to hear?' }),
     ).toBeVisible()
     expect(promptField()).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Review request' })).toBeEnabled()
@@ -121,7 +121,7 @@ describe('Create with AI page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
-    expect(screen.getByText('Describe the playlist you want first.')).toBeVisible()
+    expect(screen.getByText('Tell us what you want to hear first.')).toBeVisible()
     expect(promptField()).toHaveAttribute('aria-invalid', 'true')
     expect(sessionCalls(calls)).toEqual([])
   })
@@ -153,23 +153,23 @@ describe('Create with AI page', () => {
     })
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Melofuse understood',
+      name: 'Here’s what we heard',
     })
     await waitFor(() => expect(heading).toHaveFocus())
     const summary = heading.closest('section') as HTMLElement
     expect(within(summary).getByText('Radiohead · Interpol')).toBeVisible()
-    expect(within(summary).getByText('Lesser-known')).toBeVisible()
+    expect(within(summary).getByText('Deep cuts')).toBeVisible()
     expect(within(summary).getByText('Coldplay')).toBeVisible()
     expect(within(summary).getByText('Not used')).toBeVisible()
     expect(within(summary).getByText(/rainy afternoon/)).toBeVisible()
     expect(within(summary).queryByRole('button', { name: 'Edit request' })).toBeNull()
     expect(within(summary).getByRole('button', { name: 'Start over' })).toBeEnabled()
-    expect(within(summary).getByRole('button', { name: 'Create preview' })).toBeEnabled()
+    expect(within(summary).getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
     expect(
-      within(summary).getByText('Melofuse will create a preview of your playlist.'),
+      within(summary).getByText('You’ll see the songs before anything is saved.'),
     ).toBeVisible()
     expect(
-      within(summary).getByText('Check these settings. Edit your request if something is off.'),
+      within(summary).getByText('Does it sound right? If not, edit your request.'),
     ).toBeVisible()
     expect(sessionCalls(calls)).toHaveLength(1)
 
@@ -213,13 +213,13 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Melofuse understood',
+      name: 'Here’s what we heard',
     })
     const summary = heading.closest('section') as HTMLElement
     expect(within(summary).getByText('Happy')).toBeVisible()
     expect(within(summary).getByText('About 60 min')).toBeVisible()
     expect(within(summary).getByText(/to dance at a party/)).toBeVisible()
-    expect(within(summary).getByRole('button', { name: 'Create preview' })).toBeEnabled()
+    expect(within(summary).getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
   })
 
   it.each([
@@ -251,7 +251,7 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Melofuse understood',
+      name: 'Here’s what we heard',
     })
     const summary = heading.closest('section') as HTMLElement
     expect(within(summary).getByText(label)).toBeVisible()
@@ -289,7 +289,7 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     const heading = await screen.findByRole('heading', {
-      name: 'Here’s what Melofuse understood',
+      name: 'Here’s what we heard',
     })
     const summary = heading.closest('section') as HTMLElement
     const applied = summary.querySelector('dl') as HTMLElement
@@ -301,7 +301,7 @@ describe('Create with AI page', () => {
       .closest('div') as HTMLElement
     expect(notApplied).toHaveTextContent('Mood: Energetic')
     expect(notApplied).toHaveTextContent(
-      'You specified a genre. Mood is currently used only to choose genres when no genre is specified.',
+      'You named a genre. For now, we only use mood to pick genres when you don’t name one.',
     )
     expect(document.body.textContent).not.toMatch(/couldn’t|guarantee|partially/i)
   })
@@ -322,7 +322,7 @@ describe('Create with AI page', () => {
 
     await user.keyboard('{Control>}{Enter}{/Control}')
 
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
     expect(sessionCalls(calls)[0].body).toEqual({ prompt: 'Radiohead\ndeep cuts' })
   })
 
@@ -348,7 +348,7 @@ describe('Create with AI page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
     expect(sessionCalls(calls).at(-1)).toEqual({
       url: '/api/ai/sessions/session-id/clarification',
       method: 'POST',
@@ -372,7 +372,7 @@ describe('Create with AI page', () => {
     await user.type(promptField(), ', drop the mellow tracks')
     await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
     const requestCard = screen
       .getByRole('heading', { name: 'Your request' })
       .closest('section') as HTMLElement
@@ -431,7 +431,7 @@ describe('Create with AI page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
     expect(sessionCalls(calls).map((call) => call.body)).toEqual([
       { prompt: PROMPT },
       { prompt: PROMPT },
@@ -439,7 +439,7 @@ describe('Create with AI page', () => {
   })
 
   it.each([
-    ['AI_INVALID_OUTPUT', 502, 'Melofuse couldn’t read your request this time. Try again, or rephrase it.'],
+    ['AI_INVALID_OUTPUT', 502, 'We couldn’t make sense of your request this time. Try again, or put it another way.'],
     ['AI_RATE_LIMITED', 429, 'Create with AI is busy right now. Try again in a moment.'],
   ] as const)('keeps %s recoverable with a Retry action', async (code, status, message) => {
     const user = userEvent.setup()
@@ -511,7 +511,7 @@ describe('Create with AI page', () => {
 
       await user.click(retry)
 
-      await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+      await screen.findByRole('heading', { name: 'Here’s what we heard' })
       expect(sessionCalls(calls).map((call) => call.body)).toEqual([
         { prompt: 'rancheras' },
         { prompt: 'rancheras' },
@@ -546,7 +546,7 @@ describe('Create with AI page', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Melofuse can’t use this request as written. Try rephrasing it.',
+      'We can’t use this request as written. Try putting it another way.',
     )
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
     expect(promptField()).toHaveFocus()
@@ -610,7 +610,7 @@ describe('Create with AI page', () => {
     await screen.findByRole('heading', { name: 'One thing to confirm' })
     await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
     expect(calls.some((call) => call.method === 'GET' && call.url === '/api/ai/sessions/session-id')).toBe(
       true,
     )
@@ -623,19 +623,19 @@ describe('Create with AI page', () => {
 
     await user.type(promptField(), PROMPT)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
 
     await user.click(screen.getByRole('button', { name: 'Edit request' }))
 
     expect(promptField()).toHaveFocus()
     expect(promptField()).toHaveValue(PROMPT)
     expect(screen.getByRole('button', { name: DISCOVER_EXAMPLE })).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Here’s what we heard' })).toBeNull()
 
     await user.type(promptField(), ', around 40 songs')
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
     expect(queryPromptField()).toBeNull()
     expect(sessionCalls(calls).map((call) => call.body)).toEqual([
       { prompt: PROMPT },
@@ -650,13 +650,13 @@ describe('Create with AI page', () => {
 
     await user.type(promptField(), PROMPT)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
 
     await user.click(screen.getByRole('button', { name: 'Start over' }))
 
     expect(promptField()).toHaveValue('')
     expect(promptField()).toHaveFocus()
-    expect(screen.queryByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Here’s what we heard' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Edit request' })).toBeNull()
     expect(screen.getByRole('button', { name: DISCOVER_EXAMPLE })).toBeVisible()
   })
@@ -679,7 +679,7 @@ describe('Create with AI page', () => {
     await user.type(promptField(), longPrompt)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
-    await screen.findByRole('heading', { name: 'Here’s what Melofuse understood' })
+    await screen.findByRole('heading', { name: 'Here’s what we heard' })
     const requestCard = screen
       .getByRole('heading', { name: 'Your request' })
       .closest('section') as HTMLElement
@@ -687,8 +687,8 @@ describe('Create with AI page', () => {
   })
 
   it.each([
-    ['es', 'Describe la playlist que quieres', 'Revisar pedido', 'Pedido de playlist'],
-    ['pt', 'Descreva a playlist que você quer', 'Revisar pedido', 'Pedido de playlist'],
+    ['es', '¿Qué quieres escuchar?', 'Revisar pedido', 'Pedido de playlist'],
+    ['pt', 'O que você quer ouvir?', 'Revisar pedido', 'Pedido de playlist'],
   ] as const)('renders fixed copy in %s', (locale, title, submit, label) => {
     stubApi({})
     renderPage()

@@ -96,7 +96,7 @@ describe('Mix track-count slider', () => {
     expect(artists).toHaveAccessibleDescription('Up to 50 songs per artist')
     expect(screen.getByText('10 songs')).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Generate playlist' }),
+      screen.getByRole('button', { name: 'Create Fuselist' }),
     ).toBeDisabled()
   })
 
@@ -137,7 +137,7 @@ describe('Mix track-count slider', () => {
     expect(screen.getByText('Up to 50 songs per artist')).toBeVisible()
     expectBudget('25', '25 songs per artist')
 
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     const request = calls.find((call) => call.url === '/api/generate/mix')
@@ -213,7 +213,7 @@ describe('Mix track-count slider', () => {
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
 
     setSlider('Songs per artist', 20)
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     expect(calls.find((call) => call.method === 'POST' && call.url === '/api/generate/mix')?.body).toMatchObject({
@@ -240,7 +240,7 @@ describe('Mix track-count slider', () => {
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     setSlider('Songs per genre', 12)
     await user.click(await screen.findByRole('button', { name: 'Jazz' }))
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     await waitFor(() => expect(streams).toHaveLength(1))
     expect(
@@ -274,7 +274,7 @@ describe('Mix track-count slider', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: 'Jazz' }))
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     await waitFor(() => expect(streams).toHaveLength(1))
     streams[0].push({
       type: 'error',
@@ -322,7 +322,7 @@ describe('Mix track-count slider', () => {
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     setSlider('Songs per genre', 12)
     await user.click(await screen.findByRole('button', { name: 'Jazz' }))
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
     guest.unmount()
     usePlaylistRunStore.getState().discard()
@@ -333,8 +333,8 @@ describe('Mix track-count slider', () => {
     setSlider('Songs per genre', 12)
     await user.click(await screen.findByRole('button', { name: 'Jazz' }))
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Generate preview' }))
-    await screen.findByText('Preview · not saved yet')
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await screen.findByText('Fuselist · not saved yet')
 
     const posts = calls.filter((call) => call.method === 'POST')
     expect(posts[0].url).toBe('/api/generate/mix')
@@ -379,15 +379,15 @@ describe('Discover track-count slider', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    const count = slider('Playlist size')
+    const count = slider('How many songs')
     expect(count).toHaveValue('10')
     expect(count).toHaveAttribute('min', '1')
     expect(count).toHaveAttribute('max', '50')
     expect(count).toHaveAttribute('step', '1')
     expect(count).toHaveAttribute('aria-valuetext', '10 songs')
 
-    setSlider('Playlist size', 23)
-    expect(slider('Playlist size')).toHaveValue('23')
+    setSlider('How many songs', 23)
+    expect(slider('How many songs')).toHaveValue('23')
     expect(screen.getByText('23 songs')).toBeVisible()
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
 
@@ -397,14 +397,14 @@ describe('Discover track-count slider', () => {
         .firstElementChild!,
     )
     expectBudget('23', 'based on Sade')
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     await user.click(screen.getByRole('button', { name: 'Try different settings' }))
-    expect(slider('Playlist size')).toHaveValue('23')
+    expect(slider('How many songs')).toHaveValue('23')
     await user.click(screen.getByRole('radio', { name: 'Song' }))
-    expect(slider('Playlist size')).toHaveValue('23')
-    setSlider('Playlist size', 31)
+    expect(slider('How many songs')).toHaveValue('23')
+    setSlider('How many songs', 31)
 
     await user.type(screen.getByRole('combobox', { name: 'Song' }), 'stay')
     await user.click(
@@ -412,7 +412,7 @@ describe('Discover track-count slider', () => {
         await screen.findByRole('option', { name: /Stay/ }, { timeout: 3_000 })
       ).firstElementChild!,
     )
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     const posts = calls.filter((call) => call.url === '/api/generate/discover')
     expect(posts.map((call) => call.body)).toMatchObject([
@@ -429,7 +429,7 @@ describe('Discover track-count slider', () => {
       useLocaleStore.getState().setLocale('es')
     })
 
-    expect(slider('Tamaño de la playlist')).toHaveAttribute(
+    expect(slider('Cuántas canciones')).toHaveAttribute(
       'aria-valuetext',
       '10 canciones',
     )
@@ -446,18 +446,18 @@ describe('Discover track-count slider', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    expect(slider('Playlist size')).toHaveValue('10')
+    expect(slider('How many songs')).toHaveValue('10')
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,
     )
     expectBudget('10', 'based on Sade')
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     await user.click(screen.getByRole('button', { name: 'Create another' }))
-    expect(slider('Playlist size')).toHaveValue('10')
+    expect(slider('How many songs')).toHaveValue('10')
 
     const posts = calls.filter((call) => call.url === '/api/generate/discover')
     expect(posts).toHaveLength(1)
@@ -475,7 +475,7 @@ describe('Discover track-count slider', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    setSlider('Playlist size', 1)
+    setSlider('How many songs', 1)
     expect(screen.getByText('1 song')).toBeVisible()
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
     await user.click(
@@ -499,13 +499,13 @@ describe('Discover track-count slider', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    setSlider('Playlist size', 30)
+    setSlider('How many songs', 30)
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,
     )
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     await waitFor(() => expect(streams).toHaveLength(1))
     streams[0].push({
       type: 'error',
@@ -516,7 +516,7 @@ describe('Discover track-count slider', () => {
     streams[0].close()
 
     await screen.findByRole('button', { name: 'Try again' })
-    setSlider('Playlist size', 10)
+    setSlider('How many songs', 10)
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(streams).toHaveLength(2))
 

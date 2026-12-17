@@ -3,9 +3,9 @@ import { MUSIC_REGION_NAMES } from '@melofuse/contracts'
 export const en = {
   'brand.tagline': 'Fuse the music you love into new playlists.',
   'brand.description':
-    'Choose artists, genres, or a song to build your playlist.',
+    'Mix the artists and genres you love, or start from a song and see where it takes you.',
   'brand.descriptionWithAi':
-    'Choose artists, genres, or a song, or describe what you want to hear.',
+    'Mix artists or genres, follow a song somewhere new, or just tell us what you want to hear.',
   'nav.logOut': 'Log out',
   'nav.deleteAccount': 'Disconnect Spotify and delete account…',
   'account.delete.title': 'Disconnect Spotify and delete your Melofuse account?',
@@ -51,17 +51,17 @@ export const en = {
   'lang.ptName': 'Português',
   'preferences.open': 'Preferences',
   'preferences.title': 'Preferences',
-  'preferences.subtitle': 'Applies to every playlist you create in Melofuse.',
+  'preferences.subtitle': 'Applies to everything you create in Melofuse.',
   'preferences.persistToLibrary': 'Save to Library',
   'preferences.persistToLibraryHint':
-    'Saves playlists to your Melofuse Library. Turn this off to save them only on Spotify; your stats will still update.',
-  'discover.title': 'Start with one artist or song',
+    'Keeps the recipe of each playlist you save, not its songs, as a Melofusion in your Library. Turn this off to save only to Spotify; your stats will still update.',
+  'discover.title': 'Start with a song or artist you love',
   'discover.subtitle':
-    'Choose a starting point and we’ll build a playlist with related music.',
+    'Pick one and we’ll follow it to the music around it.',
   'discover.modeArtist': 'Artist',
   'discover.modeTrack': 'Song',
   'discover.stepSeed': 'Starting point',
-  'discover.stepDetails': 'Playlist size',
+  'discover.stepDetails': 'How many songs',
   'discover.artist': 'Artist',
   'discover.track': 'Song',
   'discover.addArtist': 'Choose an artist first.',
@@ -69,15 +69,15 @@ export const en = {
   'discover.needArtist': 'Choose an artist to continue.',
   'discover.needTrack': 'Choose a song to continue.',
   'discover.removeTrack': 'Remove {name}',
-  'discover.workingHint': 'Finding related songs for your playlist…',
-  'discover.failed': 'Couldn’t create the playlist. Please try again.',
+  'discover.workingHint': 'Following the thread to related songs…',
+  'discover.failed': 'We couldn’t create your Fuselist. Try again.',
   'discover.noTracksFound':
-    'We couldn’t find songs that match this selection. Try a different starting point, or adjust the filters in Refine results.',
+    'We couldn’t find songs around this one. Try another starting point, or remove a filter.',
   'discover.resolveFailed':
     'Couldn’t find that song on Spotify. Try another one.',
-  'create.title': 'Create your mix',
+  'create.title': 'What goes into your mix?',
   'create.subtitle':
-    'Choose artists or genres and fine-tune the mix.',
+    'Bring together the artists or the genres you love. We’ll find the songs.',
   'create.modeArtists': 'Artists',
   'create.modeGenres': 'Genres',
   'create.stepSource': 'Artists or genres',
@@ -85,14 +85,14 @@ export const en = {
   'create.coverFailed': 'Couldn’t add the cover.',
   'create.artists': 'Artists',
   'create.genres': 'Genres',
-  'create.refineResults': 'Refine results',
+  'create.refineResults': 'Filters',
   'create.refineResultsNone': 'Optional · No filters',
   'create.advanced': 'Advanced',
   'create.noFilters': 'No filters',
   'create.orderSummary': 'Order: {order}',
   'recipe.title': 'Your recipe',
-  'recipe.emptyArtists': 'The artists you choose will appear here.',
-  'recipe.emptyGenres': 'The genres you choose will appear here.',
+  'recipe.emptyArtists': 'Your artists will come together here.',
+  'recipe.emptyGenres': 'Your genres will come together here.',
   'recipe.emptySeed': 'Your starting point will appear here.',
   'recipe.stackArtists': 'Artists in this recipe: {names}',
   'recipe.stackGenres': 'Genres in this recipe: {names}',
@@ -145,13 +145,13 @@ export const en = {
   'create.reach': 'Familiarity',
   'create.mix.popular': 'Popular',
   'create.mix.balanced': 'Balanced',
-  'create.mix.rarities': 'Lesser-known',
+  'create.mix.rarities': 'Deep cuts',
   'create.mixHint': 'Choose how familiar the songs should feel.',
-  'create.mix.popular.hint': 'Favor well-known songs.',
+  'create.mix.popular.hint': 'Lean toward the songs everyone knows.',
   'create.mix.balanced.hint':
-    'Mix popular songs with lesser-known selections.',
-  'create.mix.rarities.hint': 'Favor lesser-known songs.',
-  'create.order': 'Playlist order',
+    'The hits, with some deep cuts in between.',
+  'create.mix.rarities.hint': 'Lean toward the songs you might have missed.',
+  'create.order': 'Song order',
   'create.orderHint': 'How songs are arranged in the playlist.',
   'create.order.artist': 'Artist A–Z',
   'create.order.artist.hint': 'Sort by artist name, then song title.',
@@ -171,23 +171,23 @@ export const en = {
   'create.maxGenres': 'Maximum of {max} genres.',
   'create.clearAll': 'Clear all',
   'create.removeArtist': 'Remove {name}',
-  'create.failed': 'Couldn’t create the playlist. Please try again.',
-  'create.failedTitle': 'Couldn’t create the playlist',
-  'create.ready': 'Playlist ready',
+  'create.failed': 'We couldn’t create your Fuselist. Try again.',
+  'create.failedTitle': 'We couldn’t create your Fuselist',
+  'create.ready': 'Your Fuselist is ready',
   'create.createAnother': 'Create another',
   'create.adjustAndRecreate': 'Try different settings',
   'create.settings': 'Settings used',
   'create.showSettings': 'Show settings',
   'create.hideSettings': 'Hide settings',
   'create.summaryMore': '+{count} more',
-  'create.workingHint': 'Finding songs for your playlist…',
+  'create.workingHint': 'Finding songs that go well together…',
   'create.workingHintSlow':
     'Building the mix — this can take a little while…',
   'create.workingHintLong':
     'Still working — larger mixes usually take longer…',
   'create.workingHintVeryLong':
     'Still going — thanks for your patience…',
-  'create.progressResolving': 'Preparing your selection',
+  'create.progressResolving': 'Gathering your picks',
   'create.progressMatching': 'Finding songs',
   'create.progressCount': '{current} of {total} songs',
   'create.nearCompleteTracks':
@@ -195,11 +195,11 @@ export const en = {
   'create.partialTracks':
     'Found {count} of {requested} songs. Try different artists, genres, or a broader Familiarity setting.',
   'create.noTracksFound':
-    'We couldn’t find songs for this mix. Try different artists or genres, or adjust the filters in Refine results.',
+    'We couldn’t find songs for this one. Try other artists or genres, or remove a filter.',
   'create.openSpotify': 'Open in Spotify',
   'create.copyLink': 'Copy link',
   'create.copied': 'Copied',
-  'preview.player': 'Playlist preview',
+  'preview.publishedPlayer': 'Listen to your playlist',
   'preview.modeLabel': 'Listen',
   'preview.modeHere': 'Listen here',
   'preview.modeDevice': 'Play on a device',
@@ -209,10 +209,10 @@ export const en = {
     'Plays on a Spotify Connect device. Spotify Premium required. Choose a device, then press Play — this does not open Spotify in a new tab.',
   'preview.show': 'Preview',
   'preview.hide': 'Hide preview',
-  'preview.playSending': 'Sending playback to Spotify…',
+  'preview.playSending': 'Sending to Spotify…',
   'preview.playOpened':
-    'Playback command sent. If nothing plays, check the selected device or press Play in Spotify.',
-  'preview.playError': 'Couldn’t start playback. Please try again.',
+    'Sent to Spotify. If you don’t hear anything, check the device or press Play in Spotify.',
+  'preview.playError': 'Couldn’t start playback. Try again.',
   'preview.premiumRequired': 'Playing on a device requires Spotify Premium.',
   'preview.sessionExpired':
     'Your Spotify session expired. Log in again and retry.',
@@ -225,7 +225,7 @@ export const en = {
     'No compatible Spotify devices found. Open Spotify on a phone, computer, or speaker, then refresh.',
   'preview.deviceSelectPlaceholder': 'Choose a device',
   'preview.deviceSelectNeeded': 'Choose a device before playing.',
-  'preview.deviceReady': 'Playing to {device}.',
+  'preview.deviceReady': 'Playing on {device}.',
   'preview.deviceActive': 'Active',
   'preview.deviceRefresh': 'Refresh devices',
   'preview.deviceMissing':
@@ -244,15 +244,15 @@ export const en = {
   'search.trackResults': 'Song results',
   'search.resultsOne': '1 result available.',
   'search.resultsMany': '{count} results available.',
-  'search.error': 'Couldn’t search for artists. Please try again.',
-  'search.trackError': 'Couldn’t search for songs. Please try again.',
+  'search.error': 'Couldn’t search for artists. Try again.',
+  'search.trackError': 'Couldn’t search for songs. Try again.',
   'search.empty': 'No artists found.',
   'search.trackEmpty': 'No songs found.',
   'search.added': 'Added',
   'errors.lastfmMissing':
     'Related-music suggestions aren’t available right now. Try again later.',
   'errors.lastfmSimilar':
-    'Couldn’t load related music right now. Please try again.',
+    'Couldn’t load related music right now. Try again.',
   'errors.regionLookupUnavailable':
     'Couldn’t check the region of the results right now. Try again later or remove the region.',
   'errors.artistFilterLookupUnavailable':
@@ -264,7 +264,7 @@ export const en = {
   'errors.rateLimitedLater':
     'Too many requests. Try again later.',
   'errors.concurrencyLimited':
-    'Another playlist is still being created. Wait for it to finish and try again.',
+    'Another Fuselist is still in the works. Wait for it to finish and try again.',
   'errors.capacityExceeded':
     'Melofuse is busy right now. Try again in {wait}.',
   'errors.capacityExceededLater':
@@ -298,7 +298,7 @@ export const en = {
   'errors.trackResolveNamed':
     'Couldn’t find the song “{name}” on Spotify. Try another one.',
   'genre.searchPlaceholder': 'Search genres…',
-  'genre.loadError': 'Couldn’t load genres. Please try again.',
+  'genre.loadError': 'Couldn’t load genres. Try again.',
   'genre.empty': 'No matching genres found.',
   'genre.remove': 'Remove {name}',
   'genre.mains': 'Popular genres',
@@ -316,37 +316,37 @@ export const en = {
   'artist.suggestMore': 'Show more',
   'library.title': 'Your Library',
   'library.subtitle':
-    'The creations you saved, and the recipe behind each one.',
+    'Each Melofusion keeps the recipe behind a playlist you saved, not necessarily its original songs.',
   'library.loading': 'Loading library…',
   'library.loadError': 'Couldn’t load your library.',
   'common.retry': 'Try again',
-  'library.emptyTitle': 'Nothing saved yet',
+  'library.emptyTitle': 'No Melofusions yet',
   'library.emptyBody':
-    'When “Save to Library” is on, new playlists appear here. Change this anytime in Preferences.',
+    'With “Save to Library” on, each playlist you save to Spotify leaves its recipe here as a Melofusion. The songs aren’t stored. You can change this in Preferences.',
   'library.emptyCta': 'Start mixing',
   'library.refresh': 'Check availability',
   'library.refreshError':
     'Couldn’t check availability. Try again in a bit.',
   'library.refreshHint':
-    'Checks whether publications are still in your Spotify library. Saved creations stay as they are.',
+    'Checks whether these playlists are still in your Spotify library. Your Melofusions don’t change.',
   'library.refreshChecked': 'Checked. {details}.',
   'library.refreshAvailable': '{count} still in your Spotify library',
   'library.refreshAbsent': '{count} not in your Spotify library',
   'library.refreshNotFound': '{count} not reachable on Spotify',
   'library.refreshStoppedLead': 'The check stopped early.',
   'library.refreshStoppedNone':
-    'The check stopped early. Nothing new was confirmed. Publications kept their previous status.',
+    'The check stopped early. Nothing new was confirmed, and your playlists kept their previous status.',
   'library.refreshConfirmed': '{count} confirmed in your Spotify library.',
   'library.refreshKeptRest': 'The rest kept their previous status.',
-  'library.refreshKeptAll': 'Publications kept their previous status.',
-  'library.refreshPartialLead': 'Some publications couldn’t be confirmed.',
+  'library.refreshKeptAll': 'Your playlists kept their previous status.',
+  'library.refreshPartialLead': 'Some playlists couldn’t be confirmed.',
   'library.refreshKeptOne': '1 kept its previous status.',
   'library.refreshKeptMany': '{count} kept their previous status.',
   'library.refreshNone':
-    'No publications to check. Saved creations stay in Melofuse.',
-  'library.searchPlaceholder': 'Search creations…',
+    'No playlists to check. Your Melofusions stay in Melofuse.',
+  'library.searchPlaceholder': 'Search Melofusions…',
   'library.clearSearch': 'Clear search',
-  'library.searchEmptyTitle': 'No results',
+  'library.searchEmptyTitle': 'No Melofusions by that name',
   'library.searchEmptyBody': 'Try a different name or clear the search.',
   'library.showingCount': 'Showing {shown} of {total}',
   'library.loadMore': 'Show more',
@@ -355,17 +355,17 @@ export const en = {
   'library.deleteTitle': 'Remove from Melofuse?',
   'library.purgeTitle': 'Remove from Spotify?',
   'library.bulkPurgeTitle': 'Remove from Spotify?',
-  'library.actionFailedTitle': 'Something went wrong',
+  'library.actionFailedTitle': 'That didn’t go through',
   'library.actionPartialTitle': 'Partially done',
   'stats.eyebrow': 'Stats',
   'stats.title': 'Your stats',
   'stats.subtitle':
-    'Your most-used artists and genres — kept even if you clear your Library.',
+    'The artists and genres you fuse most. They stay even if you clear your Library.',
   'stats.loading': 'Loading stats…',
   'stats.loadError': 'Couldn’t load stats.',
-  'stats.emptyTitle': 'No stats yet',
+  'stats.emptyTitle': 'Your sound will show up here',
   'stats.emptyBody':
-    'Create a few playlists to see the artists and genres you use most.',
+    'Create a few playlists and we’ll show you the artists and genres you come back to.',
   'stats.emptyCta': 'Start mixing',
   'stats.topArtists': 'Top artists',
   'stats.topGenres': 'Top genres',
@@ -383,20 +383,20 @@ export const en = {
   'stats.resetError': 'Couldn’t reset stats. Try again.',
   'library.selectAllVisible': 'Select all',
   'library.deselectAll': 'Deselect all',
-  'library.selectHint': 'Select the creations you want to remove.',
+  'library.selectHint': 'Select the Melofusions you want to remove.',
   'library.selectedCountOne': '1 selected',
   'library.selectedCountMany': '{count} selected',
   'library.selectItem': 'Select {name}',
   'library.editSelection': 'Select',
   'library.doneSelecting': 'Cancel',
-  'library.working': 'Working…',
+  'library.working': 'Removing…',
   'library.bulkPurgeSelected': 'Remove {count} from Spotify',
   'library.bulkRemoveSelected': 'Remove {count} from Melofuse',
   'library.bulkRemoveTitle': 'Remove from Melofuse?',
   'library.bulkPurgeSelectedConfirm':
-    'Remove {count} publications from your Spotify library? They leave your library. The creations, recipes, and covers stay in Melofuse, and their songs are left in place.',
+    'Remove {count} playlists from your Spotify library? They leave your library, with their songs untouched. Their Melofusions, recipes and covers stay in Melofuse.',
   'library.bulkRemoveSelectedConfirm':
-    'Remove {count} creations from Melofuse? This deletes their saved recipes and covers. Spotify is not changed.',
+    'Remove {count} Melofusions from Melofuse? This deletes their saved recipes and covers. Spotify is not changed.',
   'library.bulkPartialMelofuse':
     'Removed {affected} from Melofuse. {failed} left unchanged.',
   'library.bulkPartialSpotify':
@@ -406,7 +406,7 @@ export const en = {
   'library.selectionSpotifyMixed':
     '{eligible} of {selected} can be removed from Spotify. The others are not in your Spotify library or were not found there.',
   'library.selectionSpotifyNone':
-    'None of the selected publications can be removed from Spotify.',
+    'None of the selected playlists can be removed from Spotify.',
   'library.bulkError': 'Couldn’t complete the selected action. Try again.',
   'library.availabilityAbsent': 'Not in your Spotify library',
   'library.availabilityNotFound': 'Not reachable on Spotify',
@@ -418,23 +418,23 @@ export const en = {
   'library.removeFromLibrary': 'Remove from Melofuse',
   'library.purgeSpotify': 'Remove from Spotify',
   'library.deleteConfirmActive':
-    'Remove “{name}” from Melofuse? This deletes the saved creation, recipe, and cover. Spotify is not changed.',
+    'Remove “{name}” from Melofuse? This deletes the saved Melofusion, with its recipe and cover. Spotify is not changed.',
   'library.purgeSpotifyConfirm':
-    'Remove “{name}” from your Spotify library? The publication leaves your library. The creation, recipe, and cover stay in Melofuse, and its songs are left in place.',
+    'Remove “{name}” from your Spotify library? The playlist leaves your library, with its songs untouched. Its Melofusion, recipe and cover stay in Melofuse.',
   'library.removeError':
-    'Couldn’t remove this creation from Melofuse. Try again.',
+    'We couldn’t remove this Melofusion. Try again.',
   'library.purgeSpotifyError':
     'Couldn’t remove the playlist from Spotify. Check your connection and try again.',
   'common.cancel': 'Cancel',
   'common.loading': 'Loading…',
   'common.close': 'Close',
   'create.coverHintArtists':
-    'Original cover generated from the playlist title.',
-  'create.coverHintGenres': 'Original cover generated from the playlist title.',
+    'An original cover, made from the title.',
+  'create.coverHintGenres': 'An original cover, made from the title.',
   'discover.coverHintArtist':
-    'Original cover generated from the playlist title.',
+    'An original cover, made from the title.',
   'discover.coverHintTrack':
-    'Original cover generated from the playlist title.',
+    'An original cover, made from the title.',
   'discover.summarySeed': 'based on {seed}',
   'create.estimateSongsOne': '≈ 1 song',
   'create.estimateSongs': '≈ {count} songs',
@@ -453,14 +453,14 @@ export const en = {
   'curation.edit': 'Edit songs',
   'curation.done': 'Done editing',
   'curation.removeTrack': 'Remove {track} by {artists}',
-  'curation.lastTrack': 'A playlist needs at least one song.',
+  'curation.lastTrack': 'A Fuselist needs at least one song.',
   'curation.removedOne': '1 song removed',
   'curation.removedMany': '{count} songs removed',
   'curation.undo': 'Undo',
   'curation.undoLabel': 'Undo removing {track}',
   'curation.restoreAll': 'Restore all',
   'curation.removedAnnouncement': 'Removed {track}. {songs} left.',
-  'curation.undoneAnnouncement': '{track} is back in the playlist.',
+  'curation.undoneAnnouncement': '{track} is back in your Fuselist.',
   'curation.restoredAnnouncement': 'Original selection restored.',
   'errors.trackSelectionInvalid': 'The song selection is out of date. Restore all songs and try again.',
   'ai.refine.review.removalsKeptOne': '1 song you removed is in this version. It stays removed.',
@@ -552,22 +552,22 @@ export const en = {
   'common.opensNewTab':
     '(opens in a new tab)',
   'create.leaveNoteGuest':
-    'Keep this page open until the playlist is ready. Leaving stops it, and nothing is saved.',
-  'leaveGuard.title': 'Leave while your playlist is being generated?',
+    'Keep this page open until your Fuselist is ready. If you leave, we’ll stop and nothing is saved.',
+  'leaveGuard.title': 'Leave before your Fuselist is ready?',
   'leaveGuard.body':
-    'Leaving stops the generation, and this playlist won’t be saved.',
+    'If you leave, we’ll stop here and this Fuselist won’t be saved.',
   'leaveGuard.leave': 'Leave',
   'leaveGuard.stay': 'Stay on this page',
   'create.recreateNoteGuest':
-    'Changing these settings creates a new playlist that replaces the one shown here.',
+    'Changing these settings creates a new Fuselist that replaces the one shown here.',
   'guestResult.temporary':
-    'This playlist is temporary. It stays in this browser tab until you close the tab, create another playlist or connect Spotify.',
+    'This Fuselist is temporary. It stays in this browser tab until you close the tab, create another one or connect Spotify.',
   'attribution.lastfm':
     'Recommendations from Last.fm',
   'attribution.spotify':
     'Content from Spotify',
   'guestResult.trackList':
-    'Songs in this playlist',
+    'Songs in this Fuselist',
   'guestResult.openTrackInSpotify':
     'Open {track} by {artists} in Spotify',
   'guestResult.openArtworkInSpotify':
@@ -636,13 +636,13 @@ export const en = {
   'transfer.failed':
     'Couldn’t prepare the transfer. Please try again.',
   'transfer.regenerate':
-    'Generate again',
+    'Fuse again',
   'transfer.errorInvalid':
-    'This playlist can no longer be transferred. Generate it again to transfer it.',
+    'This playlist can no longer be transferred. Create it again to transfer it.',
   'transfer.errorExpired':
-    'The transfer option for this playlist expired. Generate the playlist again to transfer it.',
+    'The transfer option for this playlist expired. Create the playlist again to transfer it.',
   'transfer.errorRejected':
-    'Soundiiz couldn’t accept this playlist. Try generating a different one.',
+    'Soundiiz couldn’t accept this playlist. Try creating a different one.',
   'transfer.errorUnavailable':
     'Soundiiz isn’t responding right now. Try again in {wait}.',
   'transfer.errorUnavailableLater':
@@ -664,32 +664,32 @@ export const en = {
   'runStatus.incomplete.mix':
     'Your Mix wasn’t finished',
   'runStatus.incomplete.discover':
-    'Your Discover playlist wasn’t finished',
+    'Your Discover Fuselist wasn’t finished',
   'errors.invalidGenerationResponse':
-    'Melofuse received an unexpected response. Please try again.',
-  'create.generateGuest': 'Generate playlist',
-  'create.generatingGuest': 'Generating…',
-  'create.generateNewGuest': 'Generate new playlist',
-  'create.workingGuest': 'Generating your playlist',
-  'create.workingHintGuest': 'Finding songs for your playlist…',
-  'discover.workingHintGuest': 'Finding related songs for your playlist…',
-  'create.readyGuest': 'Playlist generated',
-  'create.failedTitleGuest': 'Couldn’t generate the playlist',
+    'Something didn’t come through right. Try again.',
+  'create.generateGuest': 'Create Fuselist',
+  'create.generatingGuest': 'Creating…',
+  'create.generateNewGuest': 'Fuse again',
+  'create.workingGuest': 'Melofusing your songs',
+  'create.workingHintGuest': 'Finding songs that go well together…',
+  'discover.workingHintGuest': 'Following the thread to related songs…',
+  'create.readyGuest': 'Your Fuselist is ready',
+  'create.failedTitleGuest': 'We couldn’t create your Fuselist',
   'nav.ai': 'Create with AI',
   'nav.aiShort': 'AI',
   'ai.eyebrow': 'Create with AI',
-  'ai.title': 'Describe the playlist you want',
+  'ai.title': 'What do you want to hear?',
   'ai.subtitle':
-    'Name artists, a song or genres, and add details like size, familiarity, era, region, or music to avoid. Melofuse shows what it understood before building anything.',
+    'Name artists, a song or genres, and add whatever matters: size, familiarity, era, region or music to avoid. You’ll see what we understood before we create anything.',
   'ai.requestTitle': 'Your request',
   'ai.promptLabel': 'Playlist request',
   'ai.promptPlaceholder':
-    'For example: 25 British indie rock tracks from 2000 to 2015, no Oasis, shuffled',
+    'For example: 25 British indie rock songs from 2000 to 2015, no Oasis, shuffled',
   'ai.promptHint': 'Press Ctrl+Enter or ⌘+Enter to submit.',
-  'ai.promptRequired': 'Describe the playlist you want first.',
+  'ai.promptRequired': 'Tell us what you want to hear first.',
   'ai.suggestionsLabel': 'Try an example',
   'ai.suggestion.artists':
-    '30 tracks from Radiohead and Interpol, balancing hits and deeper cuts',
+    '30 songs from Radiohead and Interpol, balancing hits and deeper cuts',
   'ai.suggestion.genres':
     'Pop from the 2000s and 2010s, female vocals, no live versions',
   'ai.suggestion.discoverArtist': 'Music similar to Björk from the \'90s and 2000s',
@@ -703,13 +703,13 @@ export const en = {
   'ai.error.rateLimited':
     'Create with AI is busy right now. Try again in a moment.',
   'ai.error.invalidOutput':
-    'Melofuse couldn’t read your request this time. Try again, or rephrase it.',
+    'We couldn’t make sense of your request this time. Try again, or put it another way.',
   'ai.error.requestRejected':
-    'Melofuse can’t use this request as written. Try rephrasing it.',
+    'We can’t use this request as written. Try putting it another way.',
   'ai.error.sessionExpired':
     'This session expired. Submit your request again to start a new one.',
   'ai.error.optionUnavailable':
-    'That choice is no longer available. Melofuse loaded the latest version of your request.',
+    'That option is no longer available. We loaded the latest version of your request.',
   'ai.error.paused.title': 'Create with AI is temporarily paused',
   'ai.error.paused.wait':
     'You’ve reached the temporary Create with AI limit. You can try again in {wait}.',
@@ -719,13 +719,13 @@ export const en = {
   'ai.error.generic': 'Couldn’t read your request. Try again.',
   'ai.clarify.title': 'One thing to confirm',
   'ai.clarify.ambiguous':
-    'Name at least one artist, song or genre so Melofuse knows where to start.',
+    'Where should we start? Name at least one artist, song or genre.',
   'ai.clarify.unsupportedOnly':
-    'Melofuse can’t build a playlist from these alone. Add an artist, a song or a genre.',
+    'We need a little more to go on. Add an artist, a song or a genre.',
   'ai.clarify.notAPlaylist':
     'That doesn’t look like a playlist request. Describe the music you want.',
   'ai.clarify.mixedSeeds':
-    'Melofuse starts from one kind of starting point at a time. Which one should it use?',
+    'We can start from artists, a song or genres, but only one of those at a time. Which should it be?',
   'ai.clarify.tooManyArtists':
     'A mix can use up to {limit} artists, and your request names {count}. Edit it to keep the ones you want.',
   'ai.clarify.tooManyGenres':
@@ -736,19 +736,19 @@ export const en = {
   'ai.clarify.singleTrack': 'Discover starts from one song. Choose one.',
   'ai.clarify.trackCount': 'Playlists can have up to {limit} songs.',
   'ai.clarify.ordering':
-    'Melofuse can’t reliably order songs this way. Choose an order instead:',
+    'We can’t reliably order songs that way. Pick an order instead:',
   'ai.clarify.unknownGenres':
-    'Melofuse doesn’t recognize these genres: {names}. Try another name.',
+    'We don’t recognize these genres: {names}. Try another name.',
   'ai.clarify.ambiguousGenres':
     'These genres are too broad for one mix: {names}. Name a more specific genre or style.',
   'ai.clarify.conflictingRegions':
-    'A playlist can use one region, and your request names more than one: {names}. Edit it to keep one region.',
+    'A Fuselist can use one region, and your request names more than one: {names}. Edit it to keep one region.',
   'ai.clarify.unknownRegion':
-    'Melofuse can’t limit results to {names}. Edit your request with another region or without one.',
+    'We can’t limit results to {names}. Edit your request with another region, or without one.',
   'ai.clarify.regionNotSupported':
-    'A region ({names}) only refines artists Melofuse discovers, not artists you chose. Ask for music like that artist or remove the region.',
+    'A region ({names}) only applies to artists we find for you, not to the ones you chose. Ask for music like that artist, or remove the region.',
   'ai.clarify.femaleVocalsNotSupported':
-    'Female vocals only refine artists Melofuse discovers, not artists you chose. Ask for music like that artist or remove the vocals filter.',
+    'Female vocals only apply to artists we find for you, not to the ones you chose. Ask for music like that artist, or remove the vocals filter.',
   'ai.clarify.invalidReleaseRange':
     'That period ({names}) ends before it starts. Tell me the years again.',
   'ai.option.discoverSimilarFiltered': 'Discover similar artists with that filter',
@@ -774,10 +774,11 @@ export const en = {
   'ai.category.artist_attribute': 'Artist details',
   'ai.category.genre_exclusion': 'Genre exclusion',
   'ai.category.other': 'Other',
-  'ai.summary.title': 'Here’s what Melofuse understood',
+  'ai.summary.title': 'Here’s what we heard',
   'ai.summary.subtitle':
-    'Check these settings. Edit your request if something is off.',
-  'ai.summary.contextSubtitle': 'The request used to create this preview.',
+    'Does it sound right? If not, edit your request.',
+  'ai.summary.contextSubtitle': 'The request behind this Fuselist.',
+  'ai.summary.contextSubtitlePublished': 'The request behind this playlist.',
   'ai.summary.basedOn': 'Based on',
   'ai.summary.genres': 'Genres',
   'ai.summary.region': 'Region',
@@ -802,67 +803,72 @@ export const en = {
   'ai.summary.trackBy': '{title} by {artist}',
   'ai.summary.unmet': 'Not used',
   'ai.summary.unmetHint':
-    'These details aren’t supported yet, so they won’t affect this playlist.',
+    'We can’t use these details yet, so they won’t affect this Fuselist.',
+  'ai.summary.unmetHintPublished':
+    'We can’t use these details yet, so they won’t affect this playlist.',
   'ai.editRequest': 'Edit request',
   'ai.startOver': 'Start over',
-  'ai.createPlaylist': 'Create preview',
-  'ai.createHint': 'Melofuse will create a preview of your playlist.',
+  'ai.createPlaylist': 'Create Fuselist',
+  'ai.createHint': 'You’ll see the songs before anything is saved.',
   'ai.cancelEdit': 'Cancel editing',
   'ai.restoring': 'Loading your request…',
   'ai.error.restoreFailed': 'Couldn’t load your previous request. Try again, or submit it again.',
-  'ai.generating.title': 'Creating your playlist…',
-  'ai.generating.hint': 'Finding music for your request',
+  'ai.generating.title': 'Melofusing your songs…',
+  'ai.generating.hint': 'Looking for the songs you described',
   'ai.generating.stalled': 'This is taking longer than usual.',
   'ai.generating.checkAgain': 'Check again',
-  'ai.result.eyebrow': 'Playlist preview',
+  'ai.result.eyebrow': 'Your Fuselist',
   'ai.result.titleLabel': 'Playlist title',
   'ai.result.editTitle': 'Edit title',
   'ai.result.doneEditingTitle': 'Done',
-  'ai.result.previewNote': 'This is a preview. It isn’t saved to Spotify.',
+  'ai.result.previewNote': 'This Fuselist isn’t saved to Spotify.',
   'ai.result.durationRequested': 'about {minutes} min requested',
   'ai.unmet.title': 'Some preferences couldn’t be fully applied',
-  'ai.unmet.trackCount': 'You asked for {requested} songs; this playlist has {actual}.',
-  'ai.unmet.duration': 'You asked for about {requested} min; this playlist runs {actual}.',
+  'ai.unmet.trackCount': 'You asked for {requested} songs; this Fuselist has {actual}.',
+  'ai.unmet.trackCountPublished': 'You asked for {requested} songs; this playlist has {actual}.',
+  'ai.unmet.duration': 'You asked for about {requested} min; this Fuselist runs {actual}.',
+  'ai.unmet.durationPublished': 'You asked for about {requested} min; this playlist runs {actual}.',
   'ai.moodNotApplied.title': 'Not applied',
   'ai.moodNotApplied.seed':
-    'This playlist is built from the artists or song you named. Mood is currently used only to choose genres when no genre is specified.',
+    'This Fuselist starts from the artists or song you named. For now, we only use mood to pick genres when you don’t name one.',
+  'ai.moodNotApplied.seedPublished': 'This playlist starts from the artists or song you named. For now, we only use mood to pick genres when you don’t name one.',
   'ai.moodNotApplied.explicitGenre':
-    'You specified a genre. Mood is currently used only to choose genres when no genre is specified.',
-  'ai.generationError.title': 'Couldn’t create your playlist',
-  'ai.generationError.seedNotFound': 'Melofuse couldn’t find {names} on Spotify.',
-  'ai.generationError.seedNotFoundGeneric': 'Melofuse couldn’t find one of the artists or songs you named on Spotify.',
+    'You named a genre. For now, we only use mood to pick genres when you don’t name one.',
+  'ai.generationError.title': 'We couldn’t create your Fuselist',
+  'ai.generationError.seedNotFound': 'We couldn’t find {names} on Spotify.',
+  'ai.generationError.seedNotFoundGeneric': 'We couldn’t find one of the artists or songs you named on Spotify.',
   'ai.generationError.seedNotFoundHint': 'Check the spelling in your request and review it again.',
   'ai.generationError.spotifyUnavailable': 'Spotify isn’t responding right now. Try again in a few minutes.',
   'ai.generationError.discoveryUnavailable': 'Related-music data isn’t available right now. Try again in a few minutes.',
-  'ai.generationError.interrupted': 'Creating your playlist was interrupted. Try again.',
-  'ai.generationError.failed': 'Couldn’t finish creating your playlist. Try again.',
+  'ai.generationError.interrupted': 'We got cut off while creating your Fuselist. Try again.',
+  'ai.generationError.failed': 'We couldn’t finish your Fuselist. Try again.',
   'ai.destination.spotifyTitle': 'Save to Spotify',
   'ai.destination.spotifyHint':
-    'Melofuse will create a private playlist with this title in your Spotify account.',
+    'It’ll be a private playlist with this title in your Spotify account.',
   'ai.destination.spotifyHintLibrary':
-    'Melofuse will create a private playlist with this title in your Spotify account and add it to your Library.',
+    'It’ll be a private playlist with this title on Spotify, and a Melofusion in your Library.',
   'ai.destination.save': 'Save to Spotify',
   'ai.destination.saving': 'Saving to Spotify…',
   'ai.destination.saved': 'Saved to Spotify',
-  'ai.destination.savedHint': 'The playlist is now in your Spotify account.',
+  'ai.destination.savedHint': 'It’s a playlist in your Spotify account now. Enjoy the listen.',
   'ai.destination.savedHintLibrary':
-    'The playlist is now in your Spotify account and your Library.',
+    'It’s a playlist in your Spotify account now, and a Melofusion in your Library.',
   'ai.destination.incompleteTitle': 'Couldn’t finish saving to Spotify',
-  'ai.destination.failed': 'Couldn’t save the playlist to Spotify. Try again.',
+  'ai.destination.failed': 'We couldn’t save the playlist to Spotify. Try again.',
   'ai.destination.outcomeUnknown':
     'We couldn’t confirm whether the playlist was saved. Check your Spotify account: it may already be there.',
   'ai.destination.reconnect':
-    'Spotify needs you to connect again before saving this playlist. The preview stays here.',
+    'Spotify needs you to connect again before saving this playlist. The selection stays here.',
   'ai.refine.open':
-    'Refine playlist',
+    'Fine-tune',
   'ai.refine.openHint':
-    'Change this preview before you save it. Nothing changes until you apply the proposal.',
+    'Change anything you like before you save. Nothing changes until you apply it.',
   'ai.refine.title':
-    'Refine playlist',
+    'Fine-tune your Fuselist',
   'ai.refine.label':
     'What would you like to change?',
   'ai.refine.hint':
-    'Describe the change in your own words. Melofuse shows the proposed playlist before anything changes.',
+    'Say it in your own words. You’ll see the new version before anything changes.',
   'ai.refine.placeholder':
     'For example: make it less mainstream and remove Coldplay',
   'ai.refine.required':
@@ -878,9 +884,9 @@ export const en = {
   'ai.refine.example.trackCount':
     'Make it 20 songs',
   'ai.refine.submit':
-    'Propose changes',
+    'Preview changes',
   'ai.refine.refining':
-    'Refining playlist…',
+    'Fine-tuning…',
   'ai.refine.cancel':
     'Cancel',
   'ai.refine.keepHint':
@@ -898,19 +904,19 @@ export const en = {
   'ai.refine.keptTrack':
     '“{track}” is kept in place by an earlier change',
   'ai.refine.applied':
-    'Changes applied. This is now your current playlist.',
+    'Done. Your Fuselist is up to date.',
   'ai.refine.dismissed':
-    'Your current playlist is unchanged.',
+    'Your Fuselist hasn’t changed.',
   'ai.refine.pendingDestination':
-    'Finish or dismiss the current refinement before saving this playlist.',
+    'Apply or dismiss the proposed changes before saving.',
   'ai.refine.review.title':
     'Proposed changes',
   'ai.refine.review.settingsOnlySubtitle':
-    'No songs would change. Apply to save these settings, and Melofuse will follow them in your next changes.',
+    'No songs would change. Apply to keep these settings, and we’ll follow them in your next changes.',
   'ai.refine.review.unappliedMoodSubtitle':
     'No songs would change, because this mood isn’t used to choose songs. Apply to keep it in your request.',
   'ai.refine.review.subtitle':
-    'Nothing has changed yet. Apply these changes to update your playlist, or cancel to keep your existing playlist.',
+    'Nothing has changed yet. Apply the changes, or cancel to keep your existing Fuselist.',
   'ai.refine.review.apply':
     'Apply changes',
   'ai.refine.review.applying':
@@ -920,19 +926,19 @@ export const en = {
   'ai.refine.review.dismissing':
     'Discarding…',
   'ai.refine.review.proposedPlaylist':
-    'Proposed playlist',
+    'Proposed Fuselist',
   'ai.refine.review.proposedTrackList':
-    'Songs in the proposed playlist',
+    'Songs in the proposed Fuselist',
   'ai.refine.review.notApplied':
     'Not applied',
   'ai.refine.review.notAppliedHint':
-    'These parts of your refinement aren’t supported, so they weren’t applied.',
+    'We can’t do these parts yet, so they weren’t applied.',
   'ai.refine.diff.settings':
     'Settings',
   'ai.refine.diff.noSongChanges':
     'Your current songs stay the same.',
   'ai.refine.diff.tracks':
-    'Playlist',
+    'Fuselist',
   'ai.refine.diff.to':
     'changed to',
   'ai.refine.diff.added':
@@ -942,7 +948,7 @@ export const en = {
   'ai.refine.diff.moved':
     'Moved',
   'ai.refine.diff.retained':
-    'Retained',
+    'Unchanged',
   'ai.refine.diff.replacements':
     'Replacements',
   'ai.refine.diff.kept':
@@ -966,7 +972,7 @@ export const en = {
   'ai.refine.diff.details':
     'Show song changes',
   'ai.refine.field.kind':
-    'Playlist type',
+    'Type',
   'ai.refine.field.artists':
     'Artists',
   'ai.refine.field.genres':
@@ -988,85 +994,85 @@ export const en = {
   'ai.refine.failed.title':
     'Couldn’t prepare these changes',
   'ai.refine.failed.hint':
-    'Your current playlist hasn’t changed.',
+    'Your Fuselist hasn’t changed.',
   'ai.refine.dismiss':
     'Dismiss',
   'ai.refine.clarify.title':
-    'This change needs another try',
+    'Let’s try that another way',
   'ai.refine.tryAgain':
-    'Try a different refinement',
+    'Describe it differently',
   'ai.refine.continue':
-    'Continue with current playlist',
+    'Keep this Fuselist',
   'ai.refine.unchanged.title':
     'No changes needed',
   'ai.refine.unchanged.body':
-    'Your playlist and settings already match that request, so Melofuse didn’t change anything.',
+    'Your Fuselist already matches that, so we didn’t change anything.',
   'ai.refine.clarify.conflicting':
-    'Some of these changes contradict each other. Try a different refinement.',
+    'Some of these changes contradict each other. Try describing them differently.',
   'ai.refine.clarify.conflictingNamed':
     'These changes contradict each other or the songs you’re keeping: {names}.',
   'ai.refine.clarify.conflictingLimit':
-    'The songs you’re keeping don’t fit in a playlist of {limit} songs.',
+    'The songs you’re keeping don’t fit in a Fuselist of {limit} songs.',
   'ai.refine.clarify.outOfRange':
-    'This playlist has {limit} songs, so Melofuse can’t keep a song beyond that position.',
+    'This Fuselist has {limit} songs, so we can’t keep a song beyond that position.',
   'ai.refine.clarify.ambiguous':
-    'Melofuse needs more detail to make this change. Give an exact number of songs or minutes, or name what to add, remove or keep.',
+    'We need a bit more detail. Give an exact number of songs or minutes, or name what to add, remove or keep.',
   'ai.refine.clarify.unsupported':
-    'Melofuse can’t make this kind of change yet. Try a different refinement.',
+    'We can’t make that kind of change yet. Try a different one.',
   'ai.refine.clarify.genreExclusion':
-    'Melofuse can’t reliably exclude songs by genre yet, so it didn’t change your playlist. Name artists or songs to leave out, or choose the genres you want instead.',
+    'We can’t reliably leave songs out by genre yet, so nothing changed. Name the artists or songs to leave out, or choose the genres you do want.',
   'ai.refine.clarify.unsupportedNamed':
-    'Melofuse can’t make these changes yet: {items}. Try a different refinement.',
+    'We can’t make these changes yet: {items}. Try something else.',
   'ai.refine.clarify.notARefinement':
-    'That doesn’t look like a change to this playlist. Say what to add, remove or keep.',
+    'That doesn’t sound like a change to this Fuselist. Tell us what to add, remove or keep.',
   'ai.refine.clarify.mixedSeeds':
-    'A playlist starts from one kind of starting point at a time: artists, songs or genres. Try a refinement that uses only one of them.',
+    'We can start from artists, songs or genres, but only one of those at a time. Try a change that uses just one.',
   'ai.refine.clarify.ordering':
-    'Melofuse can’t order songs this way. Ask for Artist A–Z, Song title A–Z or Random order instead.',
+    'We can’t order songs that way. Ask for Artist A–Z, Song title A–Z or Random instead.',
   'ai.refine.clarify.artistNotKept':
-    'There are no songs by {names} in the current playlist to keep.',
+    'There are no songs by {names} in this Fuselist to keep.',
   'ai.refine.clarify.singleArtist':
-    'Discover starts from one artist. Try a refinement that names just one, or ask for a mix instead.',
+    'Discover starts from one artist. Name just one, or ask for a mix instead.',
   'ai.refine.clarify.singleTrack':
-    'Discover starts from one song. Try a refinement that names just one.',
+    'Discover starts from one song. Name just one.',
   'ai.refine.clarify.tooManyArtists':
-    'A mix can use up to {limit} artists, and this change would use {count}. Try a refinement with fewer artists.',
+    'A mix can use up to {limit} artists, and this change would use {count}. Try it with fewer artists.',
   'ai.refine.clarify.tooManyGenres':
-    'A mix can use up to {limit} genres, and this change would use {count}. Try a refinement with fewer genres.',
+    'A mix can use up to {limit} genres, and this change would use {count}. Try it with fewer genres.',
   'ai.refine.error.inProgress':
-    'This playlist is already being refined. Wait a moment and try again.',
+    'We’re already fine-tuning this Fuselist. Give it a moment and try again.',
   'ai.refine.error.limit':
-    'This playlist can’t be refined any further. Save it as it is or start over.',
+    'This Fuselist has reached its fine-tuning limit. Save it as it is or start over.',
   'ai.refine.error.superseded':
-    'This playlist changed while Melofuse was reading your refinement. Try again.',
+    'This Fuselist changed while we were reading your request. Try again.',
   'ai.refine.error.unavailable':
-    'This playlist was already saved or transferred, so it can’t be refined. Start over to create another version.',
+    'This Fuselist was already saved or transferred, so it can’t be fine-tuned. Start over to create another one.',
   'ai.refine.error.pending':
-    'Another change to this playlist is waiting for your review. Apply or dismiss it before refining again.',
+    'There’s a change waiting for your review. Apply or dismiss it first.',
   'ai.refine.error.stale':
-    'That proposal is no longer current. Melofuse loaded the latest version of your playlist.',
+    'That proposal is out of date. We loaded the latest version of your Fuselist.',
   'ai.refine.error.generic':
-    'Couldn’t refine the playlist. Try again.',
+    'We couldn’t fine-tune this Fuselist. Try again.',
   'ai.refine.error.settle':
-    'Couldn’t update the playlist. Try again.',
+    'We couldn’t update your Fuselist. Try again.',
   'runStatus.label':
     'Playlist creation',
   'runStatus.active.mix':
     'Creating your Mix',
   'runStatus.active.discover':
-    'Creating your Discover playlist',
+    'Creating your Discover Fuselist',
   'runStatus.succeeded.mix':
     'Your Mix is ready',
   'runStatus.succeeded.discover':
-    'Your Discover playlist is ready',
+    'Your Discover Fuselist is ready',
   'runStatus.failed.mix':
     'Couldn’t create your Mix',
   'runStatus.failed.discover':
-    'Couldn’t create your Discover playlist',
+    'We couldn’t create your Discover Fuselist',
   'runStatus.busy.mix':
-    'Wait for your Mix to finish before creating another playlist.',
+    'Wait for your Mix to finish before starting another.',
   'runStatus.busy.discover':
-    'Wait for your Discover playlist to finish before creating another playlist.',
+    'Wait for your Discover Fuselist to finish before starting another.',
   'runStatus.viewProgress':
     'View progress',
   'runStatus.viewPlaylist':
@@ -1075,42 +1081,42 @@ export const en = {
     'View details',
   'runStatus.dismiss':
     'Close',
-  'home.title': 'What do you want to create?',
+  'home.title': 'What are we fusing today?',
   'home.subtitle':
     'Choose where to start. Without connecting Spotify, the result is temporary and Melofuse doesn’t save it.',
   'home.actionsLabel': 'Ways to create',
-  'home.mixDescription': 'Combine artists or genres into one playlist.',
-  'home.discoverDescription': 'Start with one artist or song and explore related music.',
-  'home.aiDescription': 'Describe the playlist you have in mind.',
+  'home.mixDescription': 'Fuse the artists or genres you love.',
+  'home.discoverDescription': 'Follow one artist or song to the music around it.',
+  'home.aiDescription': 'Tell us what you want to hear.',
   'home.connectTitle': 'Want to save playlists straight to Spotify?',
   'home.connectBody':
     'Connect Spotify to save private playlists to your account, keep a Library and see your stats. The options above work without connecting.',
   'spotifyPreview.generate':
-    'Generate preview',
+    'Create Fuselist',
   'spotifyPreview.generating':
-    'Generating…',
+    'Creating…',
   'spotifyPreview.generateNew':
-    'Generate new preview',
+    'Fuse again',
   'spotifyPreview.working':
-    'Generating your preview',
+    'Melofusing your songs',
   'spotifyPreview.leaveNote':
-    'You can browse other sections while this runs. Nothing is saved to Spotify until you choose Save to Spotify. Keep this tab open until the preview is ready.',
+    'You can explore other sections in the meantime, just keep this tab open. Nothing is saved to Spotify until you choose Save to Spotify.',
   'spotifyPreview.eyebrow':
-    'Preview · not saved yet',
+    'Fuselist · not saved yet',
   'spotifyPreview.temporary':
-    'This preview is temporary and isn’t saved yet. No playlist is created in your Spotify account until you choose Save to Spotify.',
+    'This Fuselist is temporary. It becomes a playlist in your Spotify account only when you choose Save to Spotify.',
   'previewExpiry.minutes': 'Expires in {minutes} min',
   'previewExpiry.underOneMinute': 'Expires in less than a minute',
-  'previewExpiry.expired': 'This preview has expired. Create a new one to continue.',
-  'previewExpiry.aiSpotifyHint': 'You can keep listening, but it can no longer be saved or refined.',
-  'previewExpiry.aiGuestHint': 'It can no longer be refined or transferred.',
-  'previewExpiry.aiGuestNoTransferHint': 'It can no longer be refined.',
+  'previewExpiry.expired': 'This Fuselist has expired. Create a new one to continue.',
+  'previewExpiry.aiSpotifyHint': 'You can keep listening, but it can no longer be saved or fine-tuned.',
+  'previewExpiry.aiGuestHint': 'It can no longer be fine-tuned or transferred.',
+  'previewExpiry.aiGuestNoTransferHint': 'It can no longer be fine-tuned.',
   'spotifyPreview.readyAnnouncement':
-    'Preview ready, not saved yet',
+    'Your Fuselist is ready, not saved yet',
   'spotifyPreview.titleRequired':
     'Add a title to save this playlist.',
   'spotifyPreview.recreateNote':
-    'Changing these settings creates a new preview. This one stays here until the new one is ready.',
+    'Changing these settings creates a new Fuselist. This one stays here until the new one is ready.',
   'spotifyPreview.confirming':
     'Confirming whether the playlist was saved to Spotify…',
   'spotifyPreview.confirmingShort':
@@ -1120,29 +1126,29 @@ export const en = {
   'spotifyPreview.checkStatus':
     'Check status',
   'spotifyPreview.expiredTitle':
-    'This preview expired',
+    'This Fuselist expired',
   'spotifyPreview.expired':
-    'Previews are kept for about 30 minutes and this one is gone. You can generate it again with the same settings, but the songs may be different.',
+    'We keep unsaved Fuselists for about 30 minutes, and this one has expired. You can fuse it again with the same settings, but the songs may be different.',
   'spotifyPreview.unavailableTitle':
-    'This preview is no longer available',
+    'This Fuselist is no longer available',
   'spotifyPreview.unavailableMaybeSaved':
-    'Melofuse can no longer find this preview or confirm whether it was saved. If you were saving it, check your playlists in Spotify before generating again. A new preview may have different songs.',
+    'Melofuse can no longer find this selection or confirm whether it was saved. If you were saving it, check your playlists in Spotify before creating another one. A new selection may have different songs.',
   'spotifyPreview.lost':
-    'Melofuse can no longer find this preview. You can generate it again with the same settings, but the songs may be different.',
+    'We can’t find this Fuselist anymore. You can fuse it again with the same settings, but the songs may be different.',
   'spotifyPreview.generateAgain':
-    'Generate again',
+    'Fuse again',
   'spotifyPreview.regenerationFailed':
-    'Couldn’t generate a new preview. This one is still available.',
+    'We couldn’t create a new Fuselist. This one is still here.',
   'spotifyPreview.replaceTitle':
-    'Replace the unsaved preview?',
+    'Replace your unsaved Fuselist?',
   'spotifyPreview.replaceBody.mix':
-    'Your Mix preview isn’t saved to Spotify. Generating this playlist will discard it.',
+    'Your Mix isn’t saved to Spotify yet. Creating this new one will discard it.',
   'spotifyPreview.replaceBody.discover':
-    'Your Discover preview isn’t saved to Spotify. Generating this playlist will discard it.',
+    'Your Discover Fuselist isn’t saved to Spotify yet. Creating this new one will discard it.',
   'spotifyPreview.replaceConfirm':
-    'Replace preview',
+    'Replace Fuselist',
   'spotifyPreview.replaceCancel':
-    'Keep preview',
+    'Keep Fuselist',
   'spotifySave.reason.outcomeUnknown':
     'Spotify didn’t confirm whether the playlist was created, so it may exist in your account. Check Spotify. Melofuse won’t try to save it again from here.',
   'spotifySave.reason.tracksIncomplete':
@@ -1150,11 +1156,11 @@ export const en = {
   'spotifySave.reason.libraryNotSaved':
     'The playlist is on Spotify with all its songs, but Melofuse couldn’t add it to your Library.',
   'spotifySave.reason.interrupted':
-    'Saving was interrupted before Melofuse could confirm it. The playlist may exist in your Spotify account, so check there before generating again.',
+    'Saving was interrupted before Melofuse could confirm it. The playlist may exist in your Spotify account, so check there before creating another one.',
   'runStatus.preview.mix':
-    'Your Mix preview is ready · not saved',
+    'Your Mix is ready · not saved yet',
   'runStatus.preview.discover':
-    'Your Discover preview is ready · not saved',
+    'Your Discover Fuselist is ready · not saved yet',
   'runStatus.saving.mix':
     'Saving your Mix to Spotify',
   'runStatus.saving.discover':
@@ -1168,11 +1174,11 @@ export const en = {
   'runStatus.saved.discover':
     'Your Discover playlist is saved to Spotify',
   'runStatus.expired.mix':
-    'Your Mix preview expired',
+    'Your unsaved Mix expired',
   'runStatus.expired.discover':
-    'Your Discover preview expired',
+    'Your unsaved Discover Fuselist expired',
   'runStatus.viewPreview':
-    'View preview',
+    'View Fuselist',
   'restricted.title':
     'Creating playlists requires authorized Spotify access',
   'restricted.guestBody':
@@ -1195,19 +1201,19 @@ export const en = {
     'We couldn’t connect to Spotify. Try again in a moment.',
   'nav.createSection': 'Create',
   'nav.mix': 'Mix',
-  'nav.libraryPlaylists': 'Playlists',
+  'nav.libraryPlaylists': 'Melofusions',
   'nav.createMenu': 'Create sections',
   'nav.libraryMenu': 'Library sections',
   'account.connectedWithSpotify': 'Connected with Spotify',
   'landing.waysTitle': 'Ways to start',
-  'landing.exampleNote': 'An illustrative blend. Not affiliated with the artists named.',
-  'home.subtitleSpotify': 'Start from music you already love. You always see a preview first, and no playlist is created in your Spotify account until you save it.',
+  'landing.exampleNote': 'An example Melofusion. Not affiliated with the artists named.',
+  'home.subtitleSpotify': 'Start from music you love. You’ll see your Fuselist first, and nothing becomes a playlist on Spotify until you save it.',
   'home.recentTitle': 'Recently saved',
   'home.recentViewAll': 'View Library',
   'home.resumeAi': 'Your Create with AI request',
   'home.resumeAiAction': 'Continue',
   'reuse.loaded':
-    'These settings come from a saved recipe. Nothing is generated until you ask.',
+    'These settings come from a saved recipe. Nothing is created until you say so.',
   'reuse.startFresh': 'Start without this recipe',
   'reuse.loading': 'Loading the saved recipe…',
   'reuse.unavailable': 'This recipe isn’t available.',
@@ -1219,11 +1225,11 @@ export const en = {
   'reuse.exclusions': 'Left out',
   'reuse.removeExclusion': 'Remove {name}',
   'reuse.durationActive':
-    'Target length is {minutes} minutes. The song count is the pool used to reach that length.',
+    'We’ll aim for about {minutes} minutes, picking from the number of songs you set.',
   'reuse.useSongCount': 'Use the song count instead',
   'reuse.durationCleared': 'Target length removed. The song count is now the limit.',
-  'reuse.durationResult': 'The playlist was fitted to about {minutes} minutes.',
-  'reuse.omittedSeeds': 'Couldn’t use {names}. The playlist includes only what resolved.',
+  'reuse.durationResult': 'We fitted the songs to about {minutes} minutes.',
+  'reuse.omittedSeeds': 'We couldn’t use {names}. Everything else is included.',
 } as const
 
 export type MessageKey = keyof typeof en

@@ -22,6 +22,7 @@ import { AiMoodNotApplied } from './ai-mood-not-applied'
 type AiIntentSummaryProps = Readonly<{
   intent: AiIntentSummaryDto
   variant?: 'review' | 'context'
+  isPublished?: boolean
   headingRef?: RefObject<HTMLHeadingElement | null>
   footer?: ReactNode
 }>
@@ -104,12 +105,16 @@ function recipeItems(
 export function AiIntentSummary({
   intent,
   variant = 'review',
+  isPublished = false,
   headingRef,
   footer,
 }: AiIntentSummaryProps) {
   const t = useT()
   const genreLabel = useGenreLabel()
   const isContext = variant === 'context'
+  const contextSubtitleKey = isPublished
+    ? 'ai.summary.contextSubtitlePublished'
+    : 'ai.summary.contextSubtitle'
   const items = recipeItems(intent, t, genreLabel)
 
   return (
@@ -139,20 +144,24 @@ export function AiIntentSummary({
               {t('ai.summary.title')}
             </h2>
             <p className="text-sm text-ink-muted">
-              {t(isContext ? 'ai.summary.contextSubtitle' : 'ai.summary.subtitle')}
+              {t(isContext ? contextSubtitleKey : 'ai.summary.subtitle')}
             </p>
           </header>
 
           {items.length > 0 ? <RecipeSummary items={items} layout="compact" /> : null}
 
           {intent.mood && intent.moodNotAppliedReason ? (
-            <AiMoodNotApplied mood={intent.mood} reason={intent.moodNotAppliedReason} />
+            <AiMoodNotApplied
+              mood={intent.mood}
+              reason={intent.moodNotAppliedReason}
+              isPublished={isPublished}
+            />
           ) : null}
 
           {intent.unmetConstraints.length > 0 ? (
             <div className="space-y-2 border-t border-divider pt-4">
               <h3 className="type-label text-ink">{t('ai.summary.unmet')}</h3>
-              <p className="text-sm text-ink-muted">{t('ai.summary.unmetHint')}</p>
+              <p className="text-sm text-ink-muted">{t(isPublished ? 'ai.summary.unmetHintPublished' : 'ai.summary.unmetHint')}</p>
               <ul className="space-y-1 text-sm text-ink-secondary">
                 {intent.unmetConstraints.map((constraint) => (
                   <li key={`${constraint.category}:${constraint.userText}`}>

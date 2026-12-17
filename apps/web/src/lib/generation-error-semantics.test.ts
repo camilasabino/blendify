@@ -19,21 +19,21 @@ function apiError(status: number, code: string, details?: object) {
 }
 
 const FAMILIARITY = /familiarity|familiaridad|familiaridade/i
-const REFINE_RESULTS = /Refine results|Refinar resultados/
+const FILTER_RECOVERY = /remove a filter|quita algún filtro|remova algum filtro/
 
 describe.each(LOCALES)('empty generation copy (%s)', (locale) => {
   const t = translator(locale)
   const mix = messages[locale]['create.noTracksFound']
   const discover = messages[locale]['discover.noTracksFound']
 
-  it('keeps Mix recovery on artists, genres and refinement filters', () => {
-    expect(mix).toMatch(REFINE_RESULTS)
+  it('keeps Mix recovery on artists, genres and filters', () => {
+    expect(mix).toMatch(FILTER_RECOVERY)
     expect(mix).not.toMatch(FAMILIARITY)
     expect(getApiErrorMessage(apiError(422, 'NO_TRACKS_FOUND'), t, 'create.failed', 'mix')).toBe(mix)
   })
 
-  it('keeps Discover recovery on the starting point and refinement filters', () => {
-    expect(discover).toMatch(REFINE_RESULTS)
+  it('keeps Discover recovery on the starting point and filters', () => {
+    expect(discover).toMatch(FILTER_RECOVERY)
     expect(discover).toMatch(/starting point|punto de partida|ponto de partida/)
     expect(discover).not.toMatch(FAMILIARITY)
     expect(

@@ -61,7 +61,7 @@ describe('TransferAction', () => {
     expect(document.body).not.toHaveTextContent('signed-token')
   })
 
-  it('suggests generating again when the transfer token expired', async () => {
+  it('suggests creating again when the transfer token expired', async () => {
     const user = userEvent.setup()
     vi.spyOn(api, 'createTransfer').mockRejectedValue(
       transferError(410, 'TRANSFER_TOKEN_EXPIRED'),
@@ -73,12 +73,12 @@ describe('TransferAction', () => {
     )
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The transfer option for this playlist expired. Generate the playlist again to transfer it.',
+      'The transfer option for this playlist expired. Create the playlist again to transfer it.',
     )
     expect(
       screen.queryByRole('button', { name: 'Prepare transfer' }),
     ).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Generate again' }))
+    await user.click(screen.getByRole('button', { name: 'Fuse again' }))
     expect(onRegenerate).toHaveBeenCalledOnce()
   })
 

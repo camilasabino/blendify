@@ -4,7 +4,11 @@ import { unmetConstraintView } from './ai-generation-copy'
 
 export function AiUnmetConstraints({
   constraints,
-}: Readonly<{ constraints: readonly AiGenerationUnmetConstraint[] }>) {
+  isPublished = false,
+}: Readonly<{
+  constraints: readonly AiGenerationUnmetConstraint[]
+  isPublished?: boolean
+}>) {
   const t = useT()
 
   if (constraints.length === 0) {
@@ -21,7 +25,7 @@ export function AiUnmetConstraints({
       </h3>
       <ul className="space-y-2 text-sm">
         {constraints.map((constraint) => {
-          const view = unmetConstraintView(constraint, t)
+          const view = unmetConstraintView(constraint, t, isPublished)
           return (
             <li key={view.key} className="break-words">
               <span className="font-medium text-ink-secondary">{view.label}: </span>

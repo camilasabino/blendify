@@ -101,7 +101,7 @@ describe('buildLibraryRecipeItems', () => {
     expect(libraryRecipeSeeds(detail.generation, translate, label)[0]?.name).toBe(
       'So What — Miles Davis',
     )
-    expect(valueOf(items, 'Playlist size')).toBe('20 songs')
+    expect(valueOf(items, 'How many songs')).toBe('20 songs')
     expect(valueOf(items, 'Exclusions')).toBe('Untitled')
     expect(valueOf(items, 'Target length')).toBe('60 min')
     expect(String(valueOf(items, 'Filters'))).toContain('No live versions')

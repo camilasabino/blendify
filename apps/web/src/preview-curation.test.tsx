@@ -118,7 +118,7 @@ describe('Preview curation in Spotify Mode', () => {
     const user = userEvent.setup()
     const { calls } = stubSpotifyApi()
     renderWithProviders(<App />, { route: '/create/mix' })
-    await generateJazzMix(user, 'Generate preview')
+    await generateJazzMix(user, 'Create Fuselist')
     const requestsBefore = calls.length
 
     expect(screen.getByText('3 songs · 24 min')).toBeVisible()
@@ -148,7 +148,7 @@ describe('Preview curation in Spotify Mode', () => {
     const user = userEvent.setup()
     stubSpotifyApi()
     renderWithProviders(<App />, { route: '/create/mix' })
-    await generateJazzMix(user, 'Generate preview')
+    await generateJazzMix(user, 'Create Fuselist')
 
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Second Light'))
@@ -170,7 +170,7 @@ describe('Preview curation in Spotify Mode', () => {
     const user = userEvent.setup()
     stubSpotifyApi()
     renderWithProviders(<App />, { route: '/create/mix' })
-    await generateJazzMix(user, 'Generate preview')
+    await generateJazzMix(user, 'Create Fuselist')
 
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Second Light'))
@@ -178,7 +178,7 @@ describe('Preview curation in Spotify Mode', () => {
 
     const last = removeButton('So What')
     expect(last).toHaveAttribute('aria-disabled', 'true')
-    expect(last).toHaveAccessibleDescription('A playlist needs at least one song.')
+    expect(last).toHaveAccessibleDescription('A Fuselist needs at least one song.')
     await user.click(last)
     expect(screen.getByText('So What')).toBeVisible()
     expect(screen.getByText('1 song · 9 min')).toBeVisible()
@@ -196,7 +196,7 @@ describe('Preview curation in Spotify Mode', () => {
         ),
     })
     const first = renderWithProviders(<App />, { route: '/create/mix' })
-    await generateJazzMix(user, 'Generate preview')
+    await generateJazzMix(user, 'Create Fuselist')
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Second Light'))
 
@@ -236,7 +236,7 @@ describe('Preview curation in Spotify Mode', () => {
         }),
     })
     renderWithProviders(<App />, { route: '/create/mix' })
-    await generateJazzMix(user, 'Generate preview')
+    await generateJazzMix(user, 'Create Fuselist')
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Second Light'))
 
@@ -260,7 +260,7 @@ describe('Preview curation in Guest Mode', () => {
     const user = userEvent.setup()
     const { calls } = stubGuestApi()
     renderWithProviders(<App />, { route: '/create/mix' })
-    await generateJazzMix(user, 'Generate playlist')
+    await generateJazzMix(user, 'Create Fuselist')
 
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Second Light'))
@@ -286,7 +286,7 @@ describe('Preview curation in Guest Mode', () => {
     const user = userEvent.setup()
     const { calls } = stubGuestApi()
     const first = renderWithProviders(<App />, { route: '/create/mix' })
-    await generateJazzMix(user, 'Generate playlist')
+    await generateJazzMix(user, 'Create Fuselist')
     await user.click(screen.getByRole('button', { name: 'Edit songs' }))
     await user.click(removeButton('Third Room'))
     first.unmount()

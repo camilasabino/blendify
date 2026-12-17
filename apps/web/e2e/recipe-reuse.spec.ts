@@ -92,7 +92,7 @@ test.describe('Recipe reuse', () => {
     ).toBeVisible()
     expect(posts).toHaveLength(0)
 
-    await page.getByRole('button', { name: 'Generate preview' }).click()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
     await expect.poll(() => posts.length).toBe(1)
     expect(posts[0]).toMatchObject({
       kind: 'artist_mix',
@@ -112,6 +112,6 @@ test.describe('Recipe reuse', () => {
 
     await expect(page).toHaveURL(/\/create\/discover\?reuse=playlist-2/)
     await expect(page.getByText('Sade').first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Generate preview' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
   })
 })

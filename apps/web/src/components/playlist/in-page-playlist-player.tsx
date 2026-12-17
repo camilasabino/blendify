@@ -129,7 +129,7 @@ export function InPagePlaylistPlayer({
     return (
       <div className={playerShellClass}>
         <iframe
-          title={t('preview.player')}
+          title={t('preview.publishedPlayer')}
           src={spotifyEmbedSrc('playlist', playlistEmbedId)}
           width="100%"
           height={352}

@@ -171,7 +171,7 @@ async function scrollToPreview(page, offset = 96) {
     const label = [...document.querySelectorAll('p, span, div')].find(
       (node) =>
         node.children.length <= 1 &&
-        /^(preview · not saved yet|playlist preview)$/i.test(node.textContent.trim()),
+        /^(fuselist · not saved yet|your fuselist)$/i.test(node.textContent.trim()),
     )
     if (label) {
       window.scrollTo(0, label.getBoundingClientRect().top + window.scrollY - top)
@@ -259,8 +259,8 @@ function scenes({ browser, terms }) {
     return scene
   }
   const finishPreview = async (page) => {
-    await page.getByRole('button', { name: 'Generate preview' }).click()
-    await page.getByText('Preview · not saved yet').waitFor()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByText('Fuselist · not saved yet').waitFor()
     await scrollToPreview(page)
   }
   const landing = () => async (page) => {
@@ -375,7 +375,7 @@ function scenes({ browser, terms }) {
     },
     'create-with-ai-review': {
       open: () => openAi('review', DESKTOP),
-      prepare: (page) => page.getByRole('button', { name: 'Create preview' }).waitFor(),
+      prepare: (page) => page.getByRole('button', { name: 'Create Fuselist' }).waitFor(),
     },
     'create-with-ai-result': {
       open: () => openAi('result', RESULT),

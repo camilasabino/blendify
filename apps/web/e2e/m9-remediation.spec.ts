@@ -85,7 +85,7 @@ test.describe('M9 remediation', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: 'Jazz' }).click()
-    await page.getByRole('button', { name: 'Generate playlist' }).click()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
     await expect(
       page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()

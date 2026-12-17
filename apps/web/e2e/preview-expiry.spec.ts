@@ -76,9 +76,9 @@ test.describe('Spotify Mode preview expiry', () => {
       page,
       '**/api/previews/mix',
       jazzPreview({ expiresAt }),
-      'Generate preview',
+      'Create Fuselist',
     )
-    await expect(page.getByText('Preview · not saved yet')).toBeVisible()
+    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
   }
 
   test('counts down in minutes and becomes prominent in the last five', async ({
@@ -104,7 +104,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await page.clock.fastForward('30:00')
 
     await expect(
-      page.getByRole('heading', { name: 'This preview expired' }),
+      page.getByRole('heading', { name: 'This Fuselist expired' }),
     ).toBeVisible()
     await expect(page.getByText(/^Expires in/)).toHaveCount(0)
   })
@@ -118,7 +118,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
     await expect(
-      page.getByRole('heading', { name: 'This preview expired' }),
+      page.getByRole('heading', { name: 'This Fuselist expired' }),
     ).toBeVisible()
   })
 
@@ -164,7 +164,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await expect.poll(() => saves).toBe(1)
 
     await page.clock.fastForward('31:00')
-    await expect(page.getByRole('heading', { name: 'This preview expired' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'This Fuselist expired' })).toHaveCount(0)
     response.open()
 
     await expect(page.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible({
@@ -199,7 +199,7 @@ test.describe('Guest Mode Mix result', () => {
       page,
       '**/api/generate/mix',
       guestJazzPlaylist,
-      /^Generate/,
+      'Create Fuselist',
     )
 
     await expect(
@@ -270,7 +270,7 @@ test.describe('Create with AI preview expiry', () => {
     await expect(player).toHaveCount(1)
     await player.evaluate((frame) => frame.setAttribute('data-before-expiry', ''))
     const save = page.getByRole('button', { name: 'Save to Spotify' })
-    const refine = page.getByRole('button', { name: 'Refine playlist' })
+    const refine = page.getByRole('button', { name: 'Fine-tune' })
     await expect(save).toBeEnabled()
     await expect(refine).toBeEnabled()
 
@@ -278,7 +278,7 @@ test.describe('Create with AI preview expiry', () => {
 
     await expect(
       page.getByText(
-        'You can keep listening, but it can no longer be saved or refined.',
+        'You can keep listening, but it can no longer be saved or fine-tuned.',
         { exact: true },
       ),
     ).toBeVisible()
@@ -372,10 +372,10 @@ test.describe('Create with AI preview expiry', () => {
     await page.clock.fastForward('09:00')
 
     await expect(
-      page.getByText('It can no longer be refined or transferred.', { exact: true }),
+      page.getByText('It can no longer be fine-tuned or transferred.', { exact: true }),
     ).toBeVisible()
     await expect(prepare).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'Refine playlist' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Create another' })).toBeEnabled()
   })
 })

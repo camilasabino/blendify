@@ -46,7 +46,7 @@ describe('reconnect notice', () => {
     setAuthState(testUser, true, true)
     renderShell()
 
-    await screen.findByRole('heading', { name: 'Create your mix' })
+    await screen.findByRole('heading', { name: 'What goes into your mix?' })
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })

@@ -270,7 +270,7 @@ describe('Create with AI: save started before expiry', () => {
 
       expect(
         await screen.findByText(
-          'Couldn’t save the playlist to Spotify. Try again.',
+          'We couldn’t save the playlist to Spotify. Try again.',
           {},
           RECONCILE_TIMEOUT,
         ),

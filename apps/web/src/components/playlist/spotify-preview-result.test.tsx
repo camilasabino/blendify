@@ -149,7 +149,7 @@ describe('SpotifyPreviewResult', () => {
   it('shows an unsaved preview with an explicit Save action and no Spotify link', async () => {
     const { actions, user } = setup({ phase: 'idle' })
 
-    expect(screen.getByText('Preview · not saved yet')).toBeVisible()
+    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
     expect(
       screen.getByRole('switch', { name: 'Add a cover image' }),
     ).toBeChecked()
@@ -296,7 +296,7 @@ describe('SpotifyPreviewResult', () => {
     expect(
       screen.getByRole('button', { name: 'Connect Spotify' }),
     ).toBeVisible()
-    expect(screen.getByText(/The preview stays here/)).toBeVisible()
+    expect(screen.getByText(/The selection stays here/)).toBeVisible()
   })
 
   it('holds Save back until the wait of a rate limit has passed', () => {
@@ -363,12 +363,12 @@ describe('SpotifyPreviewResult', () => {
     const { handlers, user } = setup({ phase: 'expired', mayHaveSaved: false })
 
     expect(
-      screen.getByRole('heading', { name: 'This preview expired' }),
+      screen.getByRole('heading', { name: 'This Fuselist expired' }),
     ).toBeVisible()
     expect(
       screen.getAllByText(/the songs may be different/).length,
     ).toBeGreaterThan(0)
-    await user.click(screen.getByRole('button', { name: 'Generate again' }))
+    await user.click(screen.getByRole('button', { name: 'Fuse again' }))
     expect(handlers.onGenerateAgain).toHaveBeenCalledOnce()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
   })
@@ -378,7 +378,7 @@ describe('SpotifyPreviewResult', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'This preview is no longer available',
+        name: 'This Fuselist is no longer available',
       }),
     ).toBeVisible()
     expect(
@@ -391,23 +391,23 @@ describe('SpotifyPreviewResult', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'This preview is no longer available',
+        name: 'This Fuselist is no longer available',
       }),
     ).toBeVisible()
     expect(
       screen.getAllByText(
-        /can no longer find this preview\. You can generate it again/,
+        /We can’t find this Fuselist anymore\. You can fuse it again/,
       ).length,
     ).toBeGreaterThan(0)
     expect(screen.queryByText(/check your playlists in Spotify/)).toBeNull()
-    expect(screen.queryByText(/kept for about 30 minutes/)).toBeNull()
+    expect(screen.queryByText(/unsaved Fuselists for about 30 minutes/)).toBeNull()
   })
 
   it('shows the generation error next to a restored previous preview', () => {
     setup({ phase: 'idle' }, { generationError: new Error('x') })
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Couldn’t generate a new preview',
+      'We couldn’t create a new Fuselist',
     )
     expect(
       screen.getByRole('button', { name: 'Save to Spotify' }),

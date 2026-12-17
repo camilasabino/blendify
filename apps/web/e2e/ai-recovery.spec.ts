@@ -105,8 +105,8 @@ test.describe('Create with AI failure recovery', () => {
 
     await page.getByRole('button', { name: 'Try again' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeFocused()
-    await expect(page.getByRole('button', { name: 'Create preview' })).toBeEnabled()
+    await expect(page.getByRole('heading', { name: 'Here’s what we heard' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
     expect(interpretations.map((request) => request.postDataJSON())).toEqual([
       { prompt: AI_REVIEW_PROMPT },
       { prompt: AI_REVIEW_PROMPT },
@@ -140,14 +140,14 @@ test.describe('Create with AI failure recovery', () => {
     })
     await page.goto('/create/ai')
     await submitPrompt(page)
-    await page.getByRole('button', { name: 'Create preview' }).click()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Couldn’t create your playlist' })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'We couldn’t create your Fuselist' })).toBeFocused()
     await expect(page.getByRole('alert')).toHaveText(
       'Spotify isn’t responding right now. Try again in a few minutes.',
     )
     await expect(page.getByText('Catalog provider detail')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Here’s what we heard' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Try again' }).click()
 
@@ -193,7 +193,7 @@ test.describe('Create with AI failure recovery', () => {
 
     await page.getByRole('button', { name: 'Review request' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Here’s what Melofuse understood' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Here’s what we heard' })).toBeVisible()
     expect(interpretations).toHaveLength(1)
     expect(interpretations[0].postDataJSON()).toEqual({ prompt: AI_REVIEW_PROMPT })
   })

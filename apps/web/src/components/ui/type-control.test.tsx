@@ -60,6 +60,6 @@ describe('type-control role', () => {
     )
     expect(
       preference.querySelector('.text-ink-secondary')?.textContent,
-    ).toMatch(/Saves playlists/)
+    ).toMatch(/Keeps the recipe/)
   })
 })

@@ -28,7 +28,7 @@ describe('SpotifyDestinationOutcome', () => {
 
     expect(screen.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
     expect(
-      screen.getByText('The playlist is now in your Spotify account and your Library.'),
+      screen.getByText('It’s a playlist in your Spotify account now, and a Melofusion in your Library.'),
     ).toBeVisible()
     expect(screen.getByText('Couldn’t add the cover.')).toBeVisible()
     expect(screen.getByRole('link', { name: /Open in Spotify/ })).toHaveAttribute('href', URL)
@@ -37,7 +37,7 @@ describe('SpotifyDestinationOutcome', () => {
   it('accepts a published destination without the newer optional fields', () => {
     renderOutcome({ status: 'published', spotifyUrl: URL, savedToLibrary: false, spotifyId: 'playlist-1', coverUploadFailed: false })
 
-    expect(screen.getByText('The playlist is now in your Spotify account.')).toBeVisible()
+    expect(screen.getByText('It’s a playlist in your Spotify account now. Enjoy the listen.')).toBeVisible()
     expect(screen.queryByText('Couldn’t add the cover.')).toBeNull()
   })
 

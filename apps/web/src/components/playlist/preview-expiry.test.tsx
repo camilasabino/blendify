@@ -68,7 +68,7 @@ describe('PreviewExpiry', () => {
     advance(MINUTE_MS)
     expect(
       screen.getAllByText(
-        'This preview has expired. Create a new one to continue.',
+        'This Fuselist has expired. Create a new one to continue.',
       ),
     ).not.toHaveLength(0)
     expect(vi.getTimerCount()).toBe(0)
@@ -87,7 +87,7 @@ describe('PreviewExpiry', () => {
     expect(liveRegion).toBeEmptyDOMElement()
 
     advance(MINUTE_MS)
-    expect(liveRegion).toHaveTextContent('This preview has expired.')
+    expect(liveRegion).toHaveTextContent('This Fuselist has expired.')
   })
 
   it.each([
@@ -125,7 +125,7 @@ describe('PreviewExpiry', () => {
   })
 
   it.each([
-    ['es', 'Caduca en 8 min'],
+    ['es', 'Expira en 8 min'],
     ['pt', 'Expira em 8 min'],
   ] as const)('is localized in %s', (locale, message) => {
     useLocaleStore.getState().setLocale(locale)

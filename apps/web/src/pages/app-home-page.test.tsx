@@ -67,7 +67,7 @@ describe('Create home', () => {
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: 'What do you want to create?',
+          name: 'What are we fusing today?',
         }),
       ).toBeVisible()
       expect(methodLinks('Ways to create')).toEqual([
@@ -76,11 +76,11 @@ describe('Create home', () => {
         '/create/ai',
       ])
       expect(
-        screen.getByRole('link', { name: /Combine artists or genres/ }),
+        screen.getByRole('link', { name: /Fuse the artists or genres you love/ }),
       ).toHaveAttribute('href', '/create/mix')
       expect(
         screen.getByRole('link', {
-          name: /Describe the playlist you have in mind/,
+          name: /Tell us what you want to hear/,
         }),
       ).toHaveAttribute('href', '/create/ai')
     })
@@ -92,9 +92,9 @@ describe('Create home', () => {
         screen.getByRole('list', { name: 'Ways to create' }),
       ).getAllByRole('link')
       expect(methods.map((method) => method.textContent)).toEqual([
-        'MixCombine artists or genres into one playlist.',
-        'DiscoverStart with one artist or song and explore related music.',
-        'Create with AIDescribe the playlist you have in mind.',
+        'MixFuse the artists or genres you love.',
+        'DiscoverFollow one artist or song to the music around it.',
+        'Create with AITell us what you want to hear.',
       ])
       for (const method of methods) {
         expect(method).toHaveClass('group', 'bg-tile', 'hover:bg-tile-hover')
@@ -155,7 +155,7 @@ describe('Create home', () => {
       ).toBeNull()
       expect(
         screen.getByText(
-          /no playlist is created in your Spotify account until you save it/,
+          /nothing becomes a playlist on Spotify until you save it/,
         ),
       ).toBeVisible()
       await waitFor(() => {
@@ -418,7 +418,7 @@ describe('Create home', () => {
       })
 
       expect(
-        screen.getByRole('heading', { level: 1, name: '¿Qué quieres crear?' }),
+        screen.getByRole('heading', { level: 1, name: '¿Qué fusionamos hoy?' }),
       ).toBeVisible()
       expect(methodLinks('Formas de crear')).toHaveLength(3)
       expect(screen.queryByText(/Hasta \d+ artistas/)).toBeNull()
@@ -433,7 +433,7 @@ describe('Create home', () => {
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: 'O que você quer criar?',
+          name: 'O que vamos unir hoje?',
         }),
       ).toBeVisible()
       expect(methodLinks('Formas de criar')).toHaveLength(3)

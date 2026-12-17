@@ -120,8 +120,8 @@ function generationCalls(calls: FetchCall[]) {
 async function startJazzMix(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("radio", { name: "Genres" }));
   await user.click(await screen.findByRole("button", { name: /Jazz/ }));
-  await user.click(screen.getByRole("button", { name: "Generate preview" }));
-  await screen.findByText("Generating your preview");
+  await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+  await screen.findByText('Melofusing your songs');
 }
 
 async function startSadeDiscover(user: ReturnType<typeof userEvent.setup>) {
@@ -129,8 +129,8 @@ async function startSadeDiscover(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
     (await screen.findByRole("option", { name: "Sade" })).firstElementChild!,
   );
-  await user.click(screen.getByRole("button", { name: "Generate preview" }));
-  await screen.findByText("Generating your preview");
+  await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+  await screen.findByText('Melofusing your songs');
 }
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -211,13 +211,13 @@ describe("Spotify Mix generation across navigation", () => {
 
     expect(
       await within(statusRegion()).findByText(
-        "Your Mix preview is ready · not saved",
+        'Your Mix is ready · not saved yet',
       ),
     ).toBeVisible();
     expect(invalidate).not.toHaveBeenCalled();
 
     await user.click(
-      within(statusRegion()).getByRole("link", { name: "View preview" }),
+      within(statusRegion()).getByRole("link", { name: 'View Fuselist' }),
     );
     expect(screen.getByTestId("location")).toHaveTextContent("/create/mix");
     expect(
@@ -250,10 +250,10 @@ describe("Spotify Mix generation across navigation", () => {
     await goTo(user, "Stats");
     await goTo(user, "Mix");
 
-    expect(await screen.findByText("Generating your preview")).toBeVisible();
+    expect(await screen.findByText('Melofusing your songs')).toBeVisible();
     expect(await screen.findByText("42%")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /Show settings/ }));
-    expect(screen.getByRole("button", { name: "Generating…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: 'Creating…' })).toBeDisabled();
     expect(
       screen.queryByRole("region", { name: "Playlist creation" }),
     ).toBeNull();
@@ -289,7 +289,7 @@ describe("Spotify Mix generation across navigation", () => {
       within(statusRegion()).getByRole("link", { name: "View details" }),
     );
     expect(
-      await screen.findByText("Couldn’t create the playlist"),
+      await screen.findByText('We couldn’t create your Fuselist'),
     ).toBeVisible();
     expect(
       screen.queryByRole("region", { name: "Playlist creation" }),
@@ -313,7 +313,7 @@ describe("Spotify Mix generation across navigation", () => {
     streams[0].push({ type: "result", playlist: jazzPreview() });
     streams[0].close();
     await within(statusRegion()).findByText(
-      "Your Mix preview is ready · not saved",
+      'Your Mix is ready · not saved yet',
     );
 
     await goTo(user, "Mix");
@@ -325,7 +325,7 @@ describe("Spotify Mix generation across navigation", () => {
       screen.queryByRole("region", { name: "Playlist creation" }),
     ).toBeNull();
     expect(
-      screen.queryByText("Your Mix preview is ready · not saved"),
+      screen.queryByText('Your Mix is ready · not saved yet'),
     ).toBeNull();
   });
 });
@@ -343,7 +343,7 @@ describe("Spotify generation lifecycle boundaries", () => {
     streams[0].push({ type: "result", playlist: jazzPreview() });
     streams[0].close();
     await within(statusRegion()).findByText(
-      "Your Mix preview is ready · not saved",
+      'Your Mix is ready · not saved yet',
     );
     await goTo(user, "Mix");
 
@@ -410,7 +410,7 @@ describe("Spotify generation lifecycle boundaries", () => {
     );
     await user.click(screen.getByRole("menuitem", { name: "Log out" }));
 
-    await screen.findByRole("heading", { name: "What do you want to create?" });
+    await screen.findByRole("heading", { name: 'What are we fusing today?' });
     expect(streams[0].signal?.aborted).toBe(true);
     expect(usePlaylistRunStore.getState().run).toBeNull();
     expect(
@@ -431,7 +431,7 @@ describe("Spotify Discover generation across navigation", () => {
     await goTo(user, "Library");
 
     expect(
-      within(statusRegion()).getByText("Creating your Discover playlist"),
+      within(statusRegion()).getByText('Creating your Discover Fuselist'),
     ).toBeVisible();
     expect(
       within(statusRegion()).getByRole("link", { name: "View progress" }),
@@ -440,7 +440,7 @@ describe("Spotify Discover generation across navigation", () => {
     streams[0].push({ type: "result", playlist: spotifyDiscoverPreview });
     streams[0].close();
     await within(statusRegion()).findByText(
-      "Your Discover preview is ready · not saved",
+      'Your Discover Fuselist is ready · not saved yet',
     );
     expect(invalidate).not.toHaveBeenCalled();
 
@@ -466,11 +466,11 @@ describe("Spotify Discover generation across navigation", () => {
       (await screen.findByRole("option", { name: "Sade" })).firstElementChild!,
     );
     expect(
-      screen.getByRole("button", { name: "Generate preview" }),
+      screen.getByRole("button", { name: 'Create Fuselist' }),
     ).toBeDisabled();
     expect(
       screen.getByText(
-        "Wait for your Mix to finish before creating another playlist.",
+        'Wait for your Mix to finish before starting another.',
       ),
     ).toBeVisible();
     expect(streams[0].signal?.aborted).toBe(false);
@@ -495,13 +495,13 @@ describe("Guest generation across navigation", () => {
   async function startGuestJazzMix(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("radio", { name: "Genres" }));
     await user.click(await screen.findByRole("button", { name: /Jazz/ }));
-    await user.click(screen.getByRole("button", { name: "Generate playlist" }));
-    await screen.findByText("Generating your playlist");
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await screen.findByText('Melofusing your songs');
   }
 
   function leaveDialog() {
     return screen.getByRole("dialog", {
-      name: "Leave while your playlist is being generated?",
+      name: 'Leave before your Fuselist is ready?',
     });
   }
 
@@ -523,7 +523,7 @@ describe("Guest generation across navigation", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByTestId("location")).toHaveTextContent("/create/mix");
-    expect(screen.getByText("Generating your playlist")).toBeInTheDocument();
+    expect(screen.getByText('Melofusing your songs')).toBeInTheDocument();
     expect(streams[0].signal?.aborted).toBe(false);
   });
 
@@ -546,9 +546,9 @@ describe("Guest generation across navigation", () => {
 
     await goTo(user, "Mix");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByText("Generating your playlist")).toBeNull();
+    expect(screen.queryByText('Melofusing your songs')).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Generate playlist" }),
+      screen.getByRole("button", { name: 'Create Fuselist' }),
     ).toBeInTheDocument();
   });
 
@@ -632,7 +632,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     await startJazzMix(user);
     api.streams[0].push({ type: "result", playlist: jazzPreview() });
     api.streams[0].close();
-    await screen.findByText("Preview · not saved yet");
+    await screen.findByText('Fuselist · not saved yet');
   }
 
   function warnsBeforeUnload() {
@@ -692,11 +692,11 @@ describe("Spotify preview save across navigation and reloads", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Generate preview" }),
+      screen.getByRole("button", { name: 'Create Fuselist' }),
     ).toBeDisabled();
     expect(
       screen.getByText(
-        "Wait for your Mix to finish before creating another playlist.",
+        'Wait for your Mix to finish before starting another.',
       ),
     ).toBeVisible();
     expect(generationCalls(api.calls)).toHaveLength(1);
@@ -820,7 +820,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     ).toBeVisible();
     expect(screen.getByRole("link", { name: /Open in Spotify/ })).toBeVisible();
     expect(
-      screen.queryByRole("list", { name: "Songs in this playlist" }),
+      screen.queryByRole("list", { name: 'Songs in this Fuselist' }),
     ).toBeNull();
   });
 
@@ -851,7 +851,7 @@ describe("Spotify preview save across navigation and reloads", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "This preview is no longer available",
+        name: 'This Fuselist is no longer available',
       }),
     ).toBeVisible();
     expect(
@@ -879,7 +879,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     );
     await user.click(screen.getByRole("menuitem", { name: "Log out" }));
 
-    await screen.findByRole("heading", { name: "What do you want to create?" });
+    await screen.findByRole("heading", { name: 'What are we fusing today?' });
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(usePlaylistRunStore.getState().run).toBeNull();
   });
@@ -895,20 +895,20 @@ describe("Spotify preview save across navigation and reloads", () => {
     await user.click(
       (await screen.findByRole("option", { name: "Sade" })).firstElementChild!,
     );
-    await user.click(screen.getByRole("button", { name: "Generate preview" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
     const dialog = await screen.findByRole("dialog", {
-      name: "Replace the unsaved preview?",
+      name: 'Replace your unsaved Fuselist?',
     });
     expect(dialog).toBeVisible();
     expect(generationCalls(api.calls)).toHaveLength(1);
 
     await user.click(
-      within(dialog).getByRole("button", { name: "Keep preview" }),
+      within(dialog).getByRole("button", { name: 'Keep Fuselist' }),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(generationCalls(api.calls)).toHaveLength(1);
     await goTo(user, "Mix");
-    expect(await screen.findByText("Preview · not saved yet")).toBeVisible();
+    expect(await screen.findByText('Fuselist · not saved yet')).toBeVisible();
   });
 
   it("replaces the unsaved preview once the other feature is confirmed", async () => {
@@ -922,12 +922,12 @@ describe("Spotify preview save across navigation and reloads", () => {
     await user.click(
       (await screen.findByRole("option", { name: "Sade" })).firstElementChild!,
     );
-    await user.click(screen.getByRole("button", { name: "Generate preview" }));
+    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
     await user.click(
-      await screen.findByRole("button", { name: "Replace preview" }),
+      await screen.findByRole("button", { name: 'Replace Fuselist' }),
     );
 
-    await screen.findByText("Generating your preview");
+    await screen.findByText('Melofusing your songs');
     expect(generationCalls(api.calls)).toHaveLength(2);
     expect(usePlaylistRunStore.getState().run?.spec.feature).toBe("discover");
   });
@@ -943,7 +943,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     await goTo(user, "Mix");
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(await screen.findByText("Preview · not saved yet")).toBeVisible();
+    expect(await screen.findByText('Fuselist · not saved yet')).toBeVisible();
   });
 
   it("keeps the previous preview when a same-feature regeneration fails", async () => {
@@ -956,10 +956,10 @@ describe("Spotify preview save across navigation and reloads", () => {
       screen.getByRole("button", { name: "Try different settings" }),
     );
     await user.click(
-      screen.getByRole("button", { name: "Generate new preview" }),
+      screen.getByRole("button", { name: 'Fuse again' }),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
-    await screen.findByText("Generating your preview");
+    await screen.findByText('Melofusing your songs');
     api.streams[1].push({
       type: "error",
       statusCode: 502,
@@ -968,10 +968,10 @@ describe("Spotify preview save across navigation and reloads", () => {
     });
     api.streams[1].close();
 
-    expect(await screen.findByText("Preview · not saved yet")).toBeVisible();
+    expect(await screen.findByText('Fuselist · not saved yet')).toBeVisible();
     expect(
       screen.getByText(
-        "Couldn’t generate a new preview. This one is still available.",
+        'We couldn’t create a new Fuselist. This one is still here.',
       ),
     ).toBeVisible();
     expect(

@@ -76,7 +76,7 @@ describe('generationFailureView', () => {
       t,
     )
 
-    expect(view.message).toBe('Melofuse couldn’t find “Teardrop” on Spotify.')
+    expect(view.message).toBe('We couldn’t find “Teardrop” on Spotify.')
     expect(view.recovery).toBe('edit')
   })
 

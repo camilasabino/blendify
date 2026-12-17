@@ -104,17 +104,17 @@ describe('locale contracts', () => {
     ]
 
     expect(en['ai.subtitle']).toBe(
-      'Name artists, a song or genres, and add details like size, familiarity, era, region, or music to avoid. Melofuse shows what it understood before building anything.',
+      'Name artists, a song or genres, and add whatever matters: size, familiarity, era, region or music to avoid. You’ll see what we understood before we create anything.',
     )
     expect(es['ai.subtitle']).toBe(
-      'Nombra artistas, una canción o géneros, y agrega detalles como tamaño, familiaridad, época, región o música a evitar. Melofuse te muestra lo que entendió antes de crear nada.',
+      'Nombra artistas, una canción o géneros, y suma lo que te importe: cantidad, familiaridad, época, región o música a evitar. Verás lo que entendimos antes de que creemos nada.',
     )
     expect(pt['ai.subtitle']).toBe(
-      'Cite artistas, uma música ou gêneros e adicione detalhes como tamanho, familiaridade, época, região ou músicas a evitar. O Melofuse mostra o que entendeu antes de criar qualquer coisa.',
+      'Cite artistas, uma música ou gêneros e acrescente o que importar: tamanho, familiaridade, época, região ou músicas a evitar. Você vê o que entendemos antes de criarmos qualquer coisa.',
     )
 
     expect(en['ai.promptPlaceholder']).toBe(
-      'For example: 25 British indie rock tracks from 2000 to 2015, no Oasis, shuffled',
+      'For example: 25 British indie rock songs from 2000 to 2015, no Oasis, shuffled',
     )
     expect(es['ai.promptPlaceholder']).toBe(
       'Por ejemplo: 25 canciones de indie rock británico entre 2000 y 2015, sin Oasis, en orden aleatorio',
@@ -124,7 +124,7 @@ describe('locale contracts', () => {
     )
 
     expect(en['ai.suggestion.artists']).toBe(
-      '30 tracks from Radiohead and Interpol, balancing hits and deeper cuts',
+      '30 songs from Radiohead and Interpol, balancing hits and deeper cuts',
     )
     expect(en['ai.suggestion.genres']).toBe(
       'Pop from the 2000s and 2010s, female vocals, no live versions',
@@ -203,10 +203,10 @@ describe('locale contracts', () => {
     }
   })
 
-  it('names the existing playlist explicitly in the refinement review', () => {
-    expect(en['ai.refine.review.subtitle']).toMatch(/keep your existing playlist\.$/)
-    expect(es['ai.refine.review.subtitle']).toMatch(/conservar la playlist actual\.$/)
-    expect(pt['ai.refine.review.subtitle']).toMatch(/manter a playlist atual\.$/)
+  it('names the existing Fuselist explicitly in the refinement review', () => {
+    expect(en['ai.refine.review.subtitle']).toMatch(/keep your existing Fuselist\.$/)
+    expect(es['ai.refine.review.subtitle']).toMatch(/conservar la Fuselist actual\.$/)
+    expect(pt['ai.refine.review.subtitle']).toMatch(/manter a Fuselist atual\.$/)
 
     for (const locale of [en, es, pt]) {
       expect(locale['ai.refine.review.subtitle']).not.toMatch(/current one|previous|anterior|la actual\.|a atual\./i)

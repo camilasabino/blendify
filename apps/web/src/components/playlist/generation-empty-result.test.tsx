@@ -59,7 +59,7 @@ describe('empty playlist generation', () => {
 
     await user.type(screen.getByRole('combobox'), 'Radiohead')
     await selectOption(user, /Radiohead/)
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(messages.en['create.noTracksFound'])
@@ -77,12 +77,12 @@ describe('empty playlist generation', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(messages.en['create.noTracksFound'])
   })
 
-  it('tells Discover Artist to change the starting point or refinement filters', async () => {
+  it('tells Discover Artist to change the starting point or remove a filter', async () => {
     setAuthState(null)
     stubApi({
       'GET /api/artists/search': () => jsonResponse({ artists: [radiohead] }),
@@ -93,11 +93,11 @@ describe('empty playlist generation', () => {
 
     await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'Radiohead')
     await selectOption(user, /Radiohead/)
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(messages.en['discover.noTracksFound'])
-    expect(alert).toHaveTextContent('Refine results')
+    expect(alert).toHaveTextContent('remove a filter')
     expect(alert.textContent).not.toMatch(/familiarity/i)
   })
 
@@ -113,7 +113,7 @@ describe('empty playlist generation', () => {
     await user.click(screen.getByRole('radio', { name: 'Song' }))
     await user.type(screen.getByRole('combobox', { name: 'Song' }), 'stay')
     await selectOption(user, /Stay/)
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(messages.en['discover.noTracksFound'])
   })
@@ -134,13 +134,13 @@ describe('empty playlist generation', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-    await user.click(screen.getByRole('button', { name: 'Generate playlist' }))
-    await screen.findByRole('heading', { name: 'Generating your playlist' })
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await screen.findByRole('heading', { name: 'Melofusing your songs' })
 
     usePlaylistRunStore.getState().discard()
 
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'Generating your playlist' })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'Melofusing your songs' })).toBeNull()
     })
     expect(streams[0]?.signal?.aborted).toBe(true)
     expect(screen.queryByRole('alert')).toBeNull()
