@@ -38,11 +38,11 @@ export const CREATION_SYMBOLS: Readonly<Record<CreationMethodId, CreationSymbolG
     width: 105,
     modules: [
       {
-        path: 'M0.06 47.5 A50 50 0 0 1 50 0 L105 0 L75 30 L50 30 A20 20 0 0 0 30.16 47.5 Z',
+        path: 'M0.06 47.5 A50 50 0 0 1 50 0 L90 0 A15 15 0 0 1 105 15 L105 30 L50 30 A20 20 0 0 0 30.16 47.5 Z',
         tone: 'amber',
       },
       {
-        path: 'M0.06 52.5 A50 50 0 0 0 50 100 L105 100 L75 70 L50 70 A20 20 0 0 1 30.16 52.5 Z',
+        path: 'M0.06 52.5 A50 50 0 0 0 50 100 L90 100 A15 15 0 0 0 105 85 L105 70 L50 70 A20 20 0 0 1 30.16 52.5 Z',
         tone: 'ivory',
       },
     ],
