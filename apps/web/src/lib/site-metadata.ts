@@ -21,15 +21,15 @@ export const SOCIAL_IMAGE_ALT =
   'Melofuse logo on a dark background, with the tagline Fuse the music you love into new playlists, plus Mix, Discover, and Create with AI.'
 
 export const DOCUMENT_TITLE: Record<Locale, string> = {
-  en: 'Melofuse — Playlist generator for Spotify',
-  es: 'Melofuse — Generador de playlists para Spotify',
-  pt: 'Melofuse — Gerador de playlists para o Spotify',
+  en: 'Melofuse — Playlist builder for Spotify',
+  es: 'Melofuse — Creador de playlists para Spotify',
+  pt: 'Melofuse — Criador de playlists para o Spotify',
 }
 
 const LANDING_DESCRIPTION: Record<Locale, string> = {
-  en: 'Fuse the music you love into Spotify playlists. Generate from artists, genres, or songs, discover related music, or describe what you want with Create with AI.',
-  es: 'Fusiona la música que te gusta en playlists de Spotify. Genera desde artistas, géneros o canciones, descubre música relacionada o describe lo que quieres con Crear con IA.',
-  pt: 'Una as músicas que você ama em playlists do Spotify. Gere a partir de artistas, gêneros ou músicas, descubra músicas relacionadas ou descreva o que quer com Criar com IA.',
+  en: 'Melofuse is an independent playlist builder for Spotify. Mix artists or genres, discover related music, or describe what you want to hear.',
+  es: 'Melofuse es un creador de playlists independiente para Spotify. Mezcla artistas o géneros, descubre música relacionada o describe lo que quieres escuchar.',
+  pt: 'O Melofuse é um criador de playlists independente para o Spotify. Misture artistas ou gêneros, descubra músicas relacionadas ou descreva o que quer ouvir.',
 }
 
 const PRIVACY_TITLE: Record<Locale, string> = {

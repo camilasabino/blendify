@@ -119,6 +119,6 @@ describe('document sync', () => {
     expect(document.title).toBe(DOCUMENT_TITLE.pt)
     expect(
       document.querySelector('meta[name="description"]')?.getAttribute('content'),
-    ).toContain('Criar com IA')
+    ).toContain('O Melofuse é um criador de playlists')
   })
 })

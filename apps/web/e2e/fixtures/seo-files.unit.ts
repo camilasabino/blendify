@@ -45,7 +45,11 @@ describe('static search files', () => {
 
     expect(indexHtml).toContain('<html lang="en">')
     expect(indexHtml).toContain(`<title>${DOCUMENT_TITLE.en}</title>`)
-    expect(indexHtml).toContain(`content="${data.description}"`)
+    expect(indexHtml).toContain(`property="og:title" content="${DOCUMENT_TITLE.en}"`)
+    expect(indexHtml).toContain(`name="twitter:title" content="${DOCUMENT_TITLE.en}"`)
+    for (const key of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
+      expect(indexHtml).toContain(`${key}\n      content="${data.description}"`)
+    }
     expect(indexHtml).toContain(`content="${ROBOTS_INDEXABLE}"`)
     expect(indexHtml).not.toContain('<link rel="canonical"')
     expect(indexHtml).toContain('canonical.setAttribute(\'href\', pageUrl)')

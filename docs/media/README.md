@@ -10,20 +10,20 @@ docs/media/
 ├── mobile-landing.webp         # landing, mobile viewport, 390×844
 ├── create-home.webp            # Create home (Spotify Mode)
 ├── create-with-ai-review.webp  # Create with AI: interpreted request to confirm
-├── create-with-ai-result.webp  # Create with AI: generated preview (Spotify Mode)
-├── mix-artists.webp            # Mix preview — artists
-├── mix-genres.webp             # Mix preview — genres
-├── discover-artist.webp        # Discover preview — artist seed
-├── discover-track.webp         # Discover preview — song seed
-├── playlist-preview.webp       # Preview playback (Connect device mode)
+├── create-with-ai-result.webp  # Create with AI: Fuselist (Spotify Mode)
+├── mix-artists.webp            # Mix Fuselist — artists
+├── mix-genres.webp             # Mix Fuselist — genres
+├── discover-artist.webp        # Discover Fuselist — artist seed
+├── discover-track.webp         # Discover Fuselist — song seed
+├── playlist-preview.webp       # Fuselist playback (Connect device mode)
 ├── library.webp                # Library
 └── stats.webp                  # Stats
 ```
 
 Product Tour images in this folder are the README assets, and they are real
 captures of the hosted app: no mockups, generated images or synthetic data. The
-two landing images are taken signed out. The rest show Spotify Mode (Generate →
-Preview → Save to Spotify), with real catalog examples from an allowlisted
+two landing images are taken signed out. The rest show Spotify Mode (create a
+Fuselist → listen and edit → Save to Spotify), with real catalog examples from an allowlisted
 account, provided or authorized by the owner. Public Guest access and Soundiiz transfer are
 implemented but disabled in production, so there is no Guest or transfer
 screenshot; `guest-transfer.webp` was removed. Add one back only when that
@@ -39,8 +39,8 @@ are in place.
 Shared sizing (real Product Tour and synthetic script):
 
 - Capture at 1280×800 (desktop) or 390×844 (mobile), in English, with browser
-  chrome/devtools hidden. Mix and Discover previews and the Create with AI
-  result use 1280×1100, scrolled to the preview title, so the track list and
+  chrome/devtools hidden. Mix and Discover Fuselists and the Create with AI
+  result use 1280×1100, scrolled to the Fuselist title, so the track list and
   explicit-content badges are visible.
 - Product Tour screenshots are plain, uncropped viewport or top-of-page
   captures, with no decorative frame.

@@ -5,7 +5,11 @@
 <h1 align="center">Melofuse</h1>
 
 <p align="center">
-  Fuse the music you love into new playlists — from artists, genres, a single song, or a plain-language description.
+  Fuse the music you love into new playlists.
+</p>
+
+<p align="center">
+  Melofuse is an independent playlist builder for Spotify that starts with the music you love. Mix artists or genres, discover related music from an artist or a song, or describe what you want to hear. You see a Fuselist first — songs you can listen to and edit — and nothing becomes a playlist on Spotify until you save it.
 </p>
 
 <p align="center">
@@ -52,23 +56,31 @@
 
 ## What it does
 
-Melofuse builds a playlist from music you already know and previews it before
-anything is saved. It combines the Spotify catalog with Last.fm discovery data,
-in three ways to start:
+Melofuse builds playlists from music you already know. It combines the Spotify
+catalog with Last.fm discovery data, in three ways to start:
 
-- **Mix** — blend up to 12 artists, or up to 5 MusicBrainz genres.
+- **Mix** — mix up to 12 artists, or up to 5 MusicBrainz genres.
 - **Discover** — branch out from one artist or one song.
 - **Create with AI** — describe the playlist in natural language, review what
   Melofuse understood, then create it.
 
-Results can be refined by decade (the release year the catalog reports for each
-song's version) and by excluding live versions. Genre Mix and Discover results can
-also be refined to one region (a musical scene) or to female vocals, both identified
-through Last.fm artist tags; artists you choose yourself are never filtered by them.
+What you create has a different name at each moment:
 
-Every generation is a typed, versioned recipe (seeds, result filters,
+- **Fuselist** — the songs Melofuse puts together, before anything is saved. You
+  can listen to it and edit it. It is temporary.
+- **Playlist** — what it becomes on Spotify when you save it.
+- **Melofusion** — what Melofuse keeps in your Library: the recipe behind a
+  playlist you saved, not necessarily its songs.
+
+Filters narrow a Mix or Discover result by decade (the release year the catalog
+reports for each song's version) and by excluding live versions. Genre Mix and
+Discover can also filter to one region (a musical scene) or to female vocals,
+both identified through Last.fm artist tags; artists you choose yourself are
+never filtered by them.
+
+Every Fuselist comes from a typed, versioned recipe (seeds, result filters,
 popularity preference, order, track budget), so the settings behind a saved
-playlist can be reviewed and reused later.
+Melofusion can be reviewed and reused later.
 
 ### Access, Guest Mode and Spotify Mode
 
@@ -82,14 +94,14 @@ Create with AI and Guest transfer have their own switches. See
 |---|---|---|
 | Account | None | Connect Spotify |
 | Mix, Discover, Create with AI | Yes | Yes |
-| Result | Temporary preview | Temporary preview, saved to Spotify as a private playlist only when you choose Save to Spotify |
+| Result | Fuselist (temporary) | Fuselist (temporary), saved to Spotify as a private playlist only when you choose Save to Spotify |
 | Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com), when enabled | Explicit save, with the title you edit and an optional Melofuse cover |
-| Library and Stats | No | Yes. Library shows saved creations and does not play them |
-| Remove songs from a preview | Yes, before transferring | Yes, before Save to Spotify |
-| Playback during a generation preview | No | Yes, before and without saving (see below) |
+| Library and Stats | No | Yes. Library lists your Melofusions and does not play them |
+| Remove songs from the Fuselist | Yes, before transferring | Yes, before Save to Spotify |
+| Playback from the Fuselist | No | Yes, before and without saving (see below) |
 
-In Spotify Mode you can listen to a generated playlist from its preview, before
-deciding whether to save it, in two ways:
+In Spotify Mode you can listen to a Fuselist before deciding whether to save it,
+in two ways:
 
 - **Listen here** plays songs in the page through the official Spotify Embed.
   What it plays (full songs or short previews) is decided by Spotify, according
@@ -103,7 +115,7 @@ Spotify.
 ## Create with AI
 
 The model only interprets what you write. A private FastAPI service turns a
-prompt (and, after a preview exists, refinement requests) into a typed intent
+prompt (and, once a Fuselist exists, fine-tuning requests) into a typed intent
 that you confirm. Melofuse's deterministic application logic then
 resolves artists and tracks against Spotify and Last.fm, exactly as Mix and
 Discover do. Spotify, Last.fm, and Soundiiz data never reaches the model, and
@@ -112,14 +124,14 @@ the model does not choose tracks. Details:
 
 <p align="center">
   <a href="docs/media/create-with-ai-review.webp"><img src="docs/media/create-with-ai-review.webp" alt="Create with AI: the interpreted request, ready to confirm" width="49%" /></a>
-  <a href="docs/media/create-with-ai-result.webp"><img src="docs/media/create-with-ai-result.webp" alt="Create with AI: a generated preview with refine and save options" width="49%" /></a>
+  <a href="docs/media/create-with-ai-result.webp"><img src="docs/media/create-with-ai-result.webp" alt="Create with AI: a result ready to adjust and save" width="49%" /></a>
 </p>
 
 ## Product tour
 
 <p align="center">
   <a href="docs/media/create-home.webp"><img src="docs/media/create-home.webp" alt="Create home with Mix, Discover, and Create with AI" width="49%" /></a>
-  <a href="docs/media/playlist-preview.webp"><img src="docs/media/playlist-preview.webp" alt="Playlist preview with Spotify Connect playback" width="49%" /></a>
+  <a href="docs/media/playlist-preview.webp"><img src="docs/media/playlist-preview.webp" alt="A result with Spotify Connect playback" width="49%" /></a>
 </p>
 <p align="center">
   <a href="docs/media/mix-artists.webp"><img src="docs/media/mix-artists.webp" alt="Mix result from artists" width="49%" /></a>

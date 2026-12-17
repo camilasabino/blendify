@@ -163,6 +163,76 @@ describe('Create home', () => {
       })
     })
 
+    describe('welcome', () => {
+      afterEach(() => {
+        localStorage.clear()
+      })
+
+      const heading = () => screen.getByRole('heading', { level: 1 })
+
+      it.each([
+        ['en', 'Welcome, Melofuser.'],
+        ['es', 'Te damos la bienvenida, Melofuser.'],
+        ['pt', 'Boas-vindas, Melofuser.'],
+      ] as const)('greets above the headline in %s while the Library is empty', async (locale, text) => {
+        stubLibrary()
+        renderHome()
+        act(() => {
+          useLocaleStore.getState().setLocale(locale)
+        })
+
+        const greeting = await screen.findByText(text)
+        expect(heading().previousElementSibling).toBe(greeting)
+        expect(heading()).not.toHaveTextContent('Melofuser')
+      })
+
+      it('does not greet while the Library is loading', () => {
+        stubApi({ 'GET /api/playlists': () => new Promise<Response>(() => {}) })
+        renderHome()
+
+        expect(heading().previousElementSibling).toBeNull()
+      })
+
+      it('does not greet when the Library has saved playlists', async () => {
+        stubLibrary([activePlaylist])
+        renderHome()
+
+        await screen.findByRole('region', { name: 'Recently saved' })
+        expect(screen.queryByText('Welcome, Melofuser.')).toBeNull()
+      })
+
+      it('does not greet when the Library could not be loaded', async () => {
+        const { calls } = stubApi({
+          'GET /api/playlists': () => jsonResponse({ error: 'unavailable' }, 503),
+        })
+        renderHome()
+
+        await waitFor(() => {
+          expect(calls).toHaveLength(1)
+        })
+        expect(screen.queryByText('Welcome, Melofuser.')).toBeNull()
+      })
+
+      it('does not greet when saving to the Library is turned off', async () => {
+        localStorage.setItem('melofuse.persistToLibrary', 'false')
+        const { calls } = stubLibrary()
+        renderHome()
+
+        await waitFor(() => {
+          expect(calls).toHaveLength(1)
+        })
+        expect(screen.queryByText('Welcome, Melofuser.')).toBeNull()
+      })
+
+      it('does not add a second Library request', async () => {
+        const { calls } = stubLibrary()
+        renderHome()
+
+        await screen.findByText('Welcome, Melofuser.')
+        expect(calls).toHaveLength(1)
+      })
+    })
+
     it('lists the latest saved playlists with a single link to the Library', async () => {
       const { calls } = stubLibrary([activePlaylist])
       renderHome()

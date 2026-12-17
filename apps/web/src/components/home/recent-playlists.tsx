@@ -1,17 +1,14 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import type { PlaylistSummary } from "@melofuse/contracts";
 import { libraryKindKey } from "@/components/playlist/library-list-helpers";
 import { SavedPlaylistCover } from "@/components/playlist/saved-playlist-cover";
+import { useRecentPlaylists } from "@/hooks/use-recent-playlists";
 import { useT } from "@/i18n/use-t";
-import { api } from "@/lib/api";
 import { LIBRARY_PATH } from "@/lib/app-routes";
 import { formatSongCount } from "@/lib/song-count";
 import { cn, focusRing } from "@/lib/utils";
-
-const RECENT_PLAYLIST_COUNT = 3;
 
 function RecentPlaylistRow({
   playlist,
@@ -41,12 +38,7 @@ function RecentPlaylistRow({
 export function RecentPlaylists() {
   const t = useT();
   const headingId = useId();
-  const { data } = useQuery({
-    queryKey: ["playlists", "recent", RECENT_PLAYLIST_COUNT],
-    queryFn: () =>
-      api.listPlaylists({ limit: RECENT_PLAYLIST_COUNT, offset: 0 }),
-    retry: false,
-  });
+  const { data } = useRecentPlaylists();
 
   if (!data || data.playlists.length === 0) {
     return null;
