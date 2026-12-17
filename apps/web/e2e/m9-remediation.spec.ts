@@ -45,7 +45,7 @@ test.describe('M9 remediation', () => {
 
     const sample = await selected.evaluate((element) => {
       const style = getComputedStyle(element)
-      let node: HTMLElement | null = element
+      let node: Element | null = element
       let background = 'rgb(20, 17, 14)'
       while (node) {
         const bg = getComputedStyle(node).backgroundColor

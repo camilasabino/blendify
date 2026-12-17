@@ -17,6 +17,8 @@ import { toTrackResponse } from '@/application/dto/playlist-response.dto';
 import { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
 import {
   createFakeSpotifyCatalog,
+  spotifyArtist,
+  spotifyTrack,
   type FakeSpotifyArtist,
   type FakeSpotifyCatalogInput,
   type FakeSpotifyTrack,
@@ -42,20 +44,11 @@ const MILES_KANE: FakeSpotifyArtist = {
 };
 
 const BANDS = ['The Coral', 'The Cribs', 'Maxïmo Park'];
-
-function bandArtists(): FakeSpotifyArtist[] {
-  return BANDS.map((name) => ({ id: `sp-${slug(name)}`, name }));
-}
-
-function bandTracks(): FakeSpotifyTrack[] {
-  return BANDS.flatMap((name) =>
-    [1, 2, 3].map((n) => ({
-      id: `${slug(name)}-${n}`,
-      title: `${name} Song ${n}`,
-      artistIds: [`sp-${slug(name)}`],
-    })),
-  );
-}
+const BAND_ARTISTS = BANDS.map(spotifyArtist);
+const BAND_TRACKS = BAND_ARTISTS.flatMap((artist) =>
+  [1, 2, 3].map((n) => spotifyTrack(`${artist.name} Song ${n}`, [artist])),
+);
+const [THE_CORAL] = BAND_ARTISTS;
 
 const SUBMARINE: FakeSpotifyTrack[] = [
   { id: 'stuck', title: 'Stuck on the Puzzle', artistIds: [ALEX_TURNER.id] },
@@ -91,13 +84,13 @@ function spotify(world: SpotifyWorld) {
       ALEX_TURNER,
       HOMONYM,
       MILES_KANE,
-      ...bandArtists(),
+      ...BAND_ARTISTS,
       ...(world.extraArtists ?? []),
     ],
     tracks: [
       DEEP_IMPACT,
       ...SUBMARINE,
-      ...bandTracks(),
+      ...BAND_TRACKS,
       ...(world.extraTracks ?? []),
     ],
     reverseResults: world.reverseResults,
@@ -226,10 +219,6 @@ function titlesOf(tracks: readonly Track[]): string[] {
   return tracks.map((track) => track.name);
 }
 
-function slug(value: string): string {
-  return value.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
-}
-
 describe('catalog artist identity across generation flows', () => {
   beforeEach(() => {
     jest.spyOn(Math, 'random').mockReturnValue(0);
@@ -282,7 +271,7 @@ describe('catalog artist identity across generation flows', () => {
         expect(creditedIds(playlist.tracks)).not.toContain(HOMONYM.id);
         expect(creditedIds(playlist.tracks)).not.toContain(ALEX_TURNER.id);
         expect(creditedIds(playlist.tracks)).toEqual(
-          new Set(bandArtists().map((artist) => artist.id)),
+          new Set(BAND_ARTISTS.map((artist) => artist.id)),
         );
         expect(
           fake.requests.filter((request) =>
@@ -544,7 +533,7 @@ describe('catalog artist identity across generation flows', () => {
     const SEED: FakeSpotifyTrack = {
       id: 'seed',
       title: 'Seed Song',
-      artistIds: ['sp-the-coral'],
+      artistIds: [THE_CORAL.id],
     };
 
     function discoverTrack(
@@ -739,14 +728,14 @@ describe('catalog artist identity across generation flows', () => {
 
     function world(artists: readonly FakeSpotifyArtist[]) {
       return createFakeSpotifyCatalog({
-        artists: [...artists, ...bandArtists()],
+        artists: [...artists, ...BAND_ARTISTS],
         tracks: [
           ...artists.map((artist) => ({
             id: `shared-${artist.id}`,
             title: 'Shared Title',
             artistIds: [artist.id],
           })),
-          ...bandTracks(),
+          ...BAND_TRACKS,
         ],
       });
     }
@@ -774,9 +763,9 @@ describe('catalog artist identity across generation flows', () => {
             )
             .sort(),
         ).toEqual(
-          bandTracks()
-            .map((track) => `${track.id}@${track.artistIds[0]}`)
-            .sort(),
+          BAND_TRACKS.map(
+            (track) => `${track.id}@${track.artistIds[0]}`,
+          ).sort(),
         );
       },
     );
@@ -821,7 +810,7 @@ describe('catalog artist identity across generation flows', () => {
         expect(credited).toMatchObject({
           'Stuck on the Puzzle': ALEX_TURNER.id,
           'Standing Next to Me': ALEX_TURNER.id,
-          'The Coral Song 1': 'sp-the-coral',
+          'The Coral Song 1': THE_CORAL.id,
         });
         expect(Object.values(credited)).not.toContain(MILES_KANE.id);
         expect(Object.values(credited)).not.toContain(HOMONYM.id);
@@ -951,8 +940,8 @@ describe('catalog artist identity across generation flows', () => {
 
       const playlist = await generators.discover.execute({
         kind: 'discover_artist',
-        artistId: 'sp-the-coral',
-        artist: { id: 'sp-the-coral', name: 'The Coral' },
+        artistId: THE_CORAL.id,
+        artist: THE_CORAL,
         targetTrackCount: 4,
         popularity: PopularityMode.BALANCED,
       });

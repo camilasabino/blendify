@@ -1,7 +1,12 @@
 import { emptySelectionFilters, type MusicRegion } from '@melofuse/contracts';
-import { Artist } from '@/domain/artist/artist.entity';
 import { findGenre, type CatalogGenre } from '@/domain/genre/genre-catalog';
 import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';
+import {
+  createFakeSpotifyCatalog,
+  spotifyArtist,
+  spotifyTrack,
+  type FakeSpotifyArtist,
+} from '@/infrastructure/spotify/spotify-catalog.fake.testing';
 import type {
   ArtistTagCandidate,
   CatalogTrackCandidate,
@@ -9,16 +14,10 @@ import type {
   DiscoveryCatalogPort,
   SimilarArtistCandidate,
 } from '@/domain/repositories/discovery-catalog.port';
-import { Track } from '@/domain/track/track.entity';
-import { ArtistId } from '@/domain/value-objects/artist-id.vo';
-import { TrackId } from '@/domain/value-objects/track-id.vo';
+import type { Track } from '@/domain/track/track.entity';
 import { GenreTrackCatalogService } from './genre-track-catalog.service';
 
 const TRACKS_PER_SEED = 4;
-
-function slug(value: string): string {
-  return value.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
-}
 
 function chart(...artists: string[]): CatalogTrackCandidate[] {
   return artists.flatMap((artistName) =>
@@ -38,22 +37,6 @@ function tagged(...names: string[]): ArtistTagCandidate[] {
   return names.map((name) => ({ name, count: 100 }));
 }
 
-function track(artistName: string, title: string): Track {
-  return Track.create({
-    id: TrackId.create(slug(`${artistName}-${title}`)),
-    name: title,
-    artistId: ArtistId.create(slug(artistName)),
-    artistName,
-    durationMs: 200_000,
-    popularity: 50,
-    uri: `spotify:track:${slug(title)}`,
-  });
-}
-
-function artistWithId(id: string, name: string): Artist {
-  return Artist.create({ id: ArtistId.create(id), name });
-}
-
 function identityKey(artist: DiscoveryArtistIdentity): string {
   return artist.mbid ?? artist.name;
 }
@@ -63,8 +46,60 @@ function createWorld(input: {
   artistCharts?: Record<string, CatalogTrackCandidate[]>;
   tagArtists?: Record<string, SimilarArtistCandidate[]>;
   artistTags?: Record<string, ArtistTagCandidate[]>;
-  artistSearch?: Record<string, Artist[]>;
+  artistSearch?: Record<string, FakeSpotifyArtist[]>;
 }) {
+  const spotify = createFakeSpotifyCatalog();
+  const artistsByName = new Map<string, FakeSpotifyArtist>();
+  const titlesByArtist = new Map<string, Set<string>>();
+  const artist = (name: string): FakeSpotifyArtist => {
+    let found = artistsByName.get(name);
+    if (!found) {
+      found = spotify.addArtist(spotifyArtist(name));
+      artistsByName.set(name, found);
+      spotify.listArtistSearch(
+        name,
+        [1, 2, 3].map((n) =>
+          spotify.addTrack(spotifyTrack(`${name} deep cut ${n}`, [found!])),
+        ),
+      );
+    }
+    return found;
+  };
+  const publish = (artistName: string, title: string) => {
+    const published = titlesByArtist.get(artistName) ?? new Set<string>();
+    if (!published.has(title)) {
+      spotify.addTrack(spotifyTrack(title, [artist(artistName)]));
+      titlesByArtist.set(artistName, published.add(title));
+    }
+  };
+
+  for (const [name, hits] of Object.entries(input.artistSearch ?? {})) {
+    hits.forEach((hit) => spotify.addArtist(hit));
+    spotify.on(`search:artist:${name}`, {
+      body: { artists: { items: hits.map(spotify.artistJson) } },
+    });
+  }
+  for (const entries of Object.values(input.charts ?? {})) {
+    entries.forEach((entry) => publish(entry.artistName, entry.trackName));
+  }
+  for (const ranking of Object.values(input.tagArtists ?? {})) {
+    for (const ranked of ranking) {
+      const key = ranked.mbid ?? ranked.name;
+      if (!input.artistTags?.[key]) {
+        continue;
+      }
+      if (!input.artistSearch?.[ranked.name]) {
+        artist(ranked.name);
+      }
+      const chartTitles =
+        input.artistCharts?.[key]?.map((entry) => entry.trackName) ??
+        [1, 2, 3].map((rank) => `${ranked.name} hit ${rank}`);
+      if (!input.artistSearch?.[ranked.name]) {
+        chartTitles.forEach((title) => publish(ranked.name, title));
+      }
+    }
+  }
+
   const discovery = {
     isConfigured: () => true,
     getTopTracksForTag: jest.fn((tag: string) =>
@@ -91,31 +126,19 @@ function createWorld(input: {
       Promise.resolve(input.artistTags?.[identityKey(artist)] ?? []),
     ),
   } satisfies DiscoveryCatalogPort;
+  const client = spotify.catalog;
   const provider = {
-    resolveTrack: jest.fn((artistName: string, trackName: string) =>
-      Promise.resolve(track(artistName, trackName)),
-    ),
-    searchArtists: jest.fn((name: string) =>
-      Promise.resolve(
-        input.artistSearch?.[name] ?? [
-          Artist.create({ id: ArtistId.create(slug(name)), name }),
-        ],
-      ),
-    ),
-    searchTracks: jest.fn((query: string) => {
-      const artistName = query.replace(/^artist:"(.*)"$/, '$1');
-      return Promise.resolve(
-        [1, 2, 3].map((n) => track(artistName, `${artistName} deep cut ${n}`)),
-      );
-    }),
-    getArtistsByIds: jest.fn(),
-    getTracksByIds: jest.fn(() => Promise.resolve([])),
+    resolveTrack: jest.fn(client.resolveTrack.bind(client)),
+    searchArtists: jest.fn(client.searchArtists.bind(client)),
+    searchTracks: jest.fn(client.searchTracks.bind(client)),
+    getArtistsByIds: jest.fn(client.getArtistsByIds.bind(client)),
+    getTracksByIds: jest.fn(client.getTracksByIds.bind(client)),
   } satisfies CatalogProviderPort;
   const service = new GenreTrackCatalogService(discovery, {
     assertAvailable: jest.fn(),
   });
 
-  return { discovery, provider, service };
+  return { discovery, provider, service, spotify, artist };
 }
 
 function genres(...ids: string[]): CatalogGenre[] {
@@ -392,8 +415,8 @@ describe('GenreTrackCatalogService regions', () => {
       artistCharts: { 'mbid-a': [], Spinetta: [] },
       artistSearch: {
         'Sui Generis': [
-          artistWithId('wrong-id', 'Sui Generis'),
-          artistWithId('correct-id', 'Sui Generis'),
+          spotifyArtist('Sui Generis'),
+          spotifyArtist('Sui Generis'),
         ],
       },
     });
@@ -410,17 +433,18 @@ describe('GenreTrackCatalogService regions', () => {
   });
 
   it('uses a unique exact seed artist match in the regional fallback', async () => {
+    const exact = spotifyArtist('Sui Generis');
     const world = createWorld({
       tagArtists: { argentina: [{ name: 'Sui Generis', mbid: 'mbid-a' }] },
       artistTags: { 'mbid-a': tagged('rock') },
       artistCharts: { 'mbid-a': [] },
       artistSearch: {
-        'Sui Generis': [
-          artistWithId('other-id', 'Other Artist'),
-          artistWithId('sui-generis', 'Sui Generis'),
-        ],
+        'Sui Generis': [spotifyArtist('Other Artist'), exact],
       },
     });
+    world.spotify.listArtistSearch('Sui Generis', [
+      world.spotify.addTrack(spotifyTrack('Canción para mi muerte', [exact])),
+    ]);
 
     const { tracksByGenre } = await resolve(world, ['rock'], 'argentina');
 
@@ -431,6 +455,42 @@ describe('GenreTrackCatalogService regions', () => {
     expect(artistNames(tracksByGenre.get('genre:rock'))).toEqual(
       new Set(['Sui Generis']),
     );
+  });
+
+  it('takes only the fallback search results credited to the resolved seed artist', async () => {
+    const world = createWorld({
+      tagArtists: { argentina: [{ name: 'Spinetta' }] },
+      artistTags: { Spinetta: tagged('rock') },
+      artistCharts: { Spinetta: [] },
+    });
+    const seed = world.artist('Spinetta');
+    const namesake = world.spotify.addArtist(spotifyArtist('Spinetta'));
+    const band = world.artist('Spinetta Jade');
+    const own = world.spotify.addTrack(spotifyTrack('Seguir viviendo', [seed]));
+    const shared = world.spotify.addTrack(
+      spotifyTrack('Rezo por vos', [band, seed]),
+    );
+    world.spotify.on('search:artist:Spinetta', {
+      body: {
+        artists: { items: [seed, band].map(world.spotify.artistJson) },
+      },
+    });
+    world.spotify.listArtistSearch('Spinetta', [
+      world.spotify.addTrack(spotifyTrack('Alma de diamante', [band])),
+      own,
+      world.spotify.addTrack(spotifyTrack('Otra canción', [namesake])),
+      shared,
+    ]);
+
+    const { tracksByGenre } = await resolve(world, ['rock'], 'argentina');
+
+    const picked = tracksByGenre.get('genre:rock') ?? [];
+    expect(picked.map((track) => track.name)).toContain('Seguir viviendo');
+    expect(new Set(picked.map((track) => track.artistId.getValue()))).toEqual(
+      new Set([seed.id]),
+    );
+    expect(picked.map((track) => track.name)).not.toContain('Alma de diamante');
+    expect(picked.map((track) => track.name)).not.toContain('Otra canción');
   });
 
   it('requests a bounded window of artist matches per seed artist', async () => {

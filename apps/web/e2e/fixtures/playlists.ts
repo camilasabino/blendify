@@ -127,7 +127,10 @@ export function previewState(
   return { previewId, expiresAt, playlist, destination, ...overrides };
 }
 
-export const publishedDestination: SpotifyDestinationDto = {
+export const publishedDestination: Extract<
+  SpotifyDestinationDto,
+  { status: 'published' }
+> = {
   status: "published",
   spotifyUrl: "https://open.spotify.com/playlist/playlist-1",
   spotifyId: "playlist-1",

@@ -1,6 +1,5 @@
 import { Logger } from '@nestjs/common';
 import { MAX_ARTISTS, PopularityMode } from '@melofuse/contracts';
-import { Artist } from '@/domain/artist/artist.entity';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import {
   DiscoveryProviderError,
@@ -13,37 +12,79 @@ import type {
   DiscoveryCatalogPort,
   SimilarTrackCandidate,
 } from '@/domain/repositories/discovery-catalog.port';
-import { Track } from '@/domain/track/track.entity';
-import { ArtistId } from '@/domain/value-objects/artist-id.vo';
-import { TrackId } from '@/domain/value-objects/track-id.vo';
+import type { Track } from '@/domain/track/track.entity';
+import {
+  createFakeSpotifyCatalog,
+  spotifyArtist,
+  spotifyTrack,
+  type FakeSpotifyArtist,
+  type FakeSpotifyTrack,
+} from '@/infrastructure/spotify/spotify-catalog.fake.testing';
 import type { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import { GenerateDiscoverPlaylistUseCase } from './generate-discover-playlist.use-case';
 
 const TARGET = 15;
 const RESOLVE_LIMIT = seedResolveAttemptLimit(TARGET);
 
-function slug(value: string): string {
-  return value.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
+type Seed = { artist: FakeSpotifyArtist; track: FakeSpotifyTrack };
+
+function seedOf(artistName: string, title: string): Seed {
+  const artist = spotifyArtist(artistName);
+  return { artist, track: spotifyTrack(title, [artist]) };
 }
 
-function uniqueCatalogArtist(name: string): Artist {
-  return Artist.create({ id: ArtistId.create(slug(name)), name });
+function snapshotOf(seed: Seed) {
+  return {
+    id: seed.track.id,
+    name: seed.track.title,
+    artistId: seed.artist.id,
+    artistName: seed.artist.name,
+  };
 }
 
-function makeTrack(artistName: string, trackName: string): Track {
-  const id = `${slug(artistName)}--${slug(trackName)}`;
-  return Track.create({
-    id: TrackId.create(id),
-    name: trackName,
-    artistId: ArtistId.create(slug(artistName)),
-    artistName,
-    durationMs: 200_000,
-    popularity: 0,
-    uri: `spotify:track:${id}`,
-  });
+function spotifyWith(seeds: readonly Seed[] = []) {
+  const spotify = createFakeSpotifyCatalog();
+  const artistsByName = new Map<string, FakeSpotifyArtist>();
+  const published = new Set<string>();
+  for (const seed of seeds) {
+    artistsByName.set(seed.artist.name, spotify.addArtist(seed.artist));
+    published.add(`${seed.artist.name}\u0000${seed.track.title}`);
+    spotify.addTrack(seed.track);
+  }
+
+  const artist = (name: string): FakeSpotifyArtist => {
+    let found = artistsByName.get(name);
+    if (!found) {
+      found = spotify.addArtist(spotifyArtist(name));
+      artistsByName.set(name, found);
+    }
+    return found;
+  };
+  const publish = (
+    artistName: string,
+    title: string,
+    coCredits: readonly FakeSpotifyArtist[] = [],
+  ) => {
+    const key = `${artistName}\u0000${title}`;
+    if (!published.has(key)) {
+      published.add(key);
+      spotify.addTrack(spotifyTrack(title, [artist(artistName), ...coCredits]));
+    }
+  };
+
+  const client = spotify.catalog;
+  const catalog = {
+    resolveTrack: jest.fn(client.resolveTrack.bind(client)),
+    searchArtists: jest.fn(client.searchArtists.bind(client)),
+    searchTracks: jest.fn(client.searchTracks.bind(client)),
+    getArtistsByIds: jest.fn(client.getArtistsByIds.bind(client)),
+    getTracksByIds: jest.fn(client.getTracksByIds.bind(client)),
+  } satisfies CatalogProviderPort;
+
+  return { spotify, catalog, artist, publish };
 }
 
-const SEED = makeTrack('Sade', 'Smooth Operator');
+const SEED = seedOf('Sade', 'Smooth Operator');
 
 function knownCandidates(count: number): SimilarTrackCandidate[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -69,23 +110,23 @@ function setup(
   similar: SimilarTrackCandidate[],
   resolves: (trackName: string) => boolean = () => true,
 ) {
-  const resolveTrack = jest.fn((artistName: string, trackName: string) =>
-    Promise.resolve(
-      resolves(trackName) ? makeTrack(artistName, trackName) : null,
-    ),
-  );
-  const catalog = {
-    searchTracks: jest.fn().mockResolvedValue([SEED]),
-    resolveTrack,
-  } as unknown as CatalogProviderPort;
+  const { catalog, publish } = spotifyWith([SEED]);
+  for (const candidate of similar) {
+    if (resolves(candidate.name)) {
+      publish(candidate.artistName, candidate.name);
+    }
+  }
+  const { resolveTrack } = catalog;
   const discovery = {
     isConfigured: () => true,
-    getSimilarTracks: jest
-      .fn()
-      .mockResolvedValue([
-        { name: SEED.name, artistName: SEED.artistName, playcount: 99_999_999 },
-        ...similar,
-      ]),
+    getSimilarTracks: jest.fn().mockResolvedValue([
+      {
+        name: SEED.track.title,
+        artistName: SEED.artist.name,
+        playcount: 99_999_999,
+      },
+      ...similar,
+    ]),
     getTopTracksForArtist: jest.fn().mockResolvedValue([]),
     getSimilarArtists: jest.fn().mockResolvedValue([]),
   } as unknown as DiscoveryCatalogPort;
@@ -109,13 +150,8 @@ function execute(
 ) {
   return useCase.execute({
     kind: 'discover_track',
-    trackId: SEED.id.getValue(),
-    track: {
-      id: SEED.id.getValue(),
-      name: SEED.name,
-      artistId: SEED.artistId.getValue(),
-      artistName: SEED.artistName,
-    },
+    trackId: SEED.track.id,
+    track: snapshotOf(SEED),
     targetTrackCount: TARGET,
     popularity,
   });
@@ -198,10 +234,10 @@ describe('GenerateDiscoverPlaylistUseCase discover_track familiarity', () => {
 
       const playlist = await execute(context.useCase, mode);
 
-      expect(context.attemptedNames()).not.toContain(SEED.name);
-      expect(playlist.tracks.some((track) => track.id.equals(SEED.id))).toBe(
-        false,
-      );
+      expect(context.attemptedNames()).not.toContain(SEED.track.title);
+      expect(
+        playlist.tracks.some((track) => track.id.getValue() === SEED.track.id),
+      ).toBe(false);
     },
   );
 
@@ -227,13 +263,8 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
 
     const playlist = await context.useCase.execute({
       kind: 'discover_track',
-      trackId: SEED.id.getValue(),
-      track: {
-        id: SEED.id.getValue(),
-        name: SEED.name,
-        artistId: SEED.artistId.getValue(),
-        artistName: SEED.artistName,
-      },
+      trackId: SEED.track.id,
+      track: snapshotOf(SEED),
       ...intermediate,
     });
 
@@ -252,13 +283,8 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
 
     const playlist = await context.useCase.execute({
       kind: 'discover_track',
-      trackId: SEED.id.getValue(),
-      track: {
-        id: SEED.id.getValue(),
-        name: SEED.name,
-        artistId: SEED.artistId.getValue(),
-        artistName: SEED.artistName,
-      },
+      trackId: SEED.track.id,
+      track: snapshotOf(SEED),
       ...intermediate,
     });
 
@@ -272,21 +298,9 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
 
   it('passes an intermediate artist target through without snapping to a preset', async () => {
     const artistMix = { execute: jest.fn().mockResolvedValue({ kept: true }) };
-    const catalog = {
-      getArtistsByIds: jest
-        .fn()
-        .mockResolvedValue([
-          Artist.create({ id: ArtistId.create('sade'), name: 'Sade' }),
-        ]),
-      searchArtists: jest.fn((name: string) =>
-        Promise.resolve([
-          Artist.create({
-            id: ArtistId.create(name.toLowerCase().replaceAll(' ', '-')),
-            name,
-          }),
-        ]),
-      ),
-    };
+    const { catalog, artist } = spotifyWith();
+    ['Tracey Thorn', 'Everything But The Girl', 'Maxwell'].forEach(artist);
+    const sade = artist('Sade');
     const discovery = {
       isConfigured: () => true,
       getSimilarArtists: jest
@@ -300,14 +314,14 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
     const useCase = new GenerateDiscoverPlaylistUseCase(
       artistMix as unknown as GenerateArtistMixUseCase,
       discovery as unknown as DiscoveryCatalogPort,
-      { forMarket: () => catalog as unknown as CatalogProviderPort },
+      { forMarket: () => catalog },
       { assertAvailable: jest.fn() },
     );
 
     const result = await useCase.execute({
       kind: 'discover_artist',
-      artistId: 'sade',
-      artist: { id: 'sade', name: 'Sade' },
+      artistId: sade.id,
+      artist: sade,
       ...intermediate,
     });
 
@@ -338,13 +352,8 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
 
       const playlist = await context.useCase.execute({
         kind: 'discover_track',
-        trackId: SEED.id.getValue(),
-        track: {
-          id: SEED.id.getValue(),
-          name: SEED.name,
-          artistId: SEED.artistId.getValue(),
-          artistName: SEED.artistName,
-        },
+        trackId: SEED.track.id,
+        track: snapshotOf(SEED),
         targetTrackCount,
         popularity: PopularityMode.BALANCED,
         orderMode: 'random',
@@ -364,13 +373,8 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
 
     const playlist = await context.useCase.execute({
       kind: 'discover_track',
-      trackId: SEED.id.getValue(),
-      track: {
-        id: SEED.id.getValue(),
-        name: SEED.name,
-        artistId: SEED.artistId.getValue(),
-        artistName: SEED.artistName,
-      },
+      trackId: SEED.track.id,
+      track: snapshotOf(SEED),
       targetTrackCount: 1,
       popularity: PopularityMode.BALANCED,
       orderMode: 'random',
@@ -386,13 +390,8 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
     await expect(
       context.useCase.execute({
         kind: 'discover_track',
-        trackId: SEED.id.getValue(),
-        track: {
-          id: SEED.id.getValue(),
-          name: SEED.name,
-          artistId: SEED.artistId.getValue(),
-          artistName: SEED.artistName,
-        },
+        trackId: SEED.track.id,
+        track: snapshotOf(SEED),
         targetTrackCount: 10,
         popularity: PopularityMode.BALANCED,
         orderMode: 'random',
@@ -402,21 +401,9 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
 
   it('asks the artist mix for exactly one track when the target is 1', async () => {
     const artistMix = { execute: jest.fn().mockResolvedValue({ kept: true }) };
-    const catalog = {
-      getArtistsByIds: jest
-        .fn()
-        .mockResolvedValue([
-          Artist.create({ id: ArtistId.create('sade'), name: 'Sade' }),
-        ]),
-      searchArtists: jest.fn((name: string) =>
-        Promise.resolve([
-          Artist.create({
-            id: ArtistId.create(name.toLowerCase().replaceAll(' ', '-')),
-            name,
-          }),
-        ]),
-      ),
-    };
+    const { catalog, artist } = spotifyWith();
+    ['Tracey Thorn', 'Everything But The Girl', 'Maxwell'].forEach(artist);
+    const sade = artist('Sade');
     const discovery = {
       isConfigured: () => true,
       getSimilarArtists: jest
@@ -430,14 +417,14 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
     const useCase = new GenerateDiscoverPlaylistUseCase(
       artistMix as unknown as GenerateArtistMixUseCase,
       discovery as unknown as DiscoveryCatalogPort,
-      { forMarket: () => catalog as unknown as CatalogProviderPort },
+      { forMarket: () => catalog },
       { assertAvailable: jest.fn() },
     );
 
     await useCase.execute({
       kind: 'discover_artist',
-      artistId: 'sade',
-      artist: { id: 'sade', name: 'Sade' },
+      artistId: sade.id,
+      artist: sade,
       targetTrackCount: 1,
       popularity: PopularityMode.BALANCED,
       orderMode: 'random',
@@ -485,31 +472,17 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
     homonyms: Set<string> = new Set(),
   ) {
     const artistMix = { execute: jest.fn().mockResolvedValue({ kept: true }) };
-    const catalog = {
-      getArtistsByIds: jest
-        .fn()
-        .mockResolvedValue([
-          Artist.create({ id: ArtistId.create('sade'), name: 'Sade' }),
-        ]),
-      searchArtists: jest.fn((name: string) => {
-        if (misses.has(name)) {
-          return Promise.resolve([]);
-        }
-        if (homonyms.has(name)) {
-          return Promise.resolve(
-            ['a', 'b'].map((suffix) =>
-              Artist.create({
-                id: ArtistId.create(`${slug(name)}-${suffix}`),
-                name,
-              }),
-            ),
-          );
-        }
-        return Promise.resolve([
-          Artist.create({ id: ArtistId.create(slug(name)), name }),
-        ]);
-      }),
-    };
+    const { spotify, catalog, artist } = spotifyWith();
+    for (const { name } of similar) {
+      if (misses.has(name)) {
+        continue;
+      }
+      artist(name);
+      if (homonyms.has(name)) {
+        spotify.addArtist(spotifyArtist(name));
+      }
+    }
+    const sade = artist('Sade');
     const discovery = {
       isConfigured: () => true,
       getSimilarArtists: jest.fn().mockResolvedValue(similar),
@@ -517,7 +490,7 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
     const useCase = new GenerateDiscoverPlaylistUseCase(
       artistMix as unknown as GenerateArtistMixUseCase,
       discovery as unknown as DiscoveryCatalogPort,
-      { forMarket: () => catalog as unknown as CatalogProviderPort },
+      { forMarket: () => catalog },
       { assertAvailable: jest.fn() },
     );
 
@@ -526,8 +499,8 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
     ) => {
       await useCase.execute({
         kind: 'discover_artist',
-        artistId: 'sade',
-        artist: { id: 'sade', name: 'Sade' },
+        artistId: sade.id,
+        artist: sade,
         targetTrackCount: 50,
         popularity,
         orderMode: 'random',
@@ -616,19 +589,10 @@ describe('GenerateDiscoverPlaylistUseCase seed snapshot popularity', () => {
   async function seedPopularity(
     popularity?: number | null,
   ): Promise<number | null | undefined> {
-    const context = setup(knownCandidates(20));
-    context.resolveTrack.mockImplementation(
-      (artistName: string, trackName: string) => {
-        if (trackName === SEED.name) {
-          return Promise.resolve(null);
-        }
-        return Promise.resolve(makeTrack(artistName, trackName));
-      },
-    );
-    const catalog = {
-      searchTracks: jest.fn().mockResolvedValue([]),
-      resolveTrack: context.resolveTrack,
-    } as unknown as CatalogProviderPort;
+    const { catalog, publish } = spotifyWith();
+    for (const candidate of knownCandidates(20)) {
+      publish(candidate.artistName, candidate.name);
+    }
     const useCase = new GenerateDiscoverPlaylistUseCase(
       {} as GenerateArtistMixUseCase,
       {
@@ -643,13 +607,10 @@ describe('GenerateDiscoverPlaylistUseCase seed snapshot popularity', () => {
 
     const playlist = await useCase.execute({
       kind: 'discover_track',
-      trackId: SEED.id.getValue(),
+      trackId: SEED.track.id,
       track: {
-        id: SEED.id.getValue(),
-        name: SEED.name,
-        artistId: SEED.artistId.getValue(),
-        artistName: SEED.artistName,
-        uri: SEED.uri,
+        ...snapshotOf(SEED),
+        uri: `spotify:track:${SEED.track.id}`,
         ...(popularity === undefined ? {} : { popularity }),
       },
       targetTrackCount: 10,
@@ -669,26 +630,36 @@ describe('GenerateDiscoverPlaylistUseCase seed snapshot popularity', () => {
 });
 
 describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
-  const BERRA = makeTrack('Adrián Berra', 'Un Beso en la Nariz');
-  const SERU = makeTrack('Serú Girán', 'Seminare');
+  const BERRA = seedOf('Adrián Berra', 'Un Beso en la Nariz');
+  const SERU = seedOf('Serú Girán', 'Seminare');
 
   type Fixture = {
-    seed: Track;
+    seed: Seed;
     similarTracks?: SimilarTrackCandidate[];
     similarArtists?: string[];
     topTracks?: Record<string, number>;
-    resolve?: (artistName: string, trackName: string) => Track | null;
+    coCreditSeedArtist?: (title: string) => boolean;
     random?: () => number;
   };
 
   function discoverCase(fixture: Fixture) {
-    const resolveTrack = jest.fn((artistName: string, trackName: string) =>
-      Promise.resolve(
-        fixture.resolve
-          ? fixture.resolve(artistName, trackName)
-          : makeTrack(artistName, trackName),
-      ),
-    );
+    const { catalog, artist, publish } = spotifyWith([fixture.seed]);
+    for (const candidate of fixture.similarTracks ?? []) {
+      publish(
+        candidate.artistName,
+        candidate.name,
+        fixture.coCreditSeedArtist?.(candidate.name)
+          ? [fixture.seed.artist]
+          : [],
+      );
+    }
+    fixture.similarArtists?.forEach(artist);
+    for (const [artistName, count] of Object.entries(fixture.topTracks ?? {})) {
+      for (let index = 0; index < count; index += 1) {
+        publish(artistName, `${artistName} Hit ${index}`);
+      }
+    }
+    const { resolveTrack } = catalog;
     const getTopTracksForArtist = jest.fn(
       ({ name: artistName }: DiscoveryArtistIdentity) =>
         Promise.resolve(
@@ -707,13 +678,6 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
       .mockResolvedValue(
         (fixture.similarArtists ?? []).map((name) => ({ name })),
       );
-    const catalog = {
-      searchTracks: jest.fn().mockResolvedValue([fixture.seed]),
-      searchArtists: jest.fn((name: string) =>
-        Promise.resolve([uniqueCatalogArtist(name)]),
-      ),
-      resolveTrack,
-    } as unknown as CatalogProviderPort;
     const discovery = {
       isConfigured: () => true,
       getSimilarTracks: jest
@@ -734,13 +698,8 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
       useCase.execute({
         kind: 'discover_track',
         market: 'AR',
-        trackId: fixture.seed.id.getValue(),
-        track: {
-          id: fixture.seed.id.getValue(),
-          name: fixture.seed.name,
-          artistId: fixture.seed.artistId.getValue(),
-          artistName: fixture.seed.artistName,
-        },
+        trackId: fixture.seed.track.id,
+        track: snapshotOf(fixture.seed),
         targetTrackCount,
         popularity: PopularityMode.BALANCED,
         orderMode: 'random',
@@ -765,9 +724,10 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
     }));
   }
 
-  function seedArtistCount(tracks: readonly Track[], seed: Track): number {
-    return tracks.filter((track) => track.artistId.equals(seed.artistId))
-      .length;
+  function seedArtistCount(tracks: readonly Track[], seed: Seed): number {
+    return tracks.filter(
+      (track) => track.artistId.getValue() === seed.artist.id,
+    ).length;
   }
 
   function rejectionCode(promise: Promise<unknown>) {
@@ -880,31 +840,13 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
     const context = discoverCase({
       seed: BERRA,
       similarTracks: neighbors(8),
-      resolve: (artistName, trackName) => {
-        const base = makeTrack(artistName, trackName);
-        if (Number(trackName.at(-1)) % 2 === 1) {
-          return base;
-        }
-        return Track.create({
-          id: base.id,
-          name: base.name,
-          artistId: base.artistId,
-          artistName,
-          durationMs: base.durationMs,
-          popularity: base.popularity,
-          uri: base.uri,
-          artists: [
-            { id: base.artistId.getValue(), name: artistName },
-            { id: BERRA.artistId.getValue(), name: BERRA.artistName },
-          ],
-        });
-      },
+      coCreditSeedArtist: (title) => Number(title.at(-1)) % 2 === 0,
     });
 
     const playlist = await context.run(8);
 
     const coCredited = playlist.tracks.filter((track) =>
-      track.artists.some((artist) => artist.id === BERRA.artistId.getValue()),
+      track.artists.some((artist) => artist.id === BERRA.artist.id),
     );
     expect(playlist.tracks).toHaveLength(5);
     expect(coCredited).toHaveLength(1);
@@ -912,7 +854,7 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
 });
 
 describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
-  const SEED_TRACK = makeTrack('Soda Stereo', 'De Música Ligera');
+  const SEED_TRACK = seedOf('Soda Stereo', 'De Música Ligera');
 
   function failure(
     category: DiscoveryFailureCategory,
@@ -940,19 +882,23 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     similarTracks?: SimilarTrackCandidate[];
     similarArtists?: Array<{ name: string }> | Error;
     topTracks?: Record<string, SimilarTrackCandidate[] | Error>;
-    acceptTrack?: (track: Track) => boolean;
     filters?: { excludeLive: true };
     targetTrackCount?: number;
     popularity?: PopularityMode;
   }) {
-    const resolveTrack = jest.fn((artistName: string, trackName: string) =>
-      Promise.resolve(
-        options?.acceptTrack &&
-          !options.acceptTrack(makeTrack(artistName, trackName))
-          ? null
-          : makeTrack(artistName, trackName),
-      ),
-    );
+    const { catalog, artist, publish } = spotifyWith([SEED_TRACK]);
+    for (const candidate of options?.similarTracks ?? []) {
+      publish(candidate.artistName, candidate.name);
+    }
+    if (Array.isArray(options?.similarArtists)) {
+      options.similarArtists.forEach(({ name }) => artist(name));
+    }
+    for (const chart of Object.values(options?.topTracks ?? {})) {
+      if (Array.isArray(chart)) {
+        chart.forEach((track) => publish(track.artistName, track.name));
+      }
+    }
+    const { resolveTrack } = catalog;
     const getSimilarArtists = jest.fn(() => {
       const similarArtists = options?.similarArtists ?? [];
       if (similarArtists instanceof Error) {
@@ -975,13 +921,6 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
         );
       },
     );
-    const catalog = {
-      searchTracks: jest.fn().mockResolvedValue([SEED_TRACK]),
-      searchArtists: jest.fn((name: string) =>
-        Promise.resolve([uniqueCatalogArtist(name)]),
-      ),
-      resolveTrack,
-    } as unknown as CatalogProviderPort;
     const useCase = new GenerateDiscoverPlaylistUseCase(
       {} as GenerateArtistMixUseCase,
       {
@@ -999,24 +938,16 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     );
 
     const run = () =>
-      useCase.execute(
-        {
-          kind: 'discover_track',
-          market: 'AR',
-          trackId: SEED_TRACK.id.getValue(),
-          track: {
-            id: SEED_TRACK.id.getValue(),
-            name: SEED_TRACK.name,
-            artistId: SEED_TRACK.artistId.getValue(),
-            artistName: SEED_TRACK.artistName,
-          },
-          targetTrackCount: options?.targetTrackCount ?? 15,
-          popularity: options?.popularity ?? PopularityMode.BALANCED,
-          orderMode: 'random',
-          ...(options?.filters ? { filters: options.filters } : {}),
-        },
-        { acceptTrack: options?.acceptTrack },
-      );
+      useCase.execute({
+        kind: 'discover_track',
+        market: 'AR',
+        trackId: SEED_TRACK.track.id,
+        track: snapshotOf(SEED_TRACK),
+        targetTrackCount: options?.targetTrackCount ?? 15,
+        popularity: options?.popularity ?? PopularityMode.BALANCED,
+        orderMode: 'random',
+        ...(options?.filters ? { filters: options.filters } : {}),
+      });
 
     return { run, resolveTrack, getSimilarArtists, getTopTracksForArtist };
   }
@@ -1031,7 +962,7 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
   it('keeps valid candidates when a later fallback fails', async () => {
     const context = discover({
       similarTracks: [
-        { name: SEED_TRACK.name, artistName: SEED_TRACK.artistName },
+        { name: SEED_TRACK.track.title, artistName: SEED_TRACK.artist.name },
         { name: 'Crudo', artistName: 'Charly García' },
         { name: 'Crudo', artistName: 'Charly García' },
         {
@@ -1054,7 +985,9 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     ]);
     expect(playlist.tracks).toHaveLength(3);
     expect(
-      playlist.tracks.some((track) => track.id.equals(SEED_TRACK.id)),
+      playlist.tracks.some(
+        (track) => track.id.getValue() === SEED_TRACK.track.id,
+      ),
     ).toBe(false);
     expect(playlist.tracks.some((track) => track.name === 'Semillero')).toBe(
       false,
@@ -1131,14 +1064,8 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
 
   it('reports a total provider failure instead of an empty playlist', async () => {
     const thrown = failure('authentication', 'track.getSimilar');
-    const resolveTrack = jest.fn();
-    const catalog = {
-      searchTracks: jest.fn().mockResolvedValue([SEED_TRACK]),
-      searchArtists: jest.fn((name: string) =>
-        Promise.resolve([uniqueCatalogArtist(name)]),
-      ),
-      resolveTrack,
-    } as unknown as CatalogProviderPort;
+    const { catalog } = spotifyWith([SEED_TRACK]);
+    const { resolveTrack } = catalog;
     const discovery = {
       isConfigured: () => true,
       getSimilarTracks: jest.fn().mockRejectedValue(thrown),
@@ -1156,13 +1083,8 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
       code(
         useCase.execute({
           kind: 'discover_track',
-          trackId: SEED_TRACK.id.getValue(),
-          track: {
-            id: SEED_TRACK.id.getValue(),
-            name: SEED_TRACK.name,
-            artistId: SEED_TRACK.artistId.getValue(),
-            artistName: SEED_TRACK.artistName,
-          },
+          trackId: SEED_TRACK.track.id,
+          track: snapshotOf(SEED_TRACK),
           targetTrackCount: 15,
           popularity: PopularityMode.BALANCED,
         }),
@@ -1184,13 +1106,8 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
 
   it('fails Discover by Artist on an access error and on a real empty answer', async () => {
     const artistMix = { execute: jest.fn() };
-    const catalog = {
-      getArtistsByIds: jest
-        .fn()
-        .mockResolvedValue([
-          Artist.create({ id: ArtistId.create('soda'), name: 'Soda Stereo' }),
-        ]),
-    } as unknown as CatalogProviderPort;
+    const { catalog, artist } = spotifyWith();
+    const soda = artist('Soda Stereo');
 
     async function run(similar: unknown) {
       const useCase = new GenerateDiscoverPlaylistUseCase(
@@ -1211,8 +1128,8 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
       return code(
         useCase.execute({
           kind: 'discover_artist',
-          artistId: 'soda',
-          artist: { id: 'soda', name: 'Soda Stereo' },
+          artistId: soda.id,
+          artist: soda,
           targetTrackCount: 15,
           popularity: PopularityMode.BALANCED,
         }),
