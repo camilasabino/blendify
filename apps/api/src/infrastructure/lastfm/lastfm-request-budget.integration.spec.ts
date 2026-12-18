@@ -1,11 +1,14 @@
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
+import {
+  requireRedisForTests,
+  testRedisUrl,
+} from '@/infrastructure/cache/redis-test-server.testing';
 import { LastFmRequestBudget } from './lastfm-request-budget';
 import type { LastFmRequestLimits } from './lastfm-request-policy';
 
-const redisUrl = process.env.REDIS_TEST_URL;
-const describeWithRedis = redisUrl ? describe : describe.skip;
+const describeWithRedis = requireRedisForTests() ? describe : describe.skip;
 
 const LIMITS: LastFmRequestLimits = {
   windowMs: 60_000,
@@ -21,7 +24,7 @@ describeWithRedis('LastFmRequestBudget against real Redis', () => {
 
   beforeAll(async () => {
     connection = new RedisConnection({
-      get: () => redisUrl,
+      get: () => testRedisUrl,
     } as unknown as ConfigService);
     await connection.onModuleInit();
   });

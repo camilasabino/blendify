@@ -1,11 +1,14 @@
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
+import {
+  requireRedisForTests,
+  testRedisUrl,
+} from '@/infrastructure/cache/redis-test-server.testing';
 import { LastFmCache, lastFmEntrySize } from './lastfm-cache';
 import { lastFmCacheIndex } from './lastfm-cache-keys';
 
-const redisUrl = process.env.REDIS_TEST_URL;
-const describeWithRedis = redisUrl ? describe : describe.skip;
+const describeWithRedis = requireRedisForTests() ? describe : describe.skip;
 
 const VALUE = 'x'.repeat(500);
 
@@ -15,7 +18,7 @@ describeWithRedis('LastFmCache against real Redis', () => {
 
   beforeAll(async () => {
     connection = new RedisConnection({
-      get: () => redisUrl,
+      get: () => testRedisUrl,
     } as unknown as ConfigService);
     await connection.onModuleInit();
   });

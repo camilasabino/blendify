@@ -256,7 +256,8 @@ m("R10", "ratelimit", "A 429 in the Artist Mix search fallback is not a partial 
   "      for (const track of page) {\n        if (source.pool.offer(track)) {\n          onMatched?.();\n        }\n      }\n    } catch (error) {\n      if (isFatalCatalogError(error) && source.pool.size === 0) {",
   ["spotify-quota-fail-fast", "ai-generation-quota", "malformed-spotify"])
 m("R11", "ratelimit", "A rate-limited Last.fm stops further discovery fallbacks", DISCOVER_UC,
-  "    (error.category === 'authentication' || error.category === 'rate_limited')", "    error.category === 'authentication'",
+  "      if (isDiscoveryHalt(error)) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
+  "      if (isDiscoveryHalt(error) && error.category !== 'rate_limited') {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
   ["generate-discover"])
 m("R12", "ratelimit", "The request limit allows exactly the configured number of requests", LIMITER,
   "    if (hit.count <= policy.limit) {", "    if (hit.count < policy.limit) {", LIMITS)
