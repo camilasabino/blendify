@@ -56,14 +56,15 @@ function createTokens(...issued: string[]) {
 
 function createCache() {
   const store = new Map<string, unknown>();
+  const setJson = jest.fn((key: string, value: unknown) => {
+    store.set(key, value);
+    return Promise.resolve();
+  });
   const cache = {
     getJson: jest.fn((key: string) => Promise.resolve(store.get(key) ?? null)),
-    setJson: jest.fn((key: string, value: unknown) => {
-      store.set(key, value);
-      return Promise.resolve();
-    }),
+    setJson,
   } as unknown as RedisCacheService;
-  return { cache, store };
+  return { cache, store, setJson };
 }
 
 describe('SpotifyCatalogClient', () => {
@@ -110,6 +111,66 @@ describe('SpotifyCatalogClient', () => {
       'spotify:search-artists:AR:sade:10',
       'spotify:search-artists:BR:sade:10',
     ]);
+  });
+
+  it('keeps a fully read artist search for 30 minutes and a track search for 5', async () => {
+    const { api } = createApi({
+      artists: { items: [{ id: 'sade', name: 'Sade' }, null] },
+      tracks: { items: [] },
+    });
+    const { cache, setJson } = createCache();
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
+
+    await client.searchArtists('Sade');
+    await client.searchTracks('Sade');
+
+    expect(setJson).toHaveBeenCalledWith(
+      'spotify:search-artists:AR:sade:10',
+      expect.anything(),
+      30 * 60_000,
+    );
+    expect(setJson).toHaveBeenCalledWith(
+      expect.stringContaining('spotify:search-tracks-v2:'),
+      expect.anything(),
+      5 * 60_000,
+    );
+  });
+
+  it('keeps an artist search with discarded items for only 5 minutes', async () => {
+    const { api } = createApi({
+      artists: { items: [{ id: 'sade', name: 'Sade' }, { name: 'Sade' }] },
+    });
+    const { cache, setJson } = createCache();
+
+    await new SpotifyCatalogClient(
+      api,
+      createTokens(),
+      'AR',
+      cache,
+    ).searchArtists('Sade');
+
+    expect(setJson).toHaveBeenCalledWith(
+      'spotify:search-artists:AR:sade:10',
+      expect.anything(),
+      5 * 60_000,
+    );
+  });
+
+  it.each([
+    ['a rate limit', () => Promise.reject(httpError(429))],
+    ['a server error', () => Promise.reject(httpError(503))],
+    ['an unreadable page', () => Promise.resolve({ data: { artists: {} } })],
+  ])('caches nothing for an artist search that hit %s', async (_, answer) => {
+    const { api, raw } = createApi();
+    raw.mockImplementationOnce(answer);
+    const { cache, store } = createCache();
+
+    await expect(
+      new SpotifyCatalogClient(api, createTokens(), 'AR', cache).searchArtists(
+        'Sade',
+      ),
+    ).rejects.toThrow();
+    expect(store.size).toBe(0);
   });
 
   it('retries once with a fresh token after the application token is rejected', async () => {

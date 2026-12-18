@@ -58,6 +58,7 @@ type CachedArtist = {
 };
 
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const ARTIST_SEARCH_CACHE_TTL_MS = 30 * 60 * 1000;
 const ARTIST_CACHE_TTL_MS = 30 * 60 * 1000;
 const RESOLVE_CACHE_TTL_MS = 30 * 60 * 1000;
 const TRACK_CACHE_TTL_MS = 30 * 60 * 1000;
@@ -99,17 +100,19 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       },
     });
 
-    const artists = this.readSearchResults(
+    const page = this.readSearchResults(
       'searchArtists',
       data?.artists?.items,
       isSpotifyArtist,
-    ).readable.map(mapArtist);
+    );
+    const artists = page.readable.map(mapArtist);
+    // A discarded item may be a homonym, so a partial page keeps the short TTL.
+    const ttlMs =
+      page.unreadable.length > 0
+        ? SEARCH_CACHE_TTL_MS
+        : ARTIST_SEARCH_CACHE_TTL_MS;
     await Promise.all([
-      this.cache?.setJson(
-        key,
-        artists.map(serializeArtist),
-        SEARCH_CACHE_TTL_MS,
-      ),
+      this.cache?.setJson(key, artists.map(serializeArtist), ttlMs),
       ...artists.map((artist) => this.cacheArtist(artist)),
     ]);
     return artists;
