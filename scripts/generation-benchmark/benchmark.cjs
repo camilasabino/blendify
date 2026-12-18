@@ -59,19 +59,12 @@ function scenarioCache() {
   };
 }
 
-/** A fresh object graph per scenario: empty cache, no Redis, no database. */
-function composeApp(env, appTokens, matching) {
+/** A fresh object graph per scenario: empty cache, no database. */
+function composeApp(env, appTokens, matching, createLastFmBudget) {
   const { RedisCacheService } = loadApi(
     'infrastructure/cache/redis-cache.service',
   );
   const { LastFmClient } = loadApi('infrastructure/lastfm/lastfm.client');
-  // A capped, manual, single-process run: it does not share the Redis budget.
-  const { MemoryLastFmBudgetStore } = loadApi(
-    'infrastructure/lastfm/lastfm-budget.memory-store',
-  );
-  const { LastFmRequestBudget } = loadApi(
-    'infrastructure/lastfm/lastfm-request-budget',
-  );
   const { SpotifyMusicProvider } = loadApi(
     'infrastructure/spotify/spotify-music.provider',
   );
@@ -89,9 +82,7 @@ function composeApp(env, appTokens, matching) {
   const lastfm = new LastFmClient(
     config,
     scenarioCache(),
-    new LastFmRequestBudget(null, {
-      store: new MemoryLastFmBudgetStore(() => Date.now()),
-    }),
+    createLastFmBudget(),
   );
   const provider = new SpotifyMusicProvider(null, appTokens, config, cache);
   const quota = new SpotifyQuotaService();
@@ -210,7 +201,14 @@ function summarizeProvider(calls, productCounters) {
   };
 }
 
-async function runScenario({ scenario, env, guard, appTokens, metricsLines }) {
+async function runScenario({
+  scenario,
+  env,
+  guard,
+  appTokens,
+  metricsLines,
+  createLastFmBudget,
+}) {
   const matching = { attempted: 0, matched: 0 };
   const result = {
     id: scenario.id,
@@ -223,7 +221,12 @@ async function runScenario({ scenario, env, guard, appTokens, metricsLines }) {
   guard.setScope(`${scenario.id}:reference`);
   let request;
   try {
-    const { referenceCatalog } = composeApp(env, appTokens, matching);
+    const { referenceCatalog } = composeApp(
+      env,
+      appTokens,
+      matching,
+      createLastFmBudget,
+    );
     await appTokens.getAccessToken();
     request = parseRequest(await scenario.request(referenceCatalog));
   } catch (error) {
@@ -235,7 +238,7 @@ async function runScenario({ scenario, env, guard, appTokens, metricsLines }) {
   result.referenceRequests = countFor(guard, `${scenario.id}:reference`);
   result.request = describeRequest(request);
 
-  const { generate } = composeApp(env, appTokens, matching);
+  const { generate } = composeApp(env, appTokens, matching, createLastFmBudget);
   const scope = `${scenario.id}:generation`;
   guard.setScope(scope);
   metricsLines.length = 0;
@@ -289,9 +292,11 @@ function countFor(guard, scope) {
   return counts;
 }
 
+/** `createLastFmBudget` has no default: only `live.cjs` reaches real providers. */
 async function runBenchmark({
   env,
   transport,
+  createLastFmBudget,
   outFile,
   meta,
   caps,
@@ -300,6 +305,9 @@ async function runBenchmark({
   log = () => {},
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
+  if (typeof createLastFmBudget !== 'function') {
+    throw new TypeError('createLastFmBudget is required');
+  }
   const guard = createGuard({ transport, caps });
   const axios = requireFromApi('axios');
   const previousAdapter = axios.defaults.adapter;
@@ -348,6 +356,7 @@ async function runBenchmark({
         guard,
         appTokens,
         metricsLines,
+        createLastFmBudget,
       });
       report.scenarios.push(result);
       persist();
@@ -369,6 +378,8 @@ async function runBenchmark({
       }
     }
   } finally {
+    // Lets the client report a provider refusal to the budget before it closes.
+    await new Promise((resolve) => setImmediate(resolve));
     persist();
     axios.defaults.adapter = previousAdapter;
   }
