@@ -3,6 +3,10 @@ import type { ConfigService } from '@nestjs/config';
 import axios, { type AxiosAdapter, type AxiosResponse } from 'axios';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import type { RedisConnection } from '@/infrastructure/cache/redis-connection';
+import {
+  fakeClock,
+  memoryBudget,
+} from '@/infrastructure/lastfm/lastfm-budget.testing';
 import { LastFmClient } from '@/infrastructure/lastfm/lastfm.client';
 import type { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { SpotifyApiClient } from '@/infrastructure/spotify/spotify-api.client';
@@ -348,6 +352,7 @@ describe('Last.fm instrumentation', () => {
     return new LastFmClient(
       { get: () => 'secret-key' } as unknown as ConfigService,
       memoryCache(),
+      memoryBudget(fakeClock()),
     );
   }
 

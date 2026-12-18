@@ -1,6 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AxiosInstance } from 'axios';
+import { AxiosInstance, isAxiosError } from 'axios';
 import {
   recordCacheLookup,
   recordProviderError,
@@ -8,7 +13,10 @@ import {
   recordProviderRetry,
 } from '@/application/services/generation-metrics';
 import { currentRequestId } from '@/application/services/request-correlation';
-import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
+import {
+  DiscoveryProviderError,
+  isDiscoveryHalt,
+} from '@/domain/errors/discovery-provider.error';
 import { createOutboundHttp } from '@/infrastructure/http/outbound-http.logging';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import type {
@@ -24,7 +32,15 @@ import {
   buildSimilarTrackQueryVariants,
 } from '@/domain/discovery/similar-track-query';
 import { encodeLastFmParam } from './lastfm-params';
-import { classifyLastFmTransport, decideLastFmBody } from './lastfm-failure';
+import {
+  classifyLastFmTransport,
+  decideLastFmBody,
+  retryAfterMs,
+} from './lastfm-failure';
+import {
+  LastFmRequestBudget,
+  type LastFmAdmission,
+} from './lastfm-request-budget';
 
 type LastFmArtistNode = {
   name?: string;
@@ -121,9 +137,16 @@ const LASTFM_HTTP_TIMEOUT_MS = 12_000;
  * Authentication, subscription, and rate-limit failures are not retried.
  */
 const LASTFM_MAX_ATTEMPTS = 2;
+const LASTFM_RETRY_DELAY_MIN_MS = 250;
+const LASTFM_RETRY_DELAY_SPREAD_MS = 500;
+const LASTFM_USAGE_LOG_INTERVAL_MS = 60 * 60 * 1000;
 
 @Injectable()
-export class LastFmClient implements DiscoveryCatalogPort {
+export class LastFmClient
+  implements DiscoveryCatalogPort, OnModuleInit, OnModuleDestroy
+{
+  private usageLogTimer?: NodeJS.Timeout;
+  private cacheControl: string | null = null;
   private readonly logger = new Logger(LastFmClient.name);
   private readonly apiKey: string | null;
   private readonly http: AxiosInstance;
@@ -131,6 +154,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
   constructor(
     config: ConfigService,
     private readonly cache: RedisCacheService,
+    private readonly budget: LastFmRequestBudget,
   ) {
     const key = config.get<string>('LASTFM_API_KEY')?.trim();
     this.apiKey = key || null;
@@ -141,6 +165,28 @@ export class LastFmClient implements DiscoveryCatalogPort {
         'User-Agent': 'Melofuse/1.0 (https://github.com/camilasabino/melofuse)',
       },
     });
+  }
+
+  onModuleInit(): void {
+    this.usageLogTimer = setInterval(
+      () => void this.logUsage(),
+      LASTFM_USAGE_LOG_INTERVAL_MS,
+    ).unref();
+  }
+
+  onModuleDestroy(): void {
+    clearInterval(this.usageLogTimer);
+  }
+
+  async logUsage(): Promise<void> {
+    const usage = await this.budget.takeUsage();
+    this.logger.log(
+      JSON.stringify({
+        event: 'lastfm.usage',
+        ...usage,
+        cacheControl: this.cacheControl,
+      }),
+    );
   }
 
   isConfigured(): boolean {
@@ -539,7 +585,10 @@ export class LastFmClient implements DiscoveryCatalogPort {
           break;
         }
       } catch (error) {
-        if (!(error instanceof DiscoveryProviderError)) {
+        if (
+          !(error instanceof DiscoveryProviderError) ||
+          isDiscoveryHalt(error)
+        ) {
           throw error;
         }
         failure = error;
@@ -558,36 +607,19 @@ export class LastFmClient implements DiscoveryCatalogPort {
     operation: string,
     params: Record<string, string | number | null>,
   ): Promise<T> {
-    let failure: DiscoveryProviderError | null = null;
-
-    for (let attempt = 1; attempt <= LASTFM_MAX_ATTEMPTS; attempt += 1) {
+    for (let attempt = 1; ; attempt += 1) {
+      const admission = await this.budget.acquire();
+      if (!admission.admitted) {
+        throw this.refusal(operation, admission);
+      }
       recordProviderRequest('lastfm');
-      try {
-        const response = await this.http.get<T>('', { params });
-        const status =
-          typeof response.status === 'number' ? response.status : 200;
-        const decision = decideLastFmBody(operation, status, response.data);
-        if (decision.kind === 'ok' || decision.kind === 'miss') {
-          return response.data;
-        }
-        failure = decision.error;
-      } catch (error) {
-        failure =
-          error instanceof DiscoveryProviderError
-            ? error
-            : classifyLastFmTransport(operation, error);
+      const answer = await this.attempt<T>(operation, params);
+      if ('data' in answer) {
+        await this.budget.succeeded();
+        return answer.data;
       }
 
-      if (!failure) {
-        throw new DiscoveryProviderError({
-          operation,
-          httpStatus: null,
-          lastFmErrorCode: null,
-          category: 'invalid_response',
-          retryable: false,
-        });
-      }
-
+      const failure = await this.settle(answer.failure, answer.retryAfterMs);
       recordProviderError('lastfm', failure.category);
       const retrying = failure.retryable && attempt < LASTFM_MAX_ATTEMPTS;
       if (retrying) {
@@ -600,15 +632,95 @@ export class LastFmClient implements DiscoveryCatalogPort {
       if (!retrying) {
         throw failure;
       }
+      await this.budget.pause(
+        LASTFM_RETRY_DELAY_MIN_MS +
+          Math.random() * LASTFM_RETRY_DELAY_SPREAD_MS,
+      );
     }
+  }
 
-    throw new DiscoveryProviderError({
+  private async attempt<T extends { error?: number }>(
+    operation: string,
+    params: Record<string, string | number | null>,
+  ): Promise<
+    | { data: T }
+    | { failure: DiscoveryProviderError; retryAfterMs: number | null }
+  > {
+    try {
+      const response = await this.http.get<T>('', { params });
+      const status =
+        typeof response.status === 'number' ? response.status : 200;
+      this.rememberCacheControl(response.headers);
+      const decision = decideLastFmBody(operation, status, response.data);
+      if (decision.kind !== 'failure') {
+        return { data: response.data };
+      }
+      return {
+        failure: decision.error,
+        retryAfterMs: retryAfterMs(response.headers, Date.now()),
+      };
+    } catch (error) {
+      return {
+        failure:
+          error instanceof DiscoveryProviderError
+            ? error
+            : classifyLastFmTransport(operation, error),
+        retryAfterMs: isAxiosError(error)
+          ? retryAfterMs(error.response?.headers, Date.now())
+          : null,
+      };
+    }
+  }
+
+  /** Feeds a provider failure back into the shared budget. */
+  private async settle(
+    failure: DiscoveryProviderError,
+    providerWaitMs: number | null,
+  ): Promise<DiscoveryProviderError> {
+    if (failure.category === 'rate_limited') {
+      const retryAfterSeconds = await this.budget.rateLimited(providerWaitMs);
+      return new DiscoveryProviderError({
+        ...failure.toLogFields(),
+        retryAfterSeconds,
+      });
+    }
+    if (failure.category === 'access_rejected') {
+      if (await this.budget.accessRejected()) {
+        this.logger.error(
+          JSON.stringify({
+            event: 'lastfm_access_rejected',
+            ...failure.toLogFields(),
+          }),
+        );
+      }
+    } else if (failure.retryable) {
+      await this.budget.transientFailure();
+    }
+    return failure;
+  }
+
+  private refusal(
+    operation: string,
+    admission: Extract<LastFmAdmission, { admitted: false }>,
+  ): DiscoveryProviderError {
+    recordProviderError('lastfm', admission.reason);
+    return new DiscoveryProviderError({
       operation,
       httpStatus: null,
       lastFmErrorCode: null,
-      category: 'invalid_response',
+      category: admission.category,
       retryable: false,
+      retryAfterSeconds: admission.retryAfterSeconds,
     });
+  }
+
+  private rememberCacheControl(headers: unknown): void {
+    const value = (headers as Record<string, unknown> | undefined)?.[
+      'cache-control'
+    ];
+    if (typeof value === 'string') {
+      this.cacheControl = value;
+    }
   }
 
   private logFailure(

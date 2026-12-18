@@ -258,6 +258,8 @@ function mapNamedResolveMessage(
 const STATIC_ERROR_MESSAGES: Record<string, MessageKey> = {
   LASTFM_NOT_CONFIGURED: 'errors.lastfmMissing',
   LASTFM_SIMILAR_FAILED: 'errors.lastfmSimilar',
+  DISCOVERY_RATE_LIMITED: 'errors.discoveryRateLimited',
+  DISCOVERY_UNAVAILABLE: 'errors.discoveryUnavailable',
   GENRE_LOOKUP_UNAVAILABLE: 'errors.genreLookupUnavailable',
   REGION_LOOKUP_UNAVAILABLE: 'errors.regionLookupUnavailable',
   ARTIST_FILTER_LOOKUP_UNAVAILABLE: 'errors.artistFilterLookupUnavailable',

@@ -251,6 +251,10 @@ export const en = {
   'search.added': 'Added',
   'errors.lastfmMissing':
     'Related-music suggestions aren’t available right now. Try again later.',
+  'errors.discoveryUnavailable':
+    'Music recommendations aren’t available right now.',
+  'errors.discoveryRateLimited':
+    'Music recommendations are limited right now. Try again in a few minutes.',
   'errors.lastfmSimilar':
     'Couldn’t load related music right now. Try again.',
   'errors.regionLookupUnavailable':

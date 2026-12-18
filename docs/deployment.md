@@ -1296,6 +1296,52 @@ Observe before changing anything (`RATE_LIMIT_OVERRIDES`,
 
 Deferred: IPv6 /64 grouping, contextual Guest market.
 
+### 14.1 Last.fm request budget
+
+The Last.fm API Terms of Service (4.4) allow an average of 2 requests per second
+over any rolling five minutes and 50,000 per calendar month, added up across
+every key and application of the account. The API keeps its own lower ceilings,
+checked before every HTTP attempt, retries included:
+
+| Limit | Value | When reached |
+|---|---|---|
+| Rolling 5 minutes | 540 requests | Refused (`DISCOVERY_RATE_LIMITED`, 429) |
+| Calendar month (UTC) | 45,000 requests | Refused until the next month |
+| Burst | 5 requests per second | Takes the next slot in arrival order; refused at once if it is over 10 s away |
+| HTTP 429 or Last.fm error 29 | `Retry-After`, else 60 s doubling to 15 min | Refused for that time |
+| Access refused (Last.fm codes 10, 26, 33, HTTP 401/403) | 5 min | Refused (`DISCOVERY_UNAVAILABLE`, 503); `lastfm_access_rejected` |
+| 5 consecutive timeouts, network or 5xx failures | 30 s | Refused |
+
+Cached answers are served in every case. A rate limit, an access refusal or an
+unavailable budget ends the generation: no partial result and no Spotify search
+in its place. Timeouts, network and 5xx failures keep the existing graceful
+fallbacks.
+
+State lives in Redis under `melofuse:lastfm-usage:*` and is shared by every
+instance. While Redis is unavailable **no request is sent** and generations that
+need Last.fm fail with `DISCOVERY_UNAVAILABLE`: a shared ceiling that cannot be
+enforced is not approximated per process. Production Redis is not persisted, so
+a restart resets the month counter: the hourly `lastfm.usage` log line is the
+record.
+
+A request holds its slot while it waits, so one refused after waiting still
+counts. The 10 s limit is per request. A generation running alone is slowed to 5
+requests per second and concurrent ones share that rate; since no window admits
+more than 540, the throttling adds at most about 108 s per window. The server
+has no generation deadline, and a generation whose browser gave up keeps running
+(and keeps its concurrency slot) until it ends.
+
+- `lastfm.usage` (hourly): window and month totals (`null` while Redis is
+  unavailable), burst waits, local, coordination and provider rejections,
+  transient failures and the last `Cache-Control` seen.
+- `lastfm.month_budget`: the month crossed 50 % or 80 % of the ceiling.
+- `lastfm_access_rejected` (error): check the Pro subscription and the key on
+  the Last.fm account page. It is not by itself a loss of authorization, and
+  nothing is purged or removed automatically.
+
+Anything else that uses the same Last.fm account (local development included)
+counts against the provider's limits and is not visible to these counters.
+
 ## 15. Rollback
 
 | What | How |

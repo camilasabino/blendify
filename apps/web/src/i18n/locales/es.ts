@@ -289,6 +289,10 @@ export const es: Record<MessageKey, string> = {
     'Spotify limita cuántas solicitudes pueden hacer las aplicaciones durante un periodo de tiempo. Melofuse alcanzó ese límite de forma temporal. Esto afecta la integración de Melofuse con Spotify, no tu cuenta. No necesitas volver a conectarla; vuelve a intentarlo más tarde.',
   'errors.lastfmMissing':
     'Las recomendaciones de música relacionada no están disponibles. Vuelve a intentarlo más tarde.',
+  'errors.discoveryUnavailable':
+    'Las recomendaciones musicales no están disponibles en este momento.',
+  'errors.discoveryRateLimited':
+    'Las recomendaciones musicales están limitadas en este momento. Prueba de nuevo en unos minutos.',
   'errors.lastfmSimilar':
     'No se pudo cargar música relacionada. Vuelve a intentarlo.',
   'errors.regionLookupUnavailable':

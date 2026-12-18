@@ -5,6 +5,7 @@ import type { CatalogChartCursor, CatalogTrackRef } from './catalog-window';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
+import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 
 /** Serial resolves — Dev Mode cannot sustain parallel search bursts. */
 const DEFAULT_CONCURRENCY = 1;
@@ -21,7 +22,11 @@ export function isSpotifyQuotaError(error: unknown): boolean {
 }
 
 export function isFatalCatalogError(error: unknown): boolean {
-  return error instanceof CatalogUnavailableError || isSpotifyQuotaError(error);
+  return (
+    error instanceof CatalogUnavailableError ||
+    isSpotifyQuotaError(error) ||
+    isDiscoveryHalt(error)
+  );
 }
 
 export type CatalogResolveProgress = {

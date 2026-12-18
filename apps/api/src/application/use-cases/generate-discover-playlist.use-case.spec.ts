@@ -859,11 +859,11 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
   function failure(
     category: DiscoveryFailureCategory,
     operation: string,
-    lastFmErrorCode: number | null = category === 'authentication' ? 33 : null,
+    lastFmErrorCode: number | null = category === 'authentication' ? 4 : null,
   ): DiscoveryProviderError {
     return new DiscoveryProviderError({
       operation,
-      httpStatus: category === 'authentication' ? 403 : 503,
+      httpStatus: category === 'authentication' ? 200 : 503,
       lastFmErrorCode,
       category,
       retryable: category === 'provider_server',
@@ -959,16 +959,17 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     );
   }
 
-  it('stops the discovery fallbacks once Last.fm is rate limited', async () => {
+  it('fails the generation once Last.fm is rate limited, without further lookups', async () => {
     const context = discover({
       similarTracks: tracks(2),
       similarArtists: failure('rate_limited', 'artist.getSimilar', 29),
       targetTrackCount: 2,
     });
 
-    await context.run();
+    await expect(code(context.run())).resolves.toBe('DISCOVERY_RATE_LIMITED');
 
     expect(context.getTopTracksForArtist).not.toHaveBeenCalled();
+    expect(context.resolveTrack).not.toHaveBeenCalled();
   });
 
   it('keeps valid candidates when a later fallback fails', async () => {
@@ -1116,7 +1117,7 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     expect(context.resolveTrack).not.toHaveBeenCalled();
   });
 
-  it('fails Discover by Artist on an access error and on a real empty answer', async () => {
+  it('fails Discover by Artist on an authentication error and on a real empty answer', async () => {
     const artistMix = { execute: jest.fn() };
     const { catalog, artist } = spotifyWith();
     const soda = artist('Soda Stereo');

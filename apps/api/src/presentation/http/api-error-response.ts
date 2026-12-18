@@ -17,6 +17,7 @@ import {
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
+import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import { PlaylistPublishIncompleteError } from '@/domain/errors/playlist-publish-incomplete.error';
 import {
   PreviewError,
@@ -187,6 +188,26 @@ export function toApiErrorResponse(exception: unknown): ApiErrorResponse {
       code: exception.code,
       message: exception.message,
       details: { ...exception.details },
+    };
+  }
+
+  if (isDiscoveryHalt(exception) && exception.category !== 'rate_limited') {
+    return {
+      statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+      code: 'DISCOVERY_UNAVAILABLE',
+      message: 'Music recommendations are not available right now.',
+    };
+  }
+
+  if (isDiscoveryHalt(exception)) {
+    return {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      code: 'DISCOVERY_RATE_LIMITED',
+      message:
+        'Music recommendations are limited right now. Try again in a few minutes.',
+      ...(exception.retryAfterSeconds
+        ? { details: { retryAfterSeconds: exception.retryAfterSeconds } }
+        : {}),
     };
   }
 

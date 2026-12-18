@@ -59,6 +59,8 @@ describe('generation error classification', () => {
     ['SPOTIFY_UNAVAILABLE', 503, 'errors.spotifyUnavailable'],
     ['SPOTIFY_REQUEST_REJECTED', 502, 'errors.spotifyRequestRejected'],
     ['LASTFM_SIMILAR_FAILED', 422, 'errors.lastfmSimilar'],
+    ['DISCOVERY_RATE_LIMITED', 429, 'errors.discoveryRateLimited'],
+    ['DISCOVERY_UNAVAILABLE', 503, 'errors.discoveryUnavailable'],
   ] as const)('keeps %s out of the generic playlist failure', (code, status, key) => {
     const message = getApiErrorMessage(apiError(status, code), t, 'create.failed')
     expect(message).toBe(messages.en[key])

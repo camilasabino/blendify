@@ -15,6 +15,7 @@ import {
 } from '@/domain/artist/artist-name-match';
 import { artistNameVariants } from '@/domain/discovery/similar-track-query';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import type { ArtistDto } from '@melofuse/contracts';
 import { z } from 'zod';
@@ -159,7 +160,7 @@ export class SearchArtistsUseCase {
         source: 'lastfm',
       };
     } catch (error) {
-      if (error instanceof BusinessRuleError) {
+      if (error instanceof BusinessRuleError || isDiscoveryHalt(error)) {
         throw error;
       }
       this.logger.warn(discoveryFailureLog('lastfm_similar_failed', error));

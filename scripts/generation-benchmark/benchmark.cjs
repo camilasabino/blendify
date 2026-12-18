@@ -54,6 +54,13 @@ function composeApp(env, appTokens, matching) {
     'infrastructure/cache/redis-cache.service',
   );
   const { LastFmClient } = loadApi('infrastructure/lastfm/lastfm.client');
+  // A capped, manual, single-process run: it does not share the Redis budget.
+  const { MemoryLastFmBudgetStore } = loadApi(
+    'infrastructure/lastfm/lastfm-budget.memory-store',
+  );
+  const { LastFmRequestBudget } = loadApi(
+    'infrastructure/lastfm/lastfm-request-budget',
+  );
   const { SpotifyMusicProvider } = loadApi(
     'infrastructure/spotify/spotify-music.provider',
   );
@@ -68,7 +75,9 @@ function composeApp(env, appTokens, matching) {
 
   const config = configFrom(env);
   const cache = new RedisCacheService({ readyClient: () => null }, 'memory');
-  const lastfm = new LastFmClient(config, cache);
+  const lastfm = new LastFmClient(config, cache, new LastFmRequestBudget(null, {
+      store: new MemoryLastFmBudgetStore(() => Date.now()),
+    }));
   const provider = new SpotifyMusicProvider(null, appTokens, config, cache);
   const quota = new SpotifyQuotaService();
 

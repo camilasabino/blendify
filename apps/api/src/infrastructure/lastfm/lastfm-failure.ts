@@ -5,6 +5,8 @@ import {
 } from '@/domain/errors/discovery-provider.error';
 
 const AUTHENTICATION_CODES = new Set([4, 9, 10, 13, 14, 15, 26, 33]);
+// The account or key is refused, as opposed to one request being wrong.
+const ACCESS_REJECTED_CODES = new Set([10, 26, 33]);
 const RATE_LIMIT_CODE = 29;
 const TRANSIENT_PROVIDER_CODES = new Set([8, 11, 16]);
 const QUERY_MISS_CODE = 6;
@@ -88,8 +90,13 @@ function classifyKnown(
   httpStatus: number | null,
   code: number | null,
 ): DiscoveryProviderError {
+  const denied = httpStatus === 401 || httpStatus === 403;
   if (code !== null && AUTHENTICATION_CODES.has(code)) {
-    return failure(operation, httpStatus, code, 'authentication', false);
+    const category =
+      denied || ACCESS_REJECTED_CODES.has(code)
+        ? 'access_rejected'
+        : 'authentication';
+    return failure(operation, httpStatus, code, category, false);
   }
   if (httpStatus === 429 || code === RATE_LIMIT_CODE) {
     return failure(operation, httpStatus, code, 'rate_limited', false);
@@ -97,8 +104,8 @@ function classifyKnown(
   if (code !== null && TRANSIENT_PROVIDER_CODES.has(code)) {
     return failure(operation, httpStatus, code, 'provider_server', true);
   }
-  if (httpStatus === 401 || httpStatus === 403) {
-    return failure(operation, httpStatus, code, 'authentication', false);
+  if (denied) {
+    return failure(operation, httpStatus, code, 'access_rejected', false);
   }
   if (httpStatus !== null && httpStatus >= 500 && httpStatus <= 599) {
     return failure(operation, httpStatus, code, 'provider_server', true);
@@ -149,4 +156,15 @@ function numericCode(value: unknown): number | null {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** `Retry-After` in milliseconds, from seconds or an HTTP date. */
+export function retryAfterMs(headers: unknown, now: number): number | null {
+  const raw = isRecord(headers) ? headers['retry-after'] : undefined;
+  if (typeof raw !== 'string' || !raw.trim()) {
+    return null;
+  }
+  const seconds = Number(raw.trim());
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(raw) - now;
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
 }
