@@ -364,6 +364,34 @@ describe('LastFmClient tag discovery', () => {
     expect(setJson).not.toHaveBeenCalled();
   });
 
+  it('drops the images Last.fm returns from results and cache entries', async () => {
+    const image = [{ size: 'large', '#text': 'https://lastfm.example/a.png' }];
+    const node = { name: 'Crudo', artist: { name: 'Charly García' }, image };
+
+    get.mockResolvedValue({
+      data: { similarartists: { artist: [{ name: 'Neighbor', image }] } },
+    });
+    const artists = await client().getSimilarArtists('Soda Stereo');
+
+    get.mockResolvedValue({
+      data: { topartists: { artist: [{ name: 'Neighbor', image }] } },
+    });
+    const tagArtists = await client().getTopArtistsForTag('rock');
+
+    get.mockResolvedValue({ data: { similartracks: { track: [node] } } });
+    const tracks = await client().getSimilarTracks(
+      'Soda Stereo',
+      'Persiana Americana',
+    );
+
+    expect([artists.length, tagArtists.length, tracks.length]).toEqual([
+      1, 1, 1,
+    ]);
+    expect(
+      JSON.stringify([artists, tagArtists, tracks, setJson.mock.calls]),
+    ).not.toContain('lastfm.example');
+  });
+
   it('reads a list that Last.fm collapsed into a single object', async () => {
     const node = { name: 'Crudo', artist: { name: 'Charly García' } };
 

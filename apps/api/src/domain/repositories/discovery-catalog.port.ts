@@ -10,7 +10,6 @@ export type SimilarArtistCandidate = {
   mbid?: string;
   match?: number;
   url?: string;
-  imageUrl?: string;
 };
 
 export type SimilarTrackCandidate = {
@@ -20,7 +19,6 @@ export type SimilarTrackCandidate = {
   match?: number;
   playcount?: number;
   url?: string;
-  imageUrl?: string;
 };
 
 export type CatalogTrackCandidate = {

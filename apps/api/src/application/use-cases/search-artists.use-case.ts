@@ -31,7 +31,6 @@ type SearchArtistsDto = z.input<typeof SearchArtistsSchema>;
 
 export type SimilarArtistSuggestionDto = {
   name: string;
-  imageUrl?: string;
   mbid?: string;
   match?: number;
 };
@@ -151,7 +150,6 @@ export class SearchArtistsUseCase {
       return {
         artists: page.map((artist) => ({
           name: artist.name,
-          imageUrl: artist.imageUrl,
           mbid: artist.mbid,
           match: artist.match,
         })),

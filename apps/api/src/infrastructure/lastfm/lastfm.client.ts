@@ -26,14 +26,11 @@ import {
 import { encodeLastFmParam } from './lastfm-params';
 import { classifyLastFmTransport, decideLastFmBody } from './lastfm-failure';
 
-type LastFmImage = { size?: string; ['#text']?: string };
-
 type LastFmArtistNode = {
   name?: string;
   mbid?: string;
   match?: string | number;
   url?: string;
-  image?: LastFmImage[];
 };
 
 type LastFmSimilarResponse = {
@@ -51,7 +48,6 @@ type LastFmSimilarTrackNode = {
   playcount?: string | number;
   url?: string;
   artist?: { name?: string; mbid?: string } | string;
-  image?: LastFmImage[];
 };
 
 type LastFmSimilarTracksResponse = {
@@ -716,7 +712,6 @@ function mapSimilarArtist(
     mbid: node.mbid?.trim() || undefined,
     match: Number.isFinite(match) ? match : undefined,
     url: node.url?.trim() || undefined,
-    imageUrl: pickImageUrl(node.image),
   };
 }
 
@@ -750,7 +745,6 @@ function mapSimilarTrack(
     match: Number.isFinite(match) ? match : undefined,
     playcount,
     url: node.url?.trim() || undefined,
-    imageUrl: pickImageUrl(node.image),
   };
 }
 
@@ -781,43 +775,4 @@ function mapTagTrack(
     playcount: Number.isFinite(playcount) ? playcount : undefined,
     rank: Number.isFinite(rank) ? rank : undefined,
   };
-}
-
-function pickImageUrl(images: LastFmImage[] | undefined): string | undefined {
-  if (!images?.length) {
-    return undefined;
-  }
-  const preferred = ['extralarge', 'large', 'medium', 'small', 'mega'];
-  for (const size of preferred) {
-    const hit = images.find(
-      (image) => image.size === size && image['#text']?.trim(),
-    );
-    const url = normalizeImageUrl(hit?.['#text']);
-    if (url) {
-      return url;
-    }
-  }
-  for (const image of images) {
-    const url = normalizeImageUrl(image['#text']);
-    if (url) {
-      return url;
-    }
-  }
-  return undefined;
-}
-
-const LASTFM_PLACEHOLDER_HASH = '2a96cbd8b46e442fc41c2b86b821562f';
-
-function normalizeImageUrl(raw: string | undefined): string | undefined {
-  const value = raw?.trim();
-  if (!value) {
-    return undefined;
-  }
-  if (!/^https?:\/\//i.test(value)) {
-    return undefined;
-  }
-  if (value.includes(LASTFM_PLACEHOLDER_HASH)) {
-    return undefined;
-  }
-  return value.replace(/^http:\/\//i, 'https://');
 }

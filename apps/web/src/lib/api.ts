@@ -107,7 +107,6 @@ export type {
 
 export type SimilarArtistSuggestion = {
   name: string;
-  imageUrl?: string;
   mbid?: string;
   match?: number;
 };
