@@ -157,6 +157,26 @@ export class TestDatabases {
   }
 }
 
+export function schemaDifference(database: TestDatabase): {
+  status: number | null;
+  report: string;
+} {
+  const diff = spawnSync(process.execPath, [
+    PRISMA_CLI,
+    'migrate',
+    'diff',
+    '--from-url',
+    database.url,
+    '--to-schema-datamodel',
+    join(PRISMA_DIR, 'schema.prisma'),
+    '--exit-code',
+  ]);
+  return {
+    status: diff.status,
+    report: `${diff.stdout.toString()}${diff.stderr.toString()}`.trim(),
+  };
+}
+
 export function migrationNames(): string[] {
   return readdirSync(MIGRATIONS_DIR)
     .filter((name) => /^\d{14}_/.test(name))

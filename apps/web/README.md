@@ -149,7 +149,7 @@ npm run test:web                # Vitest (jsdom)
 npm run test:cov:web            # Vitest coverage (gitignored apps/web/coverage/)
 npm run lint -w @melofuse/web   # oxlint
 npm run test:e2e                # Playwright (Chromium)
-npm run visual:ai -w @melofuse/web   # Create with AI screenshots, in visual-review-screens/
+npm run visual:ai -w @melofuse/web   # Create with AI states; screenshots in visual-review-screens/ unless CI is set
 ```
 
 ## Tests
@@ -158,6 +158,8 @@ Vitest with Testing Library covers components, hooks, and pages. The
 Playwright suite in `e2e/` drives a real browser and mocks Melofuse's own API
 with `page.route` (`e2e/fixtures/`). It never reaches Spotify, Last.fm,
 Soundiiz, or an AI provider, and it must stay that way.
+
+CI runs `test:e2e` in the `e2e` job and `visual:ai` in the `visual` job.
 
 `test:e2e`, `test:e2e:ui` and `visual:ai` share the same isolation
 (`e2e/isolation/`), with no setup and no need to stop `npm run dev`:
@@ -194,7 +196,8 @@ value looks expired or like a fixture:
 
 - Playwright traces and the HTML report's network panel
 - `apps/web/test-results/` and `apps/web/playwright-report/` (gitignored; CI
-  uploads both only after the `e2e` job fails, and keeps them for 7 days)
+  uploads them only after the `e2e` or `visual` job fails, and keeps them for
+  7 days)
 - Screenshots and `error-context.md` snapshots when the page is showing a
   token, a callback URL, or an account identifier
 - `.playwright-mcp/` console logs and page snapshots

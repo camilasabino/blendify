@@ -60,6 +60,9 @@ async function capture(page: Page, name: string) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
   expect(overflow, `${name} scrolls horizontally`).toBeLessThanOrEqual(0)
+  if (process.env.CI) {
+    return
+  }
   await page.screenshot({
     path: `${SCREENSHOT_DIR}/${test.info().project.name}/${name}.png`,
     fullPage: true,

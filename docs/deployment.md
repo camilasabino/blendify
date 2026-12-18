@@ -100,7 +100,8 @@ is uploaded by CI:
 - `.github/workflows/ci.yml` ("CI") runs on every pull request and on every
   push to `main`. Jobs: `commitlint` (pull requests only), `quality`
   (Railway IaC check, script tests, format, lint, full build), `test-contracts`,
-  `test-api`, `test-web`, `test-ai`, and `e2e`, each on its own runner.
+  `test-api`, `test-web`, `test-ai`, `e2e`, and `visual`, each on its own
+  runner.
   An aggregate `CI` job (`scripts/ci-gate.mjs`) always runs afterward and
   fails the workflow if any required job failed, was cancelled, is missing,
   or was skipped when it should have run. Node comes from `.nvmrc`. Python
@@ -163,8 +164,8 @@ its own group removes that risk entirely for "CI" and, by extension, for
 **Branch protection.** `main` is covered by a repository ruleset ("main
 required checks"). After this pipeline lands, the intended required check is
 the aggregate job named `CI` (it already encodes `quality`,
-`test-contracts`, `test-api`, `test-web`, `test-ai`, `e2e`, and PR-only
-`commitlint`). Until the ruleset is updated by the owner, the previous
+`test-contracts`, `test-api`, `test-web`, `test-ai`, `e2e`, `visual`, and
+PR-only `commitlint`). Until the ruleset is updated by the owner, the previous
 per-job checks may still be configured. `Deploy Web` (downstream of CI) is
 intentionally not a required merge check, and Railway's own deploy is not a
 GitHub merge check. Direct pushes to `main` remain allowed; no PR-review
