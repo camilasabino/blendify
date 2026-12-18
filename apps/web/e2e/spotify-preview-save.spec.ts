@@ -181,7 +181,7 @@ test.describe('Spotify Mix preview and save', () => {
     await generateJazzPreview(page)
     await saveButton(page).click()
     await expect(page.getByRole('button', { name: 'Saving to Spotify…' })).toBeVisible()
-    expect(saves).toHaveLength(1)
+    await expect.poll(() => saves.length).toBe(1)
 
     let reads = 0
     await page.route(STATE_URL, (route) => {

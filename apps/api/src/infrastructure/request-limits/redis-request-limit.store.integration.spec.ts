@@ -2,9 +2,12 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { RedisRequestLimitStore } from './redis-request-limit.store';
+import {
+  requireRedisForTests,
+  testRedisUrl as redisUrl,
+} from '@/infrastructure/cache/redis-test-server.testing';
 
-const redisUrl = process.env.REDIS_TEST_URL;
-const describeWithRedis = redisUrl ? describe : describe.skip;
+const describeWithRedis = requireRedisForTests() ? describe : describe.skip;
 
 const HELD_LEASE_MS = 30_000;
 const SHORT_LEASE_MS = 300;

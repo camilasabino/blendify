@@ -3,9 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
 import { RedisCacheService } from './redis-cache.service';
 import { RedisConnection } from './redis-connection';
+import {
+  requireRedisForTests,
+  testRedisUrl as redisUrl,
+} from './redis-test-server.testing';
 
-const redisUrl = process.env.REDIS_TEST_URL;
-const describeWithRedis = redisUrl ? describe : describe.skip;
+const describeWithRedis = requireRedisForTests() ? describe : describe.skip;
 
 describeWithRedis('RedisCacheService owned keys against real Redis', () => {
   let connection: RedisConnection;
