@@ -148,12 +148,16 @@ describe('LastFmRequestBudget', () => {
     const clock = fakeClock();
     const budget = memoryBudget(clock);
 
-    await expect(budget.accessRejected()).resolves.toBe(true);
-    await expect(budget.accessRejected()).resolves.toBe(false);
+    await expect(budget.accessRefused('credentials_rejected')).resolves.toBe(
+      true,
+    );
+    await expect(budget.accessRefused('credentials_rejected')).resolves.toBe(
+      false,
+    );
 
     await expect(budget.acquire()).resolves.toMatchObject({
       admitted: false,
-      category: 'access_rejected',
+      category: 'credentials_rejected',
       retryAfterSeconds: 300,
     });
     clock.advance(5 * MINUTE_MS);
@@ -272,20 +276,60 @@ describe('LastFmRequestBudget', () => {
     ]);
   });
 
-  it('does not send a reserved request if a cooldown opens while it waits', async () => {
+  it.each([
+    ['rate_limited', (budget: LastFmRequestBudget) => budget.rateLimited(null)],
+    [
+      'credentials_rejected',
+      (budget: LastFmRequestBudget) =>
+        budget.accessRefused('credentials_rejected'),
+    ],
+    [
+      'access_denied',
+      (budget: LastFmRequestBudget) => budget.accessRefused('access_denied'),
+    ],
+    [
+      'provider_server',
+      async (budget: LastFmRequestBudget) => {
+        for (let index = 0; index < 5; index += 1) {
+          await budget.transientFailure();
+        }
+      },
+    ],
+  ])(
+    'does not send a reserved request if a %s cooldown opens while it waits',
+    async (category, open) => {
+      const clock = virtualClock();
+      const budget = memoryBudget(clock, ONE_PER_SECOND);
+      await budget.acquire();
+      const waiting = budget.acquire();
+
+      await open(budget);
+      await clock.run(waiting);
+
+      await expect(waiting).resolves.toMatchObject({
+        admitted: false,
+        category,
+        reason: 'local_cooldown',
+      });
+    },
+  );
+
+  it('does not send a reserved request if Redis is lost while it waits', async () => {
     const clock = virtualClock();
-    const budget = memoryBudget(clock, ONE_PER_SECOND);
-    await budget.acquire();
+    const client = {
+      eval: jest.fn().mockResolvedValue(['admitted', 1, 1000]),
+    } as unknown as Redis;
+    let live: Redis | null = client;
+    const budget = new LastFmRequestBudget(
+      { readyClient: () => live },
+      { clock },
+    );
     const waiting = budget.acquire();
 
-    await budget.rateLimited(null);
+    live = null;
     await clock.run(waiting);
 
-    await expect(waiting).resolves.toMatchObject({
-      admitted: false,
-      category: 'rate_limited',
-      reason: 'local_cooldown',
-    });
+    await expect(waiting).resolves.toEqual(UNAVAILABLE);
   });
 
   it.each([

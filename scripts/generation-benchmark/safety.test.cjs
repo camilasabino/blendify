@@ -5,9 +5,15 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { after, before, describe, it } = require('node:test');
-const { buildApi, removeBuild, requireFromApi } = require('./build.cjs');
+const { after, before, beforeEach, describe, it } = require('node:test');
+const {
+  buildApi,
+  loadApi,
+  removeBuild,
+  requireFromApi,
+} = require('./build.cjs');
 const { runBenchmark } = require('./benchmark.cjs');
+const { runLiveBenchmark } = require('./live.cjs');
 const { HARD_CAPS, createGuard } = require('./guard.cjs');
 const { SCENARIOS } = require('./scenarios.cjs');
 
@@ -125,10 +131,25 @@ function fakeTransport(behave = () => undefined) {
 }
 
 const settle = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Simulated providers only: a single-process budget that shares nothing.
+function simulatedBudget() {
+  const { MemoryLastFmBudgetStore } = loadApi(
+    'infrastructure/lastfm/lastfm-budget.memory-store',
+  );
+  const { LastFmRequestBudget } = loadApi(
+    'infrastructure/lastfm/lastfm-request-budget',
+  );
+  return new LastFmRequestBudget(null, {
+    store: new MemoryLastFmBudgetStore(() => Date.now()),
+  });
+}
+
 const run = (fake, extra = {}) =>
   runBenchmark({
     env,
     transport: fake.transport,
+    createLastFmBudget: simulatedBudget,
     pauseMs: 0,
     meta: {},
     ...extra,
@@ -303,6 +324,36 @@ describe('full harness on the real product code, simulated providers', () => {
   before(buildApi);
   after(removeBuild);
 
+  it('sends nothing without an explicit Last.fm budget', async () => {
+    const fake = fakeTransport();
+
+    await assert.rejects(run(fake, { createLastFmBudget: undefined }), {
+      name: 'TypeError',
+    });
+    assert.deepEqual(fake.seen, []);
+  });
+
+  for (const [name, redisUrl] of [
+    ['REDIS_URL is missing', undefined],
+    ['Redis cannot be reached', 'redis://127.0.0.1:1'],
+  ]) {
+    it(`sends nothing to a real provider when ${name}`, async () => {
+      const fake = fakeTransport();
+
+      await assert.rejects(
+        runLiveBenchmark({
+          env: { ...env, REDIS_URL: redisUrl },
+          transport: fake.transport,
+          createLastFmBudget: simulatedBudget,
+          pauseMs: 0,
+          meta: {},
+        }),
+        { code: 'SHARED_BUDGET_UNAVAILABLE' },
+      );
+      assert.deepEqual(fake.seen, []);
+    });
+  }
+
   it('completes the four scenarios in order, pausing between them', async () => {
     const fake = fakeTransport();
     const pauses = [];
@@ -472,3 +523,73 @@ describe('full harness on the real product code, simulated providers', () => {
     }
   });
 });
+
+// Database 15 keeps these counts apart from the budget of a local stack.
+const redisTestUrl = process.env.REDIS_TEST_URL;
+
+describe(
+  'live wiring against real Redis, simulated providers',
+  { skip: !redisTestUrl && 'REDIS_TEST_URL is not set' },
+  () => {
+    const USAGE = 'melofuse:lastfm-usage';
+    let url;
+    let redis;
+
+    const clear = async () => {
+      const keys = await redis.keys(`${USAGE}:*`);
+      if (keys.length > 0) {
+        await redis.del(...keys);
+      }
+    };
+    const live = (fake) =>
+      runLiveBenchmark({
+        env: { ...env, REDIS_URL: url },
+        transport: fake.transport,
+        pauseMs: 0,
+        meta: {},
+        scenarios: SCENARIOS.slice(0, 1),
+      });
+
+    before(() => {
+      buildApi();
+      const target = new URL(redisTestUrl);
+      target.pathname = '/15';
+      url = target.toString();
+      const Redis = requireFromApi('ioredis');
+      redis = new Redis(url);
+    });
+    after(async () => {
+      await clear();
+      await redis.quit();
+      removeBuild();
+    });
+    beforeEach(clear);
+
+    it('counts every Last.fm call in the budget the API uses', async () => {
+      const fake = fakeTransport();
+      const { report } = await live(fake);
+
+      assert.equal(report.scenarios[0].outcome, 'success');
+      assert.ok(fake.count('lastfm') > 0);
+      assert.equal(await redis.zcard(`${USAGE}:window`), fake.count('lastfm'));
+    });
+
+    it('sends no Last.fm call during a cooldown another process opened', async () => {
+      await redis.set(`${USAGE}:cooldown`, 'rate_limited', 'PX', 60_000);
+      const fake = fakeTransport();
+      await live(fake);
+
+      assert.equal(fake.count('lastfm'), 0);
+    });
+
+    it('shares a provider rate limit before it returns', async () => {
+      const fake = fakeTransport(({ provider }) =>
+        provider === 'lastfm' ? { status: 429, data: {} } : undefined,
+      );
+      await live(fake);
+
+      assert.equal(fake.count('lastfm'), 1);
+      assert.equal(await redis.get(`${USAGE}:cooldown`), 'rate_limited');
+    });
+  },
+);

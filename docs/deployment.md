@@ -968,8 +968,9 @@ message, or artist and track names.
 
 | What you see | Category | What to do |
 |---|---|---|
-| `lastFmErrorCode` 33, or HTTP 403, with `category` `access_rejected` | Permanent. Pro is missing or inactive on the key's account | Subscribe that account to Last.fm Pro, confirm `LASTFM_API_KEY` is the key from that account, redeploy `api` only if the variable changed, then retry Discover once |
-| `lastFmErrorCode` 10 or 26 (`access_rejected`), or 4 (`authentication`) | Permanent. Invalid, suspended, or not permitted key | Replace the key with one from the Pro account. Do not retry in a loop |
+| `lastFmErrorCode` 33 (`credentials_rejected`) | Permanent. Pro is missing or inactive on the key's account | Subscribe that account to Last.fm Pro, confirm `LASTFM_API_KEY` is the key from that account, redeploy `api` only if the variable changed, then retry Discover once |
+| `lastFmErrorCode` 10 or 26 (`credentials_rejected`), or 4 (`authentication`) | Permanent. Invalid, suspended, or not permitted key | Replace the key with one from the Pro account. Do not retry in a loop |
+| `category` `access_denied` (HTTP 401/403 without one of those codes) | Ambiguous: Last.fm, a proxy or a block refused the request | Check Last.fm status and the account before changing anything. It is not evidence that the key or the authorization was revoked |
 | `category` `quota_unavailable` | Redis could not answer, so no request was sent | Restore Redis; nothing is wrong at Last.fm |
 | `category` `rate_limited` (code 29 or HTTP 429) | Not retried | Wait and retry the user request later. Do not raise Last.fm concurrency |
 | `category` `timeout`, `network`, or `provider_server` | One automatic retry, then the user can retry | Check Last.fm status. A later attempt is safe |
@@ -991,7 +992,8 @@ Last.fm.
 | Signal | Action |
 |---|---|
 | Notice from Last.fm, or Pro shown as expired or cancelled on the account page | Loss of authorization: disable and purge |
-| Repeated codes 10, 26 or 33, or HTTP 401/403 | Check the account. The API fails generations with `DISCOVERY_UNAVAILABLE` and pauses by itself for 5 minutes at a time; do not purge yet |
+| Repeated codes 10, 26 or 33 (`credentials_rejected`) | Check the account. The API fails generations with `DISCOVERY_UNAVAILABLE` and pauses by itself for 5 minutes at a time; do not purge yet |
+| HTTP 401/403 without those codes (`access_denied`) | Same pause and failure. Ambiguous: never a loss of authorization on its own |
 | Timeouts, 5xx, 429, error 29 | Never a loss of authorization |
 
 Procedure (production steps are run by the owner):
@@ -1377,7 +1379,8 @@ checked before every HTTP attempt, retries included:
 | Calendar month (UTC) | 45,000 requests | Refused until the next month |
 | Burst | 5 requests per second | Takes the next slot in arrival order; refused at once if it is over 10 s away |
 | HTTP 429 or Last.fm error 29 | `Retry-After`, else 60 s doubling to 15 min | Refused for that time |
-| Access refused (Last.fm codes 10, 26, 33, HTTP 401/403) | 5 min | Refused (`DISCOVERY_UNAVAILABLE`, 503); `lastfm_access_rejected` |
+| Credentials rejected by Last.fm (codes 10, 26, 33) | 5 min | Refused (`DISCOVERY_UNAVAILABLE`, 503); `lastfm_credentials_rejected` |
+| HTTP 401/403 without those codes | 5 min | Refused (`DISCOVERY_UNAVAILABLE`, 503); `lastfm_access_denied` |
 | 5 consecutive timeouts, network or 5xx failures | 30 s | Refused |
 
 Cached answers, read from Redis, are still served in every case. A rate limit, an access refusal or an
@@ -1403,12 +1406,19 @@ has no generation deadline, and a generation whose browser gave up keeps running
   unavailable), burst waits, local, coordination and provider rejections,
   transient failures and the last `Cache-Control` seen.
 - `lastfm.month_budget`: the month crossed 50 % or 80 % of the ceiling.
-- `lastfm_access_rejected` (error): check the Pro subscription and the key on
-  the Last.fm account page. It is not by itself a loss of authorization, and
-  nothing is purged or removed automatically.
+- `lastfm_credentials_rejected` (error): check the Pro subscription and the key
+  on the Last.fm account page.
+- `lastfm_access_denied` (error): the refusal does not say why; check before
+  acting on the key.
 
-Anything else that uses the same Last.fm account (local development included)
-counts against the provider's limits and is not visible to these counters.
+Neither is by itself a loss of authorization, and nothing is purged or removed
+automatically.
+
+**Operational limitation:** the quota is controlled only across consumers that
+use the same Redis. Anything else that uses the same Last.fm account (local
+development and local benchmark runs included) counts against the provider's
+limits and is not visible to these counters. Do not connect a development
+environment to the production Redis to close this gap.
 
 ### 14.2 Last.fm cache size
 

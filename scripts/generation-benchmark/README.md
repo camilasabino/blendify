@@ -37,6 +37,9 @@ credentials and takes a little over a minute:
 node --test --test-concurrency=1 scripts/generation-benchmark/safety.test.cjs
 ```
 
+With `REDIS_TEST_URL` set it also checks the live wiring against that Redis, in
+database 15, still with simulated providers.
+
 Then, from the repository root:
 
 ```bash
@@ -44,9 +47,16 @@ node --env-file=apps/api/.env scripts/generation-benchmark/run.cjs \
   --confirm-live --out ../melofuse-perf/results/<run-name>
 ```
 
-`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `LASTFM_API_KEY` must be set.
-`--out` must be outside the repository and must not already contain a
-`results.json`. Redis and PostgreSQL are not used.
+`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `LASTFM_API_KEY` and `REDIS_URL`
+must be set. `--out` must be outside the repository and must not already contain
+a `results.json`. PostgreSQL is not used.
+
+Last.fm calls count against the API's shared request budget in that Redis
+(`melofuse:lastfm-usage:*`), with its ceilings, pacing and cooldowns. If Redis
+does not answer, nothing is sent to either provider; there is no in-memory
+substitute for a live run. **The budget is only shared with processes on the
+same Redis:** a local run does not see the counters of a deployed API that uses
+the same Last.fm account.
 
 ## Stop conditions
 
@@ -57,8 +67,8 @@ node --env-file=apps/api/.env scripts/generation-benchmark/run.cjs \
 - A request to any other host, which includes every AI provider.
 - A canary that does not succeed, or a seed lookup that fails.
 
-The budget is per process. Starting a second run starts a new budget, against
-the same Spotify application quota.
+These caps are per process. Starting a second run starts new caps, against the
+same Spotify application quota; the Last.fm budget in Redis carries over.
 
 ## Reading `results.json`
 
@@ -102,4 +112,6 @@ Then compare, per scenario and in this order:
    providers, and a single run per scenario is a small sample.
 
 Changing a scenario, its parameters or what a metric means breaks comparability
-with earlier runs. Record a new baseline when that happens.
+with earlier runs. Record a new baseline when that happens. The pacing of
+Last.fm at 5 requests per second is part of `wallMs`, so runs from before it are
+not comparable.

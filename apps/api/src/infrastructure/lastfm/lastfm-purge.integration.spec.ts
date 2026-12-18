@@ -1,5 +1,9 @@
 import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
+import {
+  requireRedisForTests,
+  testRedisUrl,
+} from '@/infrastructure/cache/redis-test-server.testing';
 import { LastFmCache } from './lastfm-cache';
 import {
   lastFmPurgeTargets,
@@ -9,15 +13,14 @@ import {
 } from './lastfm-purge';
 import { lastFmCacheIndex } from './lastfm-cache-keys';
 
-const redisUrl = process.env.REDIS_TEST_URL;
-const describeWithRedis = redisUrl ? describe : describe.skip;
+const describeWithRedis = requireRedisForTests() ? describe : describe.skip;
 
 describeWithRedis('purgeLastFmData against real Redis', () => {
   let client: Redis;
   let root: string;
 
   beforeAll(() => {
-    client = new Redis(redisUrl ?? '');
+    client = new Redis(testRedisUrl ?? '');
   });
 
   afterAll(async () => {

@@ -1,11 +1,14 @@
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
+import {
+  requireRedisForTests,
+  testRedisUrl,
+} from '@/infrastructure/cache/redis-test-server.testing';
 import { LastFmRequestBudget } from './lastfm-request-budget';
 import type { LastFmRequestLimits } from './lastfm-request-policy';
 
-const redisUrl = process.env.REDIS_TEST_URL;
-const describeWithRedis = redisUrl ? describe : describe.skip;
+const describeWithRedis = requireRedisForTests() ? describe : describe.skip;
 
 const LIMITS: LastFmRequestLimits = {
   windowMs: 60_000,
@@ -21,7 +24,7 @@ describeWithRedis('LastFmRequestBudget against real Redis', () => {
 
   beforeAll(async () => {
     connection = new RedisConnection({
-      get: () => redisUrl,
+      get: () => testRedisUrl,
     } as unknown as ConfigService);
     await connection.onModuleInit();
   });
@@ -103,6 +106,21 @@ describeWithRedis('LastFmRequestBudget against real Redis', () => {
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(1000 - 20);
   });
 
+  it('does not send a reserved request after another instance opens a cooldown', async () => {
+    const limits = { ...LIMITS, burstMs: 200, burstLimit: 1 };
+    const first = instance(limits);
+    await first.acquire();
+    const waiting = first.acquire();
+
+    await instance(limits).rateLimited(null);
+
+    await expect(waiting).resolves.toMatchObject({
+      admitted: false,
+      category: 'rate_limited',
+      reason: 'local_cooldown',
+    });
+  });
+
   it('shares a provider cooldown, escalating only across cooldowns', async () => {
     const first = instance();
     await expect(first.rateLimited(null)).resolves.toBe(60);
@@ -125,11 +143,15 @@ describeWithRedis('LastFmRequestBudget against real Redis', () => {
       category: 'provider_server',
     });
 
-    await expect(instance().accessRejected()).resolves.toBe(true);
-    await expect(instance().accessRejected()).resolves.toBe(false);
+    await expect(
+      instance().accessRefused('credentials_rejected'),
+    ).resolves.toBe(true);
+    await expect(
+      instance().accessRefused('credentials_rejected'),
+    ).resolves.toBe(false);
     await expect(instance().acquire()).resolves.toMatchObject({
       admitted: false,
-      category: 'access_rejected',
+      category: 'credentials_rejected',
     });
   });
 });

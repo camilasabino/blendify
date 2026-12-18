@@ -5,8 +5,9 @@ import {
 } from '@/domain/errors/discovery-provider.error';
 
 const AUTHENTICATION_CODES = new Set([4, 9, 10, 13, 14, 15, 26, 33]);
-// The account or key is refused, as opposed to one request being wrong.
-const ACCESS_REJECTED_CODES = new Set([10, 26, 33]);
+// Last.fm itself states that the key or its account is refused: invalid key,
+// suspended key, Pro required.
+const CREDENTIAL_REJECTION_CODES = new Set([10, 26, 33]);
 const RATE_LIMIT_CODE = 29;
 const TRANSIENT_PROVIDER_CODES = new Set([8, 11, 16]);
 const QUERY_MISS_CODE = 6;
@@ -90,22 +91,22 @@ function classifyKnown(
   httpStatus: number | null,
   code: number | null,
 ): DiscoveryProviderError {
-  const denied = httpStatus === 401 || httpStatus === 403;
-  if (code !== null && AUTHENTICATION_CODES.has(code)) {
-    const category =
-      denied || ACCESS_REJECTED_CODES.has(code)
-        ? 'access_rejected'
-        : 'authentication';
-    return failure(operation, httpStatus, code, category, false);
+  if (code !== null && CREDENTIAL_REJECTION_CODES.has(code)) {
+    return failure(operation, httpStatus, code, 'credentials_rejected', false);
   }
   if (httpStatus === 429 || code === RATE_LIMIT_CODE) {
     return failure(operation, httpStatus, code, 'rate_limited', false);
   }
+  // Refused, but not said to be the credentials: a proxy or a block can answer
+  // this too, so it proves nothing about the key or the authorization.
+  if (httpStatus === 401 || httpStatus === 403) {
+    return failure(operation, httpStatus, code, 'access_denied', false);
+  }
+  if (code !== null && AUTHENTICATION_CODES.has(code)) {
+    return failure(operation, httpStatus, code, 'authentication', false);
+  }
   if (code !== null && TRANSIENT_PROVIDER_CODES.has(code)) {
     return failure(operation, httpStatus, code, 'provider_server', true);
-  }
-  if (denied) {
-    return failure(operation, httpStatus, code, 'access_rejected', false);
   }
   if (httpStatus !== null && httpStatus >= 500 && httpStatus <= 599) {
     return failure(operation, httpStatus, code, 'provider_server', true);

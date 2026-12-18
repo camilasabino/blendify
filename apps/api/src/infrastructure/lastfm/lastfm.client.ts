@@ -703,11 +703,14 @@ export class LastFmClient
         retryAfterSeconds,
       });
     }
-    if (failure.category === 'access_rejected') {
-      if (await this.budget.accessRejected()) {
+    if (
+      failure.category === 'credentials_rejected' ||
+      failure.category === 'access_denied'
+    ) {
+      if (await this.budget.accessRefused(failure.category)) {
         this.logger.error(
           JSON.stringify({
-            event: 'lastfm_access_rejected',
+            event: `lastfm_${failure.category}`,
             ...failure.toLogFields(),
           }),
         );

@@ -10,13 +10,14 @@ const {
   removeBuild,
   requireFromApi,
 } = require('./build.cjs');
-const { runBenchmark } = require('./benchmark.cjs');
+const { runLiveBenchmark } = require('./live.cjs');
 
 const PAUSE_BETWEEN_SCENARIOS_MS = 60_000;
 const REQUIRED_ENV = [
   'SPOTIFY_CLIENT_ID',
   'SPOTIFY_CLIENT_SECRET',
   'LASTFM_API_KEY',
+  'REDIS_URL',
 ];
 
 function fail(message) {
@@ -63,7 +64,7 @@ async function main() {
   const axios = requireFromApi('axios');
   const transport = axios.getAdapter(axios.defaults.adapter);
 
-  const { report } = await runBenchmark({
+  const { report } = await runLiveBenchmark({
     env: process.env,
     transport,
     outFile: path.join(outDir, 'results.json'),
@@ -83,5 +84,8 @@ async function main() {
 }
 
 main().catch((error) => {
+  if (error?.code === 'SHARED_BUDGET_UNAVAILABLE') {
+    fail(error.message);
+  }
   fail(`Benchmark crashed: ${error?.code ?? error?.name ?? 'UNKNOWN'}`);
 });
