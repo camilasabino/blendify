@@ -120,6 +120,32 @@ describe('PRIVACY_POLICY reconciliation with the application', () => {
     expect(text).not.toMatch(/até o Melofuse excluir a conta/)
   })
 
+  it.each([
+    ['en', 'your display name and your profile image', 'Spotify user ID'],
+    ['es', 'tu nombre visible y tu imagen de perfil', 'ID de usuario de Spotify'],
+    ['pt', 'seu nome de exibição e sua imagem de perfil', 'ID de usuário do Spotify'],
+  ] as const)('says what a rejected authorization removes and what stays (%s)', (locale, removed, kept) => {
+    const rejection = PRIVACY_POLICY[locale].sections
+      .flatMap((section) => section.body)
+      .flat()
+      .find((block) => block.includes('spotify.com/account/apps') && block.includes(removed))
+    expect(rejection).toContain(kept)
+    expect(rejection).toContain('{email}')
+  })
+
+  it.each(LOCALES)('does not claim it can tell why an authorization stopped working (%s)', (locale) => {
+    const text = JSON.stringify(PRIVACY_POLICY[locale])
+    expect(text).not.toMatch(/can tell when it has expired|para saber si venció|para saber se ele expirou/)
+  })
+
+  it.each([
+    ['en', 'can still be stored until Melofuse clears them'],
+    ['es', 'pueden seguir guardados hasta que Melofuse los limpie'],
+    ['pt', 'ainda podem estar guardados até o Melofuse limpá-los'],
+  ] as const)('does not claim that earlier rejections are already erased (%s)', (locale, pending) => {
+    expect(JSON.stringify(PRIVACY_POLICY[locale])).toContain(pending)
+  })
+
   it.each(LOCALES)('describes the 7-day deletion marker and the 5-day backup limit (%s)', (locale) => {
     const text = JSON.stringify(PRIVACY_POLICY[locale])
     expect(text).toContain('7 ')

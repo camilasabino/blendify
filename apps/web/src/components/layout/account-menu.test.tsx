@@ -106,6 +106,36 @@ describe('AccountMenu', () => {
     ).toHaveTextContent('DL')
   })
 
+  it.each([
+    ['en', 'Account menu', 'Connected with Spotify'],
+    ['es', 'Menú de cuenta', 'Conectado con Spotify'],
+    ['pt', 'Menu da conta', 'Conectado ao Spotify'],
+  ] as const)(
+    'falls back to the generic state when the profile has no name (%s)',
+    async (locale, label, identityCaption) => {
+      useLocaleStore.getState().setLocale(locale)
+      const user = userEvent.setup()
+      render(
+        <MemoryRouter>
+          <AccountMenu
+            displayName=""
+            imageUrl={null}
+            onLogOut={vi.fn()}
+            onDeleteAccount={vi.fn()}
+          />
+        </MemoryRouter>,
+      )
+
+      const trigger = screen.getByRole('button', { name: label })
+      expect(trigger).toHaveTextContent('')
+      expect(trigger.querySelector('svg')).not.toBeNull()
+
+      await user.click(trigger)
+
+      expect(screen.getByRole('menu', { name: label })).not.toHaveTextContent(identityCaption)
+    },
+  )
+
   it('logs out through the provided handler', async () => {
     const user = userEvent.setup()
     const { trigger, onLogOut } = renderMenu()

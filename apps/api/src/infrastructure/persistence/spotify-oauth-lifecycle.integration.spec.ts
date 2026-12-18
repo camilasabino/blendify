@@ -337,6 +337,7 @@ describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
         id,
         spotifyId: `spotify-${id}`,
         displayName: 'Synthetic',
+        imageUrl: 'https://example.invalid/avatar.png',
         ...tokens('first'),
         authorizedAt: new Date('2026-12-01T00:00:00Z'),
         authorizedClientId: 'client-1',
@@ -388,6 +389,10 @@ describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
         credentials.discard('cas-4', revision, new Date()),
       ).resolves.toBe(false);
       await expect(credentials.find('cas-4')).resolves.not.toBeNull();
+      await expect(users.findById('cas-4')).resolves.toMatchObject({
+        displayName: 'Synthetic',
+        imageUrl: 'https://example.invalid/avatar.png',
+      });
     });
   });
 
@@ -418,6 +423,117 @@ describeWithPostgres('Spotify OAuth lifecycle against Postgres', () => {
       await expect(
         credentials.listDueForValidation(new Date(), 25),
       ).resolves.not.toContain('rejected-1');
+    });
+  });
+
+  describe('profile of a rejected authorization', () => {
+    const account = (id: string) => ({
+      id,
+      spotifyId: `spotify-${id}`,
+      displayName: 'Synthetic',
+      imageUrl: 'https://example.invalid/avatar.png',
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+      tokenExpiresAt: new Date('2030-01-01T00:00:00Z'),
+      authorizedAt: new Date('2026-12-01T00:00:00Z'),
+      authorizedClientId: 'client-1',
+    });
+    const ERASED_OR_RECORDED = [
+      'accessToken',
+      'refreshToken',
+      'authorizedAt',
+      'authorizedClientId',
+      'refreshStartedAt',
+      'credentialsRejectedAt',
+      'displayName',
+      'imageUrl',
+      'updatedAt',
+    ];
+
+    const stored = async (id: string) => ({
+      user: (
+        await rows<Record<string, unknown>>(
+          `SELECT * FROM "users" WHERE "id" = '${id}'`,
+        )
+      )[0],
+      playlists: await rows(
+        `SELECT * FROM "playlists" WHERE "userId" = '${id}'`,
+      ),
+      seedUsages: await rows(
+        `SELECT * FROM "seed_usages" WHERE "userId" = '${id}'`,
+      ),
+      usageStats: await rows(
+        `SELECT * FROM "user_usage_stats" WHERE "userId" = '${id}'`,
+      ),
+    });
+
+    const untouched = (user: Record<string, unknown>) =>
+      Object.fromEntries(
+        Object.entries(user).filter(
+          ([column]) => !ERASED_OR_RECORDED.includes(column),
+        ),
+      );
+
+    it('erases name and image with the tokens and keeps everything else', async () => {
+      const id = 'profile-1';
+      await users.upsertWithTokens(account(id));
+      await users.recordTermsAcceptance(id, 'terms-1', new Date());
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO "playlists" ("id", "userId", "name", "kind", "spotifyId", "spotifyUrl", "seeds", "generation", "updatedAt")
+         VALUES ('playlist-${id}', '${id}', 'Synthetic', 'artist_mix', 'publication-1', 'https://example.invalid/playlist/publication-1', '[{"id":"artist-1","name":"Synthetic Artist"}]', '{}', now())`,
+      );
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO "seed_usages" ("id", "userId", "kind", "seedKey", "name", "useCount", "lastUsedAt", "updatedAt")
+         VALUES ('seed-${id}', '${id}', 'ARTIST', 'artist-1', 'Synthetic Artist', 2, now(), now())`,
+      );
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO "user_usage_stats" ("userId", "artistMixCount", "updatedAt")
+         VALUES ('${id}', 2, now())`,
+      );
+      const before = await stored(id);
+      const { revision } = (await credentials.find(id))!;
+
+      await expect(credentials.discard(id, revision, new Date())).resolves.toBe(
+        true,
+      );
+
+      const after = await stored(id);
+      expect(after.user).toMatchObject({
+        accessToken: null,
+        refreshToken: null,
+        displayName: '\u2014',
+        imageUrl: null,
+      });
+      expect(String(after.user.displayName).trim()).not.toBe('');
+      expect(untouched(after.user)).toEqual(untouched(before.user));
+      expect(after.playlists).toEqual(before.playlists);
+      expect(after.seedUsages).toEqual(before.seedUsages);
+      expect(after.usageStats).toEqual(before.usageStats);
+      await expect(users.findById(id)).resolves.toMatchObject({
+        spotifyId: `spotify-${id}`,
+        displayName: '',
+        imageUrl: undefined,
+        reconnectRequired: true,
+      });
+    });
+
+    it('restores name and image on the same account at the next sign-in', async () => {
+      const id = 'profile-2';
+      await users.upsertWithTokens(account(id));
+      const { revision } = (await credentials.find(id))!;
+      await credentials.discard(id, revision, new Date());
+
+      await expect(
+        users.upsertWithTokens({
+          ...account('a-new-id'),
+          spotifyId: `spotify-${id}`,
+        }),
+      ).resolves.toMatchObject({
+        id,
+        displayName: 'Synthetic',
+        imageUrl: 'https://example.invalid/avatar.png',
+        reconnectRequired: false,
+      });
     });
   });
 

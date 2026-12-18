@@ -303,6 +303,31 @@ describe('DELETE /api/account', () => {
     expect(cookies.some((c) => c.startsWith('melofuse_session=;'))).toBe(true);
   });
 
+  it('still reads a rejected account, without its profile, and lets it delete itself', async () => {
+    Object.assign(db.users.get('user-1')!, {
+      displayName: '',
+      accessToken: null,
+      refreshToken: null,
+    });
+
+    const me = await http()
+      .get('/api/auth/me')
+      .set('Cookie', sessionCookie)
+      .expect(200);
+    expect(me.body).toMatchObject({
+      user: { id: 'user-1', displayName: '', imageUrl: null },
+      reconnectRequired: true,
+    });
+    await http().get('/api/stats').set('Cookie', sessionCookie).expect(200);
+
+    await http()
+      .delete('/api/account')
+      .set('Cookie', sessionCookie)
+      .set('Origin', FRONTEND)
+      .expect(200);
+    expect(db.users.has('user-1')).toBe(false);
+  });
+
   it('stops the previous session from acting as the deleted user', async () => {
     await http()
       .delete('/api/account')

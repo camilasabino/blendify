@@ -1585,8 +1585,8 @@ playlists, seed usage and usage stats in the same transaction, then the API
 purges the cache entries registered for that owner (section 23.5), the
 `melofuse_session` cookie is cleared, and the browser returns to Guest mode. The
 call is idempotent: repeating it for an account that is already gone succeeds. No
-developer action is required, and the published contact address is only for
-privacy questions, not for routine deletions.
+developer action is required. The published contact address is for privacy
+questions and for the requests that cannot go through the app (see below).
 
 Deleting never touches the user's Spotify account. It does not remove a
 publication from the Spotify library, and Melofuse stays in the user's list of
@@ -1610,7 +1610,7 @@ Account model (`apps/api/prisma/schema.prisma`):
 
 | Table | Identifies / holds | Relation to `users` |
 |---|---|---|
-| `users` | The account: `id` (internal), `spotifyId` (unique), `displayName`, `imageUrl`, encrypted Spotify `accessToken` / `refreshToken`, `tokenExpiresAt`, the lifecycle fields of section 23.1 and the Terms acceptance record of section 24 (`termsVersion`, `termsAcceptedAt`). `email` is a legacy column: it is never written and migration `20261211000000` nulled it | — |
+| `users` | The account: `id` (internal), `spotifyId` (unique), `displayName`, `imageUrl` (both erased after a rejected authorization, section 23.1), encrypted Spotify `accessToken` / `refreshToken`, `tokenExpiresAt`, the lifecycle fields of section 23.1 and the Terms acceptance record of section 24 (`termsVersion`, `termsAcceptedAt`). `email` is a legacy column: it is never written and migration `20261211000000` nulled it | — |
 | `playlists` | Library playlists: name, description, Spotify ID/URL, song count, duration, seeds and recipe (IDs and names only) | `userId` → `users.id`, `ON DELETE CASCADE` |
 | `seed_usages` | Stats: artist/genre seeds used (ID and name), counts | `userId` → `users.id`, `ON DELETE CASCADE` |
 | `user_usage_stats` | Stats counters | `userId` → `users.id`, `ON DELETE CASCADE` |
@@ -1622,61 +1622,109 @@ previews and AI sessions with their own expiry, and short-lived
 rate-limit/concurrency keys (at most about 10 minutes); logs hold only hashed
 identities.
 
-### Manual fallback (exceptional support only)
+### Requests from outside the app
 
-Use the SQL procedure below only when the self-service flow cannot be used —
-for example the user has lost access to their Spotify account, or the frontend
-is down during an incident. It is not the normal workflow.
+Production runs are the owner's. Deletion deletes the whole account, creations
+included, and cannot be undone.
 
-1. **Verify the requester.** Melofuse stores no email address, so ask for the
-   Spotify user ID (Spotify → Share → copy the profile link) and the display
-   name on the account, and have the request come from the contact address the
-   user already used with you. If they do not match, do not delete.
-2. **Find the account** through the CLI tunnel
-   (`railway connect postgres --tunnel-only`, then `psql` against the tunnel):
+**Deadline.** 5 days (Developer Terms V.8, Appendix A §5.3), for a deletion
+request or a confirmed revocation. Write down the date the request arrived in the
+private operations notes, and start verifying the same day.
 
-   ```sql
-   SELECT id, "spotifyId", "displayName", "createdAt"
-   FROM users
-   WHERE "spotifyId" = '<Spotify user ID>';
-   ```
+**Classify the request first.** Disconnecting Spotify and deleting the account are
+one button in the app, but they are not the same request when someone writes:
 
-3. **Delete in one transaction** (cascades remove playlists, seed usage and
-   stats):
+| What the person says | What to do |
+|---|---|
+| Delete my account, or all my data | The procedure below |
+| Unlink or disconnect Spotify, or "I removed Melofuse at Spotify", without asking to delete the account, including when they want to keep their creations | Not a request to delete the account. Follow [Disconnection or revocation without a deletion request](#disconnection-or-revocation-without-a-deletion-request) |
 
-   ```sql
-   BEGIN;
-   DELETE FROM users WHERE id = '<user id from step 2>';
-   COMMIT;
-   ```
+**1. Offer Delete account.** Ask the person to sign in and choose Disconnect
+Spotify and delete account in the account menu. Signing in is the verification
+and nothing else is needed. This works for an account whose authorization was
+rejected: signing in again reconnects it.
 
-4. **Verify** (all counts must be 0):
+**2. Verify, only if they cannot or will not sign in.** The person has to control
+a contact that was already associated with them before the request, for example
+the email address used to add them to the Spotify allowlist, and you have to be
+able to tie that contact to the account. A sender address can be forged: write to
+the address on record, saying what will be deleted (a deletion includes every
+saved creation), and wait for the answer from it. None of these is proof,
+alone or together: the Spotify ID or profile link, the display name, allowlist
+membership, a browser cookie. If in doubt, delete nothing and ask again, noting
+that the deadline is running. There is no other authentication or recovery
+mechanism, and none is added for a request.
 
-   ```sql
-   SELECT
-     (SELECT count(*) FROM users            WHERE id = '<user id>') AS users,
-     (SELECT count(*) FROM playlists        WHERE "userId" = '<user id>') AS playlists,
-     (SELECT count(*) FROM seed_usages      WHERE "userId" = '<user id>') AS seed_usages,
-     (SELECT count(*) FROM user_usage_stats WHERE "userId" = '<user id>') AS usage_stats;
-   ```
+**3. Dry run.** In the `api` service shell (section 4.6), where the database,
+Redis and encryption key variables are already set:
 
-5. **Sessions:** an existing `melofuse_session` JWT for the deleted user stays
-   signature-valid for up to 7 days, but every authenticated request resolves
-   the user from PostgreSQL, so it authorizes nothing and the browser is
-   treated as Guest. Signing in again creates a new, empty account.
-6. **Cache:** previews, AI sessions and Library caches of that account expire on
-   their own (at most about 48 hours); nothing is read back after the row is gone.
-   **Spotify authorization** is revoked separately by the user at
-   `https://www.spotify.com/account/apps/` (Melofuse's stored tokens are
-   already deleted in step 3). Playlists Melofuse published remain in the
-   user's Spotify account; the user deletes them in Spotify if wanted.
-7. **Backups:** deleted data remains in any manual `pg_dump` (section 7) until it
-   is disposed of within 5 days (section 23.7).
-8. **Reply** to the requester confirming the deletion and mentioning steps 6
-   and 7.
+```bash
+npm run account:delete -w @melofuse/api -- --spotify-id=<Spotify user ID>
+```
+
+The identifier only locates the account; it verified nothing in step 2.
+`--account-id=<internal users.id>` works too. A rejected account has no name or
+image, so it cannot be found by them. The command matches one identifier exactly
+and writes nothing:
+
+```json
+{"mode":"dry-run","found":true,"disconnected":true,"creations":3,"deleted":false}
+```
+
+`found: false` means nothing will be deleted: check the identifier.
+`creations` is how many saved creations will be lost.
+
+**4. Delete.**
+
+```bash
+npm run account:delete -w @melofuse/api -- --spotify-id=<Spotify user ID> --confirm
+```
+
+It runs the same deletion as the app (`DeleteAccountUseCase`): cascade, deletion
+marker (section 26) and cache purge. Sessions of that account stop working at
+once. Expect `"deleted":true,"cachePurged":true`. Running it again answers
+`found: false` and changes nothing.
+
+| Output | Meaning |
+|---|---|
+| `"cachePurged":false`, exit code 1 | The account is deleted, the purge failed. The remaining entries are keyed by an id no session can present and expire on their own within 48 hours. Running the command again does not purge them |
+| `Redis is unreachable` or `... are required` | Nothing was deleted |
+| `Account deletion failed (...)` | Run a dry run to see whether the account still exists |
+
+**5. Reply.** Confirm the deletion and say that: playlists already in Spotify stay
+there; Melofuse cannot remove itself from the authorized apps
+(`https://www.spotify.com/account/apps/`); database backups can hold the data for
+up to 5 more days (section 23.7).
 
 Never paste connection strings, tokens or real user identifiers into issues,
 commits or chat logs.
+
+#### Disconnection or revocation without a deletion request
+
+This case is **not resolved**. Once confirmed, the person's Spotify personal data
+has to be deleted within 5 days (Developer Terms V.8, Appendix A §5.3), and:
+
+- **A missing answer does not suspend that deletion.** The deadline runs whether
+  or not they reply to anything sent after the confirmation.
+- **It does not authorize deleting the account.** Creations are deleted only when
+  the person asks for it.
+
+Melofuse has no way yet to delete the first without the second.
+
+1. Verify as in step 2 and record when the disconnection or revocation was
+   confirmed: the 5 days run from then.
+2. Tell them that the only deletion available removes the whole account, creations
+   included, and ask whether they want it. If they do, continue at step 3 above.
+3. Otherwise, do not run `account:delete`.
+4. The app erases the stored tokens, display name and image by itself once Spotify
+   rejects the authorization, at the next use or daily check (section 23.1). If
+   they asked to unlink but did not remove Melofuse at Spotify, nothing is rejected
+   and nothing is erased: point them to `https://www.spotify.com/account/apps/`.
+5. `spotifyId`, publication ids and links, seed ids and names, the Library and
+   Stats stay. Selective erasure is a follow-up that is not implemented. Until it
+   is, escalate to the owner before day 5, record the case as unmet, and do not
+   tell the person, or record anywhere, that the data was deleted or that the case
+   is compliant.
 
 ## 19. AI service
 
@@ -2753,6 +2801,7 @@ the account remain. The account is asked to accept the new Terms of Use.
 | `credentialsCheckedAt` | Last time Spotify accepted the refresh token (periodic check or normal use) |
 | `refreshStartedAt` | Cross-instance lease held while a refresh is in flight. A stale non-null value means a previous refresh ended with an unknown outcome |
 | `credentialsRejectedAt` | When Spotify last rejected the refresh token, or when a restore quarantined the account |
+| `displayName`, `imageUrl` | Written at every sign-in. A rejected refresh erases them in the same statement as the tokens, storing `—` and `NULL`; the API reads `—` as no name. A restore quarantine does not erase them |
 
 Melofuse requests no email address and no `user-read-private` scope; it reads
 only the profile id, display name and image. The authorize URL does not force
@@ -2763,7 +2812,7 @@ revocation inference that no longer exists.
 
 | Situation | What Melofuse does |
 |---|---|
-| Spotify answers `invalid_grant` to a refresh (any grant age, any client id, any lease state) | **Reauthorization required**: the stored tokens are removed and the user is asked to reconnect. **The account, Library and Stats are kept.** The log line carries a diagnostic `cause` (`unexplained`, `near_assumed_expiry`, `other_client`, `unknown_grant_age`, `earlier_refresh_outcome_unknown`) |
+| Spotify answers `invalid_grant` to a refresh (any grant age, any client id, any lease state) | **Reauthorization required**: the stored tokens, display name and image are removed and the user is asked to reconnect; signing in restores name and image on the same account. **The account, Library and Stats are kept.** This is not a confirmed revocation and is not logged or described as one. The log line carries a diagnostic `cause` (`unexplained`, `near_assumed_expiry`, `other_client`, `unknown_grant_age`, `earlier_refresh_outcome_unknown`) |
 | `invalid_client` (wrong `SPOTIFY_CLIENT_SECRET` or client id) | Operational error, logged; nothing is discarded |
 | Network error, timeout, 429, 5xx, a response without a usable body, 401/403 from an API call | Transient: nothing is discarded. 401/403 on an API call is never read as revocation |
 | Ciphertext cannot be decrypted (wrong key, tampering) | Treated as "reconnect" for that request; the row is not modified or deleted, and the periodic check does not call Spotify for it |
@@ -2787,8 +2836,11 @@ five-day maximum for dumps (section 23.7) and immediate deletion when the user
 asks for it. It cannot guarantee that data is deleted within any period after
 the user revokes the app at Spotify, because Spotify does not signal revocation
 unambiguously. After a revocation Melofuse stops using the tokens (they are
-removed at the next use or daily check) and keeps the Melofuse account until the
-user deletes it. The privacy policy says exactly this.
+removed, with the display name and image, at the next use or daily check) and
+keeps the Melofuse account, including `spotifyId`, publication ids and links, and
+seed ids and names, until the user deletes it or asks for it (section 18). That
+gap stays open: revocation compliance is not achieved. The privacy policy says
+what is removed and what stays.
 
 **Detection.** Rejection is found when the user returns, or by the daily
 validation pass, which asks Spotify to refresh every account whose last check is
@@ -2970,6 +3022,40 @@ Reverting the migration is never needed: it is additive, and the previous releas
 tolerates every new column. Changing or losing `SPOTIFY_TOKEN_ENCRYPTION_KEY`
 without the previous key makes every stored token unreadable; users reconnect and
 nothing else is lost.
+
+**Profile erasure on rejection.** An erased profile is stored as `displayName`
+`—` and a null `imageUrl`. The placeholder is there for rollback: a release that
+predates the nameless profile requires a non-blank name, so it reads these
+accounts, shows `—` and lets them sign in, which restores the real profile.
+Rolling `api` back needs no SQL. While rolled back, new rejections keep name and
+image, which the Privacy Policy does not describe: roll forward soon, then run the
+minimization below again.
+
+**Accounts rejected earlier** keep their name and image until minimized. Release
+in this order; the minimization is part of the release, not a later cleanup:
+
+1. Merge. CI success deploys `api` and the web independently, so either can finish
+   first. The Privacy Policy says that earlier rejections can still hold name and
+   image, so it stays accurate in between.
+2. Wait until the `api` deployment is `SUCCESS` and the previous one has stopped:
+   an old instance keeps name and image on the rejections it handles.
+3. Run the dry run in the `api` service shell (section 4.6) and note `matching`.
+4. Run it with `--confirm`.
+5. Run the dry run again and expect `"matching":0`.
+
+```bash
+npm run account:minimize-rejected -w @melofuse/api
+npm run account:minimize-rejected -w @melofuse/api -- --confirm
+```
+
+The first is a dry run: `{"mode":"dry-run","matching":4,"erased":0}`. With
+`--confirm` it writes only `displayName` and `imageUrl`, of accounts that have
+`credentialsRejectedAt` and no refresh token, in one statement that skips an
+account reconnected in the meantime. It prints counts, never identifiers, and
+running it again changes nothing. Expect `"remaining":0`; otherwise it exits with
+status 1 and is run again. The accounts include those quarantined by a restore
+and not reconnected since; they get name and image back at their next sign-in.
+
 
 ### 23.7 Backup security and retention
 
@@ -3436,6 +3522,10 @@ What the script does, in order:
 Matching uses the internal id only. A person who deleted and later signed up again
 has a new id: that account is kept, and the old marker stays.
 
+After a successful restore, run the minimization of section 23.6 as soon as `api`
+is up again: a dump can hold names and images that had been erased since, and the
+quarantine does not erase them.
+
 ### 26.5 Failure handling
 
 The script never drops or recreates the database, never starts the API and never
@@ -3456,7 +3546,10 @@ Keep the API stopped on any non-zero exit.
 
 ### 26.6 Manual account deletion
 
-Delete with a plain statement through the tunnel; the trigger records the marker:
+Use the command of section 18, which also purges the cache. Only if it cannot run
+(for example `api` is down during an incident), and after the same verification,
+delete with a plain statement through the tunnel; the trigger records the marker
+and the cache entries expire on their own:
 
 ```sql
 DELETE FROM users WHERE id = '<internal id>';

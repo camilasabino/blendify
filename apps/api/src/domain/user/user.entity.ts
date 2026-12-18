@@ -34,9 +34,6 @@ export class User {
     if (!props.spotifyId?.trim()) {
       throw new Error('User Spotify id is required');
     }
-    if (!props.displayName?.trim()) {
-      throw new Error('User display name is required');
-    }
 
     return new User({
       id: props.id.trim(),

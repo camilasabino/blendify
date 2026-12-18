@@ -92,6 +92,10 @@ export class PrismaPlaylistRepository implements PlaylistRepositoryPort {
     return row ? Buffer.from(row.image) : null;
   }
 
+  async countByOwner(userId: string): Promise<number> {
+    return this.prisma.playlist.count({ where: { userId } });
+  }
+
   async listLibrary(
     userId: string,
     filter: PlaylistLibraryFilter,

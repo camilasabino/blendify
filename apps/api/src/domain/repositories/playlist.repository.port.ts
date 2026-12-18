@@ -27,6 +27,8 @@ export interface PlaylistRepositoryPort {
 
   findCover(userId: string, playlistId: string): Promise<Buffer | null>;
 
+  countByOwner(userId: string): Promise<number>;
+
   listLibrary(
     userId: string,
     filter: PlaylistLibraryFilter,

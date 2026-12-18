@@ -6,6 +6,7 @@ import type {
   StoredSpotifyCredentials,
 } from '@/domain/repositories/spotify-credential.repository.port';
 import { TokenCipher } from '@/infrastructure/security/token-cipher';
+import { ERASED_PROFILE } from './erased-profile';
 import { PrismaService } from './prisma.service';
 
 @Injectable()
@@ -94,6 +95,7 @@ export class PrismaSpotifyCredentialRepository implements SpotifyCredentialRepos
         authorizedClientId: null,
         refreshStartedAt: null,
         credentialsRejectedAt: rejectedAt,
+        ...ERASED_PROFILE,
       },
     });
     return count > 0;
