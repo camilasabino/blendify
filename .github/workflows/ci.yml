@@ -57,6 +57,7 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: https://api.melofuse.app
+          VITE_AI_CREATION_ENABLED: 'true'
 
   test-contracts:
     name: test-contracts
@@ -314,13 +315,38 @@ jobs:
             apps/web/playwright-report
           retention-days: 7
 
+  visual:
+    name: visual
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright browsers
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - run: npm run visual:ai -w @melofuse/web
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-report
+          path: apps/web/test-results/ai-visual-review
+          retention-days: 7
+
   # Single required check for the ruleset. Failed, cancelled, missing and
   # unexpectedly skipped jobs all fail the run. commitlint is required on
   # pull requests and expected to be skipped on pushes to main.
   ci:
     name: CI
     if: always()
-    needs: [commitlint, quality, test-contracts, test-api, test-web, test-ai, e2e]
+    needs: [commitlint, quality, test-contracts, test-api, test-web, test-ai, e2e, visual]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

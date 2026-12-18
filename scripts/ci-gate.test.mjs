@@ -22,6 +22,7 @@ describe('expectationsFor', () => {
       'test-web': 'success',
       'test-ai': 'success',
       e2e: 'success',
+      visual: 'success',
     });
   });
 
@@ -34,6 +35,7 @@ describe('expectationsFor', () => {
       'test-web': 'success',
       'test-ai': 'success',
       e2e: 'success',
+      visual: 'success',
     });
   });
 
@@ -126,6 +128,7 @@ describe('gateProblems', () => {
         'test-web': { result: 'success' },
         'test-ai': { result: 'success' },
         e2e: { result: 'success' },
+        visual: { result: 'success' },
       },
       'pull_request',
     );
@@ -169,7 +172,7 @@ describe('workflow wiring', () => {
     assert.match(block, /if:\s*always\(\)/);
     assert.match(
       block,
-      /needs:\s*\[commitlint,\s*quality,\s*test-contracts,\s*test-api,\s*test-web,\s*test-ai,\s*e2e\]/,
+      /needs:\s*\[commitlint,\s*quality,\s*test-contracts,\s*test-api,\s*test-web,\s*test-ai,\s*e2e,\s*visual\]/,
     );
     assert.match(block, /node scripts\/ci-gate\.mjs/);
   });
@@ -202,6 +205,7 @@ describe('workflow wiring', () => {
     'test-web',
     'test-ai',
     'e2e',
+    'visual',
     'ci',
   ]) {
     test(`${job} declares a timeout`, () => {
@@ -219,6 +223,31 @@ describe('workflow wiring', () => {
       ?.split(/^  \w[\w-]*:\n/m)[0];
     assert.ok(block, 'quality job not found');
     assert.match(block, /npm run test:scripts/);
+  });
+
+  test('the visual job runs the visual suite and keeps artifacts failure-only', () => {
+    const block = workflow
+      .split(/^  visual:\n/m)[1]
+      ?.split(/^  \w[\w-]*:\n/m)[0];
+    assert.ok(block, 'visual job not found');
+    assert.match(block, /npm run visual:ai -w @melofuse\/web/);
+    assert.match(block, /if:\s*failure\(\)/);
+  });
+
+  test('quality builds the web app with the production flags', () => {
+    const viteFlags = (source) =>
+      Object.fromEntries(
+        [...source.matchAll(/^\s+(VITE_\w+):\s*(.+)$/gm)].map(
+          ([, name, value]) => [name, value],
+        ),
+      );
+    const block = workflow
+      .split(/^  quality:\n/m)[1]
+      ?.split(/^  \w[\w-]*:\n/m)[0];
+    assert.ok(block, 'quality job not found');
+    const production = viteFlags(readDeployWorkflow());
+    assert.ok(Object.keys(production).length > 0, 'no production flags found');
+    assert.deepEqual(viteFlags(block), production);
   });
 
   test('Python in CI is installed from apps/ai via locked uv sync', () => {

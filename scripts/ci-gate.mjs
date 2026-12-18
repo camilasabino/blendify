@@ -8,6 +8,7 @@ export const REQUIRED_JOBS = [
   'test-web',
   'test-ai',
   'e2e',
+  'visual',
 ];
 
 /**
