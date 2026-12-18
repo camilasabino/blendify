@@ -18,6 +18,8 @@
     "build:web": "npm run build:contracts && npm run build -w @melofuse/web",
     "check:railway": "tsc -p .railway/tsconfig.json",
     "test:scripts": "node --test scripts/*.test.mjs",
+    "mutation": "python3 scripts/mutation/run.py",
+    "mutation:check": "python3 scripts/mutation/run.py --check",
     "pretest": "npm run build:contracts",
     "test": "npm run test --workspaces --if-present",
     "pretest:api": "npm run build:contracts",

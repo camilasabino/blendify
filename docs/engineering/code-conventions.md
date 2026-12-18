@@ -313,6 +313,38 @@ abstraction for control flow that's local to one file.
   request headers, cookies, storage, and URLs; the copy-safe text is the
   `qa-diagnostic` attachment. See the web README Tests section.
 
+### What to run and when
+
+Validate the change locally with focused tests; CI runs the full suites once.
+
+| Moment | What runs | Blocks |
+| --- | --- | --- |
+| While working | Focused tests, typecheck and lint of the touched workspaces | No |
+| UI behavior or layout change | The affected `test:e2e` or `visual:ai` cases, locally | No |
+| High-risk change | `npm run mutation -- --changed` | No |
+| Pull request and `main` | `CI`: lint, build, the four test suites, `e2e`, `visual` | Merge and deploy |
+| Before a release or after a transversal change | Whole mutant catalog; seed, load and clock checks as needed | No |
+
+A change is **high-risk** when it touches identity or matching rules,
+authorization, ownership or sessions, publication or idempotency, provider
+response parsing, rate limits or quota, Redis or Postgres semantics, test fakes
+or isolation, or CI workflows.
+
+Real-provider measurements and paid model calls are not part of any of these;
+see [AI-assisted development](ai-development.md).
+
+Gates must not pass without having checked anything: focused tests (`.only`)
+are rejected, CI requires Postgres and Redis instead of skipping their specs,
+and `npm run mutation:check` (part of `npm run test:scripts`) fails when a
+mutant no longer applies. See [the mutation runner](../../scripts/mutation/README.md).
+
+### Flaky tests
+
+A retry, a skip, a longer timeout or a weaker assertion is not a fix. Reproduce
+or explain a CI failure before rerunning it; when that is not possible, keep the
+full output and record it as open. Synchronize on the event the assertion is
+about, not on UI that changes before it happens.
+
 ### Test coverage
 
 Coverage is collected by the same suites that already run, with each runner's
