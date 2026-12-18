@@ -5,6 +5,7 @@ import {
   type UserRepositoryPort,
 } from '@/domain/repositories/user.repository.port';
 import { TokenCipher } from '@/infrastructure/security/token-cipher';
+import { ERASED_DISPLAY_NAME } from './erased-profile';
 import { PrismaService } from './prisma.service';
 
 @Injectable()
@@ -82,7 +83,8 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return User.create({
       id: row.id,
       spotifyId: row.spotifyId,
-      displayName: row.displayName,
+      displayName:
+        row.displayName === ERASED_DISPLAY_NAME ? '' : row.displayName,
       imageUrl: row.imageUrl ?? undefined,
       reconnectRequired: row.refreshToken === null,
       termsVersion: row.termsVersion ?? undefined,

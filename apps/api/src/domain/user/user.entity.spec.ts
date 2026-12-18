@@ -54,14 +54,14 @@ describe('User', () => {
       ).toThrow('User Spotify id is required');
     });
 
-    it('rejects a missing or blank display name', () => {
-      expect(() =>
-        User.create({
-          id: 'user-1',
-          spotifyId: 'spotify-1',
-          displayName: '   ',
-        }),
-      ).toThrow('User display name is required');
+    it('accepts a profile without a name, as a rejected authorization leaves it', () => {
+      const user = User.create({
+        id: 'user-1',
+        spotifyId: 'spotify-1',
+        displayName: '   ',
+      });
+
+      expect(user.displayName).toBe('');
     });
   });
 });
