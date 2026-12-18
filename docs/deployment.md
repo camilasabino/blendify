@@ -1379,7 +1379,7 @@ checked before every HTTP attempt, retries included:
 | Access refused (Last.fm codes 10, 26, 33, HTTP 401/403) | 5 min | Refused (`DISCOVERY_UNAVAILABLE`, 503); `lastfm_access_rejected` |
 | 5 consecutive timeouts, network or 5xx failures | 30 s | Refused |
 
-Cached answers are served in every case. A rate limit, an access refusal or an
+Cached answers, read from Redis, are still served in every case. A rate limit, an access refusal or an
 unavailable budget ends the generation: no partial result and no Spotify search
 in its place. Timeouts, network and 5xx failures keep the existing graceful
 fallbacks.
@@ -1408,6 +1408,29 @@ has no generation deadline, and a generation whose browser gave up keeps running
 
 Anything else that uses the same Last.fm account (local development included)
 counts against the provider's limits and is not visible to these counters.
+
+### 14.2 Last.fm cache size
+
+Clause 4.3.4b allows at most 50 MB of Last.fm data at any time. The API keeps
+its cache under **40,000,000 bytes**. Entry lifetimes are unchanged: 7 days, and
+30 minutes for empty or partial answers.
+
+- **What is measured:** for each entry, the UTF-8 bytes of its value plus three
+  times those of its key (the entry and its two references in the index). Redis
+  structure overhead is not included.
+- **How it is enforced:** every write is one Lua script that releases expired
+  entries, evicts the soonest-expiring ones until the new entry fits, stores it
+  and updates the total. Redis runs scripts one at a time, so concurrent writers
+  and several instances cannot exceed the bound. The index lives under
+  `melofuse:lastfm-cache-index:*`.
+- **Without Redis:** nothing is cached and no process keeps a copy of its own,
+  because separate copies could not be held to one limit. No request is sent
+  either (section 14.1).
+- **Reported:** `cacheBytes`, `cacheEntries`, `cacheEvictions` and
+  `cacheOversizedWrites` in the hourly `lastfm.usage` line. `cacheBytes` can
+  include expired entries until a later write releases them.
+- **Entries written before this bound existed** are not in the index. They expire
+  within 7 days; until then the total reads low by their size.
 
 ## 15. Rollback
 

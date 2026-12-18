@@ -7,6 +7,7 @@ import {
   fakeClock,
   memoryBudget,
 } from '@/infrastructure/lastfm/lastfm-budget.testing';
+import { memoryLastFmCache } from '@/infrastructure/lastfm/lastfm-cache.testing';
 import { LastFmClient } from '@/infrastructure/lastfm/lastfm.client';
 import type { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { SpotifyApiClient } from '@/infrastructure/spotify/spotify-api.client';
@@ -354,7 +355,7 @@ describe('Last.fm instrumentation', () => {
         get: (name: string) =>
           name === 'LASTFM_API_KEY' ? 'secret-key' : undefined,
       } as unknown as ConfigService,
-      memoryCache(),
+      memoryLastFmCache(),
       memoryBudget(fakeClock()),
     );
   }

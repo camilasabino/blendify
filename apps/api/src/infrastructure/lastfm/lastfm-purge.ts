@@ -3,10 +3,14 @@ import { parseLastFmEnabled } from '@/config/lastfm.config';
 import { AI_SESSION_KEY_PREFIX } from '@/infrastructure/ai/redis-ai-session.repository';
 import { PREVIEW_KEY_PREFIX } from '@/infrastructure/preview/redis-spotify-preview.repository';
 import {
+  LASTFM_CACHE_INDEX_PREFIX,
   LASTFM_CACHE_PREFIX,
   LASTFM_IMAGE_CACHE_KINDS,
+  lastFmCacheIndex,
   lastFmCacheKey,
+  type LastFmCacheIndex,
 } from './lastfm-cache-keys';
+import { LASTFM_CACHE_REMOVE_SCRIPT } from './lastfm-cache.scripts';
 
 const SCAN_COUNT = 500;
 const DELETE_CHUNK_SIZE = 500;
@@ -25,6 +29,8 @@ export type LastFmPurgeTarget = {
   namespace: string;
   match: string;
   keepSuffixes?: readonly string[];
+  /** Size accounting to release together with each deleted entry. */
+  index?: LastFmCacheIndex;
 };
 
 export type LastFmPurgeCount = {
@@ -41,10 +47,15 @@ export function lastFmPurgeTargets(
     return LASTFM_IMAGE_CACHE_KINDS.map((kind) => ({
       namespace: kind,
       match: `${lastFmCacheKey(kind, '')}*`,
+      index: lastFmCacheIndex(),
     }));
   }
   return [
     { namespace: 'lastfm-cache', match: `${LASTFM_CACHE_PREFIX}:*` },
+    {
+      namespace: 'lastfm-cache-index',
+      match: `${LASTFM_CACHE_INDEX_PREFIX}:*`,
+    },
     {
       namespace: 'spotify-previews',
       match: `${PREVIEW_KEY_PREFIX}:*`,
@@ -65,9 +76,7 @@ export async function purgeLastFmData(
     const keys = await matchingKeys(client, target);
     const bytes = await sizeOf(client, keys);
     if (!options.dryRun) {
-      for (let i = 0; i < keys.length; i += DELETE_CHUNK_SIZE) {
-        await client.unlink(...keys.slice(i, i + DELETE_CHUNK_SIZE));
-      }
+      await remove(client, keys, target.index);
     }
     counts.push({
       namespace: target.namespace,
@@ -110,6 +119,32 @@ export function parseLastFmPurgeCommand(
     );
   }
   return { scope, dryRun };
+}
+
+async function remove(
+  client: Redis,
+  keys: readonly string[],
+  index: LastFmCacheIndex | undefined,
+): Promise<void> {
+  for (let i = 0; i < keys.length; i += DELETE_CHUNK_SIZE) {
+    const chunk = keys.slice(i, i + DELETE_CHUNK_SIZE);
+    if (!index) {
+      await client.unlink(...chunk);
+      continue;
+    }
+    await Promise.all(
+      chunk.map((key) =>
+        client.eval(
+          LASTFM_CACHE_REMOVE_SCRIPT,
+          4,
+          key,
+          index.expiry,
+          index.sizes,
+          index.total,
+        ),
+      ),
+    );
+  }
 }
 
 async function matchingKeys(

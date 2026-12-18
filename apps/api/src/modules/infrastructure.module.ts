@@ -12,6 +12,7 @@ import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { LastFmClient } from '@/infrastructure/lastfm/lastfm.client';
+import { LastFmCache } from '@/infrastructure/lastfm/lastfm-cache';
 import { LastFmRequestBudget } from '@/infrastructure/lastfm/lastfm-request-budget';
 import { PrismaSpotifyCredentialRepository } from '@/infrastructure/persistence/prisma-spotify-credential.repository';
 import { PrismaAccountDeletionLedgerRepository } from '@/infrastructure/persistence/prisma-account-deletion-ledger.repository';
@@ -83,6 +84,11 @@ const bindings = [
           ? 'fail-closed'
           : 'memory',
       ),
+  },
+  {
+    provide: LastFmCache,
+    inject: [RedisConnection],
+    useFactory: (connection: RedisConnection) => new LastFmCache(connection),
   },
   {
     provide: LastFmRequestBudget,

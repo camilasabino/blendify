@@ -18,7 +18,6 @@ import {
   isDiscoveryHalt,
 } from '@/domain/errors/discovery-provider.error';
 import { createOutboundHttp } from '@/infrastructure/http/outbound-http.logging';
-import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import type {
   ArtistTagCandidate,
   CatalogTrackCandidate,
@@ -32,6 +31,7 @@ import {
   buildSimilarTrackQueryVariants,
 } from '@/domain/discovery/similar-track-query';
 import { LASTFM_ENABLED, parseLastFmEnabled } from '@/config/lastfm.config';
+import { LastFmCache } from './lastfm-cache';
 import { lastFmCacheKey } from './lastfm-cache-keys';
 import { encodeLastFmParam } from './lastfm-params';
 import {
@@ -156,7 +156,7 @@ export class LastFmClient
 
   constructor(
     config: ConfigService,
-    private readonly cache: RedisCacheService,
+    private readonly cache: LastFmCache,
     private readonly budget: LastFmRequestBudget,
   ) {
     const key = config.get<string>('LASTFM_API_KEY')?.trim();
@@ -188,6 +188,7 @@ export class LastFmClient
       JSON.stringify({
         event: 'lastfm.usage',
         ...usage,
+        ...(await this.cache.takeStats()),
         cacheControl: this.cacheControl,
       }),
     );

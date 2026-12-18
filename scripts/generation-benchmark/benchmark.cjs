@@ -48,6 +48,17 @@ function captureMetricsOnly() {
   return lines;
 }
 
+function scenarioCache() {
+  const entries = new Map();
+  return {
+    getJson: async (key) =>
+      entries.has(key) ? JSON.parse(entries.get(key)) : null,
+    setJson: async (key, value) => {
+      entries.set(key, JSON.stringify(value));
+    },
+  };
+}
+
 /** A fresh object graph per scenario: empty cache, no Redis, no database. */
 function composeApp(env, appTokens, matching) {
   const { RedisCacheService } = loadApi(
@@ -75,9 +86,13 @@ function composeApp(env, appTokens, matching) {
 
   const config = configFrom(env);
   const cache = new RedisCacheService({ readyClient: () => null }, 'memory');
-  const lastfm = new LastFmClient(config, cache, new LastFmRequestBudget(null, {
+  const lastfm = new LastFmClient(
+    config,
+    scenarioCache(),
+    new LastFmRequestBudget(null, {
       store: new MemoryLastFmBudgetStore(() => Date.now()),
-    }));
+    }),
+  );
   const provider = new SpotifyMusicProvider(null, appTokens, config, cache);
   const quota = new SpotifyQuotaService();
 

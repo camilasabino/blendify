@@ -2,8 +2,8 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
-import type { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { fakeClock, memoryBudget } from './lastfm-budget.testing';
+import type { LastFmCache } from './lastfm-cache';
 import { LastFmClient } from './lastfm.client';
 
 const mockCreateOutboundHttp = jest.fn((..._args: unknown[]) => ({}));
@@ -16,7 +16,10 @@ describe('LastFmClient tag discovery', () => {
   const get = jest.fn();
   const getJson = jest.fn((): Promise<unknown> => Promise.resolve(null));
   const setJson = jest.fn((..._args: unknown[]) => Promise.resolve());
-  const cache = { getJson, setJson } as unknown as RedisCacheService;
+  const takeStats = jest.fn(() =>
+    Promise.resolve({ cacheBytes: 1200, cacheEntries: 3 }),
+  );
+  const cache = { getJson, setJson, takeStats } as unknown as LastFmCache;
   let clock = fakeClock();
 
   function client(
@@ -50,6 +53,19 @@ describe('LastFmClient tag discovery', () => {
   function cachedKeys(): string[] {
     return setJson.mock.calls.map(([key]) => key as string);
   }
+
+  it('reports the cache size in the usage line', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+
+    await client().logUsage();
+
+    expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({
+      event: 'lastfm.usage',
+      cacheBytes: 1200,
+      cacheEntries: 3,
+    });
+    log.mockRestore();
+  });
 
   it('requests one page of a canonical tag as written', async () => {
     get.mockResolvedValue({

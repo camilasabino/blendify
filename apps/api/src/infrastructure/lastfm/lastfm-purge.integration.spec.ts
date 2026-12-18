@@ -1,11 +1,13 @@
 import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
+import { LastFmCache } from './lastfm-cache';
 import {
   lastFmPurgeTargets,
   purgeLastFmData,
   type LastFmPurgeScope,
   type LastFmPurgeTarget,
 } from './lastfm-purge';
+import { lastFmCacheIndex } from './lastfm-cache-keys';
 
 const redisUrl = process.env.REDIS_TEST_URL;
 const describeWithRedis = redisUrl ? describe : describe.skip;
@@ -55,6 +57,9 @@ describeWithRedis('purgeLastFmData against real Redis', () => {
     return lastFmPurgeTargets(scope).map((target) => ({
       ...target,
       match: target.match.replace('melofuse', root),
+      ...(target.index
+        ? { index: lastFmCacheIndex(`${root}:lastfm-cache-index`) }
+        : {}),
     }));
   }
 
@@ -78,8 +83,13 @@ describeWithRedis('purgeLastFmData against real Redis', () => {
       dryRun: true,
     });
 
-    expect(counts.map(({ keys }) => keys)).toEqual([6, 1, 1]);
-    expect(counts.every(({ bytes }) => bytes > 0)).toBe(true);
+    expect(counts.map(({ keys }) => keys)).toEqual([6, 0, 1, 1]);
+    expect(counts.map(({ bytes }) => bytes > 0)).toEqual([
+      true,
+      false,
+      true,
+      true,
+    ]);
     await expect(remaining()).resolves.toHaveLength(
       LASTFM.length + DERIVED.length + KEPT.length,
     );
@@ -108,5 +118,25 @@ describeWithRedis('purgeLastFmData against real Redis', () => {
     await expect(remaining()).resolves.toEqual(
       [...LASTFM.slice(3), ...DERIVED, ...KEPT].sort(),
     );
+  });
+
+  it('releases the size accounting of the entries it removes', async () => {
+    const cache = new LastFmCache(
+      { readyClient: () => client },
+      { indexPrefix: `${root}:lastfm-cache-index` },
+    );
+    await cache.setJson(`${root}:lastfm:similar-v3:cher|40`, [], 60_000);
+    await cache.setJson(`${root}:lastfm:tag-tracks:rock|100|p1`, [], 60_000);
+    const before = await cache.takeStats();
+
+    await purgeLastFmData(client, targets('images'), { dryRun: false });
+
+    const after = await cache.takeStats();
+    expect(after.cacheEntries).toBe(1);
+    expect(after.cacheBytes).toBeGreaterThan(0);
+    expect(after.cacheBytes).toBeLessThan(before.cacheBytes ?? 0);
+
+    await purgeLastFmData(client, targets('termination'), { dryRun: false });
+    await expect(remaining()).resolves.toEqual([]);
   });
 });

@@ -41,6 +41,7 @@ describe('lastfm purge command', () => {
     expect(lastFmPurgeTargets('termination').map(({ match }) => match)).toEqual(
       [
         'melofuse:lastfm:*',
+        'melofuse:lastfm-cache-index:*',
         'melofuse:preview:spotify:v1:*',
         'melofuse:ai:session:*',
       ],
