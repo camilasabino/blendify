@@ -18,7 +18,9 @@ export type LastFmRequestLimits = {
 };
 
 export type LastFmCooldownReason =
-  'rate_limited' | 'access_rejected' | 'provider_server';
+  'rate_limited' | 'credentials_rejected' | 'access_denied' | 'provider_server';
+
+export type LastFmAccessRefusal = 'credentials_rejected' | 'access_denied';
 
 export type LastFmBudgetDecision =
   /** A reserved slot: the request may be sent `waitMs` from now. */

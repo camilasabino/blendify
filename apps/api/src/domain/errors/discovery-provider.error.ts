@@ -5,7 +5,8 @@ export const DISCOVERY_FAILURE_CATEGORIES = [
   'network',
   'provider_server',
   'invalid_response',
-  'access_rejected',
+  'credentials_rejected',
+  'access_denied',
   'quota_unavailable',
   'disabled',
 ] as const;
@@ -15,7 +16,8 @@ export type DiscoveryFailureCategory =
 
 const HALT_CODES = {
   rate_limited: 'DISCOVERY_RATE_LIMITED',
-  access_rejected: 'DISCOVERY_UNAVAILABLE',
+  credentials_rejected: 'DISCOVERY_UNAVAILABLE',
+  access_denied: 'DISCOVERY_UNAVAILABLE',
   quota_unavailable: 'DISCOVERY_UNAVAILABLE',
   disabled: 'DISCOVERY_UNAVAILABLE',
 } as const satisfies Partial<Record<DiscoveryFailureCategory, string>>;

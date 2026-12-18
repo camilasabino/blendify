@@ -237,7 +237,8 @@ describe('a Last.fm rate limit during generation', () => {
 });
 
 describe.each([
-  ['access_rejected' as const, 403, 10],
+  ['credentials_rejected' as const, 403, 10],
+  ['access_denied' as const, 403, null],
   ['quota_unavailable' as const, null, null],
 ])('a Last.fm %s failure', (category, httpStatus, lastFmErrorCode) => {
   beforeAll(() => {

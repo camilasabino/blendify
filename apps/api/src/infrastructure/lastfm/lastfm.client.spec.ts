@@ -4,6 +4,8 @@ import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { fakeClock, memoryBudget } from './lastfm-budget.testing';
 import type { LastFmCache } from './lastfm-cache';
+import { LastFmRequestBudget } from './lastfm-request-budget';
+import type { LastFmBudgetStore } from './lastfm-request-policy';
 import { LastFmClient } from './lastfm.client';
 
 const mockCreateOutboundHttp = jest.fn((..._args: unknown[]) => ({}));
@@ -276,7 +278,7 @@ describe('LastFmClient tag discovery', () => {
       operation: 'artist.getSimilar',
       httpStatus: 200,
       lastFmErrorCode: 33,
-      category: 'access_rejected',
+      category: 'credentials_rejected',
       retryable: false,
     });
 
@@ -290,7 +292,7 @@ describe('LastFmClient tag discovery', () => {
       operation: 'artist.getSimilar',
       httpStatus: 200,
       lastFmErrorCode: 33,
-      category: 'access_rejected',
+      category: 'credentials_rejected',
       retryable: false,
     });
   });
@@ -309,7 +311,7 @@ describe('LastFmClient tag discovery', () => {
       operation: 'track.getSimilar',
       httpStatus: 403,
       lastFmErrorCode: 33,
-      category: 'access_rejected',
+      category: 'credentials_rejected',
       retryable: false,
     });
     expect(get).toHaveBeenCalledTimes(1);
@@ -507,7 +509,7 @@ describe('LastFmClient tag discovery', () => {
     await expect(
       client().getSimilarTracks('Cher', 'Believe - Remastered'),
     ).rejects.toMatchObject({
-      category: 'access_rejected',
+      category: 'credentials_rejected',
       lastFmErrorCode: 33,
       retryable: false,
     });
@@ -608,15 +610,86 @@ describe('LastFmClient tag discovery', () => {
     const lastFm = client();
 
     await expect(lastFm.getTopArtistsForTag('rock')).rejects.toMatchObject({
-      category: 'access_rejected',
+      category: 'credentials_rejected',
     });
     await expect(lastFm.getTopArtistsForTag('jazz')).rejects.toMatchObject({
-      category: 'access_rejected',
+      category: 'credentials_rejected',
       retryAfterSeconds: 300,
     });
     expect(get).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
+  });
+
+  it.each([
+    [
+      'a code Last.fm refuses the key with',
+      403,
+      { error: 10 },
+      'credentials_rejected',
+    ],
+    ['a suspended key', 403, { error: 26 }, 'credentials_rejected'],
+    ['a bare 401', 401, {}, 'access_denied'],
+    [
+      'a 403 page from something in between',
+      403,
+      '<html>Forbidden</html>',
+      'access_denied',
+    ],
+    ['a 403 with an unrelated code', 403, { error: 4 }, 'access_denied'],
+    ['a 403 with a transient code', 403, { error: 16 }, 'access_denied'],
+  ])(
+    'ends the generation on %s and only calls it a rejection when Last.fm says so',
+    async (_, status, body, category) => {
+      const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      get.mockRejectedValue(httpError(status, body));
+      const lastFm = client();
+
+      await expect(lastFm.getTopArtistsForTag('rock')).rejects.toMatchObject({
+        category,
+        code: 'DISCOVERY_UNAVAILABLE',
+        retryable: false,
+      });
+      await expect(lastFm.getTopArtistsForTag('jazz')).rejects.toMatchObject({
+        category,
+        retryAfterSeconds: 300,
+      });
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(error.mock.calls[0][0]))).toMatchObject({
+        event: `lastfm_${category}`,
+      });
+      error.mockRestore();
+    },
+  );
+
+  it('does not send a request whose slot was reserved before a cooldown opened', async () => {
+    const cooldown = jest
+      .fn()
+      .mockResolvedValue({ reason: 'rate_limited', waitMs: 60_000 });
+    mockCreateOutboundHttp.mockReturnValueOnce({ get });
+    const lastFm = new LastFmClient(
+      new ConfigService({ LASTFM_API_KEY: 'test-key' }),
+      cache,
+      new LastFmRequestBudget(null, {
+        clock: fakeClock(),
+        store: {
+          admit: () =>
+            Promise.resolve({
+              outcome: 'admitted',
+              monthCount: 1,
+              waitMs: 1000,
+            }),
+          cooldown,
+        } as unknown as LastFmBudgetStore,
+      }),
+    );
+
+    await expect(lastFm.getTopArtistsForTag('rock')).rejects.toMatchObject({
+      category: 'rate_limited',
+      retryAfterSeconds: 60,
+    });
+    expect(cooldown).toHaveBeenCalledTimes(1);
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('waits a jittered delay before the retry', async () => {

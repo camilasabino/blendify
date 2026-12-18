@@ -4,6 +4,7 @@ import type { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { RedisLastFmBudgetStore } from './lastfm-budget.redis-store';
 import {
   LASTFM_REQUEST_LIMITS,
+  type LastFmAccessRefusal,
   type LastFmBudgetDecision,
   type LastFmBudgetStore,
   type LastFmBudgetUsage,
@@ -18,7 +19,7 @@ const RATE_LIMIT_BACKOFF_BASE_MS = 60_000;
 const RATE_LIMIT_BACKOFF_MAX_MS = 15 * 60 * 1000;
 const RATE_LIMIT_STRIKE_TTL_MS = 30 * 60 * 1000;
 const RETRY_AFTER_MAX_MS = 24 * 60 * 60 * 1000;
-const ACCESS_REJECTED_COOLDOWN_MS = 5 * 60 * 1000;
+const ACCESS_REFUSED_COOLDOWN_MS = 5 * 60 * 1000;
 const TRANSIENT_FAILURE_POLICY = {
   threshold: 5,
   cooldownMs: 30_000,
@@ -51,7 +52,8 @@ export type LastFmBudgetCounters = {
   budgetRejections: number;
   cooldownRejections: number;
   providerRateLimits: number;
-  accessRejections: number;
+  credentialRejections: number;
+  accessDenials: number;
   transientFailures: number;
   coordinationRejections: number;
 };
@@ -141,16 +143,20 @@ export class LastFmRequestBudget {
     return Math.ceil(ms / 1000);
   }
 
-  /** Resolves `true` when this rejection opened the cooldown. */
-  async accessRejected(): Promise<boolean> {
-    this.counters.accessRejections += 1;
+  /** Resolves `true` when this refusal opened the cooldown. */
+  async accessRefused(refusal: LastFmAccessRefusal): Promise<boolean> {
+    if (refusal === 'credentials_rejected') {
+      this.counters.credentialRejections += 1;
+    } else {
+      this.counters.accessDenials += 1;
+    }
     const recorded = await this.apply((store) =>
-      store.openCooldown('access_rejected', ACCESS_REJECTED_COOLDOWN_MS),
+      store.openCooldown(refusal, ACCESS_REFUSED_COOLDOWN_MS),
     );
     if (recorded) {
       return recorded.value;
     }
-    return this.holdCooldown('access_rejected', ACCESS_REJECTED_COOLDOWN_MS);
+    return this.holdCooldown(refusal, ACCESS_REFUSED_COOLDOWN_MS);
   }
 
   async transientFailure(): Promise<void> {
@@ -324,7 +330,8 @@ function emptyCounters(): LastFmBudgetCounters {
     budgetRejections: 0,
     cooldownRejections: 0,
     providerRateLimits: 0,
-    accessRejections: 0,
+    credentialRejections: 0,
+    accessDenials: 0,
     transientFailures: 0,
     coordinationRejections: 0,
   };

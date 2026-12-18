@@ -103,6 +103,21 @@ describeWithRedis('LastFmRequestBudget against real Redis', () => {
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(1000 - 20);
   });
 
+  it('does not send a reserved request after another instance opens a cooldown', async () => {
+    const limits = { ...LIMITS, burstMs: 200, burstLimit: 1 };
+    const first = instance(limits);
+    await first.acquire();
+    const waiting = first.acquire();
+
+    await instance(limits).rateLimited(null);
+
+    await expect(waiting).resolves.toMatchObject({
+      admitted: false,
+      category: 'rate_limited',
+      reason: 'local_cooldown',
+    });
+  });
+
   it('shares a provider cooldown, escalating only across cooldowns', async () => {
     const first = instance();
     await expect(first.rateLimited(null)).resolves.toBe(60);
@@ -125,11 +140,15 @@ describeWithRedis('LastFmRequestBudget against real Redis', () => {
       category: 'provider_server',
     });
 
-    await expect(instance().accessRejected()).resolves.toBe(true);
-    await expect(instance().accessRejected()).resolves.toBe(false);
+    await expect(
+      instance().accessRefused('credentials_rejected'),
+    ).resolves.toBe(true);
+    await expect(
+      instance().accessRefused('credentials_rejected'),
+    ).resolves.toBe(false);
     await expect(instance().acquire()).resolves.toMatchObject({
       admitted: false,
-      category: 'access_rejected',
+      category: 'credentials_rejected',
     });
   });
 });
