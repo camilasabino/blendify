@@ -116,6 +116,7 @@ export class GenreTrackCatalogService {
     },
   ): Promise<GenreTrackCatalogResult> {
     this.quota.assertAvailable();
+    this.discoveryCatalog.assertAvailable();
     if (!this.discoveryCatalog.isConfigured()) {
       throw BusinessRuleError.genreLookupUnavailable({
         reason: 'not_configured',

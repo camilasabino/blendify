@@ -69,6 +69,7 @@ export default defineRailway(() => {
       SPOTIFY_TOKEN_ENCRYPTION_KEY: preserve(),
       SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY: preserve(),
       LASTFM_API_KEY: preserve(),
+      LASTFM_ENABLED: preserve(),
       AI_SERVICE_URL: 'http://ai.railway.internal:8000',
       AI_SERVICE_TOKEN: preserve(),
     },

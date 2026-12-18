@@ -140,6 +140,7 @@ export class GenerateDiscoverPlaylistUseCase {
     const input = GenerateDiscoverPlaylistSchema.parse(raw);
     const onProgress = options?.onProgress;
 
+    this.discoveryCatalog.assertAvailable();
     if (!this.discoveryCatalog.isConfigured()) {
       throw new BusinessRuleError(
         'Last.fm API key is not configured.',

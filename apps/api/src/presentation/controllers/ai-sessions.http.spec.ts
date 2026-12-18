@@ -279,6 +279,7 @@ function createWorld() {
     catalogFactory: { forMarket: unavailableProvider() },
     discovery: {
       isConfigured: unavailableProvider(),
+      assertAvailable: jest.fn(),
       getSimilarArtists: unavailableProvider(),
       getSimilarTracks: unavailableProvider(),
       getTopArtistsForTag: unavailableProvider(),

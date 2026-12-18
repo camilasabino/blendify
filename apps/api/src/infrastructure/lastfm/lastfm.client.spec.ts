@@ -19,13 +19,11 @@ describe('LastFmClient tag discovery', () => {
   const cache = { getJson, setJson } as unknown as RedisCacheService;
   let clock = fakeClock();
 
-  function client(): LastFmClient {
+  function client(
+    env: Record<string, string> = { LASTFM_API_KEY: 'test-key' },
+  ): LastFmClient {
     mockCreateOutboundHttp.mockReturnValueOnce({ get });
-    return new LastFmClient(
-      new ConfigService({ LASTFM_API_KEY: 'test-key' }),
-      cache,
-      memoryBudget(clock),
-    );
+    return new LastFmClient(new ConfigService(env), cache, memoryBudget(clock));
   }
 
   let warn: jest.SpiedFunction<typeof Logger.prototype.warn>;
@@ -616,5 +614,33 @@ describe('LastFmClient tag discovery', () => {
     const [delay] = clock.slept;
     expect(delay).toBeGreaterThanOrEqual(250);
     expect(delay).toBeLessThanOrEqual(750);
+  });
+
+  it('neither calls Last.fm nor reads or writes its cache when switched off', async () => {
+    const lastFm = client({ LASTFM_ENABLED: 'false' });
+    getJson.mockClear();
+
+    const lookups = [
+      () => lastFm.getSimilarArtists('Cher'),
+      () => lastFm.getSimilarTracks('Cher', 'Believe'),
+      () => lastFm.getTopArtistsForTag('rock'),
+      () => lastFm.getTopTracksForTag('rock'),
+      () => lastFm.getTopTracksForArtist({ name: 'Cher' }),
+      () => lastFm.getTopTagsForArtist({ name: 'Cher' }),
+    ];
+    for (const lookup of lookups) {
+      await expect(lookup()).rejects.toMatchObject({
+        category: 'disabled',
+        code: 'DISCOVERY_UNAVAILABLE',
+      });
+    }
+
+    expect(get).not.toHaveBeenCalled();
+    expect(getJson).not.toHaveBeenCalled();
+    expect(setJson).not.toHaveBeenCalled();
+  });
+
+  it('refuses to start with an unreadable kill switch', () => {
+    expect(() => client({ LASTFM_ENABLED: 'off' })).toThrow(/LASTFM_ENABLED/);
   });
 });

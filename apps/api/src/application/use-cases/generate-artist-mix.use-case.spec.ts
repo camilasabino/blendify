@@ -41,6 +41,7 @@ function setup() {
     { assertAvailable },
     {
       isConfigured: () => false,
+      assertAvailable: jest.fn(),
     } as unknown as DiscoveryCatalogPort,
   );
 
@@ -247,6 +248,7 @@ describe('GenerateArtistMixUseCase selected identity', () => {
       { assertAvailable: jest.fn() },
       {
         isConfigured: () => true,
+        assertAvailable: jest.fn(),
         getTopTracksForArtist: jest
           .fn()
           .mockResolvedValue([

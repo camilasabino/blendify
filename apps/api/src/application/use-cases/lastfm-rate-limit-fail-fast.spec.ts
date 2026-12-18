@@ -286,3 +286,48 @@ describe.each([
     });
   });
 });
+
+describe('Last.fm switched off', () => {
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  const disabled = () =>
+    new DiscoveryProviderError({
+      operation: 'availability',
+      httpStatus: null,
+      lastFmErrorCode: null,
+      category: 'disabled',
+      retryable: false,
+    });
+
+  it.each(FLOWS)(
+    'ends $name before any Spotify or Last.fm lookup',
+    async ({ input, run }) => {
+      const world = createWorld(input);
+      world.discovery.assertAvailable.mockImplementation(() => {
+        throw disabled();
+      });
+
+      await expect(run(world)).rejects.toMatchObject({
+        code: 'DISCOVERY_UNAVAILABLE',
+      });
+
+      for (const call of Object.values(world.catalog)) {
+        expect(call).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it('answers 503 and marks AI generations as provider unavailable', () => {
+    expect(toApiErrorResponse(disabled())).toEqual({
+      statusCode: 503,
+      code: 'DISCOVERY_UNAVAILABLE',
+      message: expect.any(String) as string,
+    });
+    expect(describeAiGenerationFailure(disabled())).toMatchObject({
+      code: 'DISCOVERY_UNAVAILABLE',
+      category: 'provider_unavailable',
+    });
+  });
+});

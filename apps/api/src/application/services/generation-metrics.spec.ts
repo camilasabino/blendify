@@ -350,7 +350,10 @@ describe('Last.fm instrumentation', () => {
   function clientWith(replies: Reply[]): LastFmClient {
     jest.replaceProperty(axios.defaults, 'adapter', adapterFor(replies));
     return new LastFmClient(
-      { get: () => 'secret-key' } as unknown as ConfigService,
+      {
+        get: (name: string) =>
+          name === 'LASTFM_API_KEY' ? 'secret-key' : undefined,
+      } as unknown as ConfigService,
       memoryCache(),
       memoryBudget(fakeClock()),
     );

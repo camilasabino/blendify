@@ -35,6 +35,8 @@ export type ArtistTagCandidate = {
 
 export interface DiscoveryCatalogPort {
   isConfigured(): boolean;
+  /** Throws when the provider is switched off, before any cached answer. */
+  assertAvailable(): void;
   getSimilarArtists(
     artistName: string,
     limit?: number,

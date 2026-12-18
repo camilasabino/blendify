@@ -928,6 +928,7 @@ PR runs only exercise `ci.yml`, which has no access to either.
 | `GENERATION_CONCURRENCY_PER_CLIENT` | No | Unset (default 2) |
 | `GENERATION_CONCURRENCY_GLOBAL` | No | Unset (default 6) |
 | `AI_REFINEMENTS_PER_SESSION` | No | Unset (default 10 refinement interpretations per Create with AI session) |
+| `LASTFM_ENABLED` | No, `preserve()` | Unset (on). `false` is the Last.fm kill switch; see [Disabling Last.fm](#832-disabling-lastfm-and-deleting-its-data) |
 
 ### 8.3 API secrets (Railway)
 
@@ -935,7 +936,7 @@ PR runs only exercise `ci.yml`, which has no access to either.
 |---|---|---|
 | `SPOTIFY_CLIENT_SECRET` | Yes | Never exposed to the web app |
 | `JWT_SECRET` | Yes | ≥ 32 random characters (`openssl rand -base64 48`). Signs session JWTs and derives the transfer-token key; rotating it signs everyone out and invalidates transfer tokens |
-| `LASTFM_API_KEY` | Yes | Required for Discover and similar-artist features. The Last.fm account that owns the key must have an active Last.fm Pro subscription; see [Last.fm Pro](#831-lastfm-pro) |
+| `LASTFM_API_KEY` | Unless `LASTFM_ENABLED=false` | Required for Discover and similar-artist features. The Last.fm account that owns the key must have an active Last.fm Pro subscription; see [Last.fm Pro](#831-lastfm-pro) |
 | `SPOTIFY_TOKEN_ENCRYPTION_KEY` | Yes, `preserve()`, sealed | 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts the stored Spotify tokens (section 23.2). Never reuse `JWT_SECRET` or another key |
 | `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY` | Only while rotating, `preserve()`, sealed | The retired key, decrypt-only. Remove it once section 23.2 step 5 passes |
 
@@ -966,14 +967,78 @@ message, or artist and track names.
 
 | What you see | Category | What to do |
 |---|---|---|
-| `lastFmErrorCode` 33, or HTTP 403 with `category` `authentication` | Permanent. Pro is missing or inactive on the key's account | Subscribe that account to Last.fm Pro, confirm `LASTFM_API_KEY` is the key from that account, redeploy `api` only if the variable changed, then retry Discover once |
-| `lastFmErrorCode` 10, 26, or 4 (when `category` is `authentication`) | Permanent. Invalid, suspended, or not permitted key | Replace the key with one from the Pro account. Do not retry in a loop |
+| `lastFmErrorCode` 33, or HTTP 403, with `category` `access_rejected` | Permanent. Pro is missing or inactive on the key's account | Subscribe that account to Last.fm Pro, confirm `LASTFM_API_KEY` is the key from that account, redeploy `api` only if the variable changed, then retry Discover once |
+| `lastFmErrorCode` 10 or 26 (`access_rejected`), or 4 (`authentication`) | Permanent. Invalid, suspended, or not permitted key | Replace the key with one from the Pro account. Do not retry in a loop |
+| `category` `quota_unavailable` | Redis could not answer, so no request was sent | Restore Redis; nothing is wrong at Last.fm |
 | `category` `rate_limited` (code 29 or HTTP 429) | Not retried | Wait and retry the user request later. Do not raise Last.fm concurrency |
 | `category` `timeout`, `network`, or `provider_server` | One automatic retry, then the user can retry | Check Last.fm status. A later attempt is safe |
 | `DISCOVER_NOT_ENOUGH_SIMILAR` and no `lastfm_request_failed` | Legitimate thin result | The seed has too few matches. Try another seed |
 
 HTTP 200 with error `6` (and, for `track.getSimilar` only, HTTP 200 error `4`)
 means that name was not found. Those are empty results, not access errors.
+
+### 8.3.2 Disabling Last.fm and deleting its data
+
+`LASTFM_ENABLED=false` makes the API refuse every Last.fm operation before it
+reads the cache, writes the cache or opens a connection. Similar artists and
+playlist generation answer `DISCOVERY_UNAVAILABLE` (503) without falling back to
+Spotify; sign-in, search, Library, statistics and playback keep working, and
+`LASTFM_API_KEY` is no longer required. It is an environment variable, not a
+Redis flag: production Redis is not persisted and a restart must not re-enable
+Last.fm.
+
+| Signal | Action |
+|---|---|
+| Notice from Last.fm, or Pro shown as expired or cancelled on the account page | Loss of authorization: disable and purge |
+| Repeated codes 10, 26 or 33, or HTTP 401/403 | Check the account. The API fails generations with `DISCOVERY_UNAVAILABLE` and pauses by itself for 5 minutes at a time; do not purge yet |
+| Timeouts, 5xx, 429, error 29 | Never a loss of authorization |
+
+Procedure (production steps are run by the owner):
+
+1. Set `LASTFM_ENABLED=false` on `api` and wait until only the new deployment
+   serves; an older instance could write to the cache again.
+2. In the `api` service shell, inspect and then purge:
+
+   ```bash
+   npm run lastfm:purge -w @melofuse/api -- --scope=termination --dry-run
+   npm run lastfm:purge -w @melofuse/api -- --scope=termination --confirm
+   ```
+
+   It removes the Last.fm cache, Spotify Mode previews and Create with AI
+   sessions (tracks chosen from Last.fm data). It keeps publication results, the
+   Library, statistics and every other key, and prints counts per namespace
+   without key names. `--confirm` refuses to run while Last.fm is enabled. It
+   exits non-zero if anything matching is left.
+3. Run the dry run again, now and after 30 minutes: every count must be zero.
+4. Remove `LASTFM_API_KEY` and delete the key at Last.fm (clause 9.3). Purge
+   local stacks the same way and run `redis-cli BGREWRITEAOF` on them, because
+   local Redis is persisted.
+5. Record the date and counts, so a written confirmation can be sent within 14
+   days if Last.fm asks.
+
+Recovery: confirm the Pro subscription and key (and Last.fm's written consent if
+they ended access), restore `LASTFM_API_KEY`, set `LASTFM_ENABLED=true`,
+redeploy, and run one minimal smoke test with approval. The cache refills on
+demand.
+
+`--scope=images` removes only the three namespaces that once stored Last.fm
+image URLs (`similar-v3`, `similar-tracks-v4`, `tag-artists`). It may run while
+Last.fm is enabled; the cost is a cold refill of those namespaces.
+
+Run it **only after every `api` instance runs the code that stores no images**.
+An older instance that is still serving, including the one being replaced during
+a deploy, would store them again. The owner runs it:
+
+1. Confirm that the new deployment is active and the previous one was removed.
+2. Run the dry run, then the purge:
+
+   ```bash
+   npm run lastfm:purge -w @melofuse/api -- --scope=images --dry-run
+   npm run lastfm:purge -w @melofuse/api -- --scope=images --confirm
+   ```
+
+Entries counted by a later dry run are new, image-free ones. After a rollback to
+older code, purge again once the newer code is back.
 
 ### 8.4 Data stores (Railway references)
 
@@ -996,6 +1061,8 @@ With `NODE_ENV=production` the API refuses to start
 (`apps/api/src/config/production-environment.ts`) when:
 
 - any variable marked required above is missing or blank;
+- `LASTFM_API_KEY` is missing while Last.fm is enabled, or `LASTFM_ENABLED` is
+  set to anything but `true` or `false` (checked in every environment);
 - `FRONTEND_URL` is not an `https` origin without path or trailing slash;
 - `SPOTIFY_REDIRECT_URI` is not `https`;
 - `JWT_SECRET` is shorter than 32 characters or equals the example value;

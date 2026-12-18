@@ -31,6 +31,8 @@ import {
   artistNameVariants,
   buildSimilarTrackQueryVariants,
 } from '@/domain/discovery/similar-track-query';
+import { LASTFM_ENABLED, parseLastFmEnabled } from '@/config/lastfm.config';
+import { lastFmCacheKey } from './lastfm-cache-keys';
 import { encodeLastFmParam } from './lastfm-params';
 import {
   classifyLastFmTransport,
@@ -149,6 +151,7 @@ export class LastFmClient
   private cacheControl: string | null = null;
   private readonly logger = new Logger(LastFmClient.name);
   private readonly apiKey: string | null;
+  private readonly enabled: boolean;
   private readonly http: AxiosInstance;
 
   constructor(
@@ -158,6 +161,7 @@ export class LastFmClient
   ) {
     const key = config.get<string>('LASTFM_API_KEY')?.trim();
     this.apiKey = key || null;
+    this.enabled = parseLastFmEnabled(config.get<string>(LASTFM_ENABLED));
     this.http = createOutboundHttp({
       baseURL: 'https://ws.audioscrobbler.com/2.0/',
       timeout: LASTFM_HTTP_TIMEOUT_MS,
@@ -193,10 +197,23 @@ export class LastFmClient
     return Boolean(this.apiKey);
   }
 
+  assertAvailable(operation = 'availability'): void {
+    if (!this.enabled) {
+      throw new DiscoveryProviderError({
+        operation,
+        httpStatus: null,
+        lastFmErrorCode: null,
+        category: 'disabled',
+        retryable: false,
+      });
+    }
+  }
+
   async getSimilarArtists(
     artistName: string,
     limit = 40,
   ): Promise<SimilarArtistCandidate[]> {
+    this.assertAvailable('artist.getSimilar');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -207,7 +224,7 @@ export class LastFmClient
     }
 
     const safeLimit = Math.min(Math.max(limit, 1), LASTFM_MAX_LIMIT);
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'similar-v3',
       `${name.toLowerCase()}|${safeLimit}`,
     );
@@ -265,6 +282,7 @@ export class LastFmClient
     trackName: string,
     limit = 50,
   ): Promise<SimilarTrackCandidate[]> {
+    this.assertAvailable('track.getSimilar');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -277,7 +295,7 @@ export class LastFmClient
 
     const safeLimit = Math.min(Math.max(limit, 1), LASTFM_MAX_LIMIT);
     // Versioned because query-variant rules affect the recommendation set.
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'similar-tracks-v4',
       `${artist.toLowerCase()}|${track.toLowerCase()}|${safeLimit}`,
     );
@@ -341,6 +359,7 @@ export class LastFmClient
     limit = 20,
     page = 1,
   ): Promise<SimilarArtistCandidate[]> {
+    this.assertAvailable('tag.getTopArtists');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -355,7 +374,7 @@ export class LastFmClient
       LASTFM_TAG_ARTISTS_MAX_LIMIT,
     );
     const safePage = Math.max(1, Math.floor(page));
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'tag-artists',
       safePage === 1
         ? `${name}|${safeLimit}`
@@ -399,6 +418,7 @@ export class LastFmClient
     limit = 100,
     page = 1,
   ): Promise<CatalogTrackCandidate[]> {
+    this.assertAvailable('tag.getTopTracks');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -410,7 +430,7 @@ export class LastFmClient
 
     const safeLimit = Math.min(Math.max(limit, 1), LASTFM_MAX_LIMIT);
     const safePage = Math.max(1, Math.floor(page));
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'tag-tracks',
       `${name}|${safeLimit}|p${safePage}`,
     );
@@ -449,6 +469,7 @@ export class LastFmClient
     artist: DiscoveryArtistIdentity,
     limit = 50,
   ): Promise<CatalogTrackCandidate[]> {
+    this.assertAvailable('artist.getTopTracks');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -460,7 +481,7 @@ export class LastFmClient
 
     const name = artist.name.trim();
     const safeLimit = Math.min(Math.max(limit, 1), LASTFM_MAX_LIMIT);
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'artist-tracks',
       `${lookup.cacheId}|${safeLimit}`,
     );
@@ -498,6 +519,7 @@ export class LastFmClient
   async getTopTagsForArtist(
     artist: DiscoveryArtistIdentity,
   ): Promise<ArtistTagCandidate[]> {
+    this.assertAvailable('artist.getTopTags');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -507,7 +529,7 @@ export class LastFmClient
       return [];
     }
 
-    const cacheKey = this.key('artist-tags', lookup.cacheId);
+    const cacheKey = lastFmCacheKey('artist-tags', lookup.cacheId);
 
     return this.withCache(
       cacheKey,
@@ -536,10 +558,6 @@ export class LastFmClient
       (tags) =>
         tags.length > 0 ? LASTFM_CACHE_TTL_MS : LASTFM_EMPTY_CACHE_TTL_MS,
     );
-  }
-
-  private key(kind: string, suffix: string): string {
-    return `melofuse:lastfm:${kind}:${suffix}`;
   }
 
   private async withCache<T>(

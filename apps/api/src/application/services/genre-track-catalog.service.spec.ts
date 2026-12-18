@@ -102,6 +102,7 @@ function createWorld(input: {
 
   const discovery = {
     isConfigured: () => true,
+    assertAvailable: jest.fn(),
     getTopTracksForTag: jest.fn((tag: string) =>
       Promise.resolve(input.charts?.[tag] ?? []),
     ),

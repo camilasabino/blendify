@@ -68,6 +68,7 @@ type LastFmInput = {
 function lastFm(input: LastFmInput) {
   return {
     isConfigured: () => true,
+    assertAvailable: jest.fn(),
     getTopArtistsForTag: jest.fn((tag: string, limit = 50, page = 1) => {
       const all =
         tag === 'british'

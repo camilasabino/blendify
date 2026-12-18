@@ -7,6 +7,7 @@ export const DISCOVERY_FAILURE_CATEGORIES = [
   'invalid_response',
   'access_rejected',
   'quota_unavailable',
+  'disabled',
 ] as const;
 
 export type DiscoveryFailureCategory =
@@ -16,6 +17,7 @@ const HALT_CODES = {
   rate_limited: 'DISCOVERY_RATE_LIMITED',
   access_rejected: 'DISCOVERY_UNAVAILABLE',
   quota_unavailable: 'DISCOVERY_UNAVAILABLE',
+  disabled: 'DISCOVERY_UNAVAILABLE',
 } as const satisfies Partial<Record<DiscoveryFailureCategory, string>>;
 
 type DiscoveryHaltCategory = keyof typeof HALT_CODES;

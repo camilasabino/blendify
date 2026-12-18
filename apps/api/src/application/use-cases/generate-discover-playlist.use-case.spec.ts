@@ -119,6 +119,7 @@ function setup(
   const { resolveTrack } = catalog;
   const discovery = {
     isConfigured: () => true,
+    assertAvailable: jest.fn(),
     getSimilarTracks: jest.fn().mockResolvedValue([
       {
         name: SEED.track.title,
@@ -303,6 +304,7 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
     const sade = artist('Sade');
     const discovery = {
       isConfigured: () => true,
+      assertAvailable: jest.fn(),
       getSimilarArtists: jest
         .fn()
         .mockResolvedValue([
@@ -406,6 +408,7 @@ describe('GenerateDiscoverPlaylistUseCase intermediate targets', () => {
     const sade = artist('Sade');
     const discovery = {
       isConfigured: () => true,
+      assertAvailable: jest.fn(),
       getSimilarArtists: jest
         .fn()
         .mockResolvedValue([
@@ -485,6 +488,7 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
     const sade = artist('Sade');
     const discovery = {
       isConfigured: () => true,
+      assertAvailable: jest.fn(),
       getSimilarArtists: jest.fn().mockResolvedValue(similar),
     };
     const useCase = new GenerateDiscoverPlaylistUseCase(
@@ -597,6 +601,7 @@ describe('GenerateDiscoverPlaylistUseCase seed snapshot popularity', () => {
       {} as GenerateArtistMixUseCase,
       {
         isConfigured: () => true,
+        assertAvailable: jest.fn(),
         getSimilarTracks: jest.fn().mockResolvedValue(knownCandidates(20)),
         getTopTracksForArtist: jest.fn().mockResolvedValue([]),
         getSimilarArtists: jest.fn().mockResolvedValue([]),
@@ -680,6 +685,7 @@ describe('GenerateDiscoverPlaylistUseCase seed artist share', () => {
       );
     const discovery = {
       isConfigured: () => true,
+      assertAvailable: jest.fn(),
       getSimilarTracks: jest
         .fn()
         .mockResolvedValue(fixture.similarTracks ?? []),
@@ -925,6 +931,7 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
       {} as GenerateArtistMixUseCase,
       {
         isConfigured: () => true,
+        assertAvailable: jest.fn(),
         getSimilarTracks: jest
           .fn()
           .mockImplementation(() =>
@@ -1081,6 +1088,7 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
     const { resolveTrack } = catalog;
     const discovery = {
       isConfigured: () => true,
+      assertAvailable: jest.fn(),
       getSimilarTracks: jest.fn().mockRejectedValue(thrown),
       getSimilarArtists: jest.fn(),
       getTopTracksForArtist: jest.fn(),
@@ -1127,6 +1135,7 @@ describe('GenerateDiscoverPlaylistUseCase Last.fm partial failure', () => {
         artistMix as unknown as GenerateArtistMixUseCase,
         {
           isConfigured: () => true,
+          assertAvailable: jest.fn(),
           getSimilarArtists: jest
             .fn()
             .mockImplementation(() =>
@@ -1194,6 +1203,7 @@ describe('GenerateDiscoverPlaylistUseCase seed exclusion across spellings', () =
       {} as GenerateArtistMixUseCase,
       {
         isConfigured: () => true,
+        assertAvailable: jest.fn(),
         getSimilarTracks: jest.fn().mockResolvedValue([
           {
             name: BILINGUAL.track.title,
@@ -1237,6 +1247,7 @@ describe('GenerateDiscoverPlaylistUseCase seed exclusion across spellings', () =
       artistMix as unknown as GenerateArtistMixUseCase,
       {
         isConfigured: () => true,
+        assertAvailable: jest.fn(),
         getSimilarArtists: jest
           .fn()
           .mockResolvedValue(['Kino', ...names].map((name) => ({ name }))),

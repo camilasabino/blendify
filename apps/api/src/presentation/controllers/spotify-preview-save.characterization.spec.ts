@@ -145,6 +145,7 @@ function createWorld() {
 
   const discovery = {
     isConfigured: jest.fn(() => true),
+    assertAvailable: jest.fn(),
     getTopTracksForArtist: jest.fn((artist: DiscoveryArtistIdentity) =>
       Promise.resolve(chartFor(artist.name)),
     ),

@@ -167,6 +167,7 @@ type LastFmAnswers = {
 function lastFm(world: World, answers: LastFmAnswers): DiscoveryCatalogPort {
   return {
     isConfigured: () => true,
+    assertAvailable: jest.fn(),
     getTopArtistsForTag: (_tag, limit = 50, page = 1) =>
       Promise.resolve(
         (answers.tagArtists ?? []).slice((page - 1) * limit, page * limit),

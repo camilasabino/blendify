@@ -110,6 +110,7 @@ export class SearchArtistsUseCase {
     hasMore: boolean;
     source: 'lastfm';
   }> {
+    this.discoveryCatalog.assertAvailable();
     if (!this.discoveryCatalog.isConfigured()) {
       throw new BusinessRuleError(
         'Last.fm API key is not configured.',
