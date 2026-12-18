@@ -15,9 +15,12 @@ import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { previewPlaylist } from '@/application/use-cases/spotify-preview-world.testing';
 import { RedisSpotifyPreviewRepository } from './redis-spotify-preview.repository';
+import {
+  requireRedisForTests,
+  testRedisUrl as redisUrl,
+} from '@/infrastructure/cache/redis-test-server.testing';
 
-const redisUrl = process.env.REDIS_TEST_URL;
-const describeWithRedis = redisUrl ? describe : describe.skip;
+const describeWithRedis = requireRedisForTests() ? describe : describe.skip;
 
 function newPreview(): SpotifyPreview {
   return createSpotifyPreview(

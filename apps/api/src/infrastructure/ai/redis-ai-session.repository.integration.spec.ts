@@ -11,9 +11,12 @@ import { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { ApplyAiRefinementUseCase } from '@/application/use-cases/apply-ai-refinement.use-case';
 import { DismissAiRefinementUseCase } from '@/application/use-cases/dismiss-ai-refinement.use-case';
 import { RedisAiSessionRepository } from './redis-ai-session.repository';
+import {
+  requireRedisForTests,
+  testRedisUrl as redisUrl,
+} from '@/infrastructure/cache/redis-test-server.testing';
 
-const redisUrl = process.env.REDIS_TEST_URL;
-const describeWithRedis = redisUrl ? describe : describe.skip;
+const describeWithRedis = requireRedisForTests() ? describe : describe.skip;
 
 function session(destination: AiSessionDestination | null): AiSession {
   const now = new Date();

@@ -9,6 +9,7 @@ export default defineConfig({
   testMatch: '**/*.visual.ts',
   outputDir: './test-results/ai-visual-review',
   fullyParallel: true,
+  forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: 'list',
   use: {
