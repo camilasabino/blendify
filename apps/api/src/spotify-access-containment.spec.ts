@@ -13,6 +13,10 @@ import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
+import { memoryBudget } from '@/infrastructure/lastfm/lastfm-budget.testing';
+import { LastFmCache } from '@/infrastructure/lastfm/lastfm-cache';
+import { memoryLastFmCache } from '@/infrastructure/lastfm/lastfm-cache.testing';
+import { LastFmRequestBudget } from '@/infrastructure/lastfm/lastfm-request-budget';
 import { PrismaService } from '@/infrastructure/persistence/prisma.service';
 import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.filter';
 import { createBodyParser } from '@/presentation/http/body-limits';
@@ -320,6 +324,10 @@ describe('Spotify public access containment', () => {
       .useValue({ $queryRaw: () => Promise.resolve([]) })
       .overrideProvider(RedisConnection)
       .useValue(disconnectedRedis)
+      .overrideProvider(LastFmCache)
+      .useValue(memoryLastFmCache())
+      .overrideProvider(LastFmRequestBudget)
+      .useValue(memoryBudget())
       .overrideProvider(RedisCacheService)
       .useValue(cache)
       .overrideProvider(USER_REPOSITORY)

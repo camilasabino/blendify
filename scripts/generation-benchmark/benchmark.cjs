@@ -48,12 +48,30 @@ function captureMetricsOnly() {
   return lines;
 }
 
+function scenarioCache() {
+  const entries = new Map();
+  return {
+    getJson: async (key) =>
+      entries.has(key) ? JSON.parse(entries.get(key)) : null,
+    setJson: async (key, value) => {
+      entries.set(key, JSON.stringify(value));
+    },
+  };
+}
+
 /** A fresh object graph per scenario: empty cache, no Redis, no database. */
 function composeApp(env, appTokens, matching) {
   const { RedisCacheService } = loadApi(
     'infrastructure/cache/redis-cache.service',
   );
   const { LastFmClient } = loadApi('infrastructure/lastfm/lastfm.client');
+  // A capped, manual, single-process run: it does not share the Redis budget.
+  const { MemoryLastFmBudgetStore } = loadApi(
+    'infrastructure/lastfm/lastfm-budget.memory-store',
+  );
+  const { LastFmRequestBudget } = loadApi(
+    'infrastructure/lastfm/lastfm-request-budget',
+  );
   const { SpotifyMusicProvider } = loadApi(
     'infrastructure/spotify/spotify-music.provider',
   );
@@ -68,7 +86,13 @@ function composeApp(env, appTokens, matching) {
 
   const config = configFrom(env);
   const cache = new RedisCacheService({ readyClient: () => null }, 'memory');
-  const lastfm = new LastFmClient(config, cache);
+  const lastfm = new LastFmClient(
+    config,
+    scenarioCache(),
+    new LastFmRequestBudget(null, {
+      store: new MemoryLastFmBudgetStore(() => Date.now()),
+    }),
+  );
   const provider = new SpotifyMusicProvider(null, appTokens, config, cache);
   const quota = new SpotifyQuotaService();
 

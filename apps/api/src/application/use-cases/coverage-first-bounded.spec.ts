@@ -592,6 +592,7 @@ function selectionHarness() {
   };
   const discovery = {
     isConfigured: () => true,
+    assertAvailable: jest.fn(),
     getSimilarArtists: jest
       .fn()
       .mockResolvedValue([

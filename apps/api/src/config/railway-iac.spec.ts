@@ -93,6 +93,10 @@ describe('production infrastructure containment', () => {
     expect(ai?.variables?.[name]).toEqual({ type: 'preserve' });
   });
 
+  it('does not override a Last.fm kill switch set in Railway', () => {
+    expect(env.LASTFM_ENABLED).toEqual({ type: 'preserve' });
+  });
+
   it('cannot re-enable the Soundiiz transfer', () => {
     expect(literal(env.GUEST_TRANSFER_ENABLED)).toBe('false');
   });

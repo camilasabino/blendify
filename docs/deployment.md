@@ -928,6 +928,7 @@ PR runs only exercise `ci.yml`, which has no access to either.
 | `GENERATION_CONCURRENCY_PER_CLIENT` | No | Unset (default 2) |
 | `GENERATION_CONCURRENCY_GLOBAL` | No | Unset (default 6) |
 | `AI_REFINEMENTS_PER_SESSION` | No | Unset (default 10 refinement interpretations per Create with AI session) |
+| `LASTFM_ENABLED` | No, `preserve()` | Unset (on). `false` is the Last.fm kill switch; see [Disabling Last.fm](#832-disabling-lastfm-and-deleting-its-data) |
 
 ### 8.3 API secrets (Railway)
 
@@ -935,7 +936,7 @@ PR runs only exercise `ci.yml`, which has no access to either.
 |---|---|---|
 | `SPOTIFY_CLIENT_SECRET` | Yes | Never exposed to the web app |
 | `JWT_SECRET` | Yes | ≥ 32 random characters (`openssl rand -base64 48`). Signs session JWTs and derives the transfer-token key; rotating it signs everyone out and invalidates transfer tokens |
-| `LASTFM_API_KEY` | Yes | Required for Discover and similar-artist features. The Last.fm account that owns the key must have an active Last.fm Pro subscription; see [Last.fm Pro](#831-lastfm-pro) |
+| `LASTFM_API_KEY` | Unless `LASTFM_ENABLED=false` | Required for Discover and similar-artist features. The Last.fm account that owns the key must have an active Last.fm Pro subscription; see [Last.fm Pro](#831-lastfm-pro) |
 | `SPOTIFY_TOKEN_ENCRYPTION_KEY` | Yes, `preserve()`, sealed | 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts the stored Spotify tokens (section 23.2). Never reuse `JWT_SECRET` or another key |
 | `SPOTIFY_TOKEN_ENCRYPTION_PREVIOUS_KEY` | Only while rotating, `preserve()`, sealed | The retired key, decrypt-only. Remove it once section 23.2 step 5 passes |
 
@@ -966,14 +967,78 @@ message, or artist and track names.
 
 | What you see | Category | What to do |
 |---|---|---|
-| `lastFmErrorCode` 33, or HTTP 403 with `category` `authentication` | Permanent. Pro is missing or inactive on the key's account | Subscribe that account to Last.fm Pro, confirm `LASTFM_API_KEY` is the key from that account, redeploy `api` only if the variable changed, then retry Discover once |
-| `lastFmErrorCode` 10, 26, or 4 (when `category` is `authentication`) | Permanent. Invalid, suspended, or not permitted key | Replace the key with one from the Pro account. Do not retry in a loop |
+| `lastFmErrorCode` 33, or HTTP 403, with `category` `access_rejected` | Permanent. Pro is missing or inactive on the key's account | Subscribe that account to Last.fm Pro, confirm `LASTFM_API_KEY` is the key from that account, redeploy `api` only if the variable changed, then retry Discover once |
+| `lastFmErrorCode` 10 or 26 (`access_rejected`), or 4 (`authentication`) | Permanent. Invalid, suspended, or not permitted key | Replace the key with one from the Pro account. Do not retry in a loop |
+| `category` `quota_unavailable` | Redis could not answer, so no request was sent | Restore Redis; nothing is wrong at Last.fm |
 | `category` `rate_limited` (code 29 or HTTP 429) | Not retried | Wait and retry the user request later. Do not raise Last.fm concurrency |
 | `category` `timeout`, `network`, or `provider_server` | One automatic retry, then the user can retry | Check Last.fm status. A later attempt is safe |
 | `DISCOVER_NOT_ENOUGH_SIMILAR` and no `lastfm_request_failed` | Legitimate thin result | The seed has too few matches. Try another seed |
 
 HTTP 200 with error `6` (and, for `track.getSimilar` only, HTTP 200 error `4`)
 means that name was not found. Those are empty results, not access errors.
+
+### 8.3.2 Disabling Last.fm and deleting its data
+
+`LASTFM_ENABLED=false` makes the API refuse every Last.fm operation before it
+reads the cache, writes the cache or opens a connection. Similar artists and
+playlist generation answer `DISCOVERY_UNAVAILABLE` (503) without falling back to
+Spotify; sign-in, search, Library, statistics and playback keep working, and
+`LASTFM_API_KEY` is no longer required. It is an environment variable, not a
+Redis flag: production Redis is not persisted and a restart must not re-enable
+Last.fm.
+
+| Signal | Action |
+|---|---|
+| Notice from Last.fm, or Pro shown as expired or cancelled on the account page | Loss of authorization: disable and purge |
+| Repeated codes 10, 26 or 33, or HTTP 401/403 | Check the account. The API fails generations with `DISCOVERY_UNAVAILABLE` and pauses by itself for 5 minutes at a time; do not purge yet |
+| Timeouts, 5xx, 429, error 29 | Never a loss of authorization |
+
+Procedure (production steps are run by the owner):
+
+1. Set `LASTFM_ENABLED=false` on `api` and wait until only the new deployment
+   serves; an older instance could write to the cache again.
+2. In the `api` service shell, inspect and then purge:
+
+   ```bash
+   npm run lastfm:purge -w @melofuse/api -- --scope=termination --dry-run
+   npm run lastfm:purge -w @melofuse/api -- --scope=termination --confirm
+   ```
+
+   It removes the Last.fm cache, Spotify Mode previews and Create with AI
+   sessions (tracks chosen from Last.fm data). It keeps publication results, the
+   Library, statistics and every other key, and prints counts per namespace
+   without key names. `--confirm` refuses to run while Last.fm is enabled. It
+   exits non-zero if anything matching is left.
+3. Run the dry run again, now and after 30 minutes: every count must be zero.
+4. Remove `LASTFM_API_KEY` and delete the key at Last.fm (clause 9.3). Purge
+   local stacks the same way and run `redis-cli BGREWRITEAOF` on them, because
+   local Redis is persisted.
+5. Record the date and counts, so a written confirmation can be sent within 14
+   days if Last.fm asks.
+
+Recovery: confirm the Pro subscription and key (and Last.fm's written consent if
+they ended access), restore `LASTFM_API_KEY`, set `LASTFM_ENABLED=true`,
+redeploy, and run one minimal smoke test with approval. The cache refills on
+demand.
+
+`--scope=images` removes only the three namespaces that once stored Last.fm
+image URLs (`similar-v3`, `similar-tracks-v4`, `tag-artists`). It may run while
+Last.fm is enabled; the cost is a cold refill of those namespaces.
+
+Run it **only after every `api` instance runs the code that stores no images**.
+An older instance that is still serving, including the one being replaced during
+a deploy, would store them again. The owner runs it:
+
+1. Confirm that the new deployment is active and the previous one was removed.
+2. Run the dry run, then the purge:
+
+   ```bash
+   npm run lastfm:purge -w @melofuse/api -- --scope=images --dry-run
+   npm run lastfm:purge -w @melofuse/api -- --scope=images --confirm
+   ```
+
+Entries counted by a later dry run are new, image-free ones. After a rollback to
+older code, purge again once the newer code is back.
 
 ### 8.4 Data stores (Railway references)
 
@@ -996,6 +1061,8 @@ With `NODE_ENV=production` the API refuses to start
 (`apps/api/src/config/production-environment.ts`) when:
 
 - any variable marked required above is missing or blank;
+- `LASTFM_API_KEY` is missing while Last.fm is enabled, or `LASTFM_ENABLED` is
+  set to anything but `true` or `false` (checked in every environment);
 - `FRONTEND_URL` is not an `https` origin without path or trailing slash;
 - `SPOTIFY_REDIRECT_URI` is not `https`;
 - `JWT_SECRET` is shorter than 32 characters or equals the example value;
@@ -1296,6 +1363,75 @@ Observe before changing anything (`RATE_LIMIT_OVERRIDES`,
 
 Deferred: IPv6 /64 grouping, contextual Guest market.
 
+### 14.1 Last.fm request budget
+
+The Last.fm API Terms of Service (4.4) allow an average of 2 requests per second
+over any rolling five minutes and 50,000 per calendar month, added up across
+every key and application of the account. The API keeps its own lower ceilings,
+checked before every HTTP attempt, retries included:
+
+| Limit | Value | When reached |
+|---|---|---|
+| Rolling 5 minutes | 540 requests | Refused (`DISCOVERY_RATE_LIMITED`, 429) |
+| Calendar month (UTC) | 45,000 requests | Refused until the next month |
+| Burst | 5 requests per second | Takes the next slot in arrival order; refused at once if it is over 10 s away |
+| HTTP 429 or Last.fm error 29 | `Retry-After`, else 60 s doubling to 15 min | Refused for that time |
+| Access refused (Last.fm codes 10, 26, 33, HTTP 401/403) | 5 min | Refused (`DISCOVERY_UNAVAILABLE`, 503); `lastfm_access_rejected` |
+| 5 consecutive timeouts, network or 5xx failures | 30 s | Refused |
+
+Cached answers, read from Redis, are still served in every case. A rate limit, an access refusal or an
+unavailable budget ends the generation: no partial result and no Spotify search
+in its place. Timeouts, network and 5xx failures keep the existing graceful
+fallbacks.
+
+State lives in Redis under `melofuse:lastfm-usage:*` and is shared by every
+instance. While Redis is unavailable **no request is sent** and generations that
+need Last.fm fail with `DISCOVERY_UNAVAILABLE`: a shared ceiling that cannot be
+enforced is not approximated per process. Production Redis is not persisted, so
+a restart resets the month counter: the hourly `lastfm.usage` log line is the
+record.
+
+A request holds its slot while it waits, so one refused after waiting still
+counts. The 10 s limit is per request. A generation running alone is slowed to 5
+requests per second and concurrent ones share that rate; since no window admits
+more than 540, the throttling adds at most about 108 s per window. The server
+has no generation deadline, and a generation whose browser gave up keeps running
+(and keeps its concurrency slot) until it ends.
+
+- `lastfm.usage` (hourly): window and month totals (`null` while Redis is
+  unavailable), burst waits, local, coordination and provider rejections,
+  transient failures and the last `Cache-Control` seen.
+- `lastfm.month_budget`: the month crossed 50 % or 80 % of the ceiling.
+- `lastfm_access_rejected` (error): check the Pro subscription and the key on
+  the Last.fm account page. It is not by itself a loss of authorization, and
+  nothing is purged or removed automatically.
+
+Anything else that uses the same Last.fm account (local development included)
+counts against the provider's limits and is not visible to these counters.
+
+### 14.2 Last.fm cache size
+
+Clause 4.3.4b allows at most 50 MB of Last.fm data at any time. The API keeps
+its cache under **40,000,000 bytes**. Entry lifetimes are unchanged: 7 days, and
+30 minutes for empty or partial answers.
+
+- **What is measured:** for each entry, the UTF-8 bytes of its value plus three
+  times those of its key (the entry and its two references in the index). Redis
+  structure overhead is not included.
+- **How it is enforced:** every write is one Lua script that releases expired
+  entries, evicts the soonest-expiring ones until the new entry fits, stores it
+  and updates the total. Redis runs scripts one at a time, so concurrent writers
+  and several instances cannot exceed the bound. The index lives under
+  `melofuse:lastfm-cache-index:*`.
+- **Without Redis:** nothing is cached and no process keeps a copy of its own,
+  because separate copies could not be held to one limit. No request is sent
+  either (section 14.1).
+- **Reported:** `cacheBytes`, `cacheEntries`, `cacheEvictions` and
+  `cacheOversizedWrites` in the hourly `lastfm.usage` line. `cacheBytes` can
+  include expired entries until a later write releases them.
+- **Entries written before this bound existed** are not in the index. They expire
+  within 7 days; until then the total reads low by their size.
+
 ## 15. Rollback
 
 | What | How |
@@ -1364,8 +1500,9 @@ content is never linked as Spotify content.
 
 Credits are rendered by the shared `ProviderCredits` component
 (`apps/web/src/components/brand/provider-credits.tsx`): the Spotify full logo
-and, where Last.fm data shaped the content, a textual Last.fm credit. It draws no
-container, background or separator. Do not repeat the logo inside a block.
+and, where Last.fm data shaped the content, a textual Last.fm credit followed by
+a link to the Last.fm API terms. It draws no container, background or separator.
+Do not repeat the logo inside a block.
 
 The link-back is the item's name, in the existing type style. A separate neutral
 external-link icon is used only where the row already has another primary
@@ -1377,7 +1514,7 @@ two links to the same destination.
 | Artist and track search | External-link icon beside each option (never nested in it) | Logo in a fixed footer of the results popup, outside the scrolling list |
 | Selected artists in Mix | Chip name | Logo once, below the chips |
 | Selected seed in Discover | Artist or track name | Logo once, below the seed card |
-| Similar-artist suggestions | — | Last.fm credit |
+| Similar-artist suggestions | External-link icon beside each suggestion (never nested in the add button), to the artist's Last.fm page | Last.fm credit linking to the seed artist, and the API terms link |
 | Guest, AI and Spotify Mode previews | Track title; external-link icon on rows with playback controls | One `ProviderCredits` with the logo and the Last.fm credit |
 | AI refinement diff | Removed track titles; added and moved tracks are linked in the proposed playlist below | None of its own; covered by the result's credit |
 | Library | Open in Spotify for the stored playlist; names in the expanded recipe | Logo once per expanded artist or track recipe. A saved cover is the image Melofuse keeps and is loaded from the API |
@@ -1413,9 +1550,15 @@ External-link icons are Lucide's `ExternalLink`, not a Spotify mark. In search
 results they sit next to (not inside) the `role="option"` element, are reachable
 with Tab while the list is open, and activating them never selects the option.
 
-Last.fm's specific branding requirements (logo use, exact wording, placement)
-have not been confirmed against the current official terms. The textual credit
-with a link to Last.fm is provisional until they are.
+The Last.fm API Terms of Service require a "powered by AudioScrobbler and
+Last.fm" logo button, catalogue links and a reference to the licence. Melofuse
+shows the links and the licence reference; the credit is worded like the button
+but is plain text, because using a Last.fm mark needs prior written approval.
+**The logo requirement is therefore not met**, and no Last.fm logo or mark may be
+added until that approval exists. A suggestion links to the URL Last.fm returned
+only when it starts with `https://www.last.fm/`; otherwise the web app builds the
+artist page URL from the name. Melofuse does not receive, store or serve Last.fm
+images.
 
 <a id="18-data-deletion-requests"></a>
 

@@ -111,6 +111,7 @@ function lastFm(world: LastFmWorld) {
   const key = (artist: DiscoveryArtistIdentity) => artist.mbid ?? artist.name;
   return {
     isConfigured: () => true,
+    assertAvailable: jest.fn(),
     getTopArtistsForTag: jest.fn((tag: string, limit = 50, page = 1) =>
       Promise.resolve(
         tag === 'british'

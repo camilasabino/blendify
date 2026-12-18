@@ -1,8 +1,13 @@
 import { render, screen } from '@testing-library/react'
+import { LastFmArtistLink } from '@/components/brand/lastfm-link'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { messages, LOCALES } from '@/i18n/messages'
 import { useLocaleStore } from '@/i18n/use-locale'
-import { LASTFM_URL, lastFmArtistUrl } from '@/lib/lastfm'
+import {
+  LASTFM_URL,
+  lastFmArtistPageUrl,
+  lastFmArtistUrl,
+} from '@/lib/lastfm'
 import { SpotifyArtwork } from './spotify-artwork'
 
 describe('ProviderCredits', () => {
@@ -23,7 +28,7 @@ describe('ProviderCredits', () => {
     render(<ProviderCredits lastFmHref={LASTFM_URL} />)
 
     const link = screen.getByRole('link', {
-      name: 'Recommendations from Last.fm (opens in a new tab)',
+      name: 'Powered by AudioScrobbler and Last.fm (opens in a new tab)',
     })
     expect(link).toHaveAttribute('href', 'https://www.last.fm')
     expect(link).toHaveAttribute('target', '_blank')
@@ -31,10 +36,22 @@ describe('ProviderCredits', () => {
     expect(screen.queryByRole('img')).toBeNull()
   })
 
+  it('references the Last.fm API terms next to the credit', () => {
+    render(<ProviderCredits lastFmHref={LASTFM_URL} />)
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Last.fm API terms (opens in a new tab)',
+      }),
+    ).toHaveAttribute('href', 'https://www.last.fm/api/tos')
+  })
+
   it('links to the Last.fm catalogue page of an artist when given one', () => {
     render(<ProviderCredits lastFmHref={lastFmArtistUrl('Bill Evans')} />)
 
-    expect(screen.getByRole('link', { name: /Last\.fm/ })).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: /Powered by/ }),
+    ).toHaveAttribute(
       'href',
       'https://www.last.fm/music/Bill+Evans',
     )
@@ -47,7 +64,9 @@ describe('ProviderCredits', () => {
 
     const row = container.firstElementChild
     expect(row).toContainElement(screen.getByRole('img'))
-    expect(row).toContainElement(screen.getByRole('link'))
+    for (const link of screen.getAllByRole('link')) {
+      expect(row).toContainElement(link)
+    }
   })
 
   it.each(LOCALES)('renders the %s credits', (locale) => {
@@ -60,6 +79,36 @@ describe('ProviderCredits', () => {
     expect(
       screen.getByText(messages[locale]['attribution.lastfm'], { exact: false }),
     ).toBeVisible()
+  })
+
+  it.each([
+    'http://www.last.fm/music/Chet+Baker',
+    'https://www.last.fm.example.com/music/Chet+Baker',
+    'https://example.com/music/Chet+Baker',
+    'javascript:alert(1)',
+    undefined,
+  ])('builds the catalogue URL instead of rendering %s', (url) => {
+    expect(lastFmArtistPageUrl('Chet Baker', url)).toBe(
+      'https://www.last.fm/music/Chet+Baker',
+    )
+  })
+
+  it('keeps the catalogue URL Last.fm returned', () => {
+    render(
+      <LastFmArtistLink
+        name="Chet Baker"
+        url="https://www.last.fm/music/Chet+Baker+Quartet"
+      />,
+    )
+
+    expect(
+      screen.getByRole('link', {
+        name: 'View Chet Baker on Last.fm (opens in a new tab)',
+      }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.last.fm/music/Chet+Baker+Quartet',
+    )
   })
 
   it('escapes artist names in the catalogue URL', () => {

@@ -59,6 +59,23 @@ describe('validateEnvironment', () => {
     expectInvalid({ [name]: '  ' }, `${name} is required`);
   });
 
+  it('starts without a Last.fm key when Last.fm is switched off', () => {
+    const env: Record<string, unknown> = {
+      ...PRODUCTION,
+      LASTFM_ENABLED: 'false',
+    };
+    delete env.LASTFM_API_KEY;
+
+    expect(validateEnvironment(env)).toBe(env);
+  });
+
+  it.each(['0', 'off', 'FALSE'])('rejects LASTFM_ENABLED=%s', (value) => {
+    expectInvalid(
+      { LASTFM_ENABLED: value },
+      'LASTFM_ENABLED must be "true" or "false"',
+    );
+  });
+
   it.each([
     'http://melofuse.example.dev',
     'https://melofuse.example.dev/',

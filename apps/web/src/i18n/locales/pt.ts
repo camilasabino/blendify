@@ -288,6 +288,10 @@ export const pt: Record<MessageKey, string> = {
     'O Spotify limita quantas solicitações os aplicativos podem fazer em determinado período. O Melofuse atingiu esse limite temporariamente. Isso afeta a integração do Melofuse com o Spotify, não a sua conta. Você não precisa reconectá-la; tente de novo mais tarde.',
   'errors.lastfmMissing':
     'As recomendações de músicas relacionadas não estão disponíveis. Tente mais tarde.',
+  'errors.discoveryUnavailable':
+    'As recomendações musicais não estão disponíveis no momento.',
+  'errors.discoveryRateLimited':
+    'As recomendações musicais estão limitadas no momento. Tente de novo em alguns minutos.',
   'errors.lastfmSimilar':
     'Não foi possível carregar música relacionada agora. Tente de novo.',
   'errors.regionLookupUnavailable':
@@ -450,6 +454,7 @@ export const pt: Record<MessageKey, string> = {
   'create.suggestionsFor': 'Sugestões com base em {name}',
   'create.suggestionsHint': 'Selecione uma para adicionar.',
   'create.addSuggestion': 'Adicionar {name}',
+  'artist.viewOnLastfm': 'Ver {name} no Last.fm',
   'create.recreateNote':
     'Alterar estes ajustes cria uma nova playlist. A que você acabou de criar continua no Spotify.',
   'common.songsOne': '1 música',
@@ -569,7 +574,9 @@ export const pt: Record<MessageKey, string> = {
   'guestResult.temporary':
     'Esta Fuselist é temporária. Ela fica nesta aba do navegador até você fechar a aba, criar outra ou conectar o Spotify.',
   'attribution.lastfm':
-    'Recomendações do Last.fm',
+    'Com dados do AudioScrobbler e Last.fm',
+  'attribution.lastfmTerms':
+    'Termos da API do Last.fm',
   'attribution.spotify':
     'Conteúdo do Spotify',
   'guestResult.trackList':

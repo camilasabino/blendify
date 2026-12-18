@@ -160,6 +160,7 @@ export class GenerateArtistMixUseCase {
     const tracker = new GenerationProgressTracker(options?.onProgress);
 
     this.quota.assertAvailable();
+    this.discoveryCatalog.assertAvailable();
 
     const catalog = this.catalogs.forMarket(input.market);
     const artists = await this.resolveArtists(

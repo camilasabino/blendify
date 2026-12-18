@@ -16,6 +16,7 @@ function makeArtist(id: string, name: string, imageUrl?: string): Artist {
 describe('SearchArtistsUseCase', () => {
   const discovery: jest.Mocked<DiscoveryCatalogPort> = {
     isConfigured: jest.fn(),
+    assertAvailable: jest.fn(),
     getSimilarArtists: jest.fn(),
     getSimilarTracks: jest.fn(),
     getTopArtistsForTag: jest.fn(),

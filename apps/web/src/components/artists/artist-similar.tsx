@@ -7,6 +7,7 @@ import {
   type Artist,
   type SimilarArtistSuggestion,
 } from '@/lib/api'
+import { LastFmArtistLink } from '@/components/brand/lastfm-link'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SeedChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
@@ -98,14 +99,17 @@ function SimilarSuggestionsList({
       {suggestions.map((artist) => {
         const busy = resolvingName === artist.name
         return (
-          <li key={`${artist.mbid ?? artist.name}`}>
+          <li
+            key={`${artist.mbid ?? artist.name}`}
+            className="flex min-w-0 max-w-full items-center gap-0.5"
+          >
             <button
               type="button"
               disabled={resolvePending}
               onClick={() => onResolve(artist.name)}
               aria-label={t('create.addSuggestion', { name: artist.name })}
               className={cn(
-                'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-sm text-ink transition-colors',
+                'group inline-flex min-h-9 min-w-0 items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-sm text-ink transition-colors',
                 'hover:border-control-hover hover:bg-hover',
                 'disabled:cursor-wait disabled:opacity-60',
                 focusRing,
@@ -120,6 +124,7 @@ function SimilarSuggestionsList({
                 <Plus aria-hidden className="size-3.5 shrink-0 text-accent-fg" />
               )}
             </button>
+            <LastFmArtistLink name={artist.name} url={artist.url} />
           </li>
         )
       })}

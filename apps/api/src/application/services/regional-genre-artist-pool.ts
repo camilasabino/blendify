@@ -1,6 +1,7 @@
 import type { Logger } from '@nestjs/common';
 import type { MusicRegion } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import { artistTagsMatchGenre } from '@/domain/genre/artist-genre-tags';
 import { musicRegionTag } from '@/domain/region/artist-region-tags';
 import { artistTagsMatchFemaleVocals } from '@/domain/selection-filters/artist-vocal-tags';
@@ -105,6 +106,9 @@ export class RegionalGenreArtistPool {
         batch.length < REGION_ARTIST_PAGE_SIZE ||
         page >= REGION_ARTIST_MAX_PAGES;
     } catch (error) {
+      if (isDiscoveryHalt(error)) {
+        throw error;
+      }
       this.logger.warn(
         `Region artist lookup failed: ${
           error instanceof Error ? error.message : String(error)

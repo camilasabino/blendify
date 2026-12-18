@@ -80,6 +80,7 @@ export type WorldInput = {
 function lastFmDouble(input: WorldInput) {
   return {
     isConfigured: () => true,
+    assertAvailable: jest.fn(),
     getSimilarArtists: jest.fn(() =>
       Promise.resolve(
         (input.similarArtists ?? []).map((artist) =>

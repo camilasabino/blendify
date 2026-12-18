@@ -10,7 +10,6 @@ export type SimilarArtistCandidate = {
   mbid?: string;
   match?: number;
   url?: string;
-  imageUrl?: string;
 };
 
 export type SimilarTrackCandidate = {
@@ -20,7 +19,6 @@ export type SimilarTrackCandidate = {
   match?: number;
   playcount?: number;
   url?: string;
-  imageUrl?: string;
 };
 
 export type CatalogTrackCandidate = {
@@ -37,6 +35,8 @@ export type ArtistTagCandidate = {
 
 export interface DiscoveryCatalogPort {
   isConfigured(): boolean;
+  /** Throws when the provider is switched off, before any cached answer. */
+  assertAvailable(): void;
   getSimilarArtists(
     artistName: string,
     limit?: number,

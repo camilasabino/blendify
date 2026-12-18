@@ -251,6 +251,10 @@ export const en = {
   'search.added': 'Added',
   'errors.lastfmMissing':
     'Related-music suggestions aren’t available right now. Try again later.',
+  'errors.discoveryUnavailable':
+    'Music recommendations aren’t available right now.',
+  'errors.discoveryRateLimited':
+    'Music recommendations are limited right now. Try again in a few minutes.',
   'errors.lastfmSimilar':
     'Couldn’t load related music right now. Try again.',
   'errors.regionLookupUnavailable':
@@ -444,6 +448,7 @@ export const en = {
   'create.suggestionsFor': 'Suggestions based on {name}',
   'create.suggestionsHint': 'Select one to add it.',
   'create.addSuggestion': 'Add {name}',
+  'artist.viewOnLastfm': 'View {name} on Last.fm',
   'create.recreateNote':
     'Changing these settings creates a new playlist. The one you just made stays on Spotify.',
   'common.songsOne': '1 song',
@@ -563,7 +568,9 @@ export const en = {
   'guestResult.temporary':
     'This Fuselist is temporary. It stays in this browser tab until you close the tab, create another one or connect Spotify.',
   'attribution.lastfm':
-    'Recommendations from Last.fm',
+    'Powered by AudioScrobbler and Last.fm',
+  'attribution.lastfmTerms':
+    'Last.fm API terms',
   'attribution.spotify':
     'Content from Spotify',
   'guestResult.trackList':

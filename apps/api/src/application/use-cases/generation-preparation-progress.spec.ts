@@ -70,7 +70,10 @@ describe('preparation progress', () => {
     const useCase = new GenerateArtistMixUseCase(
       { forMarket: () => catalog },
       { assertAvailable: jest.fn() },
-      { isConfigured: () => false } as unknown as DiscoveryCatalogPort,
+      {
+        isConfigured: () => false,
+        assertAvailable: jest.fn(),
+      } as unknown as DiscoveryCatalogPort,
     );
 
     await useCase.execute(
@@ -189,6 +192,7 @@ describe('preparation progress', () => {
     };
     const discovery = {
       isConfigured: () => true,
+      assertAvailable: jest.fn(),
       getSimilarArtists: jest.fn(() => similarGate),
     };
     const useCase = new GenerateDiscoverPlaylistUseCase(
@@ -289,6 +293,7 @@ describe('preparation progress', () => {
     };
     const discovery = {
       isConfigured: () => true,
+      assertAvailable: jest.fn(),
       getSimilarTracks: jest.fn(() => similarGate),
       getSimilarArtists: jest.fn().mockResolvedValue([]),
       getTopTracksForArtist: jest.fn().mockResolvedValue([]),

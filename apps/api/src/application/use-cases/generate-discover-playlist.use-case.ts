@@ -43,7 +43,10 @@ import {
   trackCoverSource,
 } from '@/domain/playlist/generated-playlist';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
-import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
+import {
+  DiscoveryProviderError,
+  isDiscoveryHalt,
+} from '@/domain/errors/discovery-provider.error';
 import { maxTracksPerSeedForCount } from '@/domain/constants';
 import {
   DISCOVER_FALLBACK_SIMILAR_ARTISTS_LIMIT,
@@ -137,6 +140,7 @@ export class GenerateDiscoverPlaylistUseCase {
     const input = GenerateDiscoverPlaylistSchema.parse(raw);
     const onProgress = options?.onProgress;
 
+    this.discoveryCatalog.assertAvailable();
     if (!this.discoveryCatalog.isConfigured()) {
       throw new BusinessRuleError(
         'Last.fm API key is not configured.',
@@ -188,6 +192,9 @@ export class GenerateDiscoverPlaylistUseCase {
         .map((a) => ({ ...a, name: a.name.trim() }))
         .filter((a) => a.name && normalizeArtistName(a.name) !== seedKey);
     } catch (error) {
+      if (isDiscoveryHalt(error)) {
+        throw error;
+      }
       this.logger.warn(
         discoveryFailureLog('lastfm_similar_failed', error, {
           flow: 'discover_artist',
@@ -321,6 +328,9 @@ export class GenerateDiscoverPlaylistUseCase {
         DISCOVER_TRACK_PREPARATION_STEPS,
       );
     } catch (error) {
+      if (isDiscoveryHalt(error)) {
+        throw error;
+      }
       this.logger.warn(
         discoveryFailureLog('lastfm_similar_failed', error, {
           flow: 'discover_track',
@@ -852,6 +862,9 @@ export class GenerateDiscoverPlaylistUseCase {
       await load();
       return { error: null, stop: false };
     } catch (error) {
+      if (isDiscoveryHalt(error)) {
+        throw error;
+      }
       this.logger.warn(
         discoveryFailureLog('discover_fallback_failed', error, {
           fallback,
@@ -882,6 +895,9 @@ export class GenerateDiscoverPlaylistUseCase {
         seedArtistName(seedTrack),
       );
     } catch (error) {
+      if (isDiscoveryHalt(error)) {
+        throw error;
+      }
       this.logger.warn(
         discoveryFailureLog('discover_fallback_failed', error, {
           fallback: 'similar_artist_supplement',
@@ -1114,7 +1130,7 @@ async function qualifiesInOrder<T>(
 function stopsDiscoveryFallbacks(error: unknown): boolean {
   return (
     error instanceof DiscoveryProviderError &&
-    (error.category === 'authentication' || error.category === 'rate_limited')
+    error.category === 'authentication'
   );
 }
 

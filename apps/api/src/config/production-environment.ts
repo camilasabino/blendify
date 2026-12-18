@@ -2,6 +2,7 @@ import {
   parseClientIpSource,
   parseTrustProxy,
 } from '@/presentation/request-limits/request-limits.config';
+import { LASTFM_ENABLED, parseLastFmEnabled } from './lastfm.config';
 import {
   GUEST_SPOTIFY_ACCESS_ENABLED,
   parseGuestSpotifyAccessEnabled,
@@ -26,7 +27,6 @@ const REQUIRED_IN_PRODUCTION = [
   'SPOTIFY_REDIRECT_URI',
   'SPOTIFY_SCOPES',
   'SPOTIFY_CATALOG_MARKET',
-  'LASTFM_API_KEY',
   'TRUST_PROXY',
   'CLIENT_IP_SOURCE',
 ] as const;
@@ -69,6 +69,7 @@ export function validateEnvironment(env: Environment): Environment {
     );
   }
 
+  problems.push(...lastFmProblems(env));
   problems.push(...aiServiceProblems(env));
   problems.push(...tokenEncryptionProblems(env));
 
@@ -133,6 +134,21 @@ function tokenEncryptionProblems(env: Environment): string[] {
     }
   }
   return problems;
+}
+
+/** A disabled Last.fm needs no key: terminating access requires deleting it. */
+function lastFmProblems(env: Environment): string[] {
+  try {
+    if (
+      parseLastFmEnabled(read(env, LASTFM_ENABLED)) &&
+      !read(env, 'LASTFM_API_KEY')
+    ) {
+      return ['LASTFM_API_KEY is required'];
+    }
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+  return [];
 }
 
 function aiServiceProblems(env: Environment): string[] {

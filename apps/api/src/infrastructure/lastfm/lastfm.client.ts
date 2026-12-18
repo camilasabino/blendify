@@ -1,6 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AxiosInstance } from 'axios';
+import { AxiosInstance, isAxiosError } from 'axios';
 import {
   recordCacheLookup,
   recordProviderError,
@@ -8,9 +13,11 @@ import {
   recordProviderRetry,
 } from '@/application/services/generation-metrics';
 import { currentRequestId } from '@/application/services/request-correlation';
-import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
+import {
+  DiscoveryProviderError,
+  isDiscoveryHalt,
+} from '@/domain/errors/discovery-provider.error';
 import { createOutboundHttp } from '@/infrastructure/http/outbound-http.logging';
-import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import type {
   ArtistTagCandidate,
   CatalogTrackCandidate,
@@ -23,17 +30,25 @@ import {
   artistNameVariants,
   buildSimilarTrackQueryVariants,
 } from '@/domain/discovery/similar-track-query';
+import { LASTFM_ENABLED, parseLastFmEnabled } from '@/config/lastfm.config';
+import { LastFmCache } from './lastfm-cache';
+import { lastFmCacheKey } from './lastfm-cache-keys';
 import { encodeLastFmParam } from './lastfm-params';
-import { classifyLastFmTransport, decideLastFmBody } from './lastfm-failure';
-
-type LastFmImage = { size?: string; ['#text']?: string };
+import {
+  classifyLastFmTransport,
+  decideLastFmBody,
+  retryAfterMs,
+} from './lastfm-failure';
+import {
+  LastFmRequestBudget,
+  type LastFmAdmission,
+} from './lastfm-request-budget';
 
 type LastFmArtistNode = {
   name?: string;
   mbid?: string;
   match?: string | number;
   url?: string;
-  image?: LastFmImage[];
 };
 
 type LastFmSimilarResponse = {
@@ -51,7 +66,6 @@ type LastFmSimilarTrackNode = {
   playcount?: string | number;
   url?: string;
   artist?: { name?: string; mbid?: string } | string;
-  image?: LastFmImage[];
 };
 
 type LastFmSimilarTracksResponse = {
@@ -125,19 +139,29 @@ const LASTFM_HTTP_TIMEOUT_MS = 12_000;
  * Authentication, subscription, and rate-limit failures are not retried.
  */
 const LASTFM_MAX_ATTEMPTS = 2;
+const LASTFM_RETRY_DELAY_MIN_MS = 250;
+const LASTFM_RETRY_DELAY_SPREAD_MS = 500;
+const LASTFM_USAGE_LOG_INTERVAL_MS = 60 * 60 * 1000;
 
 @Injectable()
-export class LastFmClient implements DiscoveryCatalogPort {
+export class LastFmClient
+  implements DiscoveryCatalogPort, OnModuleInit, OnModuleDestroy
+{
+  private usageLogTimer?: NodeJS.Timeout;
+  private cacheControl: string | null = null;
   private readonly logger = new Logger(LastFmClient.name);
   private readonly apiKey: string | null;
+  private readonly enabled: boolean;
   private readonly http: AxiosInstance;
 
   constructor(
     config: ConfigService,
-    private readonly cache: RedisCacheService,
+    private readonly cache: LastFmCache,
+    private readonly budget: LastFmRequestBudget,
   ) {
     const key = config.get<string>('LASTFM_API_KEY')?.trim();
     this.apiKey = key || null;
+    this.enabled = parseLastFmEnabled(config.get<string>(LASTFM_ENABLED));
     this.http = createOutboundHttp({
       baseURL: 'https://ws.audioscrobbler.com/2.0/',
       timeout: LASTFM_HTTP_TIMEOUT_MS,
@@ -147,14 +171,50 @@ export class LastFmClient implements DiscoveryCatalogPort {
     });
   }
 
+  onModuleInit(): void {
+    this.usageLogTimer = setInterval(
+      () => void this.logUsage(),
+      LASTFM_USAGE_LOG_INTERVAL_MS,
+    ).unref();
+  }
+
+  onModuleDestroy(): void {
+    clearInterval(this.usageLogTimer);
+  }
+
+  async logUsage(): Promise<void> {
+    const usage = await this.budget.takeUsage();
+    this.logger.log(
+      JSON.stringify({
+        event: 'lastfm.usage',
+        ...usage,
+        ...(await this.cache.takeStats()),
+        cacheControl: this.cacheControl,
+      }),
+    );
+  }
+
   isConfigured(): boolean {
     return Boolean(this.apiKey);
+  }
+
+  assertAvailable(operation = 'availability'): void {
+    if (!this.enabled) {
+      throw new DiscoveryProviderError({
+        operation,
+        httpStatus: null,
+        lastFmErrorCode: null,
+        category: 'disabled',
+        retryable: false,
+      });
+    }
   }
 
   async getSimilarArtists(
     artistName: string,
     limit = 40,
   ): Promise<SimilarArtistCandidate[]> {
+    this.assertAvailable('artist.getSimilar');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -165,7 +225,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
     }
 
     const safeLimit = Math.min(Math.max(limit, 1), LASTFM_MAX_LIMIT);
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'similar-v3',
       `${name.toLowerCase()}|${safeLimit}`,
     );
@@ -223,6 +283,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
     trackName: string,
     limit = 50,
   ): Promise<SimilarTrackCandidate[]> {
+    this.assertAvailable('track.getSimilar');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -235,7 +296,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
 
     const safeLimit = Math.min(Math.max(limit, 1), LASTFM_MAX_LIMIT);
     // Versioned because query-variant rules affect the recommendation set.
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'similar-tracks-v4',
       `${artist.toLowerCase()}|${track.toLowerCase()}|${safeLimit}`,
     );
@@ -299,6 +360,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
     limit = 20,
     page = 1,
   ): Promise<SimilarArtistCandidate[]> {
+    this.assertAvailable('tag.getTopArtists');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -313,7 +375,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
       LASTFM_TAG_ARTISTS_MAX_LIMIT,
     );
     const safePage = Math.max(1, Math.floor(page));
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'tag-artists',
       safePage === 1
         ? `${name}|${safeLimit}`
@@ -357,6 +419,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
     limit = 100,
     page = 1,
   ): Promise<CatalogTrackCandidate[]> {
+    this.assertAvailable('tag.getTopTracks');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -368,7 +431,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
 
     const safeLimit = Math.min(Math.max(limit, 1), LASTFM_MAX_LIMIT);
     const safePage = Math.max(1, Math.floor(page));
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'tag-tracks',
       `${name}|${safeLimit}|p${safePage}`,
     );
@@ -407,6 +470,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
     artist: DiscoveryArtistIdentity,
     limit = 50,
   ): Promise<CatalogTrackCandidate[]> {
+    this.assertAvailable('artist.getTopTracks');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -418,7 +482,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
 
     const name = artist.name.trim();
     const safeLimit = Math.min(Math.max(limit, 1), LASTFM_MAX_LIMIT);
-    const cacheKey = this.key(
+    const cacheKey = lastFmCacheKey(
       'artist-tracks',
       `${lookup.cacheId}|${safeLimit}`,
     );
@@ -456,6 +520,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
   async getTopTagsForArtist(
     artist: DiscoveryArtistIdentity,
   ): Promise<ArtistTagCandidate[]> {
+    this.assertAvailable('artist.getTopTags');
     if (!this.apiKey) {
       throw new Error('LASTFM_API_KEY is not configured');
     }
@@ -465,7 +530,7 @@ export class LastFmClient implements DiscoveryCatalogPort {
       return [];
     }
 
-    const cacheKey = this.key('artist-tags', lookup.cacheId);
+    const cacheKey = lastFmCacheKey('artist-tags', lookup.cacheId);
 
     return this.withCache(
       cacheKey,
@@ -494,10 +559,6 @@ export class LastFmClient implements DiscoveryCatalogPort {
       (tags) =>
         tags.length > 0 ? LASTFM_CACHE_TTL_MS : LASTFM_EMPTY_CACHE_TTL_MS,
     );
-  }
-
-  private key(kind: string, suffix: string): string {
-    return `melofuse:lastfm:${kind}:${suffix}`;
   }
 
   private async withCache<T>(
@@ -543,7 +604,10 @@ export class LastFmClient implements DiscoveryCatalogPort {
           break;
         }
       } catch (error) {
-        if (!(error instanceof DiscoveryProviderError)) {
+        if (
+          !(error instanceof DiscoveryProviderError) ||
+          isDiscoveryHalt(error)
+        ) {
           throw error;
         }
         failure = error;
@@ -562,36 +626,19 @@ export class LastFmClient implements DiscoveryCatalogPort {
     operation: string,
     params: Record<string, string | number | null>,
   ): Promise<T> {
-    let failure: DiscoveryProviderError | null = null;
-
-    for (let attempt = 1; attempt <= LASTFM_MAX_ATTEMPTS; attempt += 1) {
+    for (let attempt = 1; ; attempt += 1) {
+      const admission = await this.budget.acquire();
+      if (!admission.admitted) {
+        throw this.refusal(operation, admission);
+      }
       recordProviderRequest('lastfm');
-      try {
-        const response = await this.http.get<T>('', { params });
-        const status =
-          typeof response.status === 'number' ? response.status : 200;
-        const decision = decideLastFmBody(operation, status, response.data);
-        if (decision.kind === 'ok' || decision.kind === 'miss') {
-          return response.data;
-        }
-        failure = decision.error;
-      } catch (error) {
-        failure =
-          error instanceof DiscoveryProviderError
-            ? error
-            : classifyLastFmTransport(operation, error);
+      const answer = await this.attempt<T>(operation, params);
+      if ('data' in answer) {
+        await this.budget.succeeded();
+        return answer.data;
       }
 
-      if (!failure) {
-        throw new DiscoveryProviderError({
-          operation,
-          httpStatus: null,
-          lastFmErrorCode: null,
-          category: 'invalid_response',
-          retryable: false,
-        });
-      }
-
+      const failure = await this.settle(answer.failure, answer.retryAfterMs);
       recordProviderError('lastfm', failure.category);
       const retrying = failure.retryable && attempt < LASTFM_MAX_ATTEMPTS;
       if (retrying) {
@@ -604,15 +651,95 @@ export class LastFmClient implements DiscoveryCatalogPort {
       if (!retrying) {
         throw failure;
       }
+      await this.budget.pause(
+        LASTFM_RETRY_DELAY_MIN_MS +
+          Math.random() * LASTFM_RETRY_DELAY_SPREAD_MS,
+      );
     }
+  }
 
-    throw new DiscoveryProviderError({
+  private async attempt<T extends { error?: number }>(
+    operation: string,
+    params: Record<string, string | number | null>,
+  ): Promise<
+    | { data: T }
+    | { failure: DiscoveryProviderError; retryAfterMs: number | null }
+  > {
+    try {
+      const response = await this.http.get<T>('', { params });
+      const status =
+        typeof response.status === 'number' ? response.status : 200;
+      this.rememberCacheControl(response.headers);
+      const decision = decideLastFmBody(operation, status, response.data);
+      if (decision.kind !== 'failure') {
+        return { data: response.data };
+      }
+      return {
+        failure: decision.error,
+        retryAfterMs: retryAfterMs(response.headers, Date.now()),
+      };
+    } catch (error) {
+      return {
+        failure:
+          error instanceof DiscoveryProviderError
+            ? error
+            : classifyLastFmTransport(operation, error),
+        retryAfterMs: isAxiosError(error)
+          ? retryAfterMs(error.response?.headers, Date.now())
+          : null,
+      };
+    }
+  }
+
+  /** Feeds a provider failure back into the shared budget. */
+  private async settle(
+    failure: DiscoveryProviderError,
+    providerWaitMs: number | null,
+  ): Promise<DiscoveryProviderError> {
+    if (failure.category === 'rate_limited') {
+      const retryAfterSeconds = await this.budget.rateLimited(providerWaitMs);
+      return new DiscoveryProviderError({
+        ...failure.toLogFields(),
+        retryAfterSeconds,
+      });
+    }
+    if (failure.category === 'access_rejected') {
+      if (await this.budget.accessRejected()) {
+        this.logger.error(
+          JSON.stringify({
+            event: 'lastfm_access_rejected',
+            ...failure.toLogFields(),
+          }),
+        );
+      }
+    } else if (failure.retryable) {
+      await this.budget.transientFailure();
+    }
+    return failure;
+  }
+
+  private refusal(
+    operation: string,
+    admission: Extract<LastFmAdmission, { admitted: false }>,
+  ): DiscoveryProviderError {
+    recordProviderError('lastfm', admission.reason);
+    return new DiscoveryProviderError({
       operation,
       httpStatus: null,
       lastFmErrorCode: null,
-      category: 'invalid_response',
+      category: admission.category,
       retryable: false,
+      retryAfterSeconds: admission.retryAfterSeconds,
     });
+  }
+
+  private rememberCacheControl(headers: unknown): void {
+    const value = (headers as Record<string, unknown> | undefined)?.[
+      'cache-control'
+    ];
+    if (typeof value === 'string') {
+      this.cacheControl = value;
+    }
   }
 
   private logFailure(
@@ -716,7 +843,6 @@ function mapSimilarArtist(
     mbid: node.mbid?.trim() || undefined,
     match: Number.isFinite(match) ? match : undefined,
     url: node.url?.trim() || undefined,
-    imageUrl: pickImageUrl(node.image),
   };
 }
 
@@ -750,7 +876,6 @@ function mapSimilarTrack(
     match: Number.isFinite(match) ? match : undefined,
     playcount,
     url: node.url?.trim() || undefined,
-    imageUrl: pickImageUrl(node.image),
   };
 }
 
@@ -781,43 +906,4 @@ function mapTagTrack(
     playcount: Number.isFinite(playcount) ? playcount : undefined,
     rank: Number.isFinite(rank) ? rank : undefined,
   };
-}
-
-function pickImageUrl(images: LastFmImage[] | undefined): string | undefined {
-  if (!images?.length) {
-    return undefined;
-  }
-  const preferred = ['extralarge', 'large', 'medium', 'small', 'mega'];
-  for (const size of preferred) {
-    const hit = images.find(
-      (image) => image.size === size && image['#text']?.trim(),
-    );
-    const url = normalizeImageUrl(hit?.['#text']);
-    if (url) {
-      return url;
-    }
-  }
-  for (const image of images) {
-    const url = normalizeImageUrl(image['#text']);
-    if (url) {
-      return url;
-    }
-  }
-  return undefined;
-}
-
-const LASTFM_PLACEHOLDER_HASH = '2a96cbd8b46e442fc41c2b86b821562f';
-
-function normalizeImageUrl(raw: string | undefined): string | undefined {
-  const value = raw?.trim();
-  if (!value) {
-    return undefined;
-  }
-  if (!/^https?:\/\//i.test(value)) {
-    return undefined;
-  }
-  if (value.includes(LASTFM_PLACEHOLDER_HASH)) {
-    return undefined;
-  }
-  return value.replace(/^http:\/\//i, 'https://');
 }

@@ -5,10 +5,28 @@ export const DISCOVERY_FAILURE_CATEGORIES = [
   'network',
   'provider_server',
   'invalid_response',
+  'access_rejected',
+  'quota_unavailable',
+  'disabled',
 ] as const;
 
 export type DiscoveryFailureCategory =
   (typeof DISCOVERY_FAILURE_CATEGORIES)[number];
+
+const HALT_CODES = {
+  rate_limited: 'DISCOVERY_RATE_LIMITED',
+  access_rejected: 'DISCOVERY_UNAVAILABLE',
+  quota_unavailable: 'DISCOVERY_UNAVAILABLE',
+  disabled: 'DISCOVERY_UNAVAILABLE',
+} as const satisfies Partial<Record<DiscoveryFailureCategory, string>>;
+
+type DiscoveryHaltCategory = keyof typeof HALT_CODES;
+
+function isHaltCategory(
+  category: DiscoveryFailureCategory,
+): category is DiscoveryHaltCategory {
+  return Object.hasOwn(HALT_CODES, category);
+}
 
 export class DiscoveryProviderError extends Error {
   readonly provider = 'lastfm' as const;
@@ -17,6 +35,7 @@ export class DiscoveryProviderError extends Error {
   readonly lastFmErrorCode: number | null;
   readonly category: DiscoveryFailureCategory;
   readonly retryable: boolean;
+  readonly retryAfterSeconds: number | null;
 
   constructor(fields: {
     operation: string;
@@ -24,6 +43,7 @@ export class DiscoveryProviderError extends Error {
     lastFmErrorCode: number | null;
     category: DiscoveryFailureCategory;
     retryable: boolean;
+    retryAfterSeconds?: number | null;
   }) {
     super(`Last.fm ${fields.operation} failed (${fields.category})`);
     this.name = 'DiscoveryProviderError';
@@ -32,6 +52,13 @@ export class DiscoveryProviderError extends Error {
     this.lastFmErrorCode = fields.lastFmErrorCode;
     this.category = fields.category;
     this.retryable = fields.retryable;
+    this.retryAfterSeconds = fields.retryAfterSeconds ?? null;
+  }
+
+  get code(): string | undefined {
+    return isHaltCategory(this.category)
+      ? HALT_CODES[this.category]
+      : undefined;
   }
 
   toLogFields(): {
@@ -51,4 +78,16 @@ export class DiscoveryProviderError extends Error {
       retryable: this.retryable,
     };
   }
+}
+
+/**
+ * A failure that must end the whole operation: no partial result, no fallback to
+ * another provider and no further lookups. Cached answers are unaffected.
+ */
+export function isDiscoveryHalt(
+  error: unknown,
+): error is DiscoveryProviderError & { category: DiscoveryHaltCategory } {
+  return (
+    error instanceof DiscoveryProviderError && isHaltCategory(error.category)
+  );
 }

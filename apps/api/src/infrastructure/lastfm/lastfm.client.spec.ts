@@ -2,7 +2,8 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
-import type { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
+import { fakeClock, memoryBudget } from './lastfm-budget.testing';
+import type { LastFmCache } from './lastfm-cache';
 import { LastFmClient } from './lastfm.client';
 
 const mockCreateOutboundHttp = jest.fn((..._args: unknown[]) => ({}));
@@ -15,14 +16,17 @@ describe('LastFmClient tag discovery', () => {
   const get = jest.fn();
   const getJson = jest.fn((): Promise<unknown> => Promise.resolve(null));
   const setJson = jest.fn((..._args: unknown[]) => Promise.resolve());
-  const cache = { getJson, setJson } as unknown as RedisCacheService;
+  const takeStats = jest.fn(() =>
+    Promise.resolve({ cacheBytes: 1200, cacheEntries: 3 }),
+  );
+  const cache = { getJson, setJson, takeStats } as unknown as LastFmCache;
+  let clock = fakeClock();
 
-  function client(): LastFmClient {
+  function client(
+    env: Record<string, string> = { LASTFM_API_KEY: 'test-key' },
+  ): LastFmClient {
     mockCreateOutboundHttp.mockReturnValueOnce({ get });
-    return new LastFmClient(
-      new ConfigService({ LASTFM_API_KEY: 'test-key' }),
-      cache,
-    );
+    return new LastFmClient(new ConfigService(env), cache, memoryBudget(clock));
   }
 
   let warn: jest.SpiedFunction<typeof Logger.prototype.warn>;
@@ -30,6 +34,7 @@ describe('LastFmClient tag discovery', () => {
   beforeEach(() => {
     get.mockReset();
     setJson.mockClear();
+    clock = fakeClock();
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
   });
 
@@ -48,6 +53,19 @@ describe('LastFmClient tag discovery', () => {
   function cachedKeys(): string[] {
     return setJson.mock.calls.map(([key]) => key as string);
   }
+
+  it('reports the cache size in the usage line', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+
+    await client().logUsage();
+
+    expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({
+      event: 'lastfm.usage',
+      cacheBytes: 1200,
+      cacheEntries: 3,
+    });
+    log.mockRestore();
+  });
 
   it('requests one page of a canonical tag as written', async () => {
     get.mockResolvedValue({
@@ -258,7 +276,7 @@ describe('LastFmClient tag discovery', () => {
       operation: 'artist.getSimilar',
       httpStatus: 200,
       lastFmErrorCode: 33,
-      category: 'authentication',
+      category: 'access_rejected',
       retryable: false,
     });
 
@@ -272,7 +290,7 @@ describe('LastFmClient tag discovery', () => {
       operation: 'artist.getSimilar',
       httpStatus: 200,
       lastFmErrorCode: 33,
-      category: 'authentication',
+      category: 'access_rejected',
       retryable: false,
     });
   });
@@ -291,7 +309,7 @@ describe('LastFmClient tag discovery', () => {
       operation: 'track.getSimilar',
       httpStatus: 403,
       lastFmErrorCode: 33,
-      category: 'authentication',
+      category: 'access_rejected',
       retryable: false,
     });
     expect(get).toHaveBeenCalledTimes(1);
@@ -362,6 +380,34 @@ describe('LastFmClient tag discovery', () => {
     });
     expect(get).toHaveBeenCalledTimes(1);
     expect(setJson).not.toHaveBeenCalled();
+  });
+
+  it('drops the images Last.fm returns from results and cache entries', async () => {
+    const image = [{ size: 'large', '#text': 'https://lastfm.example/a.png' }];
+    const node = { name: 'Crudo', artist: { name: 'Charly García' }, image };
+
+    get.mockResolvedValue({
+      data: { similarartists: { artist: [{ name: 'Neighbor', image }] } },
+    });
+    const artists = await client().getSimilarArtists('Soda Stereo');
+
+    get.mockResolvedValue({
+      data: { topartists: { artist: [{ name: 'Neighbor', image }] } },
+    });
+    const tagArtists = await client().getTopArtistsForTag('rock');
+
+    get.mockResolvedValue({ data: { similartracks: { track: [node] } } });
+    const tracks = await client().getSimilarTracks(
+      'Soda Stereo',
+      'Persiana Americana',
+    );
+
+    expect([artists.length, tagArtists.length, tracks.length]).toEqual([
+      1, 1, 1,
+    ]);
+    expect(
+      JSON.stringify([artists, tagArtists, tracks, setJson.mock.calls]),
+    ).not.toContain('lastfm.example');
   });
 
   it('reads a list that Last.fm collapsed into a single object', async () => {
@@ -461,7 +507,7 @@ describe('LastFmClient tag discovery', () => {
     await expect(
       client().getSimilarTracks('Cher', 'Believe - Remastered'),
     ).rejects.toMatchObject({
-      category: 'authentication',
+      category: 'access_rejected',
       lastFmErrorCode: 33,
       retryable: false,
     });
@@ -489,5 +535,128 @@ describe('LastFmClient tag discovery', () => {
       retryable: false,
     });
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('honours Retry-After and sends nothing else while cooling down', async () => {
+    const limited = httpError(429, { error: 29 });
+    (limited.response as AxiosResponse).headers = { 'retry-after': '90' };
+    get.mockRejectedValue(limited);
+    const lastFm = client();
+
+    await expect(lastFm.getTopArtistsForTag('rock')).rejects.toMatchObject({
+      category: 'rate_limited',
+      code: 'DISCOVERY_RATE_LIMITED',
+      retryAfterSeconds: 90,
+    });
+    await expect(lastFm.getTopArtistsForTag('jazz')).rejects.toMatchObject({
+      category: 'rate_limited',
+      retryAfterSeconds: 90,
+    });
+    await expect(lastFm.getSimilarArtists('Cher')).rejects.toMatchObject({
+      category: 'rate_limited',
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a cooldown for error 29 inside an HTTP 200', async () => {
+    get.mockResolvedValue({ data: { error: 29 } });
+    const lastFm = client();
+
+    await expect(lastFm.getTopTracksForTag('rock')).rejects.toMatchObject({
+      category: 'rate_limited',
+      retryAfterSeconds: 60,
+    });
+    await expect(lastFm.getTopTracksForTag('jazz')).rejects.toMatchObject({
+      category: 'rate_limited',
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps serving cached entries while cooling down', async () => {
+    get.mockResolvedValue({ data: { error: 29 } });
+    const lastFm = client();
+    await expect(lastFm.getTopTracksForTag('rock')).rejects.toBeInstanceOf(
+      DiscoveryProviderError,
+    );
+    getJson.mockResolvedValueOnce([{ name: 'rock', count: 100 }]);
+
+    await expect(
+      lastFm.getTopTagsForArtist({ name: 'Soda Stereo' }),
+    ).resolves.toEqual([{ name: 'rock', count: 100 }]);
+  });
+
+  it('does not keep a partial similar-track list when rate limited midway', async () => {
+    get
+      .mockResolvedValueOnce({
+        data: {
+          similartracks: {
+            track: [{ name: 'Strong Enough', artist: { name: 'Cher' } }],
+          },
+        },
+      })
+      .mockResolvedValue({ data: { error: 29 } });
+
+    await expect(
+      client().getSimilarTracks('Cher', 'Believe - Remastered', 10),
+    ).rejects.toMatchObject({ category: 'rate_limited' });
+    expect(setJson).not.toHaveBeenCalled();
+  });
+
+  it('pauses after Last.fm refuses access, without calling again', async () => {
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    get.mockResolvedValue({ data: { error: 10 } });
+    const lastFm = client();
+
+    await expect(lastFm.getTopArtistsForTag('rock')).rejects.toMatchObject({
+      category: 'access_rejected',
+    });
+    await expect(lastFm.getTopArtistsForTag('jazz')).rejects.toMatchObject({
+      category: 'access_rejected',
+      retryAfterSeconds: 300,
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it('waits a jittered delay before the retry', async () => {
+    get
+      .mockRejectedValueOnce(httpError(503))
+      .mockResolvedValueOnce({ data: { topartists: { artist: [] } } });
+
+    await client().getTopArtistsForTag('rock');
+
+    expect(clock.slept).toHaveLength(1);
+    const [delay] = clock.slept;
+    expect(delay).toBeGreaterThanOrEqual(250);
+    expect(delay).toBeLessThanOrEqual(750);
+  });
+
+  it('neither calls Last.fm nor reads or writes its cache when switched off', async () => {
+    const lastFm = client({ LASTFM_ENABLED: 'false' });
+    getJson.mockClear();
+
+    const lookups = [
+      () => lastFm.getSimilarArtists('Cher'),
+      () => lastFm.getSimilarTracks('Cher', 'Believe'),
+      () => lastFm.getTopArtistsForTag('rock'),
+      () => lastFm.getTopTracksForTag('rock'),
+      () => lastFm.getTopTracksForArtist({ name: 'Cher' }),
+      () => lastFm.getTopTagsForArtist({ name: 'Cher' }),
+    ];
+    for (const lookup of lookups) {
+      await expect(lookup()).rejects.toMatchObject({
+        category: 'disabled',
+        code: 'DISCOVERY_UNAVAILABLE',
+      });
+    }
+
+    expect(get).not.toHaveBeenCalled();
+    expect(getJson).not.toHaveBeenCalled();
+    expect(setJson).not.toHaveBeenCalled();
+  });
+
+  it('refuses to start with an unreadable kill switch', () => {
+    expect(() => client({ LASTFM_ENABLED: 'off' })).toThrow(/LASTFM_ENABLED/);
   });
 });

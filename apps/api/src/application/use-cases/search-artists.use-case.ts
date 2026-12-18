@@ -15,6 +15,7 @@ import {
 } from '@/domain/artist/artist-name-match';
 import { artistNameVariants } from '@/domain/discovery/similar-track-query';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import type { ArtistDto } from '@melofuse/contracts';
 import { z } from 'zod';
@@ -31,9 +32,9 @@ type SearchArtistsDto = z.input<typeof SearchArtistsSchema>;
 
 export type SimilarArtistSuggestionDto = {
   name: string;
-  imageUrl?: string;
   mbid?: string;
   match?: number;
+  url?: string;
 };
 
 type ResolvedArtistNames = { artists: ArtistDto[]; unresolved: string[] };
@@ -109,6 +110,7 @@ export class SearchArtistsUseCase {
     hasMore: boolean;
     source: 'lastfm';
   }> {
+    this.discoveryCatalog.assertAvailable();
     if (!this.discoveryCatalog.isConfigured()) {
       throw new BusinessRuleError(
         'Last.fm API key is not configured.',
@@ -151,15 +153,15 @@ export class SearchArtistsUseCase {
       return {
         artists: page.map((artist) => ({
           name: artist.name,
-          imageUrl: artist.imageUrl,
           mbid: artist.mbid,
           match: artist.match,
+          url: artist.url,
         })),
         hasMore: filtered.length > offset + limit,
         source: 'lastfm',
       };
     } catch (error) {
-      if (error instanceof BusinessRuleError) {
+      if (error instanceof BusinessRuleError || isDiscoveryHalt(error)) {
         throw error;
       }
       this.logger.warn(discoveryFailureLog('lastfm_similar_failed', error));

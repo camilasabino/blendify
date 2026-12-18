@@ -116,6 +116,7 @@ export class GenreTrackCatalogService {
     },
   ): Promise<GenreTrackCatalogResult> {
     this.quota.assertAvailable();
+    this.discoveryCatalog.assertAvailable();
     if (!this.discoveryCatalog.isConfigured()) {
       throw BusinessRuleError.genreLookupUnavailable({
         reason: 'not_configured',
@@ -489,6 +490,9 @@ export class GenreTrackCatalogService {
         stop: false,
       };
     } catch (error) {
+      if (isFatalCatalogError(error)) {
+        throw error;
+      }
       this.logger.warn(
         error instanceof DiscoveryProviderError
           ? discoveryFailureLog('lastfm_chart_failed', error)
@@ -498,8 +502,7 @@ export class GenreTrackCatalogService {
         tracks: [],
         stop:
           error instanceof DiscoveryProviderError &&
-          (error.category === 'authentication' ||
-            error.category === 'rate_limited'),
+          error.category === 'authentication',
       };
     }
   }
