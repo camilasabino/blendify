@@ -33,6 +33,7 @@ export type SimilarArtistSuggestionDto = {
   name: string;
   mbid?: string;
   match?: number;
+  url?: string;
 };
 
 type ResolvedArtistNames = { artists: ArtistDto[]; unresolved: string[] };
@@ -152,6 +153,7 @@ export class SearchArtistsUseCase {
           name: artist.name,
           mbid: artist.mbid,
           match: artist.match,
+          url: artist.url,
         })),
         hasMore: filtered.length > offset + limit,
         source: 'lastfm',

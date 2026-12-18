@@ -109,6 +109,7 @@ export type SimilarArtistSuggestion = {
   name: string;
   mbid?: string;
   match?: number;
+  url?: string;
 };
 
 type RequestOptions = Omit<RequestInit, "body"> & {

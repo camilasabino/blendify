@@ -450,6 +450,7 @@ export const pt: Record<MessageKey, string> = {
   'create.suggestionsFor': 'Sugestões com base em {name}',
   'create.suggestionsHint': 'Selecione uma para adicionar.',
   'create.addSuggestion': 'Adicionar {name}',
+  'artist.viewOnLastfm': 'Ver {name} no Last.fm',
   'create.recreateNote':
     'Alterar estes ajustes cria uma nova playlist. A que você acabou de criar continua no Spotify.',
   'common.songsOne': '1 música',
@@ -569,7 +570,9 @@ export const pt: Record<MessageKey, string> = {
   'guestResult.temporary':
     'Esta Fuselist é temporária. Ela fica nesta aba do navegador até você fechar a aba, criar outra ou conectar o Spotify.',
   'attribution.lastfm':
-    'Recomendações do Last.fm',
+    'Com dados do AudioScrobbler e Last.fm',
+  'attribution.lastfmTerms':
+    'Termos da API do Last.fm',
   'attribution.spotify':
     'Conteúdo do Spotify',
   'guestResult.trackList':

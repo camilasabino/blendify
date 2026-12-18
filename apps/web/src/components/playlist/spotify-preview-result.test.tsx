@@ -213,7 +213,7 @@ describe('SpotifyPreviewResult', () => {
     setup({ phase: 'idle' })
 
     expect(screen.getAllByRole('img', { name: 'Content from Spotify' })).toHaveLength(1)
-    expect(screen.getByRole('link', { name: /Last\.fm/ })).toBeVisible()
+    expect(screen.getByRole('link', { name: /Powered by/ })).toBeVisible()
   })
 
   it('passes the cover option and the edited title to the session', async () => {

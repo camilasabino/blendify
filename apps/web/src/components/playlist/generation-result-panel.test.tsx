@@ -348,10 +348,12 @@ describe("GenerationResultPanel", () => {
       requestedTrackCount: 10,
     });
 
-    const credits = screen.getAllByRole("link", { name: /Last\.fm/ });
+    const credits = screen.getAllByRole("link", { name: /Powered by/ });
     expect(credits).toHaveLength(1);
     expect(credits[0]).toHaveAttribute("href", "https://www.last.fm");
-    expect(credits[0]).toHaveTextContent("Recommendations from Last.fm");
+    expect(credits[0]).toHaveTextContent(
+      "Powered by AudioScrobbler and Last.fm",
+    );
     expect(
       screen.getAllByRole("img", { name: "Content from Spotify" }),
     ).toHaveLength(1);
@@ -451,7 +453,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
   it("credits Last.fm alongside the Spotify track credit", () => {
     renderGuest();
 
-    const credits = screen.getAllByRole("link", { name: /Last\.fm/ });
+    const credits = screen.getAllByRole("link", { name: /Powered by/ });
     expect(credits).toHaveLength(1);
     expect(credits[0]).toHaveAttribute("href", "https://www.last.fm");
     expect(

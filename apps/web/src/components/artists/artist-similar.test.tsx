@@ -39,13 +39,38 @@ describe('Last.fm credit on similar-artist suggestions', () => {
     renderSuggestions()
 
     await screen.findByRole('button', { name: 'Add Chet Baker' })
-    const credit = screen.getByRole('link', { name: /Last\.fm/ })
+    const credit = screen.getByRole('link', { name: /Powered by/ })
     expect(credit).toHaveAttribute(
       'href',
       'https://www.last.fm/music/Bill+Evans',
     )
     expect(credit).toHaveAttribute('target', '_blank')
     expect(credit).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('gives each suggestion a Last.fm link separate from its add action', async () => {
+    vi.spyOn(api, 'similarArtists').mockResolvedValue({
+      artists: [{ name: 'Chet Baker' }],
+      hasMore: false,
+      source: 'lastfm',
+    })
+    const resolve = vi.spyOn(api, 'resolveArtists')
+    renderSuggestions()
+
+    const add = await screen.findByRole('button', { name: 'Add Chet Baker' })
+    const view = screen.getByRole('link', {
+      name: 'View Chet Baker on Last.fm (opens in a new tab)',
+    })
+    expect(add).not.toContainElement(view)
+    expect(view).toHaveAttribute(
+      'href',
+      'https://www.last.fm/music/Chet+Baker',
+    )
+
+    add.focus()
+    await userEvent.tab()
+    expect(view).toHaveFocus()
+    expect(resolve).not.toHaveBeenCalled()
   })
 
   it('keeps the credit visible when Last.fm returns nothing', async () => {
@@ -59,7 +84,7 @@ describe('Last.fm credit on similar-artist suggestions', () => {
     await screen.findByText(
       'No suggestions yet. Try another artist from your list.',
     )
-    expect(screen.getByRole('link', { name: /Last\.fm/ })).toBeVisible()
+    expect(screen.getByRole('link', { name: /Powered by/ })).toBeVisible()
   })
 })
 

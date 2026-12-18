@@ -1364,8 +1364,9 @@ content is never linked as Spotify content.
 
 Credits are rendered by the shared `ProviderCredits` component
 (`apps/web/src/components/brand/provider-credits.tsx`): the Spotify full logo
-and, where Last.fm data shaped the content, a textual Last.fm credit. It draws no
-container, background or separator. Do not repeat the logo inside a block.
+and, where Last.fm data shaped the content, a textual Last.fm credit followed by
+a link to the Last.fm API terms. It draws no container, background or separator.
+Do not repeat the logo inside a block.
 
 The link-back is the item's name, in the existing type style. A separate neutral
 external-link icon is used only where the row already has another primary
@@ -1377,7 +1378,7 @@ two links to the same destination.
 | Artist and track search | External-link icon beside each option (never nested in it) | Logo in a fixed footer of the results popup, outside the scrolling list |
 | Selected artists in Mix | Chip name | Logo once, below the chips |
 | Selected seed in Discover | Artist or track name | Logo once, below the seed card |
-| Similar-artist suggestions | — | Last.fm credit |
+| Similar-artist suggestions | External-link icon beside each suggestion (never nested in the add button), to the artist's Last.fm page | Last.fm credit linking to the seed artist, and the API terms link |
 | Guest, AI and Spotify Mode previews | Track title; external-link icon on rows with playback controls | One `ProviderCredits` with the logo and the Last.fm credit |
 | AI refinement diff | Removed track titles; added and moved tracks are linked in the proposed playlist below | None of its own; covered by the result's credit |
 | Library | Open in Spotify for the stored playlist; names in the expanded recipe | Logo once per expanded artist or track recipe. A saved cover is the image Melofuse keeps and is loaded from the API |
@@ -1413,9 +1414,15 @@ External-link icons are Lucide's `ExternalLink`, not a Spotify mark. In search
 results they sit next to (not inside) the `role="option"` element, are reachable
 with Tab while the list is open, and activating them never selects the option.
 
-Last.fm's specific branding requirements (logo use, exact wording, placement)
-have not been confirmed against the current official terms. The textual credit
-with a link to Last.fm is provisional until they are.
+The Last.fm API Terms of Service require a "powered by AudioScrobbler and
+Last.fm" logo button, catalogue links and a reference to the licence. Melofuse
+shows the links and the licence reference; the credit is worded like the button
+but is plain text, because using a Last.fm mark needs prior written approval.
+**The logo requirement is therefore not met**, and no Last.fm logo or mark may be
+added until that approval exists. A suggestion links to the URL Last.fm returned
+only when it starts with `https://www.last.fm/`; otherwise the web app builds the
+artist page URL from the name. Melofuse does not receive, store or serve Last.fm
+images.
 
 <a id="18-data-deletion-requests"></a>
 
