@@ -1414,8 +1414,11 @@ has no generation deadline, and a generation whose browser gave up keeps running
 Neither is by itself a loss of authorization, and nothing is purged or removed
 automatically.
 
-Anything else that uses the same Last.fm account (local development included)
-counts against the provider's limits and is not visible to these counters.
+**Operational limitation:** the quota is controlled only across consumers that
+use the same Redis. Anything else that uses the same Last.fm account (local
+development and local benchmark runs included) counts against the provider's
+limits and is not visible to these counters. Do not connect a development
+environment to the production Redis to close this gap.
 
 ### 14.2 Last.fm cache size
 
