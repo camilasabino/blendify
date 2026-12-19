@@ -10,6 +10,7 @@ import {
 import type { AiSessionRepositoryPort } from '@/domain/repositories/ai-session.repository.port';
 import { __resetSpotifyRateLimitForTests } from '@/infrastructure/spotify/spotify-rate-limit';
 import { SpotifyQuotaService } from '@/infrastructure/spotify/spotify-quota.service';
+import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
 import { GenerateAiPlaylistUseCase } from './generate-ai-playlist.use-case';
 import { GeneratePlaylistUseCase } from './generate-playlist.use-case';
 import { createWorld, type WorldInput } from './generation-harness.testing';
@@ -184,6 +185,7 @@ describe.each(CASES)(
           world.genreMix,
           world.discover,
         ),
+        new AiAttemptRegistry(),
       );
       return {
         world,

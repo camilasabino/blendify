@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Logger } from '@nestjs/common';
+import { isGenerationCancelled } from './generation-cancellation';
 import { currentRequestId } from './request-correlation';
 
 export const GENERATION_METRICS_EVENT = 'generation.metrics';
@@ -45,13 +46,16 @@ export async function measureGeneration<T>(
   };
   const startedAt = Date.now();
   const emit = (errorCode: string | null) => {
+    const outcome = generationOutcome(errorCode);
     logger.log(
       JSON.stringify({
         event: GENERATION_METRICS_EVENT,
         requestId: currentRequestId(),
         kind,
-        outcome: errorCode === null ? 'success' : 'failure',
-        ...(errorCode === null ? {} : { errorCode: safeErrorCode(errorCode) }),
+        outcome,
+        ...(outcome === 'failure' && errorCode !== null
+          ? { errorCode: safeErrorCode(errorCode) }
+          : {}),
         durationMs: Math.max(0, Date.now() - startedAt),
         ...providers,
       }),
@@ -68,6 +72,15 @@ export async function measureGeneration<T>(
 
   emit(failureCodeOf(result));
   return result;
+}
+
+function generationOutcome(
+  errorCode: string | null,
+): 'success' | 'failure' | 'cancelled' {
+  if (isGenerationCancelled()) {
+    return 'cancelled';
+  }
+  return errorCode === null ? 'success' : 'failure';
 }
 
 export function recordProviderRequest(provider: MeteredProvider): void {

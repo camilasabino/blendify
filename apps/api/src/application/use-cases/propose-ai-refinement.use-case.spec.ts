@@ -39,6 +39,7 @@ import {
 } from '@/application/services/ai-refinement.policy';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import { AiRefinementCandidateBuilder } from '@/application/services/ai-refinement-candidate.service';
+import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
 import type {
   GeneratePlaylistUseCase,
   PlaylistGenerationRequest,
@@ -317,14 +318,17 @@ function createWorld(
     generator as unknown as GeneratePlaylistUseCase,
     discovery,
   );
+  const attempts = new AiAttemptRegistry();
   const useCase = new ProposeAiRefinementUseCase(
     sessions,
     planner,
     candidates,
+    attempts,
     new ConfigService(config),
   );
   return {
     useCase,
+    attempts,
     sessions,
     planner,
     catalogs,
@@ -1335,6 +1339,65 @@ describe('ProposeAiRefinementUseCase', () => {
         expect(world.sessions.renewRefinementLock).toHaveBeenCalled();
         expect(pendingCandidate(session).status).toBe('ready');
       });
+    });
+  });
+
+  describe('cancellation', () => {
+    const ATTEMPT = '0b7b6f0e-7b0a-4e0a-9f2e-000000000001';
+    const command = {
+      token: TOKEN,
+      userId: null,
+      refinement: 'less mainstream',
+      attemptId: ATTEMPT,
+    };
+
+    function cancel(world: ReturnType<typeof createWorld>) {
+      world.attempts.cancel(TOKEN, ATTEMPT, Date.now() + 60_000);
+    }
+
+    it('builds and stores nothing after cancelling during interpretation', async () => {
+      const world = createWorld();
+      world.planner.planRefinement.mockImplementation(() => {
+        cancel(world);
+        return Promise.resolve(lessMainstream());
+      });
+
+      await expect(world.useCase.execute(command)).rejects.toMatchObject({
+        code: 'AI_REFINEMENT_SUPERSEDED',
+      });
+
+      expect(world.generator.execute).not.toHaveBeenCalled();
+      expect(world.catalogs.forMarket).not.toHaveBeenCalled();
+      expect(world.store.get(TOKEN)).toMatchObject({
+        pendingRefinement: null,
+        refinementAttempts: 1,
+      });
+    });
+
+    it('discards a candidate that finishes after cancelling', async () => {
+      const world = createWorld();
+      world.generator.execute.mockImplementation(() => {
+        cancel(world);
+        return Promise.resolve(freshGeneration());
+      });
+
+      await expect(world.useCase.execute(command)).rejects.toMatchObject({
+        code: 'AI_REFINEMENT_SUPERSEDED',
+      });
+
+      expect(world.store.get(TOKEN)?.pendingRefinement).toBeNull();
+    });
+
+    it('consumes no attempt when the cancellation arrives first', async () => {
+      const world = createWorld();
+      cancel(world);
+
+      await expect(world.useCase.execute(command)).rejects.toMatchObject({
+        code: 'AI_REFINEMENT_SUPERSEDED',
+      });
+
+      expect(world.planner.planRefinement).not.toHaveBeenCalled();
+      expect(world.store.get(TOKEN)?.refinementAttempts).toBe(0);
     });
   });
 });

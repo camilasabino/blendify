@@ -81,7 +81,7 @@ function removeButton(track: string) {
 }
 
 function posts(calls: FetchCall[], url: string) {
-  return calls.filter((call) => call.method === 'POST' && call.url === url)
+  return calls.filter((call) => call.method === 'POST' && call.url.split('?')[0] === url)
 }
 
 beforeEach(() => {

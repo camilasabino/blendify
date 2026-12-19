@@ -306,6 +306,7 @@ describe('Create with AI refinement', () => {
     expect(refinementCalls(calls)).toEqual([
       expect.objectContaining({
         method: 'POST',
+        url: expect.stringMatching(/\/refinements\?attemptId=[0-9a-f-]{36}$/),
         body: { refinement: 'Make it more popular' },
       }),
     ])

@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { AiIntent } from '@/domain/ai/ai-intent';
 import {
   reviewedIntentOf,
+  withGenerationCancelled,
   withGenerationCompleted,
   withGenerationFailed,
   withGenerationStarted,
@@ -49,6 +50,11 @@ import {
 import { describeAiGenerationFailure } from '@/application/services/ai-generation-failure';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import { measureGeneration } from '@/application/services/generation-metrics';
+import {
+  isGenerationCancelled,
+  runCancellable,
+} from '@/application/services/generation-cancellation';
+import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import { GeneratePlaylistUseCase } from './generate-playlist.use-case';
 import type { AiSessionCommandResult } from './create-ai-session.use-case';
@@ -56,6 +62,7 @@ import type { AiSessionCommandResult } from './create-ai-session.use-case';
 interface GenerateAiPlaylistCommand {
   token: string;
   userId: string | null;
+  attemptId?: string;
   onProgress?: ProgressReporter;
 }
 
@@ -66,6 +73,7 @@ export class GenerateAiPlaylistUseCase {
     private readonly sessions: AiSessionRepositoryPort,
     private readonly resolver: AiIntentResolver,
     private readonly generator: GeneratePlaylistUseCase,
+    private readonly attempts: AiAttemptRegistry,
   ) {}
 
   execute(command: GenerateAiPlaylistCommand): Promise<AiSessionCommandResult> {
@@ -110,15 +118,21 @@ export class GenerateAiPlaylistUseCase {
       },
       (event) => logAiDiagnostic('initial_generation', event),
     );
+    const attemptId = command.attemptId ?? randomUUID();
+    const run = this.attempts.open(command.token, attemptId);
     try {
-      return await this.generateOnce(command, lease, trace);
+      return await runCancellable(run.signal, () =>
+        this.generateOnce(command, attemptId, lease, trace),
+      );
     } finally {
+      run.close();
       await lease.release();
     }
   }
 
   private async generateOnce(
     command: GenerateAiPlaylistCommand,
+    attemptId: string,
     lease: DestinationLease,
     trace: AiOperationTrace,
   ): Promise<AiSessionCommandResult> {
@@ -136,7 +150,7 @@ export class GenerateAiPlaylistUseCase {
     if (current.execution?.status === 'generating') {
       logAiDiagnostic('initial_generation', 'stale_generation_recovered');
     }
-    const attemptId = randomUUID();
+    requireAuthority(lease);
     const started = withGenerationStarted(current, attemptId, new Date());
     await this.save(command.token, started);
 
@@ -154,6 +168,10 @@ export class GenerateAiPlaylistUseCase {
       });
       return { token: command.token, session: completed };
     } catch (error) {
+      if (isGenerationCancelled()) {
+        await this.discardAttempt(command.token, started, attemptId);
+        throw AiSessionError.generationSuperseded();
+      }
       if (isSuperseded(error) || lease.isLost) {
         throw AiSessionError.generationSuperseded();
       }
@@ -272,6 +290,18 @@ export class GenerateAiPlaylistUseCase {
     }
   }
 
+  private async discardAttempt(
+    token: string,
+    started: AiSession,
+    attemptId: string,
+  ): Promise<void> {
+    await this.persistFailure(
+      token,
+      withGenerationCancelled(started, new Date()),
+      attemptId,
+    );
+  }
+
   private async save(token: string, session: AiSession): Promise<void> {
     const ttlMs = remainingTtlMs(session);
     if (ttlMs <= 0) {
@@ -282,7 +312,7 @@ export class GenerateAiPlaylistUseCase {
 }
 
 function requireAuthority(lease: DestinationLease): void {
-  if (lease.isLost) {
+  if (lease.isLost || isGenerationCancelled()) {
     throw AiSessionError.generationSuperseded();
   }
 }

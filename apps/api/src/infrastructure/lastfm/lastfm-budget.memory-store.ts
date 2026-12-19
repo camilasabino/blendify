@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type {
   LastFmBackoff,
   LastFmBudgetDecision,
@@ -13,7 +14,7 @@ type Cooldown = { reason: LastFmCooldownReason; until: number };
 
 /** One process's history. Coordinates nothing: only for single-process use. */
 export class MemoryLastFmBudgetStore implements LastFmBudgetStore {
-  private requests: number[] = [];
+  private requests: { id: string; slot: number }[] = [];
   private month = { key: '', count: 0 };
   private activeCooldown: Cooldown | null = null;
   private strikes = { count: 0, expiresAt: 0 };
@@ -27,6 +28,19 @@ export class MemoryLastFmBudgetStore implements LastFmBudgetStore {
     maxWaitMs: number,
   ): Promise<LastFmBudgetDecision> {
     return Promise.resolve(this.decide(monthKey, limits, maxWaitMs));
+  }
+
+  release(monthKey: string, reservationId: string): Promise<void> {
+    const index = this.requests.findIndex(
+      (request) => request.id === reservationId,
+    );
+    if (index >= 0) {
+      this.requests.splice(index, 1);
+      if (this.month.key === monthKey && this.month.count > 0) {
+        this.month.count -= 1;
+      }
+    }
+    return Promise.resolve();
   }
 
   cooldown(): Promise<CooldownState | null> {
@@ -59,19 +73,23 @@ export class MemoryLastFmBudgetStore implements LastFmBudgetStore {
     if (this.requests.length >= limits.windowLimit) {
       return {
         outcome: 'window',
-        waitMs: this.requests[0] + limits.windowMs - now,
+        waitMs: this.requests[0].slot + limits.windowMs - now,
       };
     }
     const previous = this.requests[this.requests.length - limits.burstLimit];
     const slot =
-      previous === undefined ? now : Math.max(now, previous + limits.burstMs);
+      previous === undefined
+        ? now
+        : Math.max(now, previous.slot + limits.burstMs);
     if (slot - now > maxWaitMs) {
       return { outcome: 'burst', waitMs: slot - now };
     }
-    this.requests.push(slot);
+    const reservationId = randomUUID();
+    this.requests.push({ id: reservationId, slot });
     this.month = { key: monthKey, count: this.monthCount(monthKey) + 1 };
     return {
       outcome: 'admitted',
+      reservationId,
       monthCount: this.month.count,
       waitMs: slot - now,
     };
@@ -143,7 +161,7 @@ export class MemoryLastFmBudgetStore implements LastFmBudgetStore {
 
   private trim(windowMs: number): void {
     const oldest = this.now() - windowMs;
-    while (this.requests.length > 0 && this.requests[0] <= oldest) {
+    while (this.requests.length > 0 && this.requests[0].slot <= oldest) {
       this.requests.shift();
     }
   }

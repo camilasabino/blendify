@@ -40,6 +40,7 @@ import { unmetGenerationConstraints } from '@/domain/ai/ai-unmet-constraints';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { AiSessionError } from '@/domain/errors/ai-session.error';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
 import {
   GeneratedPlaylist,
   pickLinkedCoverArtwork,
@@ -110,7 +111,10 @@ export class AiRefinementCandidateBuilder {
     try {
       isEligible = await this.filterEligibility(input, currentTracks);
     } catch (error) {
-      if (error instanceof AiSessionError) {
+      if (
+        error instanceof AiSessionError ||
+        error instanceof GenerationCancelledError
+      ) {
         throw error;
       }
       return {
@@ -161,7 +165,10 @@ export class AiRefinementCandidateBuilder {
               ),
             );
     } catch (error) {
-      if (error instanceof AiSessionError) {
+      if (
+        error instanceof AiSessionError ||
+        error instanceof GenerationCancelledError
+      ) {
         throw error;
       }
       return failed(describeAiGenerationFailure(error));

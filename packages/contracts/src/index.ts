@@ -1242,6 +1242,21 @@ const PreservedPositionListSchema = z
   .array(PlaylistPositionSchema)
   .max(MAX_TRACKS);
 
+/** Names one generation or refinement so that it alone can be cancelled. */
+const AiAttemptIdSchema = z.uuid();
+
+/**
+ * A query parameter, not a body field: an API that predates it ignores it, so
+ * web and API can be deployed or rolled back independently.
+ */
+export const AiAttemptQuerySchema = z.object({
+  attemptId: AiAttemptIdSchema.optional(),
+});
+
+export const CancelAiAttemptRequestSchema = z.strictObject({
+  attemptId: AiAttemptIdSchema,
+});
+
 export const CreateAiRefinementRequestSchema = z.strictObject({
   refinement: z.string().trim().min(1).max(AI_REFINEMENT_MAX_LENGTH),
   preservePositions: z
@@ -1371,6 +1386,10 @@ export type AiCurrentPreservationDto = z.infer<
 export type AiRefinementResultDto = z.infer<typeof AiRefinementResultSchema>;
 export type CreateAiRefinementRequest = z.infer<
   typeof CreateAiRefinementRequestSchema
+>;
+export type AiAttemptQuery = z.infer<typeof AiAttemptQuerySchema>;
+export type CancelAiAttemptRequest = z.infer<
+  typeof CancelAiAttemptRequestSchema
 >;
 export type AiMoodNotAppliedReason =
   (typeof AI_MOOD_NOT_APPLIED_REASONS)[number];

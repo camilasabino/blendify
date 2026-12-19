@@ -12,7 +12,11 @@ import { SectionNav } from '@/components/layout/section-nav'
 import { AccountMenu } from '@/components/layout/account-menu'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
 import { readSpotifyRequiredState } from '@/lib/spotify-required'
-import { clearStoredAiSession } from '@/lib/ai-session-storage'
+import { cancelAiAttempt } from '@/lib/ai-attempt-cancellation'
+import {
+  clearStoredAiSession,
+  readStoredAiSession,
+} from '@/lib/ai-session-storage'
 import { clearStoredGuestResult } from '@/lib/guest-result-storage'
 import { clearStoredSpotifyPreview } from '@/lib/spotify-preview-storage'
 import { consumeAppReturnTarget } from '@/lib/app-return-target'
@@ -41,6 +45,8 @@ const USER_SCOPED_QUERY_KEYS = [
   ['playback-devices'],
   [AI_SESSION_QUERY_KEY],
 ] as const
+
+const AI_CANCEL_BEFORE_LOGOUT_TIMEOUT_MS = 3_000
 
 export function AppShell() {
   const { user, reconnectRequired, login, logout, deleteAccount, refresh } =
@@ -92,9 +98,14 @@ export function AppShell() {
   }
 
   async function logOut() {
+    const abandonedAiSession = readStoredAiSession()
     cancelActiveGenerations()
     void navigate(APP_HOME_PATH, { replace: true, state: null })
     try {
+      // The cancel request needs the session cookie that logout clears.
+      await cancelAiAttempt(abandonedAiSession, {
+        signal: AbortSignal.timeout(AI_CANCEL_BEFORE_LOGOUT_TIMEOUT_MS),
+      })
       await logout()
     } finally {
       forgetUserScopedQueries()

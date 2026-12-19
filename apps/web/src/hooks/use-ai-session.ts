@@ -32,6 +32,7 @@ import {
   type TrackCuration,
 } from "@/components/playlist/track-curation";
 import { publishAiPlaylist } from "@/lib/ai-publish";
+import { cancelAiAttempt } from "@/lib/ai-attempt-cancellation";
 import {
   clearStoredAiSession,
   readStoredAiSession,
@@ -126,6 +127,7 @@ type GenerationRun = {
   access: AiSessionAccess;
   epoch: number;
   signal: AbortSignal;
+  attemptId: string;
 };
 
 function aiSessionQueryKey(sessionId: string | null) {
@@ -295,6 +297,16 @@ export function useAiSession() {
     useGenerationStore.getState().cancelActive();
   }, []);
 
+  const forgetAttempt = useCallback(
+    (finishedSessionId: string) => {
+      const current = readStoredAiSession();
+      if (current?.sessionId === finishedSessionId && current.attemptId) {
+        remember({ ...current, attemptId: null });
+      }
+    },
+    [remember],
+  );
+
   const expire = useCallback(
     (error: unknown, expiredSessionId: string) => {
       queryClient.removeQueries({
@@ -358,6 +370,7 @@ export function useAiSession() {
   const generation = useMutation({
     mutationFn: (run: GenerationRun) =>
       api.generateAiPlaylist(run.access, {
+        attemptId: run.attemptId,
         signal: run.signal,
         onProgress: (next) => {
           if (isCurrentGeneration(run.epoch)) {
@@ -379,6 +392,7 @@ export function useAiSession() {
     },
     onSuccess: (result, run) => {
       useGenerationStore.getState().finish(run.epoch);
+      forgetAttempt(run.access.sessionId);
       queryClient.setQueryData(
         aiSessionQueryKey(run.access.sessionId),
         generatedState(result),
@@ -452,11 +466,14 @@ export function useAiSession() {
     mutationFn: ({
       access: target,
       input,
+      attemptId,
     }: {
       access: AiSessionAccess;
       input: CreateAiRefinementRequest;
-    }) => api.refineAiPlaylist(target, input),
+      attemptId: string;
+    }) => api.refineAiPlaylist(target, input, attemptId),
     onSuccess: (result) => {
+      forgetAttempt(result.sessionId);
       queryClient.setQueryData<AiSessionState>(
         aiSessionQueryKey(result.sessionId),
         (current) =>
@@ -624,6 +641,7 @@ export function useAiSession() {
     if (generation.isPending) {
       cancelStream();
     }
+    void cancelAiAttempt(stored);
     generation.reset();
     publication.reset();
     refinement.reset();
@@ -654,11 +672,13 @@ export function useAiSession() {
   }
 
   function generate() {
-    if (generation.isPending || !access) {
+    if (generation.isPending || !access || !stored) {
       return;
     }
     const { epoch, signal } = useGenerationStore.getState().start();
-    generation.mutate({ access, epoch, signal });
+    const attemptId = crypto.randomUUID();
+    remember({ ...stored, attemptId });
+    generation.mutate({ access, epoch, signal, attemptId });
   }
 
   function checkStatus() {
@@ -684,14 +704,16 @@ export function useAiSession() {
   }
 
   function refine(input: CreateAiRefinementRequest) {
-    if (refinementBusy.current || !access || session?.refinement) {
+    if (refinementBusy.current || !access || !stored || session?.refinement) {
       return;
     }
     refinementBusy.current = true;
     refinement.reset();
     settlement.reset();
     setRefinementSettlement(null);
-    refinement.mutate({ access, input });
+    const attemptId = crypto.randomUUID();
+    remember({ ...stored, attemptId });
+    refinement.mutate({ access, input, attemptId });
   }
 
   function settleRefinement(action: AiRefinementSettlement) {

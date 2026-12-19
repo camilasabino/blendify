@@ -19,6 +19,7 @@ import {
   acceptsNdjson,
   writeNdjsonGeneration,
 } from '@/presentation/http/ndjson-generation';
+import { cancelOnClientDisconnect } from '@/presentation/http/client-disconnect';
 import { RateLimit } from '@/presentation/request-limits/rate-limit.guard';
 import { LimitGenerationConcurrency } from '@/presentation/request-limits/generation-concurrency.interceptor';
 import { GuestTransferGate } from '@/presentation/guards/guest-transfer.gate';
@@ -61,17 +62,19 @@ export class GenerationController {
     return this.respond(body, req, res);
   }
 
-  private async respond(
+  private respond(
     request: PlaylistGenerationRequest,
     req: Request,
     res: Response,
   ): Promise<GeneratedPlaylistDto | void> {
-    if (!acceptsNdjson(req)) {
-      return this.generate(request);
-    }
-    await writeNdjsonGeneration(res, (onProgress) =>
-      this.generate(request, onProgress),
-    );
+    return cancelOnClientDisconnect(res, async () => {
+      if (!acceptsNdjson(req)) {
+        return this.generate(request);
+      }
+      await writeNdjsonGeneration(res, (onProgress) =>
+        this.generate(request, onProgress),
+      );
+    });
   }
 
   private async generate(

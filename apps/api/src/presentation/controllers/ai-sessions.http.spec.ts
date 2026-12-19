@@ -27,11 +27,13 @@ import {
   AI_SESSION_KEY_HEADER,
   aiSessionId,
 } from '@/application/services/ai-session-credential';
+import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import { AnswerAiClarificationUseCase } from '@/application/use-cases/answer-ai-clarification.use-case';
 import { ApplyAiRefinementUseCase } from '@/application/use-cases/apply-ai-refinement.use-case';
 import { DismissAiRefinementUseCase } from '@/application/use-cases/dismiss-ai-refinement.use-case';
+import { CancelAiAttemptUseCase } from '@/application/use-cases/cancel-ai-attempt.use-case';
 import { CreateAiSessionUseCase } from '@/application/use-cases/create-ai-session.use-case';
 import { GenerateAiPlaylistUseCase } from '@/application/use-cases/generate-ai-playlist.use-case';
 import { GetAiSessionUseCase } from '@/application/use-cases/get-ai-session.use-case';
@@ -518,6 +520,8 @@ async function createApp(
       { provide: DISCOVERY_CATALOG, useValue: world.discovery },
       { provide: GeneratePlaylistUseCase, useValue: world.generator },
       CreateAiSessionUseCase,
+      AiAttemptRegistry,
+      CancelAiAttemptUseCase,
       AnswerAiClarificationUseCase,
       AiIntentResolver,
       GenerateAiPlaylistUseCase,
@@ -3911,6 +3915,60 @@ describe('Create with AI sessions over HTTP', () => {
         }),
       ]);
       expectNoSentinel(logs());
+    });
+  });
+
+  describe('attempt cancellation', () => {
+    const ATTEMPT = '0b7b6f0e-7b0a-4e0a-9f2e-000000000001';
+
+    async function sessionKeyOf(cookie?: string): Promise<string> {
+      const created = await createSession(undefined, cookie).expect(201);
+      return (created.body as AiSessionCreatedDto).accessKey;
+    }
+
+    function cancel(sessionKey: string, body: object, cookie?: string) {
+      const req = request(server())
+        .post(sessionRoute(sessionKey, '/cancel'))
+        .set(AI_SESSION_KEY_HEADER, sessionKey)
+        .set('Origin', FRONTEND)
+        .send(body);
+      return cookie ? req.set('Cookie', cookie) : req;
+    }
+
+    it('cancels an attempt idempotently, before it even starts', async () => {
+      useWorkingProviders();
+      const sessionKey = await sessionKeyOf();
+
+      await cancel(sessionKey, { attemptId: ATTEMPT }).expect(204);
+      await cancel(sessionKey, { attemptId: ATTEMPT }).expect(204);
+      const refused = await generate(sessionKey)
+        .query({ attemptId: ATTEMPT })
+        .expect(409);
+
+      expect(refused.body).toMatchObject({ code: 'AI_GENERATION_SUPERSEDED' });
+      expect(world.generator.execute).not.toHaveBeenCalled();
+      await generate(sessionKey).expect(200);
+    });
+
+    it('requires an attempt id', async () => {
+      const sessionKey = await sessionKeyOf();
+
+      await cancel(sessionKey, {}).expect(400);
+      await cancel(sessionKey, { attemptId: 'not-a-uuid' }).expect(400);
+      await generate(sessionKey).query({ attemptId: 'not-a-uuid' }).expect(400);
+    });
+
+    it('is refused to anyone but the owner of the session', async () => {
+      const owner = await sessionCookie('user-1');
+      const sessionKey = await sessionKeyOf(owner);
+
+      await cancel(sessionKey, { attemptId: ATTEMPT }).expect(404);
+      await cancel(
+        sessionKey,
+        { attemptId: ATTEMPT },
+        await sessionCookie('user-2'),
+      ).expect(404);
+      await cancel(sessionKey, { attemptId: ATTEMPT }, owner).expect(204);
     });
   });
 });
