@@ -1,4 +1,13 @@
 import { normalizeArtistName } from '@/domain/artist/artist-name-match';
+import {
+  backingTrackLabel,
+  mentionsBackingTrack,
+  type BackingTrack,
+} from './backing-track-label';
+import {
+  isLiveAcousticOrRemixLabel,
+  namesAnotherRecording,
+} from './non-latin-variant-label';
 
 const DASH_SEPARATORS = [' - ', ' – ', ' — '] as const;
 const BRACKETS: Record<string, string> = { ')': '(', ']': '[' };
@@ -6,6 +15,7 @@ const UNBRACKETED_FEAT_CREDIT = /\s+(?:feat|ft)\.\s.*$/i;
 const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
 const LATIN_LETTER = /\p{Script=Latin}/u;
 const LATIN_LETTER_OR_NUMBER = /[\p{Script=Latin}\p{N}]/u;
+const LABEL_BOUNDARY = /[()[\]]| [-–—] /;
 
 const VERSION_QUALIFIERS: readonly RegExp[] = [
   /^(?:feat|ft|featuring)\b/,
@@ -22,7 +32,8 @@ const VERSION_QUALIFIERS: readonly RegExp[] = [
 /**
  * Whether a catalog title is the requested song. Beyond equal keys, only a
  * recognized trailing qualifier may be missing from one side: `Help` is
- * `Help - Remastered`, never `Helping Hand` or `Help Me`.
+ * `Help - Remastered`, never `Helping Hand` or `Help Me`. A karaoke or
+ * instrumental take only answers a request for that same kind of take.
  */
 export function trackTitlesMatch(found: string, wanted: string): boolean {
   const foundKey = normalizeArtistName(found);
@@ -31,10 +42,19 @@ export function trackTitlesMatch(found: string, wanted: string): boolean {
     return false;
   }
 
+  if (foundKey === wantedKey) {
+    return true;
+  }
+
+  const foundTake = splitBackingTrack(found.normalize('NFKC').trim());
+  const wantedTake = splitBackingTrack(wanted.normalize('NFKC').trim());
+  const foundBase = normalizeArtistName(foundTake.title);
+  const wantedBase = normalizeArtistName(wantedTake.title);
   return (
-    foundKey === wantedKey ||
-    normalizeArtistName(withoutQualifiers(found)) === wantedKey ||
-    foundKey === normalizeArtistName(withoutQualifiers(wanted))
+    foundTake.backing === wantedTake.backing &&
+    (foundBase === wantedBase ||
+      normalizeArtistName(withoutQualifiers(foundTake.title)) === wantedBase ||
+      foundBase === normalizeArtistName(withoutQualifiers(wantedTake.title)))
   );
 }
 
@@ -57,6 +77,33 @@ export function trackTitlesMayCollide(left: string, right: string): boolean {
   return shorter === longer || longer.startsWith(`${shorter} `);
 }
 
+function splitBackingTrack(title: string): {
+  title: string;
+  backing: BackingTrack | null;
+} {
+  const unchanged = { title, backing: null };
+  const trailing = trailingSegment(title);
+  if (!trailing || !trailing.head) {
+    return unchanged;
+  }
+
+  const backing = backingTrackLabel(trailing.text);
+  if (backing) {
+    return { title: trailing.head, backing };
+  }
+  if (withoutTrailingQualifier(title) !== trailing.head) {
+    return unchanged;
+  }
+
+  const inner = splitBackingTrack(trailing.head);
+  return inner.backing
+    ? {
+        title: inner.title + title.slice(trailing.head.length),
+        backing: inner.backing,
+      }
+    : unchanged;
+}
+
 function withoutQualifiers(title: string): string {
   let current = title.normalize('NFKC').trim();
   for (;;) {
@@ -69,12 +116,16 @@ function withoutQualifiers(title: string): string {
 }
 
 function withoutTrailingQualifier(title: string): string | null {
+  const trailing = trailingSegment(title);
+  if (trailing && mentionsBackingTrack(trailing.text)) {
+    return null;
+  }
+
   const feat = UNBRACKETED_FEAT_CREDIT.exec(title);
-  if (feat && feat.index > 0) {
+  if (feat && feat.index > 0 && !labelsBackingTrack(feat[0])) {
     return title.slice(0, feat.index);
   }
 
-  const trailing = trailingSegment(title);
   if (!trailing || !trailing.head) {
     return null;
   }
@@ -82,6 +133,10 @@ function withoutTrailingQualifier(title: string): string | null {
     isTranslation(trailing.text, trailing.head)
     ? trailing.head
     : null;
+}
+
+function labelsBackingTrack(featTail: string): boolean {
+  return featTail.split(LABEL_BOUNDARY).slice(1).some(mentionsBackingTrack);
 }
 
 function trailingSegment(title: string): { head: string; text: string } | null {
@@ -114,13 +169,17 @@ function isVersionQualifier(text: string): boolean {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
-  return VERSION_QUALIFIERS.some((pattern) => pattern.test(folded));
+  return (
+    VERSION_QUALIFIERS.some((pattern) => pattern.test(folded)) ||
+    isLiveAcousticOrRemixLabel(text)
+  );
 }
 
 function isTranslation(text: string, head: string): boolean {
   return (
     NON_LATIN_LETTER.test(text) &&
     !LATIN_LETTER_OR_NUMBER.test(text) &&
+    !namesAnotherRecording(text) &&
     LATIN_LETTER.test(head)
   );
 }
