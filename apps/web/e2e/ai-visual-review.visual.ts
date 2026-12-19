@@ -14,6 +14,7 @@ import {
   clarificationState,
   failedState,
   generatedState,
+  routeAiAttempt,
   generatingState,
   reviewIntent,
   reviewedState,
@@ -128,7 +129,7 @@ test.describe('Create with AI visual review', () => {
 
   test('05 generating', async ({ page }) => {
     await openReviewedLive(page, reviewedState(unsupportedIntent))
-    await page.route(`${SESSION_URL}/generate`, () => new Promise<void>(() => undefined))
+    await routeAiAttempt(page, 'generate', () => new Promise<void>(() => undefined))
     await page.getByRole('button', { name: 'Create Fuselist' }).click()
     await expect(page.getByRole('heading', { name: 'Melofusing your songs…' })).toBeVisible()
     await capture(page, '05-generating')
@@ -457,7 +458,7 @@ test.describe('Create with AI visual review', () => {
 
     test('31 refining', async ({ page }) => {
       const textarea = await openComposer(page)
-      await page.route(REFINE_URL, () => new Promise<void>(() => undefined))
+      await routeAiAttempt(page, 'refinements', () => new Promise<void>(() => undefined))
       await textarea.fill('Make it less mainstream')
       await page.getByRole('button', { name: 'Preview changes' }).click()
       await expect(page.getByRole('button', { name: 'Fine-tuning…' })).toBeDisabled()
@@ -501,7 +502,7 @@ test.describe('Create with AI visual review', () => {
 
     test('36 needs clarification', async ({ page }) => {
       const textarea = await openComposer(page)
-      await page.route(REFINE_URL, (route) =>
+      await routeAiAttempt(page, 'refinements', (route) =>
         route.fulfill({
           json: refinementResult({
             id: AI_REFINEMENT_ID,
@@ -648,7 +649,7 @@ test.describe('Create with AI visual review', () => {
 
     test('45 refinement request timed out', async ({ page }) => {
       await openRestored(page, generatedState({ withArtwork: true }))
-      await page.route(REFINE_URL, (route) =>
+      await routeAiAttempt(page, 'refinements', (route) =>
         route.fulfill({
           status: 504,
           json: { statusCode: 504, code: 'AI_TIMEOUT', message: 'Timed out' },

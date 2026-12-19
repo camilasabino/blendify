@@ -1,3 +1,4 @@
+import type { Page, Route } from '@playwright/test'
 import type {
   AiClarification,
   AiGenerationFailureDto,
@@ -311,4 +312,29 @@ export function appliedState(
 
 export function refinementResult(refinement: AiRefinementDto) {
   return { sessionId: AI_REVIEW_SESSION_ID, expiresAt: EXPIRES_AT, refinement }
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function aiAttemptUrl(action: 'generate' | 'refinements') {
+  const pathname = `/api/ai/sessions/${AI_REVIEW_SESSION_ID}/${action}`
+  return (url: URL): boolean => {
+    const params = [...url.searchParams]
+    return (
+      url.pathname === pathname &&
+      params.length === 1 &&
+      params[0][0] === 'attemptId' &&
+      UUID_PATTERN.test(params[0][1])
+    )
+  }
+}
+
+export async function routeAiAttempt(
+  page: Page,
+  action: 'generate' | 'refinements',
+  handler: (route: Route) => unknown,
+): Promise<void> {
+  await page.route(aiAttemptUrl(action), (route) =>
+    route.request().method() === 'POST' ? handler(route) : route.fallback(),
+  )
 }

@@ -10,6 +10,7 @@ import {
   AI_REVIEW_PROMPT,
   AI_REVIEW_ACCESS_KEY,
   AI_REVIEW_SESSION_ID,
+  aiAttemptUrl,
   generatedState,
   reviewedState,
 } from './fixtures/ai-sessions'
@@ -71,7 +72,7 @@ async function generateLive(page: Page) {
       },
     }),
   )
-  const stream = mockGenerationStream(page, `${SESSION_URL}/generate`, [
+  const stream = mockGenerationStream(page, aiAttemptUrl('generate'), [
     { type: 'result', playlist: generation(generatedState()) },
   ])
   await page.goto('/create/ai')
