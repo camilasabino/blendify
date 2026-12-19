@@ -5,6 +5,7 @@ import {
 } from '@/domain/artist/artist-name-match';
 import type { Artist } from '@/domain/artist/artist.entity';
 import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';
+import { searchArtistIdentity } from './artist-search-metrics';
 
 const JUNK_ARTIST_NAMES = new Set([
   'various artists',
@@ -52,11 +53,18 @@ export class CatalogArtistIdentity {
   }
 
   private async search(name: string): Promise<Artist[]> {
-    const artists = await this.provider.searchArtists(
+    const { candidates } = await searchArtistIdentity(
       name,
-      ARTIST_IDENTITY_SEARCH_WINDOW,
+      async () => {
+        const artists = await this.provider.searchArtists(
+          name,
+          ARTIST_IDENTITY_SEARCH_WINDOW,
+        );
+        return artists.filter((artist) => !isJunkArtist(artist));
+      },
+      pickUnambiguousArtist,
     );
-    return artists.filter((artist) => !isJunkArtist(artist));
+    return candidates;
   }
 }
 

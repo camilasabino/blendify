@@ -49,7 +49,10 @@ import {
 } from '@/application/services/ai-session-access';
 import { describeAiGenerationFailure } from '@/application/services/ai-generation-failure';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
-import { measureGeneration } from '@/application/services/generation-metrics';
+import {
+  measureGeneration,
+  recordDeliveredTracks,
+} from '@/application/services/generation-metrics';
 import {
   isGenerationCancelled,
   runCancellable,
@@ -234,6 +237,7 @@ export class GenerateAiPlaylistUseCase {
         targetDurationMinutes: plan.targetDurationMinutes,
       }),
     );
+    recordDeliveredTracks(playlist.tracks);
     const durationMs = totalDurationMs(playlist.tracks);
     return {
       playlist: toGeneratedPlaylistPreview(playlist),

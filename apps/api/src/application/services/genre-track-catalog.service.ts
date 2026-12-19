@@ -55,6 +55,7 @@ import {
 } from '@/domain/selection-filters/track-selection-filters';
 import { ArtistFilterQualifier } from './artist-filter-qualifier';
 import { CatalogArtistIdentity } from './catalog-artist-identity';
+import { asFallback } from './generation-metrics';
 import { ArtistTagLookup } from './artist-tag-lookup';
 import { RegionalGenreArtistPool } from './regional-genre-artist-pool';
 
@@ -245,12 +246,14 @@ export class GenreTrackCatalogService {
     let coverUrl: string | undefined;
     if (!pool.isFull) {
       this.quota.assertAvailable();
-      coverUrl = await this.resolveSeedArtistTracks(
-        provider,
-        identity,
-        genre,
-        pool,
-        regionalArtists ?? vocalQualifier,
+      coverUrl = await asFallback('genre_seed_artists', () =>
+        this.resolveSeedArtistTracks(
+          provider,
+          identity,
+          genre,
+          pool,
+          regionalArtists ?? vocalQualifier,
+        ),
       );
       onMatched();
     }

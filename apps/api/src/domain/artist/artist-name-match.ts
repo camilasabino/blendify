@@ -101,6 +101,34 @@ export function pickSuggestedArtist(
   );
 }
 
+export type ArtistRejectionCause =
+  | 'no_results'
+  | 'homonyms'
+  | 'alias_only'
+  | 'script_mismatch'
+  | 'name_mismatch';
+
+export function artistRejectionCause(
+  query: string,
+  candidateNames: readonly string[],
+): ArtistRejectionCause {
+  if (candidateNames.length === 0) {
+    return 'no_results';
+  }
+  if (candidateNames.some((name) => artistNamesMatch(name, query))) {
+    return 'homonyms';
+  }
+  if (candidateNames.some((name) => isArtistAlias(query, name))) {
+    return 'alias_only';
+  }
+  const queryIsLatin = !NON_LATIN_LETTER.test(query);
+  return candidateNames.every(
+    (name) => !NON_LATIN_LETTER.test(name) !== queryIsLatin,
+  )
+    ? 'script_mismatch'
+    : 'name_mismatch';
+}
+
 function onlyArtist(matches: readonly Artist[]): Artist | undefined {
   const ids = new Set(matches.map((candidate) => candidate.id.getValue()));
   return ids.size === 1 ? matches[0] : undefined;

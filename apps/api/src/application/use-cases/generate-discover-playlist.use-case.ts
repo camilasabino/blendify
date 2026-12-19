@@ -84,8 +84,11 @@ import {
 } from '@/application/dto/generate-discover-playlist.dto';
 import { ARTIST_MIX_WORK_POLICY } from './artist-mix-work-policy';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
+import { searchArtistIdentity } from '@/application/services/artist-search-metrics';
 import { CatalogArtistIdentity } from '@/application/services/catalog-artist-identity';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
+import { asFallback } from '@/application/services/generation-metrics';
+import type { FallbackName } from '@/application/services/generation-spend';
 import {
   GenerationProgressTracker,
   type ProgressReporter,
@@ -116,6 +119,7 @@ type SimilarTrackRef = {
   artistName: string;
   playcount?: number;
   artist?: DiscoveryArtistIdentity;
+  fallback?: FallbackName;
 };
 
 @Injectable()
@@ -753,11 +757,11 @@ export class GenerateDiscoverPlaylistUseCase {
         continue;
       }
       const name = candidate.name;
-      const matches = await catalog.searchArtists(
+      const { match: best } = await searchArtistIdentity(
         name,
-        ARTIST_IDENTITY_SEARCH_WINDOW,
+        () => catalog.searchArtists(name, ARTIST_IDENTITY_SEARCH_WINDOW),
+        pickUnambiguousArtist,
       );
-      const best = pickUnambiguousArtist(name, matches);
       if (!best) {
         continue;
       }
@@ -822,11 +826,13 @@ export class GenerateDiscoverPlaylistUseCase {
         list,
         'seed_artist_top_tracks',
         async () => {
-          const top = await this.discoveryCatalog.getTopTracksForArtist(
-            { name: seedArtist },
-            Math.min(
-              DISCOVER_FALLBACK_TOP_TRACKS_MAX,
-              Math.max(limit, DISCOVER_FALLBACK_TOP_TRACKS_MIN),
+          const top = await asFallback('seed_artist_top_tracks', () =>
+            this.discoveryCatalog.getTopTracksForArtist(
+              { name: seedArtist },
+              Math.min(
+                DISCOVER_FALLBACK_TOP_TRACKS_MAX,
+                Math.max(limit, DISCOVER_FALLBACK_TOP_TRACKS_MIN),
+              ),
             ),
           );
           list.push(
@@ -834,6 +840,7 @@ export class GenerateDiscoverPlaylistUseCase {
               name: t.trackName,
               artistName: t.artistName,
               playcount: t.playcount,
+              fallback: 'seed_artist_top_tracks',
             })),
           );
         },
@@ -909,7 +916,16 @@ export class GenerateDiscoverPlaylistUseCase {
     }
   }
 
-  private async pushSimilarArtistTracks(
+  private pushSimilarArtistTracks(
+    list: SimilarTrackCandidateList,
+    seedArtist: string,
+  ): Promise<SimilarTrackRef[]> {
+    return asFallback('similar_artists', () =>
+      this.loadSimilarArtistTracks(list, seedArtist),
+    );
+  }
+
+  private async loadSimilarArtistTracks(
     list: SimilarTrackCandidateList,
     seedArtist: string,
   ): Promise<SimilarTrackRef[]> {
@@ -934,6 +950,7 @@ export class GenerateDiscoverPlaylistUseCase {
             artistName: t.artistName || artist.name,
             playcount: t.playcount,
             artist: { name: artist.name, mbid: artist.mbid },
+            fallback: 'similar_artists',
           })),
         ),
       );
@@ -977,21 +994,21 @@ export class GenerateDiscoverPlaylistUseCase {
       ) {
         continue;
       }
-      const scope = await candidateArtistScopeOf(
-        options.identity,
-        candidate,
-        options.artistId,
+      const scope = await asFallback(candidate.fallback, () =>
+        candidateArtistScopeOf(options.identity, candidate, options.artistId),
       );
       if (scope === null) {
         continue;
       }
 
       attempted += 1;
-      const track = scope
-        ? await catalog.resolveTrack(candidate.artistName, candidate.name, {
-            artistId: scope,
-          })
-        : await catalog.resolveTrack(candidate.artistName, candidate.name);
+      const track = await asFallback(candidate.fallback, () =>
+        scope
+          ? catalog.resolveTrack(candidate.artistName, candidate.name, {
+              artistId: scope,
+            })
+          : catalog.resolveTrack(candidate.artistName, candidate.name),
+      );
       if (!track) {
         options.onMatched?.(counted);
         continue;
@@ -1088,6 +1105,7 @@ class SimilarTrackCandidateList {
         artistName,
         playcount: item.playcount,
         artist: item.artist,
+        fallback: item.fallback,
       };
       this.items.push(candidate);
       added.push(candidate);

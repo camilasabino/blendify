@@ -53,7 +53,10 @@ import {
   toGeneratedPlaylistPreview,
 } from '@/application/dto/playlist-response.dto';
 import { buildAiExecutionPlan } from '@/application/services/ai-execution-plan';
-import { measureGeneration } from '@/application/services/generation-metrics';
+import {
+  measureGeneration,
+  recordDeliveredTracks,
+} from '@/application/services/generation-metrics';
 import { describeAiGenerationFailure } from '@/application/services/ai-generation-failure';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import { ArtistFilterQualifier } from '@/application/services/artist-filter-qualifier';
@@ -230,6 +233,7 @@ export class AiRefinementCandidateBuilder {
       });
     }
 
+    recordDeliveredTracks(assembly.tracks);
     return {
       status: 'candidate',
       strategy: strategy.kind,

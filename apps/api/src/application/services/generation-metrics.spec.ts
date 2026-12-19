@@ -1,6 +1,9 @@
 import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import axios, { type AxiosAdapter, type AxiosResponse } from 'axios';
+import { Track } from '@/domain/track/track.entity';
+import { ArtistId } from '@/domain/value-objects/artist-id.vo';
+import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import type { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import {
@@ -15,7 +18,13 @@ import { SpotifyCatalogClient } from '@/infrastructure/spotify/spotify-catalog.c
 import { __resetSpotifyRateLimitForTests } from '@/infrastructure/spotify/spotify-rate-limit';
 import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
 import { runCancellable } from './generation-cancellation';
-import { measureGeneration, recordProviderRequest } from './generation-metrics';
+import { CatalogArtistIdentity } from './catalog-artist-identity';
+import {
+  asFallback,
+  measureGeneration,
+  recordDeliveredTracks,
+  recordProviderRequest,
+} from './generation-metrics';
 import { runWithRequestId } from './request-correlation';
 
 type Reply = { status: number; data?: unknown; headers?: object };
@@ -27,6 +36,39 @@ const idle = {
   cacheMisses: 0,
   errors: {},
 };
+const idleSpotify = { ...idle, operations: {} };
+const noResolutions = { artist: {}, track: {} };
+
+function operation(counters: {
+  requests?: number;
+  contributed?: number;
+  cacheHits?: number;
+  cacheMisses?: number;
+}) {
+  return {
+    requests: 0,
+    contributed: 0,
+    cacheHits: 0,
+    cacheMisses: 0,
+    ...counters,
+  };
+}
+
+function deliver(...ids: string[]): void {
+  recordDeliveredTracks(
+    ids.map((id) =>
+      Track.create({
+        id: TrackId.create(id),
+        name: 'Delivered',
+        artistId: ArtistId.create('delivered-artist'),
+        artistName: 'Delivered',
+        durationMs: 1_000,
+        popularity: 0,
+        uri: `spotify:track:${id}`,
+      }),
+    ),
+  );
+}
 
 let lines: string[];
 
@@ -129,8 +171,11 @@ describe('measureGeneration', () => {
         kind: 'genre_mix',
         outcome: 'success',
         durationMs: 2_500,
-        spotify: idle,
+        spotify: idleSpotify,
         lastfm: idle,
+        resolutions: noResolutions,
+        fallbacks: {},
+        tracksDelivered: 0,
       },
     ]);
   });
@@ -200,7 +245,7 @@ describe('measureGeneration', () => {
     expect(metrics()).toEqual([
       expect.objectContaining({
         kind: 'ai_generation',
-        spotify: { ...idle, requests: 1 },
+        spotify: { ...idleSpotify, requests: 1 },
       }),
     ]);
   });
@@ -226,12 +271,12 @@ describe('measureGeneration', () => {
     expect(metrics()).toEqual([
       expect.objectContaining({
         kind: 'genre_mix',
-        spotify: idle,
+        spotify: idleSpotify,
         lastfm: { ...idle, requests: 1 },
       }),
       expect.objectContaining({
         kind: 'artist_mix',
-        spotify: { ...idle, requests: 2 },
+        spotify: { ...idleSpotify, requests: 2 },
         lastfm: idle,
       }),
     ]);
@@ -266,6 +311,175 @@ describe('Spotify instrumentation', () => {
     data: { tracks: { items: [] } },
   };
 
+  const trackItem = (id: string, name: string, artist: string) => ({
+    id,
+    name,
+    uri: `spotify:track:${id}`,
+    duration_ms: 1_000,
+    artists: [{ id: `artist-${artist}`, name: artist }],
+    album: { images: [] },
+  });
+  it.each([
+    ['no_results', []],
+    ['homonyms', ['Duffy', 'Duffy']],
+    ['name_mismatch', ['Stephen Duffy']],
+    ['script_mismatch', ['\u30c0\u30d5\u30a3\u30fc']],
+  ])(
+    'counts a paid artist search rejected as %s once, not from cache',
+    async (cause, names) => {
+      const items = names.map((name, index) => ({ id: `id-${index}`, name }));
+      const catalog = catalogWith([
+        { status: 200, data: { artists: { items } } },
+      ]);
+      const resolveTwice = async () => {
+        const identity = new CatalogArtistIdentity(catalog, 5);
+        await identity.resolveCreditedArtist('Duffy');
+        await identity.resolveCreditedArtist('Duffy');
+      };
+
+      await measureGeneration('discover_artist', resolveTwice);
+      await measureGeneration('discover_artist', resolveTwice);
+
+      expect(metrics()).toEqual([
+        expect.objectContaining({
+          resolutions: { artist: { [cause]: 1 }, track: {} },
+        }),
+        expect.objectContaining({ resolutions: noResolutions }),
+      ]);
+      expect(lines.join('\n')).not.toContain('Duffy');
+    },
+  );
+
+  it.each<[string, object[], string | undefined]>([
+    ['no_results', [], undefined],
+    ['artist_mismatch', [trackItem('1', 'Mercy', 'Adele')], undefined],
+    ['title_mismatch', [trackItem('1', 'Stepping', 'Duffy')], undefined],
+    ['artist_id_mismatch', [trackItem('1', 'Mercy', 'Duffy')], 'other-id'],
+  ])(
+    'counts an unresolved track as %s once, not from cache',
+    async (cause, items, artistId) => {
+      const catalog = catalogWith([
+        { status: 200, data: { tracks: { items } } },
+      ]);
+      const resolve = () =>
+        catalog.resolveTrack('Duffy', 'Mercy', { artistId });
+
+      await measureGeneration('artist_mix', resolve);
+      await measureGeneration('artist_mix', resolve);
+
+      expect(metrics()).toEqual([
+        expect.objectContaining({
+          resolutions: { artist: {}, track: { [cause]: 1 } },
+        }),
+        expect.objectContaining({ resolutions: noResolutions }),
+      ]);
+      expect(lines.join('\n')).not.toMatch(/Duffy|Mercy|Adele|Stepping/);
+    },
+  );
+
+  const searchReply = (items: object[]) => ({
+    status: 200,
+    data: { tracks: { items } },
+  });
+  const mercy = searchReply([trackItem('1', 'Mercy', 'Duffy')]);
+
+  it('separates calls that delivered a track from calls that delivered none', async () => {
+    const catalog = catalogWith([
+      mercy,
+      searchReply([trackItem('2', 'Stepping Stone', 'Duffy')]),
+    ]);
+
+    await measureGeneration('artist_mix', async () => {
+      await catalog.resolveTrack('Duffy', 'Mercy');
+      await catalog.resolveTrack('Duffy', 'Stepping Stone');
+      deliver('1');
+    });
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({
+        tracksDelivered: 1,
+        resolutions: { artist: {}, track: { resolved: 2 } },
+        spotify: expect.objectContaining({
+          operations: {
+            resolveTrack: operation({
+              requests: 2,
+              contributed: 1,
+              cacheMisses: 2,
+            }),
+          },
+        }) as object,
+      }),
+    ]);
+  });
+
+  it('credits no call for a track the cache already had', async () => {
+    const catalog = catalogWith([mercy, mercy]);
+    await catalog.resolveTrack('Duffy', 'Mercy');
+
+    await measureGeneration('artist_mix', async () => {
+      await catalog.resolveTrack('Duffy', 'Mercy');
+      await catalog.searchTracks('Duffy');
+      deliver('1');
+    });
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({
+        spotify: expect.objectContaining({
+          operations: {
+            resolveTrack: operation({ cacheHits: 1 }),
+            searchTracks: operation({ requests: 1, cacheMisses: 1 }),
+          },
+        }) as object,
+      }),
+    ]);
+  });
+
+  it('counts no contribution for a failed generation', async () => {
+    const catalog = catalogWith([mercy]);
+
+    await measureGeneration('artist_mix', async () => {
+      await catalog.resolveTrack('Duffy', 'Mercy');
+      deliver('1');
+      throw new Error('after matching');
+    }).catch(() => undefined);
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({
+        tracksDelivered: 0,
+        spotify: expect.objectContaining({
+          operations: {
+            resolveTrack: operation({ requests: 1, cacheMisses: 1 }),
+          },
+        }) as object,
+      }),
+    ]);
+  });
+
+  it('attributes the requests made inside a fallback to it', async () => {
+    const catalog = catalogWith([mercy, searchReply([])]);
+
+    await measureGeneration('genre_mix', async () => {
+      await asFallback('genre_seed_artists', async () => {
+        recordProviderRequest('lastfm');
+        await catalog.searchTracks('Duffy');
+      });
+      await catalog.searchTracks('outside');
+      deliver('1');
+    });
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({
+        fallbacks: {
+          genre_seed_artists: {
+            spotifyRequests: 1,
+            contributed: 1,
+            lastfmRequests: 1,
+          },
+        },
+      }),
+    ]);
+  });
+
   it('counts a request and a cache miss, then a cache hit without a request', async () => {
     const catalog = catalogWith([found]);
 
@@ -278,9 +492,22 @@ describe('Spotify instrumentation', () => {
 
     expect(metrics()).toEqual([
       expect.objectContaining({
-        spotify: { ...idle, requests: 1, cacheMisses: 1 },
+        spotify: {
+          ...idle,
+          requests: 1,
+          cacheMisses: 1,
+          operations: {
+            searchTracks: operation({ requests: 1, cacheMisses: 1 }),
+          },
+        },
       }),
-      expect.objectContaining({ spotify: { ...idle, cacheHits: 1 } }),
+      expect.objectContaining({
+        spotify: {
+          ...idle,
+          cacheHits: 1,
+          operations: { searchTracks: operation({ cacheHits: 1 }) },
+        },
+      }),
     ]);
   });
 
@@ -298,6 +525,9 @@ describe('Spotify instrumentation', () => {
           retries: 1,
           cacheMisses: 1,
           errors: { '503': 1 },
+          operations: {
+            searchTracks: operation({ requests: 2, cacheMisses: 1 }),
+          },
         },
       }),
     ]);
@@ -316,6 +546,9 @@ describe('Spotify instrumentation', () => {
           retries: 1,
           cacheMisses: 1,
           errors: { '401': 1 },
+          operations: {
+            searchTracks: operation({ requests: 2, cacheMisses: 1 }),
+          },
         },
       }),
     ]);
@@ -337,12 +570,25 @@ describe('Spotify instrumentation', () => {
       expect.objectContaining({
         outcome: 'failure',
         errorCode: 'SPOTIFY_RATE_LIMITED',
-        spotify: { ...idle, requests: 1, cacheMisses: 1, errors: { '429': 1 } },
+        spotify: {
+          ...idle,
+          requests: 1,
+          cacheMisses: 1,
+          errors: { '429': 1 },
+          operations: {
+            searchTracks: operation({ requests: 1, cacheMisses: 1 }),
+          },
+        },
       }),
       expect.objectContaining({
         outcome: 'failure',
         errorCode: 'SPOTIFY_RATE_LIMITED',
-        spotify: { ...idle, cacheMisses: 1, errors: { local_cooldown: 1 } },
+        spotify: {
+          ...idle,
+          cacheMisses: 1,
+          errors: { local_cooldown: 1 },
+          operations: { searchTracks: operation({ cacheMisses: 1 }) },
+        },
       }),
     ]);
   });
