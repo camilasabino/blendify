@@ -15,6 +15,7 @@ import {
   type SpotifyPreviewRepositoryPort,
 } from '@/domain/repositories/spotify-preview.repository.port';
 import { toTrackResponse } from '@/application/dto/playlist-response.dto';
+import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
 import { toSpotifyPreviewResponse } from '@/application/dto/spotify-preview-response.dto';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import { logPreviewCreated } from '@/application/services/spotify-preview-observability';
@@ -61,6 +62,7 @@ export class CreateSpotifyPreviewUseCase {
     );
     assertWithinSizeCap(preview);
 
+    throwIfGenerationCancelled();
     await this.previews.create(preview, SPOTIFY_PREVIEW_TTL_MS);
     logPreviewCreated({
       kind: generated.generation.kind,

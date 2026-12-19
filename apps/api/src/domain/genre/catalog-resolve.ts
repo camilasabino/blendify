@@ -6,6 +6,7 @@ import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
 import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
+import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
 
 /** Serial resolves — Dev Mode cannot sustain parallel search bursts. */
 const DEFAULT_CONCURRENCY = 1;
@@ -25,7 +26,8 @@ export function isFatalCatalogError(error: unknown): boolean {
   return (
     error instanceof CatalogUnavailableError ||
     isSpotifyQuotaError(error) ||
-    isDiscoveryHalt(error)
+    isDiscoveryHalt(error) ||
+    error instanceof GenerationCancelledError
   );
 }
 

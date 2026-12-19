@@ -12,6 +12,7 @@ import {
   generatedState,
   pendingState,
   refinementResult,
+  routeAiAttempt,
   settingsOnlyRefinement,
 } from './fixtures/ai-sessions'
 
@@ -51,7 +52,7 @@ async function routeRefinements(
   server: ServerSession,
   next: () => AiRefinementDto,
 ) {
-  await page.route(REFINE_URL, (route) => {
+  await routeAiAttempt(page, 'refinements', (route) => {
     if (server.state.refinement) {
       return route.fulfill({
         status: 409,

@@ -19,6 +19,8 @@ export type StoredAiSession = Readonly<{
   playlistTitle: string | null
   removedPositions: readonly number[]
   curatedResult: string | null
+  /** The generation or refinement that may still be running on the server. */
+  attemptId?: string | null
   homeNotice?: AiHomeNotice | null
 }>
 
@@ -63,9 +65,11 @@ function isStoredHomeNotice(value: unknown): value is StoredHomeNotice {
 
 type StoredAiCredentials = Omit<
   StoredAiSession,
-  'homeNotice' | 'removedPositions' | 'curatedResult'
+  'homeNotice' | 'removedPositions' | 'curatedResult' | 'attemptId'
 > &
-  Partial<Pick<StoredAiSession, 'removedPositions' | 'curatedResult'>>
+  Partial<
+    Pick<StoredAiSession, 'removedPositions' | 'curatedResult' | 'attemptId'>
+  >
 
 function isStoredAiSession(value: unknown): value is StoredAiCredentials {
   if (!isRecord(value)) {
@@ -79,6 +83,7 @@ function isStoredAiSession(value: unknown): value is StoredAiCredentials {
     value.accessKey.length > 0 &&
     typeof value.prompt === 'string' &&
     (value.playlistTitle === null || typeof value.playlistTitle === 'string') &&
+    (value.attemptId === undefined || typeof value.attemptId === 'string') &&
     (value.removedPositions === undefined ||
       RemovedPositionsSchema.safeParse(value.removedPositions).success) &&
     (value.curatedResult === undefined ||
@@ -152,6 +157,7 @@ export function readStoredAiSession(): StoredAiSession | null {
         playlistTitle: parsed.playlistTitle,
         removedPositions: parsed.removedPositions ?? [],
         curatedResult: parsed.curatedResult ?? null,
+        ...(parsed.attemptId ? { attemptId: parsed.attemptId } : {}),
       })
     }
     clearStoredAiSession()
@@ -171,6 +177,7 @@ export function writeStoredAiSession(session: StoredAiSession): void {
       playlistTitle: session.playlistTitle,
       removedPositions: session.removedPositions,
       curatedResult: session.curatedResult,
+      ...(session.attemptId ? { attemptId: session.attemptId } : {}),
     }
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(credentials))
     if (session.homeNotice !== undefined) {

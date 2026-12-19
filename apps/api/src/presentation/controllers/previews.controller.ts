@@ -33,6 +33,7 @@ import {
   acceptsNdjson,
   writeNdjsonGeneration,
 } from '@/presentation/http/ndjson-generation';
+import { cancelOnClientDisconnect } from '@/presentation/http/client-disconnect';
 import { ZodValidationPipe } from '@/presentation/pipes/zod-validation.pipe';
 import { LimitGenerationConcurrency } from '@/presentation/request-limits/generation-concurrency.interceptor';
 import { RateLimit } from '@/presentation/request-limits/rate-limit.guard';
@@ -110,18 +111,20 @@ export class PreviewsController {
     });
   }
 
-  private async respond(
+  private respond(
     userId: string,
     request: MixRequest | DiscoverRequest,
     req: Request,
     res: Response,
   ): Promise<SpotifyPreviewDto | void> {
-    if (!acceptsNdjson(req)) {
-      return this.generate(userId, request);
-    }
-    await writeNdjsonGeneration(res, (onProgress) =>
-      this.generate(userId, request, onProgress),
-    );
+    return cancelOnClientDisconnect(res, async () => {
+      if (!acceptsNdjson(req)) {
+        return this.generate(userId, request);
+      }
+      await writeNdjsonGeneration(res, (onProgress) =>
+        this.generate(userId, request, onProgress),
+      );
+    });
   }
 
   private generate(

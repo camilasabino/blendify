@@ -1,5 +1,10 @@
 import { Logger } from '@nestjs/common';
 import type Redis from 'ioredis';
+import {
+  throwIfGenerationCancelled,
+  unlessCancelled,
+} from '@/application/services/generation-cancellation';
+import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
 import type { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { RedisLastFmBudgetStore } from './lastfm-budget.redis-store';
 import {
@@ -45,6 +50,8 @@ export type LastFmAdmission =
       reason: 'local_budget' | 'local_cooldown' | 'coordination_unavailable';
       retryAfterSeconds: number | null;
     };
+
+type RefusedDecision = Exclude<LastFmBudgetDecision, { outcome: 'admitted' }>;
 
 export type LastFmBudgetCounters = {
   requests: number;
@@ -92,19 +99,27 @@ export class LastFmRequestBudget {
   }
 
   async acquire(): Promise<LastFmAdmission> {
-    const decision = await this.admit();
+    throwIfGenerationCancelled();
+    const monthKey = this.monthKey();
+    const decision = await this.admit(monthKey);
     if (decision.outcome !== 'admitted') {
       return this.rejection(decision);
     }
     this.alertOnMonthUsage(decision.monthCount);
 
-    if (decision.waitMs > 0) {
-      this.counters.burstWaits += 1;
-      await this.clock.sleep(decision.waitMs);
-      const refused = await this.refusedWhileWaiting();
+    try {
+      const refused = await this.waitForSlot(decision.waitMs);
       if (refused) {
         return this.rejection(refused);
       }
+      throwIfGenerationCancelled();
+    } catch (error) {
+      if (error instanceof GenerationCancelledError) {
+        await this.apply((store) =>
+          store.release(monthKey, decision.reservationId),
+        );
+      }
+      throw error;
     }
 
     this.counters.requests += 1;
@@ -112,8 +127,9 @@ export class LastFmRequestBudget {
   }
 
   /** Waits on the same clock the budget measures with. */
-  pause(ms: number): Promise<void> {
-    return this.clock.sleep(ms);
+  async pause(ms: number): Promise<void> {
+    throwIfGenerationCancelled();
+    await unlessCancelled(this.clock.sleep(ms));
   }
 
   async succeeded(): Promise<void> {
@@ -182,22 +198,30 @@ export class LastFmRequestBudget {
     };
   }
 
-  private async admit(): Promise<LastFmBudgetDecision> {
+  /** Resolves the refusal that began while waiting for the reserved slot. */
+  private async waitForSlot(waitMs: number): Promise<RefusedDecision | null> {
+    if (waitMs <= 0) {
+      return null;
+    }
+    throwIfGenerationCancelled();
+    this.counters.burstWaits += 1;
+    await unlessCancelled(this.clock.sleep(waitMs));
+    return this.refusedWhileWaiting();
+  }
+
+  private async admit(monthKey: string): Promise<LastFmBudgetDecision> {
     const held = this.heldCooldown();
     if (held) {
       return { outcome: 'cooldown', ...held };
     }
     const decision = await this.apply((store) =>
-      store.admit(this.monthKey(), this.limits, MAX_BURST_WAIT_MS),
+      store.admit(monthKey, this.limits, MAX_BURST_WAIT_MS),
     );
     return decision?.value ?? { outcome: 'unavailable' };
   }
 
   /** A cooldown or a Redis outage that began after the slot was reserved. */
-  private async refusedWhileWaiting(): Promise<Exclude<
-    LastFmBudgetDecision,
-    { outcome: 'admitted' }
-  > | null> {
+  private async refusedWhileWaiting(): Promise<RefusedDecision | null> {
     const held = this.heldCooldown();
     if (held) {
       return { outcome: 'cooldown', ...held };
@@ -255,9 +279,7 @@ export class LastFmRequestBudget {
     return this.redis.store;
   }
 
-  private rejection(
-    decision: Exclude<LastFmBudgetDecision, { outcome: 'admitted' }>,
-  ): LastFmAdmission {
+  private rejection(decision: RefusedDecision): LastFmAdmission {
     if (decision.outcome === 'cooldown') {
       this.counters.cooldownRejections += 1;
       return {

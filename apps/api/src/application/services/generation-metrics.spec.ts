@@ -13,6 +13,8 @@ import type { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.se
 import { SpotifyApiClient } from '@/infrastructure/spotify/spotify-api.client';
 import { SpotifyCatalogClient } from '@/infrastructure/spotify/spotify-catalog.client';
 import { __resetSpotifyRateLimitForTests } from '@/infrastructure/spotify/spotify-rate-limit';
+import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
+import { runCancellable } from './generation-cancellation';
 import { measureGeneration, recordProviderRequest } from './generation-metrics';
 import { runWithRequestId } from './request-correlation';
 
@@ -82,6 +84,34 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+describe('metrics of a cancelled generation', () => {
+  beforeEach(() => {
+    lines = [];
+    jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation((line: unknown) => void lines.push(String(line)));
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ['failed', () => Promise.reject(new GenerationCancelledError())],
+    ['returned', () => Promise.resolve('partial')],
+  ])('reports the outcome as cancelled when it %s', async (_label, run) => {
+    const controller = new AbortController();
+    controller.abort();
+
+    await runCancellable(controller.signal, () =>
+      measureGeneration('artist_mix', run),
+    ).catch(() => undefined);
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({ outcome: 'cancelled' }),
+    ]);
+    expect(metrics()[0]).not.toHaveProperty('errorCode');
+  });
 });
 
 describe('measureGeneration', () => {

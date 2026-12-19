@@ -238,7 +238,7 @@ m("R02", "ratelimit", "An HTTP-date Retry-After is honored", RL,
 m("R03", "ratelimit", "Successful Spotify calls keep the minimum gap", RL,
   "const MIN_GAP_MS = 400;", "const MIN_GAP_MS = 0;", RATE)
 m("R04", "ratelimit", "Only one Spotify request is in flight at a time", RL,
-  "    await previous.catch(() => undefined);\n", "", RATE)
+  "      await unlessCancelled(previous.catch(() => undefined));\n", "", RATE)
 m("R05", "ratelimit", "A token-endpoint 429 arms the shared cooldown", SP + "spotify-app-token.provider.ts",
   "      armSpotifyQuotaCooldown(error, this.logger);\n", "", RATE)
 m("R06", "ratelimit", "The app token is reused until it expires", SP + "spotify-app-token.provider.ts",
@@ -256,8 +256,8 @@ m("R10", "ratelimit", "A 429 in the Artist Mix search fallback is not a partial 
   "      for (const track of page) {\n        if (source.pool.offer(track)) {\n          onMatched?.();\n        }\n      }\n    } catch (error) {\n      if (isFatalCatalogError(error) && source.pool.size === 0) {",
   ["spotify-quota-fail-fast", "ai-generation-quota", "malformed-spotify"])
 m("R11", "ratelimit", "A rate-limited Last.fm stops further discovery fallbacks", DISCOVER_UC,
-  "      if (isDiscoveryHalt(error)) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
-  "      if (isDiscoveryHalt(error) && error.category !== 'rate_limited') {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
+  "      if (isDiscoveryHalt(error) || error instanceof GenerationCancelledError) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
+  "      if ((isDiscoveryHalt(error) && error.category !== 'rate_limited') || error instanceof GenerationCancelledError) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
   ["generate-discover"])
 m("R12", "ratelimit", "The request limit allows exactly the configured number of requests", LIMITER,
   "    if (hit.count <= policy.limit) {", "    if (hit.count < policy.limit) {", LIMITS)
@@ -507,8 +507,8 @@ m('M09', 'ratelimit', 'Generation fails fast while Spotify asked to wait', 'infr
   '    void throwIfSpotifyQuotaBlocked;',
   ['spotify-quota-fail-fast', 'ai-generation-quota-interruption'])
 m('M10', 'ratelimit', 'Concurrent identical catalog requests are shared', 'infrastructure/spotify/in-flight-requests.ts',
-  '    if (pending) {\n      return pending;\n    }',
-  "    if (pending && key === '') {\n      return pending;\n    }",
+  '      pending && !pending.abandoned.signal.aborted\n',
+  "      pending && !pending.abandoned.signal.aborted && key === ''\n",
   ['infrastructure/spotify/'])
 m('M11', 'constraints', 'Discover seed-artist tracks are capped at one per three related tracks', 'domain/discovery/seed-artist-share.ts',
   'const RELATED_TRACKS_PER_SEED_ARTIST_TRACK = 3;',
@@ -583,8 +583,8 @@ m('Q2-F4c', 'ratelimit', 'A quota error in the genre seed-artist search is not s
   '      if (isFatalCatalogError(error) && !artist) {\n        throw error;\n      }\n      this.logger.warn(\n        `Genre artist search failed',
   ['genre-track-catalog', 'spotify-quota-fail-fast'])
 m('Q2-F4d', 'ratelimit', 'Requests queued behind a 429 are not sent', 'infrastructure/spotify/spotify-rate-limit.ts',
-  '    if (isSpotifyQuotaBlocked()) {\n      release();',
-  '    if (isSpotifyQuotaBlocked() && false) {\n      release();',
+  '      if (isSpotifyQuotaBlocked()) {\n',
+  '      if (isSpotifyQuotaBlocked() && false) {\n',
   ['infrastructure/spotify/', 'spotify-quota-fail-fast'])
 m('Q2-F4e', 'ratelimit', 'A cooldown ends exactly when Retry-After elapses', 'infrastructure/spotify/spotify-rate-limit.ts',
   '  return Date.now() < quotaBlockedUntil;',

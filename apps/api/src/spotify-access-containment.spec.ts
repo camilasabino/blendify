@@ -63,6 +63,7 @@ const ALLOWLISTED_ROUTES = [
   'GET /api/ai/sessions/:sessionId',
   'POST /api/ai/sessions/:sessionId/clarification',
   'POST /api/ai/sessions/:sessionId/generate',
+  'POST /api/ai/sessions/:sessionId/cancel',
   'POST /api/ai/sessions/:sessionId/publish',
   'POST /api/ai/sessions/:sessionId/transfer',
   'POST /api/ai/sessions/:sessionId/refinements',

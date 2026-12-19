@@ -42,6 +42,11 @@ import {
   type AiOperationTrace,
 } from '@/application/services/ai-observability';
 import { DestinationLease } from '@/application/services/destination-lease';
+import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
+import {
+  isGenerationCancelled,
+  runCancellable,
+} from '@/application/services/generation-cancellation';
 import {
   AI_REFINEMENT_LEASE_MS,
   AI_REFINEMENT_LEASE_RENEW_INTERVAL_MS,
@@ -57,6 +62,7 @@ export interface ProposeAiRefinementCommand {
   userId: string | null;
   refinement: string;
   preservePositions?: PositionListPatch;
+  attemptId?: string;
 }
 
 @Injectable()
@@ -69,6 +75,7 @@ export class ProposeAiRefinementUseCase {
     @Inject(REFINEMENT_PLANNER)
     private readonly planner: RefinementPlannerPort,
     private readonly candidates: AiRefinementCandidateBuilder,
+    private readonly attempts: AiAttemptRegistry,
     config: ConfigService,
   ) {
     this.refinementsPerSession = parseAiRefinementsPerSession(
@@ -99,9 +106,20 @@ export class ProposeAiRefinementUseCase {
     }
 
     const lease = this.leaseFor(command.token, lockId);
+    const run = this.attempts.open(
+      command.token,
+      command.attemptId ?? randomUUID(),
+    );
     try {
-      return await this.proposeOnce(command, lease, trace);
+      return await runCancellable(run.signal, async () => {
+        try {
+          return await this.proposeOnce(command, lease, trace);
+        } catch (error) {
+          throw isGenerationCancelled() ? this.superseded() : error;
+        }
+      });
     } finally {
+      run.close();
       await lease.release();
     }
   }
@@ -114,6 +132,7 @@ export class ProposeAiRefinementUseCase {
     const current = await this.find(command);
     this.assertRefinable(current);
 
+    this.requireAuthority(lease);
     const reserved = withRefinementAttempt(current, new Date());
     await this.saveOrSupersede(command.token, reserved, current);
 
@@ -127,8 +146,8 @@ export class ProposeAiRefinementUseCase {
     const interpretationMs = trace.elapsedMs() - interpretationStartedAt;
 
     const settled = await this.find(command);
+    this.requireAuthority(lease);
     if (
-      lease.isLost ||
       settled.updatedAt !== reserved.updatedAt ||
       settled.destination !== null
     ) {
@@ -203,7 +222,7 @@ export class ProposeAiRefinementUseCase {
   }
 
   private requireAuthority(lease: DestinationLease): void {
-    if (lease.isLost) {
+    if (lease.isLost || isGenerationCancelled()) {
       throw this.superseded();
     }
   }

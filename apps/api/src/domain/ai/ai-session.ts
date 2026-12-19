@@ -242,6 +242,14 @@ export function withGenerationInterrupted(
   );
 }
 
+/** Leaves the session ready to be generated again. */
+export function withGenerationCancelled(
+  session: AiSession,
+  now: Date,
+): AiSession {
+  return { ...session, execution: null, updatedAt: now.toISOString() };
+}
+
 function generationStartedAt(session: AiSession, fallback: string): string {
   return session.execution?.startedAt ?? fallback;
 }

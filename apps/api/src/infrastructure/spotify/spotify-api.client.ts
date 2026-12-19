@@ -17,6 +17,11 @@ import {
   recordProviderRequest,
   recordProviderRetry,
 } from '@/application/services/generation-metrics';
+import {
+  throwIfGenerationCancelled,
+  unlessCancelled,
+  holdUntilSettled,
+} from '@/application/services/generation-cancellation';
 import { currentRequestId } from '@/application/services/request-correlation';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
@@ -127,6 +132,7 @@ export class SpotifyApiClient {
   ): Promise<AxiosResponse<T>> {
     const retriesReads = isReadRequest(config);
     for (let attempt = 1; ; attempt += 1) {
+      throwIfGenerationCancelled();
       try {
         return await this.send<T>(token, config);
       } catch (error) {
@@ -134,6 +140,7 @@ export class SpotifyApiClient {
         if (delay === null) {
           throw error;
         }
+        throwIfGenerationCancelled();
         recordProviderRetry('spotify');
         this.logger.warn(
           JSON.stringify({
@@ -148,7 +155,9 @@ export class SpotifyApiClient {
             requestId: currentRequestId(),
           }),
         );
-        await this.sleep(delay.ms, config.signal as AbortSignal | undefined);
+        await unlessCancelled(
+          this.sleep(delay.ms, config.signal as AbortSignal | undefined),
+        );
       }
     }
   }
@@ -158,13 +167,15 @@ export class SpotifyApiClient {
     config: AxiosRequestConfig,
   ): Promise<AxiosResponse<T>> {
     try {
-      const response = await this.api.request<T>({
-        ...config,
-        headers: {
-          ...config.headers,
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await holdUntilSettled(
+        this.api.request<T>({
+          ...config,
+          headers: {
+            ...config.headers,
+            Authorization: `Bearer ${token}`,
+          },
+        }),
+      );
       recordProviderRequest('spotify');
       return response;
     } catch (error) {

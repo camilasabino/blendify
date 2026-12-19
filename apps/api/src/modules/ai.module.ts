@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
+import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import { AiRefinementCandidateBuilder } from '@/application/services/ai-refinement-candidate.service';
 import { AnswerAiClarificationUseCase } from '@/application/use-cases/answer-ai-clarification.use-case';
 import { ApplyAiRefinementUseCase } from '@/application/use-cases/apply-ai-refinement.use-case';
+import { CancelAiAttemptUseCase } from '@/application/use-cases/cancel-ai-attempt.use-case';
 import { CreateAiSessionUseCase } from '@/application/use-cases/create-ai-session.use-case';
 import { DismissAiRefinementUseCase } from '@/application/use-cases/dismiss-ai-refinement.use-case';
 import { GenerateAiPlaylistUseCase } from '@/application/use-cases/generate-ai-playlist.use-case';
@@ -50,6 +52,8 @@ import { TransfersModule } from './transfers.module';
     AnswerAiClarificationUseCase,
     GetAiSessionUseCase,
     AiIntentResolver,
+    AiAttemptRegistry,
+    CancelAiAttemptUseCase,
     GenerateAiPlaylistUseCase,
     PublishAiPlaylistUseCase,
     TransferAiPlaylistUseCase,

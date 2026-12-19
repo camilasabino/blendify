@@ -5,6 +5,7 @@ import {
   requireRedisForTests,
   testRedisUrl,
 } from '@/infrastructure/cache/redis-test-server.testing';
+import { RedisLastFmBudgetStore } from './lastfm-budget.redis-store';
 import { LastFmRequestBudget } from './lastfm-request-budget';
 import type { LastFmRequestLimits } from './lastfm-request-policy';
 
@@ -74,6 +75,27 @@ describeWithRedis('LastFmRequestBudget against real Redis', () => {
     await expect(instance(limits).acquire()).resolves.toMatchObject({
       admitted: false,
       reason: 'local_budget',
+    });
+  });
+
+  it('returns an unused reservation exactly once', async () => {
+    const client = connection.readyClient();
+    if (!client) {
+      throw new Error('Redis is not ready');
+    }
+    const store = new RedisLastFmBudgetStore(client, keyPrefix);
+    const first = await store.admit('2026-01', LIMITS, 10_000);
+    await store.admit('2026-01', LIMITS, 10_000);
+    if (first.outcome !== 'admitted') {
+      throw new Error('expected an admission');
+    }
+
+    await store.release('2026-01', first.reservationId);
+    await store.release('2026-01', first.reservationId);
+
+    await expect(store.usage('2026-01', LIMITS.windowMs)).resolves.toEqual({
+      windowRequests: 1,
+      monthRequests: 1,
     });
   });
 

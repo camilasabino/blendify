@@ -24,7 +24,12 @@ export type LastFmAccessRefusal = 'credentials_rejected' | 'access_denied';
 
 export type LastFmBudgetDecision =
   /** A reserved slot: the request may be sent `waitMs` from now. */
-  | { outcome: 'admitted'; monthCount: number; waitMs: number }
+  | {
+      outcome: 'admitted';
+      reservationId: string;
+      monthCount: number;
+      waitMs: number;
+    }
   | { outcome: 'burst' | 'window' | 'month'; waitMs: number }
   | { outcome: 'cooldown'; waitMs: number; reason: LastFmCooldownReason }
   | { outcome: 'unavailable' };
@@ -59,6 +64,11 @@ export interface LastFmBudgetStore {
     limits: LastFmRequestLimits,
     maxWaitMs: number,
   ): Promise<LastFmBudgetDecision>;
+  /**
+   * Gives back a slot whose request was never sent. Releasing the same slot
+   * again changes nothing.
+   */
+  release(monthKey: string, reservationId: string): Promise<void>;
   cooldown(): Promise<LastFmCooldown | null>;
   /** Resolves `true` when this call opened the cooldown. */
   openCooldown(reason: LastFmCooldownReason, ms: number): Promise<boolean>;

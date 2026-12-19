@@ -12,6 +12,11 @@ import {
   recordProviderRequest,
   recordProviderRetry,
 } from '@/application/services/generation-metrics';
+import {
+  isGenerationCancelled,
+  throwIfGenerationCancelled,
+  holdUntilSettled,
+} from '@/application/services/generation-cancellation';
 import { currentRequestId } from '@/application/services/request-correlation';
 import {
   DiscoveryProviderError,
@@ -640,7 +645,10 @@ export class LastFmClient
 
       const failure = await this.settle(answer.failure, answer.retryAfterMs);
       recordProviderError('lastfm', failure.category);
-      const retrying = failure.retryable && attempt < LASTFM_MAX_ATTEMPTS;
+      const retrying =
+        failure.retryable &&
+        attempt < LASTFM_MAX_ATTEMPTS &&
+        !isGenerationCancelled();
       if (retrying) {
         recordProviderRetry('lastfm');
       }
@@ -649,6 +657,7 @@ export class LastFmClient
         retrying ? 'lastfm_request_retry' : 'lastfm_request_failed',
       );
       if (!retrying) {
+        throwIfGenerationCancelled();
         throw failure;
       }
       await this.budget.pause(
@@ -666,7 +675,7 @@ export class LastFmClient
     | { failure: DiscoveryProviderError; retryAfterMs: number | null }
   > {
     try {
-      const response = await this.http.get<T>('', { params });
+      const response = await holdUntilSettled(this.http.get<T>('', { params }));
       const status =
         typeof response.status === 'number' ? response.status : 200;
       this.rememberCacheControl(response.headers);

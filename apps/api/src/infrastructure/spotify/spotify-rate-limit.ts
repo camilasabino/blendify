@@ -6,6 +6,10 @@ import axios, {
 } from 'axios';
 import { Logger } from '@nestjs/common';
 import type { SpotifyWaitSource } from '@melofuse/contracts';
+import {
+  throwIfGenerationCancelled,
+  unlessCancelled,
+} from '@/application/services/generation-cancellation';
 
 type RateLimitedConfig = InternalAxiosRequestConfig & {
   __releaseRateGate?: () => void;
@@ -182,6 +186,7 @@ export function attachSpotifyRateLimit(
 
   api.interceptors.request.use(async (config) => {
     const cfg = config as RateLimitedConfig;
+    throwIfGenerationCancelled();
 
     // Honor Spotify's Retry-After fully — never probe again until it expires.
     if (isSpotifyQuotaBlocked()) {
@@ -195,16 +200,20 @@ export function attachSpotifyRateLimit(
 
     const previous = mutex;
     mutex = previous.then(() => gate).catch(() => gate);
-    await previous.catch(() => undefined);
+    try {
+      await unlessCancelled(previous.catch(() => undefined));
 
-    if (isSpotifyQuotaBlocked()) {
+      if (isSpotifyQuotaBlocked()) {
+        throw blockedRejection(cfg, logger);
+      }
+
+      const wait = Math.max(0, nextSlot - Date.now());
+      if (wait > 0) {
+        await unlessCancelled(sleep(wait));
+      }
+    } catch (error) {
       release();
-      throw blockedRejection(cfg, logger);
-    }
-
-    const wait = Math.max(0, nextSlot - Date.now());
-    if (wait > 0) {
-      await sleep(wait);
+      throw error;
     }
 
     cfg.__releaseRateGate = release;

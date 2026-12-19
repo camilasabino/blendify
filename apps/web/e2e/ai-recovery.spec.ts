@@ -8,6 +8,7 @@ import {
   AI_REVIEW_SESSION_ID,
   failedState,
   generatedState,
+  routeAiAttempt,
   reviewedState,
 } from './fixtures/ai-sessions'
 
@@ -123,7 +124,7 @@ test.describe('Create with AI failure recovery', () => {
     const server = { state: reviewedState(), attempts: 0 }
     await page.route(CREATE_URL, (route) => route.fulfill({ status: 201, json: createdSession() }))
     await page.route(SESSION_URL, (route) => route.fulfill({ json: server.state }))
-    await page.route(`${SESSION_URL}/generate`, (route) => {
+    await routeAiAttempt(page, 'generate', (route) => {
       server.attempts += 1
       if (server.attempts === 1) {
         server.state = failedState(PROVIDER_FAILURE)

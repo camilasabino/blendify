@@ -36,6 +36,7 @@ import { AiPlaylistPage } from './ai-playlist-page'
 const CREATE_ROUTE = 'POST /api/ai/sessions'
 const GENERATE_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/generate`
 const SESSION_ROUTE = `GET /api/ai/sessions/${AI_SESSION_ID}`
+const CANCEL_ROUTE = `POST /api/ai/sessions/${AI_SESSION_ID}/cancel`
 const RAW_IDENTIFIERS = [
   'track_count',
   'seed_not_mood_based',
@@ -68,9 +69,14 @@ function interpretCalls(calls: FetchCall[]) {
   )
 }
 
+function cancelCalls(calls: FetchCall[]) {
+  return calls.filter((call) => call.url.endsWith('/cancel'))
+}
+
 function generateCalls(calls: FetchCall[]) {
   return calls.filter(
-    (call) => call.url === `/api/ai/sessions/${AI_SESSION_ID}/generate`,
+    (call) =>
+      call.url.split('?')[0] === `/api/ai/sessions/${AI_SESSION_ID}/generate`,
   )
 }
 
@@ -199,7 +205,7 @@ describe('Create with AI generation', () => {
     ).toBeVisible()
     expect(generateCalls(calls)).toEqual([
       {
-        url: `/api/ai/sessions/${AI_SESSION_ID}/generate`,
+        url: expect.stringMatching(/\/generate\?attemptId=[0-9a-f-]{36}$/),
         method: 'POST',
         body: undefined,
       },
@@ -435,10 +441,10 @@ describe('Create with AI generation', () => {
     ).toBeVisible()
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       'POST /api/ai/sessions',
-      `POST /api/ai/sessions/${AI_SESSION_ID}/generate`,
+      expect.stringContaining(`POST /api/ai/sessions/${AI_SESSION_ID}/generate?`),
     ])
     const generate = fetchMock.mock.calls.find(([url]) =>
-      String(url).endsWith('/generate'),
+      String(url).includes('/generate?'),
     )
     expect(generate?.[1]?.headers).toMatchObject({
       'X-Ai-Session-Key': AI_ACCESS_KEY,
@@ -881,6 +887,55 @@ describe('Create with AI session restore', () => {
       `GET /api/ai/sessions/${AI_SESSION_ID}`,
       `GET /api/ai/sessions/${AI_SESSION_ID}`,
     ])
+  })
+
+  it('cancels a generation still running after a refresh when the request is replaced', async () => {
+    const user = userEvent.setup()
+    storeAiSession()
+    const stored = JSON.parse(
+      sessionStorage.getItem('melofuse.aiSession') ?? '{}',
+    ) as Record<string, unknown>
+    sessionStorage.setItem(
+      'melofuse.aiSession',
+      JSON.stringify({ ...stored, attemptId: 'attempt-1' }),
+    )
+    const { calls, fetchMock } = stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(generatingAiSessionState()),
+      [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201),
+      [CANCEL_ROUTE]: () => new Response(null, { status: 204 }),
+    })
+    renderPage()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit request' }),
+    )
+    expect(cancelCalls(calls)).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Review request' }))
+
+    await waitFor(() => expect(cancelCalls(calls)).toHaveLength(1))
+    expect(cancelCalls(calls)[0].body).toEqual({ attemptId: 'attempt-1' })
+    const index = calls.findIndex((call) => call.url.endsWith('/cancel'))
+    const [, init] = fetchMock.mock.calls[index] as [string, RequestInit]
+    expect(init.headers).toMatchObject({ 'X-Ai-Session-Key': AI_ACCESS_KEY })
+  })
+
+  it('has nothing to cancel once the generation it asked for has finished', async () => {
+    const user = userEvent.setup()
+    const { calls } = stubApi({
+      [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201),
+      [GENERATE_ROUTE]: () =>
+        ndjsonResponse({ type: 'result', playlist: aiGeneration() }),
+    })
+    renderPage()
+    await reviewRequest(user)
+    await user.click(createButton())
+    await screen.findByRole('heading', {
+      name: 'Melofuse · Mix · Radiohead + Interpol',
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Create another' }))
+
+    expect(cancelCalls(calls)).toEqual([])
   })
 
   it('starts over without any request and forgets the stored session', async () => {

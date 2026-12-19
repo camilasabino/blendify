@@ -403,6 +403,9 @@ the authoring file is out of date; never apply it.
 - `enableShutdownHooks()` closes the HTTP server, Prisma and Redis on
   `SIGTERM` during redeploys. In-flight generations that outlive the drain are
   cut; their concurrency permits expire after the 30 s lease.
+- A Mix or Discover generation stops starting provider requests when its client
+  disconnects. Create with AI stops only on an explicit cancel, which reaches a
+  running attempt only with a single API replica.
 
 ### 4.5 Health check semantics
 

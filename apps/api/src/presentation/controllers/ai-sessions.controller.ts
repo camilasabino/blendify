@@ -6,24 +6,29 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  AiAttemptQuerySchema,
   AiRefinementIdSchema,
   AnswerAiClarificationRequestSchema,
+  CancelAiAttemptRequestSchema,
   CreateAiRefinementRequestSchema,
   CreateAiSessionRequestSchema,
   PublishAiPlaylistRequestSchema,
   TransferAiPlaylistRequestSchema,
+  type AiAttemptQuery,
   type AiGenerationDto,
   type AiRefinementResultDto,
   type AiSessionCreatedDto,
   type AiSessionDto,
   type AiSessionStateDto,
   type AnswerAiClarificationRequest,
+  type CancelAiAttemptRequest,
   type CreateAiRefinementRequest,
   type CreateAiSessionRequest,
   type TransferAiPlaylistRequest,
@@ -44,6 +49,7 @@ import {
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import { AnswerAiClarificationUseCase } from '@/application/use-cases/answer-ai-clarification.use-case';
 import { ApplyAiRefinementUseCase } from '@/application/use-cases/apply-ai-refinement.use-case';
+import { CancelAiAttemptUseCase } from '@/application/use-cases/cancel-ai-attempt.use-case';
 import { CreateAiSessionUseCase } from '@/application/use-cases/create-ai-session.use-case';
 import { DismissAiRefinementUseCase } from '@/application/use-cases/dismiss-ai-refinement.use-case';
 import { GenerateAiPlaylistUseCase } from '@/application/use-cases/generate-ai-playlist.use-case';
@@ -81,6 +87,7 @@ export class AiSessionsController {
     private readonly proposeRefinement: ProposeAiRefinementUseCase,
     private readonly applyRefinement: ApplyAiRefinementUseCase,
     private readonly dismissRefinement: DismissAiRefinementUseCase,
+    private readonly cancelAttempt: CancelAiAttemptUseCase,
     private readonly transferGate: GuestTransferGate,
   ) {}
 
@@ -148,6 +155,8 @@ export class AiSessionsController {
   })
   async generate(
     @AiSessionKey() sessionKey: string,
+    @Query(new ZodValidationPipe(AiAttemptQuerySchema))
+    attempt: AiAttemptQuery,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AiGenerationDto | void> {
@@ -156,6 +165,7 @@ export class AiSessionsController {
       const { token, session } = await this.generatePlaylist.execute({
         token: sessionKey,
         userId,
+        attemptId: attempt.attemptId,
         onProgress,
       });
       return toAiGenerationResponse(
@@ -169,6 +179,25 @@ export class AiSessionsController {
       return run();
     }
     await writeNdjsonGeneration(res, run);
+  }
+
+  @Post(':sessionId/cancel')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RateLimit('resolve')
+  @ApiOperation({
+    summary: 'Cancel one abandoned generation or refinement attempt',
+  })
+  async cancel(
+    @AiSessionKey() sessionKey: string,
+    @Body(new ZodValidationPipe(CancelAiAttemptRequestSchema))
+    body: CancelAiAttemptRequest,
+    @Req() req: Request,
+  ): Promise<void> {
+    await this.cancelAttempt.execute({
+      token: sessionKey,
+      userId: currentUserId(req),
+      attemptId: body.attemptId,
+    });
   }
 
   @Post(':sessionId/publish')
@@ -239,6 +268,8 @@ export class AiSessionsController {
     @AiSessionKey() sessionKey: string,
     @Body(new ZodValidationPipe(CreateAiRefinementRequestSchema))
     body: CreateAiRefinementRequest,
+    @Query(new ZodValidationPipe(AiAttemptQuerySchema))
+    attempt: AiAttemptQuery,
     @Req() req: Request,
   ): Promise<AiRefinementResultDto> {
     const { token, session } = await this.proposeRefinement.execute({
@@ -246,6 +277,7 @@ export class AiSessionsController {
       userId: currentUserId(req),
       refinement: body.refinement,
       preservePositions: body.preservePositions,
+      attemptId: attempt.attemptId,
     });
     return toAiRefinementResponse(token, session);
   }

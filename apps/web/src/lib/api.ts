@@ -184,6 +184,10 @@ function aiSessionPath({ sessionId }: AiSessionAccess, suffix = "") {
   return `/api/ai/sessions/${encodeURIComponent(sessionId)}${suffix}`;
 }
 
+function attemptQuery(attemptId: string | undefined) {
+  return attemptId ? `?${new URLSearchParams({ attemptId })}` : "";
+}
+
 function aiSessionHeaders({ accessKey }: AiSessionAccess) {
   return { [AI_SESSION_KEY_HEADER]: accessKey };
 }
@@ -611,11 +615,28 @@ export const api = {
     input: TransferAiPlaylistRequest,
   ) => requestAiSessionState(aiSessionPath(access, "/transfer"), access, input),
 
+  cancelAiAttempt: (
+    access: AiSessionAccess,
+    attemptId: string,
+    options: { signal?: AbortSignal } = {},
+  ) =>
+    request<void>(aiSessionPath(access, "/cancel"), {
+      method: "POST",
+      body: { attemptId },
+      headers: aiSessionHeaders(access),
+      signal: options.signal,
+    }),
+
   refineAiPlaylist: (
     access: AiSessionAccess,
     input: CreateAiRefinementRequest,
+    attemptId?: string,
   ) =>
-    requestAiRefinement(aiSessionPath(access, "/refinements"), input, access),
+    requestAiRefinement(
+      aiSessionPath(access, `/refinements${attemptQuery(attemptId)}`),
+      input,
+      access,
+    ),
 
   applyAiRefinement: (access: AiSessionAccess, refinementId: string) =>
     requestAiSessionState(
@@ -635,10 +656,10 @@ export const api = {
 
   generateAiPlaylist: (
     access: AiSessionAccess,
-    options: GenerationOptions = {},
+    options: GenerationOptions & { attemptId?: string } = {},
   ) =>
     requestGeneration(
-      aiSessionPath(access, "/generate"),
+      aiSessionPath(access, `/generate${attemptQuery(options.attemptId)}`),
       undefined,
       AI_GENERATION,
       options.onProgress,

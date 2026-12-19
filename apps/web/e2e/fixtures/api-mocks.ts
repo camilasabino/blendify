@@ -112,7 +112,7 @@ function ndjsonBody(events: readonly unknown[]): string {
  */
 export function mockGenerationStream(
   page: Page,
-  url: string,
+  url: string | ((url: URL) => boolean),
   events: readonly unknown[],
 ): { release: () => void } {
   let releaseGate: () => void = () => {}
@@ -120,6 +120,9 @@ export function mockGenerationStream(
     releaseGate = resolve
   })
   void page.route(url, async (route: Route) => {
+    if (route.request().method() !== 'POST') {
+      return route.fallback()
+    }
     await gate
     try {
       await route.fulfill({

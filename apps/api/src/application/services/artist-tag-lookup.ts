@@ -1,6 +1,7 @@
 import type { Logger } from '@nestjs/common';
 import { discoveryFailureLog } from './discovery-failure-log';
 import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
+import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
 import { normalizeArtistName } from '@/domain/artist/artist-name-match';
 import type {
   ArtistTagCandidate,
@@ -31,7 +32,10 @@ export class ArtistTagLookup {
     const lookup = this.discoveryCatalog
       .getTopTagsForArtist(artist)
       .catch((error: unknown) => {
-        if (isDiscoveryHalt(error)) {
+        if (
+          isDiscoveryHalt(error) ||
+          error instanceof GenerationCancelledError
+        ) {
           throw error;
         }
         this.logger.warn(

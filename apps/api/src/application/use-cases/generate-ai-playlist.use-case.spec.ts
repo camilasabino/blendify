@@ -27,6 +27,9 @@ import {
   GENERATION_LEASE_MS,
   GENERATION_LEASE_RENEW_INTERVAL_MS,
 } from '@/application/services/generation-lease.policy';
+import { waitUntil } from '@/wait-until.testing';
+import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
+import { CancelAiAttemptUseCase } from './cancel-ai-attempt.use-case';
 import { GenerateAiPlaylistUseCase } from './generate-ai-playlist.use-case';
 import type {
   GeneratePlaylistUseCase,
@@ -268,13 +271,25 @@ function createWorld(initial: AiSession | null = session()) {
       },
     ),
   };
+  const attempts = new AiAttemptRegistry();
   const useCase = new GenerateAiPlaylistUseCase(
     sessions,
     new AiIntentResolver(catalogs),
     generator as unknown as GeneratePlaylistUseCase,
+    attempts,
   );
+  const cancellation = new CancelAiAttemptUseCase(sessions, attempts);
 
-  return { useCase, stored, locks, sessions, catalog, catalogs, generator };
+  return {
+    useCase,
+    cancellation,
+    stored,
+    locks,
+    sessions,
+    catalog,
+    catalogs,
+    generator,
+  };
 }
 
 function run(
@@ -1153,6 +1168,133 @@ describe('GenerateAiPlaylistUseCase', () => {
         result: {
           unmetConstraints: [{ type: 'track_count', requested: 10, actual: 7 }],
         },
+      });
+    });
+  });
+
+  describe('cancellation', () => {
+    const FIRST = '0b7b6f0e-7b0a-4e0a-9f2e-000000000001';
+    const SECOND = '0b7b6f0e-7b0a-4e0a-9f2e-000000000002';
+
+    function start(world: ReturnType<typeof createWorld>, attemptId: string) {
+      return world.useCase.execute({ token: TOKEN, userId: null, attemptId });
+    }
+
+    function cancel(
+      world: ReturnType<typeof createWorld>,
+      attemptId: string,
+      userId: string | null = null,
+    ) {
+      return world.cancellation.execute({ token: TOKEN, userId, attemptId });
+    }
+
+    function holdGeneration(world: ReturnType<typeof createWorld>) {
+      const held: Array<() => void> = [];
+      world.generator.execute.mockImplementation(
+        () =>
+          new Promise((resolve) =>
+            held.push(() => resolve(generated([track('r1', 'Radiohead')]))),
+          ),
+      );
+      const running = () =>
+        waitUntil(() => held.length > 0, 'the generator to be running');
+
+      return { held, running };
+    }
+
+    it('discards the late result and leaves the session ready to generate again', async () => {
+      const world = createWorld();
+      const generation = holdGeneration(world);
+      const attempt = start(world, FIRST);
+      await generation.running();
+
+      await cancel(world, FIRST);
+      expect(world.stored.get(TOKEN)?.execution).toBeNull();
+      generation.held[0]();
+
+      await expect(attempt).rejects.toMatchObject({
+        code: 'AI_GENERATION_SUPERSEDED',
+      });
+      expect(world.stored.get(TOKEN)?.execution).toBeNull();
+      expect(world.locks.has(TOKEN)).toBe(false);
+    });
+
+    it('never affects a later attempt of the same session', async () => {
+      const world = createWorld();
+      const generation = holdGeneration(world);
+      const first = start(world, FIRST);
+      await generation.running();
+      await cancel(world, FIRST);
+      generation.held.shift()?.();
+      await expect(first).rejects.toThrow();
+
+      const second = start(world, SECOND);
+      await generation.running();
+      await cancel(world, FIRST);
+      generation.held[0]();
+
+      await expect(second).resolves.toMatchObject({
+        session: { execution: { status: 'generated' } },
+      });
+    });
+
+    it('applies to an attempt whose request has not arrived yet', async () => {
+      const world = createWorld();
+
+      await cancel(world, FIRST);
+
+      await expect(start(world, FIRST)).rejects.toMatchObject({
+        code: 'AI_GENERATION_SUPERSEDED',
+      });
+      expect(world.generator.execute).not.toHaveBeenCalled();
+      expect(world.stored.get(TOKEN)?.execution).toBeNull();
+    });
+
+    it('keeps a result that completed before the cancellation', async () => {
+      const world = createWorld();
+      await start(world, FIRST);
+
+      await cancel(world, FIRST);
+      await cancel(world, FIRST);
+
+      expect(world.stored.get(TOKEN)?.execution?.status).toBe('generated');
+    });
+
+    it('lets a completion win when it commits first', async () => {
+      const world = createWorld();
+      const generation = holdGeneration(world);
+      const attempt = start(world, FIRST);
+      await generation.running();
+      const generating = world.stored.get(TOKEN);
+      generation.held[0]();
+      await attempt;
+      world.sessions.find.mockResolvedValueOnce(generating ?? null);
+
+      await cancel(world, FIRST);
+
+      expect(world.stored.get(TOKEN)?.execution?.status).toBe('generated');
+    });
+
+    it('refuses another user without touching the running attempt', async () => {
+      const world = createWorld(session({ ownerUserId: 'owner' }));
+      const generation = holdGeneration(world);
+      const attempt = world.useCase.execute({
+        token: TOKEN,
+        userId: 'owner',
+        attemptId: FIRST,
+      });
+      await generation.running();
+
+      await expect(cancel(world, FIRST, 'intruder')).rejects.toMatchObject({
+        code: 'AI_SESSION_NOT_FOUND',
+      });
+      await expect(cancel(world, FIRST, null)).rejects.toMatchObject({
+        code: 'AI_SESSION_NOT_FOUND',
+      });
+      generation.held[0]();
+
+      await expect(attempt).resolves.toMatchObject({
+        session: { execution: { status: 'generated' } },
       });
     });
   });

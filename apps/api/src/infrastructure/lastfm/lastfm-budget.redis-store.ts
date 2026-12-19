@@ -44,6 +44,12 @@ if month == 1 then redis.call('PEXPIRE', KEYS[2], ARGV[7]) end
 return {'admitted', month, slot - now}
 `;
 
+const RELEASE_SCRIPT = `
+if redis.call('ZREM', KEYS[1], ARGV[1]) == 0 then return 0 end
+if tonumber(redis.call('GET', KEYS[2]) or '0') > 0 then redis.call('DECR', KEYS[2]) end
+return 1
+`;
+
 const COOLDOWN_STATE_SCRIPT = `
 local remaining = redis.call('PTTL', KEYS[1])
 if remaining <= 0 then return {} end
@@ -108,13 +114,14 @@ export class RedisLastFmBudgetStore implements LastFmBudgetStore {
     limits: LastFmRequestLimits,
     maxWaitMs: number,
   ): Promise<LastFmBudgetDecision> {
+    const reservationId = randomUUID();
     const [outcome, value, detail] = (await this.client.eval(
       ADMIT_SCRIPT,
       3,
       this.windowKey,
       this.monthCounterKey(monthKey),
       this.cooldownKey,
-      randomUUID(),
+      reservationId,
       limits.windowMs,
       limits.windowLimit,
       limits.burstMs,
@@ -125,7 +132,12 @@ export class RedisLastFmBudgetStore implements LastFmBudgetStore {
     )) as [LastFmBudgetDecision['outcome'], number, unknown];
 
     if (outcome === 'admitted') {
-      return { outcome, monthCount: value, waitMs: Number(detail) };
+      return {
+        outcome,
+        reservationId,
+        monthCount: value,
+        waitMs: Number(detail),
+      };
     }
     if (outcome === 'cooldown') {
       return {
@@ -135,6 +147,16 @@ export class RedisLastFmBudgetStore implements LastFmBudgetStore {
       };
     }
     return { outcome: outcome as 'burst' | 'window' | 'month', waitMs: value };
+  }
+
+  async release(monthKey: string, reservationId: string): Promise<void> {
+    await this.client.eval(
+      RELEASE_SCRIPT,
+      2,
+      this.windowKey,
+      this.monthCounterKey(monthKey),
+      reservationId,
+    );
   }
 
   async cooldown(): Promise<LastFmCooldown | null> {

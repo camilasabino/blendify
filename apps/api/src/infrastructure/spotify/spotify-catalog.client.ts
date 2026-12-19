@@ -24,6 +24,7 @@ import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
+import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
 import { pickResolvedTrack } from './pick-resolved-track';
 import { SpotifyApiClient } from './spotify-api.client';
 import { throwIfSpotifyQuotaBlocked } from './spotify-quota-guard';
@@ -371,6 +372,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     operation: string,
     config: AxiosRequestConfig,
   ): Promise<T> {
+    throwIfGenerationCancelled();
     const token = await this.acquireToken();
     try {
       return (await this.api.raw<T>(token, config)).data;
@@ -381,6 +383,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       this.tokens.invalidate(token);
     }
 
+    throwIfGenerationCancelled();
     recordProviderRetry('spotify');
     const retryToken = await this.acquireToken();
     try {
