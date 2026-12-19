@@ -6,7 +6,10 @@ import {
 import type { z } from 'zod';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
-import { measureGeneration } from '@/application/services/generation-metrics';
+import {
+  measureGeneration,
+  recordDeliveredTracks,
+} from '@/application/services/generation-metrics';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import {
   acceptTrackExcluding,
@@ -57,14 +60,15 @@ export class GeneratePlaylistUseCase {
         ? { ...options, acceptTrack }
         : options;
     const generated = await this.dispatch(request, forwarded);
-    if (!constraints.active) {
-      return generated;
-    }
-    return playlistWithExecutedConstraints(
-      generated,
-      constraints,
-      request.popularity,
-    );
+    const playlist = constraints.active
+      ? playlistWithExecutedConstraints(
+          generated,
+          constraints,
+          request.popularity,
+        )
+      : generated;
+    recordDeliveredTracks(playlist.tracks);
+    return playlist;
   }
 
   private dispatch(

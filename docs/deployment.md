@@ -1181,6 +1181,45 @@ share URLs, full tracklists, or secrets.
   by status or category. It carries no queries, names, ids, prompts or
   credentials. Spotify requests rejected locally during a `Retry-After` window
   count as `local_cooldown` errors and not as requests.
+  It also shows which Spotify requests contributed directly to the playlist:
+  - `tracksDelivered`: tracks in the generated playlist, `0` for a generation
+    that did not succeed.
+  - `spotify.operations`, by catalog operation: `requests`, `cacheHits`,
+    `cacheMisses`, and `contributed`, the calls whose answer supplied at least
+    one delivered track or credited artist.
+  - `resolutions.artist` and `resolutions.track`: the outcome of each artist
+    identity search and track resolution that was sent. Artist outcomes:
+    `resolved`, `no_results`, `homonyms`, `alias_only`, `script_mismatch`,
+    `name_mismatch`. Track outcomes: `resolved`, `no_results`,
+    `artist_mismatch`, `artist_script_mismatch`, `artist_id_mismatch`,
+    `homonyms`, `title_mismatch`, `unreadable_results`, `provider_error`.
+  - `fallbacks`, by name (`artist_search_page`, `genre_seed_artists`,
+    `similar_artists`, `seed_artist_top_tracks`): `spotifyRequests`,
+    `contributed` and `lastfmRequests`.
+
+  Operation, fallback and outcome keys come from closed lists, so the line has
+  bounded cardinality. Track and artist ids are held in memory during the
+  generation to attribute contributions and are never written.
+
+  `requests - contributed` is spend **without a direct contribution**, not
+  unnecessary spend. A search that finds a name ambiguous or a title missing is
+  what enforces identity and matching, and the lookup of a Discover seed
+  validates the input. Removing any of them needs its own analysis.
+
+  Attribution limits:
+  - Read contribution only where `outcome` is `success`.
+  - `requests` counts attempts and `contributed` counts calls, so a retried
+    call shows a difference even if it contributed.
+  - A track or artist served from cache is credited to no call, and cached
+    answers are not resolution outcomes.
+  - An artist search is credited when a delivered track credits that artist,
+    even if the track came from another source.
+  - The line does not say why a resolved track was left out (duplicate, filter,
+    over-fetch) or split Last.fm requests by operation.
+
+  Shares obtained with simulated providers depend on the rates chosen for the
+  simulation. How often each cause happens is known only from this line in real
+  traffic.
 - Query parameters named like tokens, secrets, `code`, or `api_key` are
   redacted.
 - The limiter logs a 12-character HMAC-SHA-256 of the caller identity keyed

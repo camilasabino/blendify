@@ -572,8 +572,8 @@ describe('default-policy Artist Mix regressions', () => {
 function selectionHarness() {
   const artistMix = {
     execute: jest
-      .fn<Promise<{ kept: true }>, [unknown, { workPolicy?: string }?]>()
-      .mockResolvedValue({ kept: true }),
+      .fn<Promise<{ tracks: never[] }>, [unknown, { workPolicy?: string }?]>()
+      .mockResolvedValue({ tracks: [] }),
   };
   const catalog = {
     getArtistsByIds: jest

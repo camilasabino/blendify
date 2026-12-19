@@ -2,8 +2,12 @@ import { Logger } from '@nestjs/common';
 import axios, { type AxiosRequestConfig } from 'axios';
 import {
   recordCacheLookup,
+  recordCachedSource,
   recordProviderError,
   recordProviderRetry,
+  recordResolution,
+  type TrackResolutionOutcome,
+  startSpotifyCall,
 } from '@/application/services/generation-metrics';
 import { Artist } from '@/domain/artist/artist.entity';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
@@ -25,7 +29,7 @@ import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
-import { pickResolvedTrack } from './pick-resolved-track';
+import { matchResolvedTrack, type TrackMissCause } from './pick-resolved-track';
 import { SpotifyApiClient } from './spotify-api.client';
 import { throwIfSpotifyQuotaBlocked } from './spotify-quota-guard';
 import { isSpotifyQuotaBlocked } from './spotify-rate-limit';
@@ -83,23 +87,25 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     const safeLimit = Math.min(Math.max(limit, 1), 10);
     const key = this.cacheKey('search-artists', query, safeLimit);
     const cached = await this.cache?.getJson<CachedArtist[]>(key);
-    recordCacheLookup('spotify', cached);
+    recordCacheLookup('spotify', cached, 'searchArtists');
     if (cached) {
       return cached.map(hydrateArtist);
     }
 
-    const data = await this.request<{
-      artists?: { items?: unknown };
-    }>('searchArtists', {
-      method: 'GET',
-      url: '/search',
-      params: {
-        q: query,
-        type: 'artist',
-        limit: safeLimit,
-        ...this.marketParam(),
-      },
-    });
+    const data = await startSpotifyCall('searchArtists').run(() =>
+      this.request<{
+        artists?: { items?: unknown };
+      }>('searchArtists', {
+        method: 'GET',
+        url: '/search',
+        params: {
+          q: query,
+          type: 'artist',
+          limit: safeLimit,
+          ...this.marketParam(),
+        },
+      }),
+    );
 
     const page = this.readSearchResults(
       'searchArtists',
@@ -132,30 +138,35 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       offset,
     );
     const cached = await this.cache?.getJson<CachedTrack[]>(key);
-    recordCacheLookup('spotify', cached);
+    recordCacheLookup('spotify', cached, 'searchTracks');
     if (cached) {
+      recordCachedSource({ tracks: cached.map((track) => track.id) });
       return cached.map(hydrateTrack);
     }
 
-    const data = await this.request<{
-      tracks?: { items?: unknown };
-    }>('searchTracks', {
-      method: 'GET',
-      url: '/search',
-      params: {
-        q: query,
-        type: 'track',
-        limit: safeLimit,
-        offset,
-        ...this.marketParam(),
-      },
-    });
+    const call = startSpotifyCall('searchTracks');
+    const data = await call.run(() =>
+      this.request<{
+        tracks?: { items?: unknown };
+      }>('searchTracks', {
+        method: 'GET',
+        url: '/search',
+        params: {
+          q: query,
+          type: 'track',
+          limit: safeLimit,
+          offset,
+          ...this.marketParam(),
+        },
+      }),
+    );
 
     const tracks = this.readSearchResults(
       'searchTracks',
       data?.tracks?.items,
       isSpotifyTrack,
     ).readable.map((item) => mapTrack(item));
+    call.addSource({ tracks: tracks.map((track) => track.id.getValue()) });
     await this.cache?.setJson(
       key,
       tracks.map(serializeTrack),
@@ -180,25 +191,29 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       `${artist}\u0000${title}`,
     )}${expectedArtistId ?? ''}`;
     const cached = await this.cache?.getJson<CachedResolution>(key);
-    recordCacheLookup('spotify', cached);
+    recordCacheLookup('spotify', cached, 'resolveTrack');
     if (cached) {
+      recordCachedSource({ tracks: cached.track ? [cached.track.id] : [] });
       return cached.track ? hydrateTrack(cached.track) : null;
     }
 
     try {
-      const data = await this.request<{
-        tracks?: { items?: unknown };
-      }>('resolveTrack', {
-        method: 'GET',
-        url: '/search',
-        params: {
-          q: `track:"${title}" artist:"${artist}"`,
-          type: 'track',
-          limit: CATALOG_MATCH_SEARCH_LIMIT,
-          offset: 0,
-          ...this.marketParam(),
-        },
-      });
+      const call = startSpotifyCall('resolveTrack');
+      const data = await call.run(() =>
+        this.request<{
+          tracks?: { items?: unknown };
+        }>('resolveTrack', {
+          method: 'GET',
+          url: '/search',
+          params: {
+            q: `track:"${title}" artist:"${artist}"`,
+            type: 'track',
+            limit: CATALOG_MATCH_SEARCH_LIMIT,
+            offset: 0,
+            ...this.marketParam(),
+          },
+        }),
+      );
 
       const page = this.readSearchResults(
         'resolveTrack',
@@ -223,10 +238,28 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
         });
       });
 
-      const picked = pickResolvedTrack(tracks, artist, title, {
-        requireArtistNameMatch: !expectedArtistId,
-        unreadableRecordings: page.unreadable.flatMap(readRecordingCredits),
-      });
+      const { track: picked, miss } = matchResolvedTrack(
+        tracks,
+        artist,
+        title,
+        {
+          requireArtistNameMatch: !expectedArtistId,
+          unreadableRecordings: page.unreadable.flatMap(readRecordingCredits),
+        },
+      );
+      recordResolution(
+        'track',
+        miss
+          ? resolveMissCause(miss, {
+              readable: page.readable.length,
+              unreadable: page.unreadable.length,
+              scoped: scoped.length,
+            })
+          : 'resolved',
+      );
+      if (picked) {
+        call.addSource({ tracks: [picked.id.getValue()] });
+      }
       // An unreadable item may have been the match, so a miss proves nothing.
       if (picked || page.unreadable.length === 0) {
         await this.cacheResolution(key, picked);
@@ -236,6 +269,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       if (isFatalCatalogError(error)) {
         throw error;
       }
+      recordResolution('track', 'provider_error');
       this.logger.warn(`resolveTrack failed: ${errorMessage(error)}`);
       return null;
     }
@@ -303,28 +337,36 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
   }
 
   private async fetchArtist(id: string): Promise<Artist> {
-    const data = await this.request<unknown>('getArtist', {
-      method: 'GET',
-      url: `/artists/${id}`,
-    });
+    const call = startSpotifyCall('getArtist');
+    const data = await call.run(() =>
+      this.request<unknown>('getArtist', {
+        method: 'GET',
+        url: `/artists/${id}`,
+      }),
+    );
     if (!isSpotifyArtist(data)) {
       throw new InvalidProviderResponseError('getArtist');
     }
     const artist = mapArtist(data);
+    call.addSource({ artists: [artist.id.getValue()] });
     await this.cacheArtist(artist);
     return artist;
   }
 
   private async fetchTrack(id: string): Promise<Track> {
-    const data = await this.request<unknown>('getTrack', {
-      method: 'GET',
-      url: `/tracks/${id}`,
-      params: this.marketParam(),
-    });
+    const call = startSpotifyCall('getTrack');
+    const data = await call.run(() =>
+      this.request<unknown>('getTrack', {
+        method: 'GET',
+        url: `/tracks/${id}`,
+        params: this.marketParam(),
+      }),
+    );
     if (!isSpotifyTrack(data)) {
       throw new InvalidProviderResponseError('getTrack');
     }
     const track = mapTrack(data);
+    call.addSource({ tracks: [track.id.getValue()] });
     await this.cacheTrack(track);
     return track;
   }
@@ -430,7 +472,10 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     return this.cache
       .getJson<CachedArtist>(`spotify:artist:${id}`)
       .then((artist) => {
-        recordCacheLookup('spotify', artist);
+        recordCacheLookup('spotify', artist, 'getArtist');
+        if (artist) {
+          recordCachedSource({ artists: [artist.id] });
+        }
         return artist ? hydrateArtist(artist) : null;
       });
   }
@@ -442,7 +487,10 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     return this.cache
       .getJson<CachedTrack>(this.trackCacheKey(id))
       .then((track) => {
-        recordCacheLookup('spotify', track);
+        recordCacheLookup('spotify', track, 'getTrack');
+        if (track) {
+          recordCachedSource({ tracks: [track.id] });
+        }
         return track ? hydrateTrack(track) : null;
       });
   }
@@ -479,6 +527,16 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       TRACK_CACHE_TTL_MS,
     );
   }
+}
+
+function resolveMissCause(
+  miss: TrackMissCause,
+  page: { readable: number; unreadable: number; scoped: number },
+): TrackResolutionOutcome {
+  if (page.readable === 0) {
+    return page.unreadable > 0 ? 'unreadable_results' : miss;
+  }
+  return page.scoped === 0 ? 'artist_id_mismatch' : miss;
 }
 
 function mapArtist(item: SpotifyArtist): Artist {

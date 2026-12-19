@@ -78,7 +78,7 @@ m("I12", "identity", "A persisted track seed keeps the selected artist id", "inf
   "  return { id, name, artistId, artistName };", "  return { id, name, artistId: artistName, artistName };",
   ["prisma-playlist", "publish-", "spotify-preview"])
 m("I13", "identity", "Create with AI resolves a typed artist only to a name match", SV + "ai-intent-resolver.service.ts",
-  "      const match = pickNamedArtist(name, candidates);", "      const match = candidates[0];", AI + ["catalog-identity-policy"])
+  "        pickNamedArtist,\n      );", "        (_query, candidates) => candidates[0],\n      );", AI + ["catalog-identity-policy"])
 m("I14", "identity", "Create with AI keeps two typed artists that resolve to distinct ids", SV + "ai-intent-resolver.service.ts",
   "      if (!artists.some((artist) => artist.id === match.id.getValue())) {",
   "      if (!artists.some((artist) => artist.name === match.name)) {", AI)
@@ -98,7 +98,7 @@ m("I19", "identity", "An unreadable homonym recording still counts as ambiguity 
   "      [...candidates, ...(options.unreadableRecordings ?? [])],", "      [...candidates],",
   SPOTIFY + ["malformed-spotify"])
 m("I20", "identity", "The exact title wins over a qualified version of it", SP + "pick-resolved-track.ts",
-  "  if (exact) {\n    return exact;\n  }", "  if (exact && pool.length < 2) {\n    return exact;\n  }",
+  "    exact ?? pool.find(", "    (pool.length < 2 ? exact : undefined) ?? pool.find(",
   SPOTIFY + ["catalog-identity-policy"])
 m("I21", "identity", "The homonym guard also sees longer titles of the same song", "domain/track/track-title-match.ts",
   "  return shorter === longer || longer.startsWith(`${shorter} `);", "  return shorter === longer;",
@@ -541,8 +541,8 @@ m('M17', 'duplicates', 'Discover Track deduplicates versions of one song', 'appl
   ']',
   ['generate-discover-playlist', 'generation-invariants'])
 m('M18', 'identity', 'A title prefix is not the requested song', 'infrastructure/spotify/pick-resolved-track.ts',
-  '  return pool.find((track) => trackTitlesMatch(track.name, trackName)) ?? null;',
-  '  return pool.find((track) => track.name.toLowerCase().startsWith(trackName.toLowerCase())) ?? null;',
+  'pool.find((track) => trackTitlesMatch(track.name, trackName))',
+  'pool.find((track) => track.name.toLowerCase().startsWith(trackName.toLowerCase()))',
   ['infrastructure/spotify/', 'catalog-artist-identity', 'catalog-identity-policy'])
 m('M04b', 'duplicates', 'Same song by the same artist is deduplicated by normalized title (flow enforcement point: keyFor)', 'domain/services/specifications/duplicate-track.specification.ts',
   '    return `${track.artistId.getValue()}::${this.normalizer.normalize(track.name)}`;',
@@ -553,16 +553,16 @@ m('Q2-F2a', 'identity', 'A scoped resolve is attributed to the expected credit, 
   '            ? item.artists[0]',
   ['infrastructure/spotify/', 'catalog-artist-identity', 'catalog-identity-policy'])
 m('Q2-F2b', 'provider', 'Resolution searches in the configured market', 'infrastructure/spotify/spotify-catalog.client.ts',
-  '          limit: CATALOG_MATCH_SEARCH_LIMIT,\n          offset: 0,\n          ...this.marketParam(),',
-  '          limit: CATALOG_MATCH_SEARCH_LIMIT,\n          offset: 0,',
+  '            limit: CATALOG_MATCH_SEARCH_LIMIT,\n            offset: 0,\n            ...this.marketParam(),',
+  '            limit: CATALOG_MATCH_SEARCH_LIMIT,\n            offset: 0,',
   ['infrastructure/spotify/', 'catalog-artist-identity', 'catalog-identity-policy'])
 m('Q2-F2c', 'provider', 'A search response with no result list is not cached as a missing track', 'infrastructure/spotify/spotify-catalog.client.ts',
   "      const page = this.readSearchResults(\n        'resolveTrack',",
   "      if (!Array.isArray(data?.tracks?.items)) {\n        await this.cacheResolution(key, null);\n        return null;\n      }\n\n      const page = this.readSearchResults(\n        'resolveTrack',",
   ['infrastructure/spotify/', 'catalog-artist-identity', 'catalog-identity-policy'])
 m('Q2-F2d', 'provider', 'The requested page offset reaches Spotify', 'infrastructure/spotify/spotify-catalog.client.ts',
-  '        offset,\n        ...this.marketParam(),',
-  '        offset: 0,\n        ...this.marketParam(),',
+  '          offset,\n          ...this.marketParam(),',
+  '          offset: 0,\n          ...this.marketParam(),',
   ['infrastructure/spotify/', 'catalog-artist-identity', 'catalog-identity-policy'])
 m('Q2-F2e', 'provider', 'An unplayable item (no uri) is never resolved', 'infrastructure/spotify/spotify-catalog-payload.ts',
   '    !isText(value.uri) ||\n',
@@ -573,8 +573,8 @@ m('Q2-F2f', 'provider', 'A clean miss is cached', 'infrastructure/spotify/spotif
   '      if (picked) {',
   ['infrastructure/spotify/', 'catalog-artist-identity', 'catalog-identity-policy'])
 m('Q2-F4a', 'ratelimit', 'A quota error in resolveTrack is not turned into a miss', 'infrastructure/spotify/spotify-catalog.client.ts',
-  '      if (isFatalCatalogError(error)) {\n        throw error;\n      }\n      this.logger.warn(`resolveTrack failed',
-  '      if (error instanceof CatalogUnavailableError) {\n        throw error;\n      }\n      this.logger.warn(`resolveTrack failed',
+  "      if (isFatalCatalogError(error)) {\n        throw error;\n      }\n      recordResolution('track', 'provider_error');",
+  "      if (error instanceof CatalogUnavailableError) {\n        throw error;\n      }\n      recordResolution('track', 'provider_error');",
   ['infrastructure/spotify/', 'spotify-quota-fail-fast'])
 m('Q2-F4b', 'ratelimit', 'Candidate resolution stops on a fatal catalog error', 'domain/genre/catalog-resolve.ts',
   '      isFatalCatalogError(error) ||\n      error instanceof CatalogWorkBudgetExhaustedError',

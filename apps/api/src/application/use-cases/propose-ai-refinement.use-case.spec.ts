@@ -860,8 +860,11 @@ describe('ProposeAiRefinementUseCase', () => {
         kind: 'ai_refinement',
         outcome: 'success',
         durationMs: expect.any(Number) as number,
-        spotify: noProviderActivity,
+        spotify: { ...noProviderActivity, operations: {} },
         lastfm: noProviderActivity,
+        resolutions: { artist: {}, track: {} },
+        fallbacks: {},
+        tracksDelivered: 3,
       },
       {
         event: 'ai.operation',

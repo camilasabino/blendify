@@ -26,6 +26,8 @@ import {
   DISCOVERY_CATALOG,
   type DiscoveryCatalogPort,
 } from '@/domain/repositories/discovery-catalog.port';
+import { searchArtistIdentity } from '@/application/services/artist-search-metrics';
+import { asFallback } from '@/application/services/generation-metrics';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import { PlaylistGenerationService } from '@/domain/services/playlist-generation.service';
 import {
@@ -337,11 +339,11 @@ export class GenerateArtistMixUseCase {
         { id },
       );
     }
-    const matches = await catalog.searchArtists(
+    const { match: best } = await searchArtistIdentity(
       name,
-      ARTIST_IDENTITY_SEARCH_WINDOW,
+      () => catalog.searchArtists(name, ARTIST_IDENTITY_SEARCH_WINDOW),
+      pickNamedArtist,
     );
-    const best = pickNamedArtist(name, matches);
     if (!best) {
       throw new BusinessRuleError(
         `Could not find Spotify artist for "${name}".`,
@@ -651,7 +653,9 @@ export class GenerateArtistMixUseCase {
         continue;
       }
       this.quota.assertAvailable();
-      await this.searchAndCacheFallback(catalog, source);
+      await asFallback('artist_search_page', () =>
+        this.searchAndCacheFallback(catalog, source),
+      );
       drainFallbackPage(source, reportMatched);
     }
   }
@@ -827,7 +831,9 @@ export class GenerateArtistMixUseCase {
       this.quota.assertAvailable();
       source.searched = true;
       source.pool.growTarget(source.fetchCeiling);
-      await this.appendArtistSearchFallback(catalog, source, onMatched);
+      await asFallback('artist_search_page', () =>
+        this.appendArtistSearchFallback(catalog, source, onMatched),
+      );
     }
 
     source.exhausted = !source.pool.isFull;

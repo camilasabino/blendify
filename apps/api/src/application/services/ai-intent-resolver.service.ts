@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AiSeedType } from '@melofuse/contracts';
+import { searchArtistIdentity } from '@/application/services/artist-search-metrics';
 import {
   ARTIST_IDENTITY_SEARCH_WINDOW,
   normalizeArtistName,
@@ -74,11 +75,11 @@ export class AiIntentResolver {
 
     for (const name of names) {
       beforeLookup();
-      const candidates = await catalog.searchArtists(
+      const { match } = await searchArtistIdentity(
         name,
-        ARTIST_IDENTITY_SEARCH_WINDOW,
+        () => catalog.searchArtists(name, ARTIST_IDENTITY_SEARCH_WINDOW),
+        pickNamedArtist,
       );
-      const match = pickNamedArtist(name, candidates);
 
       if (!match) {
         missing.push(name);
