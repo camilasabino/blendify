@@ -1,4 +1,5 @@
 import type { Artist } from '@/lib/api'
+import { artistLabels } from '@/components/artists/artist-labels'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { RemovableChip } from '@/components/ui/chip'
 import { useT } from '@/i18n/use-t'
@@ -22,20 +23,25 @@ export function ArtistChipList({
     return null
   }
 
+  const labels = artistLabels(artists)
+
   return (
     <div className={cn('space-y-3', className)}>
       <ul className="flex flex-wrap gap-2">
-        {artists.map((artist) => (
-          <RemovableChip
-            key={artist.id}
-            label={artist.name}
-            imageUrl={artist.imageUrl}
-            href={toSpotifyUrl(artistSpotifyUrl(artist))}
-            linkLabel={t('spotify.openArtist', { name: artist.name })}
-            onRemove={() => onRemove(artist.id)}
-            removeLabel={t('create.removeArtist', { name: artist.name })}
-          />
-        ))}
+        {artists.map((artist) => {
+          const label = labels.get(artist.id) ?? artist.name
+          return (
+            <RemovableChip
+              key={artist.id}
+              label={label}
+              imageUrl={artist.imageUrl}
+              href={toSpotifyUrl(artistSpotifyUrl(artist))}
+              linkLabel={t('spotify.openArtist', { name: label })}
+              onRemove={() => onRemove(artist.id)}
+              removeLabel={t('create.removeArtist', { name: label })}
+            />
+          )
+        })}
       </ul>
       <ProviderCredits spotify />
     </div>

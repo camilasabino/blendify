@@ -1006,6 +1006,7 @@ describe('MixPlaylistForm pasted artists', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Add artists' }))
 
-    expect(await screen.findAllByRole('button', { name: 'Remove Nirvana' })).toHaveLength(2)
+    expect(await screen.findByRole('button', { name: 'Remove Nirvana (1)' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Remove Nirvana (2)' })).toBeVisible()
   })
 })

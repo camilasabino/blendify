@@ -651,6 +651,59 @@ describe('references selected by Spotify id', () => {
     ).toEqual([]);
   });
 
+  it.each([
+    ['with client snapshots', true],
+    ['without client snapshots', false],
+  ])(
+    'Artist Mix honors two selected homonyms side by side %s',
+    async (_label, withSnapshots) => {
+      const other = act('sp-nirvana-unselected', 'Nirvana');
+      const chosenSongs = ['Rainbow Chaser', 'Pentecost', 'Sunday Morning'];
+      const famousSongs = ['Lithium', 'Breed', 'Sunday Morning'];
+      const otherSongs = ['Black Flower', 'Orange and Blue'];
+      const generators = world(
+        [famous, chosen, other],
+        [
+          ...songsBy(other, otherSongs),
+          ...songsBy(famous, famousSongs),
+          ...songsBy(chosen, chosenSongs),
+        ],
+        {
+          charts: {
+            Nirvana: [
+              ...new Set([...otherSongs, ...famousSongs, ...chosenSongs]),
+            ],
+          },
+        },
+      );
+
+      const playlist = await generators.artistMix.execute({
+        kind: 'artist_mix',
+        artistIds: [chosen.id, famous.id],
+        artists: withSnapshots
+          ? [chosen, famous].map(({ id, name }) => ({ id, name }))
+          : undefined,
+        tracksPerSeed: 3,
+        popularity: PopularityMode.BALANCED,
+      });
+
+      expect(
+        playlist.tracks
+          .map((track) => `${track.artistId.getValue()}:${track.name}`)
+          .sort(),
+      ).toEqual(
+        [
+          ...chosenSongs.map((title) => `${chosen.id}:${title}`),
+          ...famousSongs.map((title) => `${famous.id}:${title}`),
+        ].sort(),
+      );
+      expect(playlist.seeds.map((seed) => seed.id)).toEqual([
+        chosen.id,
+        famous.id,
+      ]);
+    },
+  );
+
   it('a homonym dropped from More like can still be used by selecting its id', async () => {
     const generators = world(
       [famous, chosen],

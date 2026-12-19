@@ -57,7 +57,6 @@ import {
   estimateTrackCount,
   maxTracksPerArtist,
   maxTracksPerGenre,
-  normalizeArtistName,
   PLAYLIST_TRACK_CAP,
 } from '@/lib/utils'
 import {
@@ -445,14 +444,7 @@ export function MixPlaylistForm() {
   function addArtist(artist: Artist) {
     setSuggestionsEnabled(true)
     setArtists((prev) => {
-      const nameKey = normalizeArtistName(artist.name)
-      if (
-        prev.some(
-          (a) =>
-            a.id === artist.id || normalizeArtistName(a.name) === nameKey,
-        ) ||
-        prev.length >= MAX_ARTISTS
-      ) {
+      if (prev.some((a) => a.id === artist.id) || prev.length >= MAX_ARTISTS) {
         return prev
       }
       return [...prev, artist]

@@ -7,6 +7,7 @@ import {
   type Artist,
   type SimilarArtistSuggestion,
 } from '@/lib/api'
+import { artistLabels } from '@/components/artists/artist-labels'
 import { LastFmArtistLink } from '@/components/brand/lastfm-link'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SeedChip } from '@/components/ui/chip'
@@ -61,6 +62,7 @@ function ExploreSeedPicker({
   if (selected.length <= 1) {
     return null
   }
+  const labels = artistLabels(selected)
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="type-caption text-ink-muted">
@@ -72,7 +74,7 @@ function ExploreSeedPicker({
           active={artist.id === seedId}
           onClick={() => onSetSeedId(artist.id)}
         >
-          {artist.name}
+          {labels.get(artist.id)}
         </SeedChip>
       ))}
     </div>
@@ -175,6 +177,7 @@ export function ArtistSimilarSuggestions({
   const [items, setItems] = useState<SimilarArtistSuggestion[]>([])
   const [resolveError, setResolveError] = useState<string | null>(null)
   const { seed, setSeedId } = useSuggestionSeed(selected)
+  const seedName = seed?.name
 
   const selectedNames = useMemo(
     () => new Set(selected.map((artist) => normalizeArtistName(artist.name))),
@@ -185,14 +188,13 @@ export function ArtistSimilarSuggestions({
     setPage(0)
     setItems([])
     setResolveError(null)
-  }, [seed?.id])
+  }, [seedName])
 
   const excludeNames = useMemo(
     () => selected.map((artist) => artist.name),
     [selected],
   )
 
-  const seedName = seed?.name
   const similarQuery = useQuery({
     queryKey: ['artists', 'similar', seedName, page, excludeNames.join('|')],
     queryFn: () => {
@@ -268,7 +270,9 @@ export function ArtistSimilarSuggestions({
         <h3 className="type-label text-ink">
           {selected.length > 1
             ? t('create.suggestions')
-            : t('create.suggestionsFor', { name: seed.name })}
+            : t('create.suggestionsFor', {
+                name: artistLabels(selected).get(seed.id) ?? seed.name,
+              })}
         </h3>
         <p className="type-caption text-ink-muted">
           {t('create.suggestionsHint')}
