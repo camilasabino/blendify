@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { User } from '@/domain/user/user.entity';
 import {
+  type AccountAuthorization,
   type PersistableUser,
   type UserRepositoryPort,
 } from '@/domain/repositories/user.repository.port';
@@ -59,6 +60,34 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return count > 0;
   }
 
+  async findAuthorization(id: string): Promise<AccountAuthorization | null> {
+    const row = await this.prisma.user.findUnique({
+      where: { id },
+      select: { authorizedAt: true, credentialsRejectedAt: true },
+    });
+    if (!row) {
+      return null;
+    }
+    if (row.authorizedAt) {
+      return { status: 'authorized', since: row.authorizedAt };
+    }
+    return row.credentialsRejectedAt
+      ? { status: 'rejected', since: row.credentialsRejectedAt }
+      : { status: 'none' };
+  }
+
+  // One conditional statement: a grant stored while it waits on the row lock
+  // makes it match nothing.
+  async deleteIfAuthorizationIs(
+    id: string,
+    expected: AccountAuthorization,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.user.deleteMany({
+      where: { id, ...whereAuthorizationIs(expected) },
+    });
+    return count > 0;
+  }
+
   async recordTermsAcceptance(
     id: string,
     version: string,
@@ -91,4 +120,15 @@ export class PrismaUserRepository implements UserRepositoryPort {
       termsAcceptedAt: row.termsAcceptedAt ?? undefined,
     });
   }
+}
+
+function whereAuthorizationIs(authorization: AccountAuthorization) {
+  if (authorization.status === 'authorized') {
+    return { authorizedAt: authorization.since };
+  }
+  return {
+    authorizedAt: null,
+    credentialsRejectedAt:
+      authorization.status === 'rejected' ? authorization.since : null,
+  };
 }

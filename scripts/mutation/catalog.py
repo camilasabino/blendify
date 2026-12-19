@@ -348,7 +348,7 @@ m("A23", "authz", "Transfer tokens are bound to their audience", SV + "playlist-
   "        algorithms: ['HS256'],\n        audience: TRANSFER_TOKEN_AUDIENCE,\n        issuer: TRANSFER_TOKEN_ISSUER,",
   "        algorithms: ['HS256'],\n        issuer: TRANSFER_TOKEN_ISSUER,", ["playlist-transfer-tokens"])
 m("A24", "authz", "Account deletion purges cached user data", UC + "delete-account.use-case.ts",
-  "    await this.purge(userId);\n", "", ["delete-account", "account-deletion"])
+  "    }\n    await this.purgeCachedData(userId);\n", "    }\n", ["delete-account", "account-deletion"])
 m("A25", "authz", "Previews are registered under their owner so deletion can purge them", PREVIEW_REPO,
   "      ...COORDINATED,\n      owner: preview.ownerUserId,", "      ...COORDINATED,", ["redis-spotify-preview", "account-deletion", "spotify-preview"])
 m("A26", "authz", "AI sessions are registered under their owner so deletion can purge them", SESSION_REPO,
@@ -386,7 +386,8 @@ m("D11", "duplicates", "A stale attempt cannot overwrite a preview outcome", PRE
   "      publishingAttempt(attemptId),\n      COORDINATED,\n    );\n  }\n\n  deleteDestinationIfAttempt(",
   "      {},\n      COORDINATED,\n    );\n  }\n\n  deleteDestinationIfAttempt(", ["redis-spotify-preview"] + PUBLISH)
 m("D12", "duplicates", "In-memory set-if-absent does not overwrite a live entry", CACHE,
-  "    if (this.liveMemoryEntry(key)) {\n      return false;\n    }\n", "", ["redis-cache"] + PUBLISH)
+  "    if (this.liveMemoryEntry(key) || this.isPurgedInMemory(options.owner)) {",
+  "    if (this.isPurgedInMemory(options.owner)) {", ["redis-cache"] + PUBLISH)
 m("D13", "duplicates", "In-memory compare-and-set checks the expected fields", CACHE,
   "    if (!entry || !memoryFieldsMatch(entry.value, expected)) {\n      return false;\n    }\n    this.remember(key, encoded, ttl);",
   "    if (!entry) {\n      return false;\n    }\n    this.remember(key, encoded, ttl);", ["redis-cache", "redis-ai-session", "redis-spotify-preview"] + PUBLISH)
@@ -394,7 +395,8 @@ m("D14", "duplicates", "Redis compare-and-set checks the expected fields", CACHE
   "export const SET_JSON_IF_FIELDS_SCRIPT = `${fieldsMatchScript(3)}\n",
   "export const SET_JSON_IF_FIELDS_SCRIPT = `\n", ["redis-cache", "redis-ai-session", "redis-spotify-preview"], infra=True)
 m("D15", "duplicates", "Redis set-if-absent is exclusive", CACHE,
-  "          (await client.set(key, value, 'PX', ttl, 'NX')) === 'OK';", "          (await client.set(key, value, 'PX', ttl)) === 'OK';",
+  "        return (await client.set(key, value, 'PX', ttl, 'NX')) === 'OK';",
+  "        return (await client.set(key, value, 'PX', ttl)) === 'OK';",
   ["redis-cache", "redis-ai-session", "redis-spotify-preview"], infra=True)
 m("D16", "duplicates", "A superseded AI generation attempt cannot overwrite the session", SESSION_REPO,
   "      'execution.status': 'generating',\n      'execution.attemptId': attemptId,", "      'execution.status': 'generating',",

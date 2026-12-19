@@ -15,14 +15,36 @@ describe('delete-account command', () => {
     it('is a dry run unless confirmation is explicit', () => {
       expect(parseDeleteAccountCommand(['--spotify-id=listener'])).toEqual({
         selector: { spotifyId: 'listener' },
-        confirm: false,
       });
       expect(
         parseDeleteAccountCommand(['--account-id=user-1', '--dry-run']),
-      ).toEqual({ selector: { accountId: 'user-1' }, confirm: false });
+      ).toEqual({ selector: { accountId: 'user-1' } });
+    });
+
+    it.each([
+      ['none', { status: 'none' }],
+      [
+        'authorized:2026-12-10T10:00:00.000Z',
+        {
+          status: 'authorized',
+          since: new Date('2026-12-10T10:00:00.000Z'),
+        },
+      ],
+      [
+        'rejected:2026-12-11T08:30:00.500Z',
+        { status: 'rejected', since: new Date('2026-12-11T08:30:00.500Z') },
+      ],
+    ])('confirms against the authorization %s', (value, expected) => {
       expect(
-        parseDeleteAccountCommand(['--account-id=user-1', '--confirm']),
-      ).toEqual({ selector: { accountId: 'user-1' }, confirm: true });
+        parseDeleteAccountCommand([
+          '--account-id=user-1',
+          '--confirm',
+          `--authorization=${value}`,
+        ]),
+      ).toEqual({
+        selector: { accountId: 'user-1' },
+        deletion: { expected },
+      });
     });
 
     it.each([
@@ -37,6 +59,25 @@ describe('delete-account command', () => {
       [['--spotify-id=a', '--dry-run', '--confirm']],
       [['--spotify-id=a', '--confirm', '--confirm']],
       [['--spotify-id=a', '--confirm', '--force']],
+      [['--spotify-id=a', '--confirm']],
+      [['--spotify-id=a', '--authorization=none']],
+      [['--spotify-id=a', '--confirm', '--authorization=yesterday']],
+      [
+        [
+          '--spotify-id=a',
+          '--confirm',
+          '--authorization=authorized:2026-12-10',
+        ],
+      ],
+      [['--spotify-id=a', '--confirm', '--authorization=authorized:']],
+      [
+        [
+          '--spotify-id=a',
+          '--confirm',
+          '--authorization=none',
+          '--authorization=none',
+        ],
+      ],
     ])('refuses %j', (argv) => {
       expect(() => parseDeleteAccountCommand(argv)).toThrow(
         AccountDeletionRefusedError,
@@ -50,10 +91,10 @@ describe('delete-account command', () => {
     'SPOTIFY_TOKEN_ENCRYPTION_KEY',
   ] as const)('refuses to run without %s', async (name) => {
     await expect(
-      runDeleteAccountCommand(['--spotify-id=listener', '--confirm'], {
-        ...ENVIRONMENT,
-        [name]: ' ',
-      }),
+      runDeleteAccountCommand(
+        ['--spotify-id=listener', '--confirm', '--authorization=none'],
+        { ...ENVIRONMENT, [name]: ' ' },
+      ),
     ).rejects.toThrow('are required; nothing was deleted');
   });
 });

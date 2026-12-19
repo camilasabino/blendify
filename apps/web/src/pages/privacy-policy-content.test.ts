@@ -133,6 +133,31 @@ describe('PRIVACY_POLICY reconciliation with the application', () => {
     expect(rejection).toContain('{email}')
   })
 
+  it.each([
+    ['en', 'within 5 days', 'cannot be recovered', 'new, empty account'],
+    ['es', 'en un plazo de 5 días', 'no se pueden recuperar', 'cuenta nueva y vacía'],
+    ['pt', 'em até 5 dias', 'não podem ser recuperadas', 'conta nova e vazia'],
+  ] as const)('says that a reported disconnection deletes the whole account (%s)', (locale, deadline, loss, restart) => {
+    const report = PRIVACY_POLICY[locale].sections
+      .flatMap((section) => section.body)
+      .flat()
+      .find((block) => block.includes(deadline))
+    expect(report).toContain('{email}')
+    expect(report).toContain(loss)
+    expect(report).toContain(restart)
+  })
+
+  it.each([
+    ['en', 'Spotify explicitly informs', 'on its own is not such a notice', 'without asking you first'],
+    ['es', 'Spotify informa expresamente', 'por sí sola, no es ese aviso', 'sin consultarte antes'],
+    ['pt', 'o Spotify informar expressamente', 'por si só, não é esse aviso', 'sem consultar você antes'],
+  ] as const)('separates a confirmed revocation from a rejection (%s)', (locale, notice, rejection, later) => {
+    const text = JSON.stringify(PRIVACY_POLICY[locale])
+    expect(text).toContain(notice)
+    expect(text).toContain(rejection)
+    expect(text).toContain(later)
+  })
+
   it.each(LOCALES)('does not claim it can tell why an authorization stopped working (%s)', (locale) => {
     const text = JSON.stringify(PRIVACY_POLICY[locale])
     expect(text).not.toMatch(/can tell when it has expired|para saber si venció|para saber se ele expirou/)

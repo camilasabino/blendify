@@ -13,7 +13,7 @@ export class PurgeExpiredAccountDeletionsUseCase {
 
   constructor(
     @Inject(ACCOUNT_DELETION_LEDGER)
-    private readonly ledger: AccountDeletionLedgerPort,
+    private readonly ledger: Pick<AccountDeletionLedgerPort, 'purgeOlderThan'>,
   ) {}
 
   async execute(): Promise<void> {

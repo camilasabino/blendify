@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type Redis from 'ioredis';
+import type { AccountDeletionLedgerPort } from '@/domain/repositories/account-deletion-ledger.port';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
 import type { UserDataCachePort } from '@/domain/repositories/user-data-cache.port';
 import { RedisConnection } from './redis-connection';
@@ -50,9 +51,23 @@ redis.call('DEL', KEYS[1])
 return 1
 `;
 
+export const SET_OWNED_SCRIPT = `
+if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+if ARGV[3] == 'NX' then
+  if not redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[2], 'NX') then return 0 end
+else
+  redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[2])
+end
+redis.call('SADD', KEYS[3], KEYS[2])
+redis.call('PEXPIRE', KEYS[3], ARGV[4])
+return 1
+`;
+
 const MEMORY_SWEEP_INTERVAL_MS = 60 * 1000;
 const OWNER_INDEX_KEY_PREFIX = 'melofuse:owner';
-// Longer than the longest TTL of any entry registered under an owner.
+const PURGED_OWNER_KEY_PREFIX = 'melofuse:owner-purged';
+// Longer than the longest TTL of any entry registered under an owner, and than
+// any request that was already running when the owner was purged.
 const OWNER_INDEX_TTL_MS = 48 * 60 * 60 * 1000;
 const PURGE_CHUNK_SIZE = 500;
 
@@ -84,11 +99,13 @@ export class RedisCacheService implements UserDataCachePort {
     { value: string; expiresAt: number }
   >();
   private readonly memoryOwners = new Map<string, Set<string>>();
+  private readonly memoryPurgedOwners = new Map<string, number>();
   private sweeper?: NodeJS.Timeout;
 
   constructor(
     private readonly connection: RedisConnection,
     private readonly coordinationFallback: CoordinationFallback = 'memory',
+    private readonly deletions?: Pick<AccountDeletionLedgerPort, 'wasDeleted'>,
   ) {}
 
   async getJson<T>(
@@ -138,12 +155,22 @@ export class RedisCacheService implements UserDataCachePort {
     const ttlSec = Math.max(1, Math.ceil(ttlMs / 1000));
     const encoded = JSON.stringify(value);
     const client = this.clientFor(key, options);
+    let stored = false;
 
     try {
       if (client) {
-        await client.set(key, encoded, 'EX', ttlSec);
-        await this.trackOwned(client, key, options);
-        return;
+        if (options.owner) {
+          await this.setOwned(
+            client,
+            options.owner,
+            key,
+            encoded,
+            ttlSec * 1000,
+          );
+        } else {
+          await client.set(key, encoded, 'EX', ttlSec);
+        }
+        stored = true;
       }
     } catch (error) {
       this.failIfCoordinated(error, options);
@@ -154,7 +181,10 @@ export class RedisCacheService implements UserDataCachePort {
       );
     }
 
-    this.remember(key, encoded, ttlMs, options.owner);
+    if (!stored) {
+      this.remember(key, encoded, ttlMs, options.owner);
+    }
+    await this.discardIfOwnerDeleted(key, options.owner);
   }
 
   async setIfAbsent(
@@ -163,32 +193,11 @@ export class RedisCacheService implements UserDataCachePort {
     ttlMs: number,
     options: CacheWriteOptions = {},
   ): Promise<boolean> {
-    const ttl = Math.max(1, Math.ceil(ttlMs));
-    const client = this.clientFor(key, options);
-
-    try {
-      if (client) {
-        const acquired =
-          (await client.set(key, value, 'PX', ttl, 'NX')) === 'OK';
-        if (acquired) {
-          await this.trackOwned(client, key, options);
-        }
-        return acquired;
-      }
-    } catch (error) {
-      this.failIfCoordinated(error, options);
-      this.logger.warn(
-        `Redis set-if-absent failed for ${cacheNamespace(key)}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    }
-
-    if (this.liveMemoryEntry(key)) {
+    const written = await this.writeIfAbsent(key, value, ttlMs, options);
+    if (!written) {
       return false;
     }
-    this.remember(key, value, ttl, options.owner);
-    return true;
+    return !(await this.discardIfOwnerDeleted(key, options.owner));
   }
 
   async exists(key: string, options: CacheWriteOptions = {}): Promise<boolean> {
@@ -319,7 +328,10 @@ export class RedisCacheService implements UserDataCachePort {
     return true;
   }
 
+  // A request that was already running must not bring purged entries back, so
+  // the owner is marked before its keys are read.
   async purgeOwner(owner: string): Promise<void> {
+    this.memoryPurgedOwners.set(owner, Date.now() + OWNER_INDEX_TTL_MS);
     const memoryKeys = this.memoryOwners.get(owner) ?? [];
     for (const key of memoryKeys) {
       this.memory.delete(key);
@@ -330,6 +342,7 @@ export class RedisCacheService implements UserDataCachePort {
     if (!client) {
       return;
     }
+    await client.set(purgedOwnerKey(owner), '1', 'PX', OWNER_INDEX_TTL_MS);
     const index = ownerIndexKey(owner);
     const keys = await client.smembers(index);
     for (let i = 0; i < keys.length; i += PURGE_CHUNK_SIZE) {
@@ -338,20 +351,93 @@ export class RedisCacheService implements UserDataCachePort {
     await client.del(index);
   }
 
-  private async trackOwned(
-    client: Redis,
+  private async writeIfAbsent(
     key: string,
-    options: CacheWriteOptions,
-  ): Promise<void> {
-    if (!options.owner) {
-      return;
+    value: string,
+    ttlMs: number,
+    options: CacheWriteOptions = {},
+  ): Promise<boolean> {
+    const ttl = Math.max(1, Math.ceil(ttlMs));
+    const client = this.clientFor(key, options);
+
+    try {
+      if (client) {
+        if (options.owner) {
+          return await this.setOwned(
+            client,
+            options.owner,
+            key,
+            value,
+            ttl,
+            'NX',
+          );
+        }
+        return (await client.set(key, value, 'PX', ttl, 'NX')) === 'OK';
+      }
+    } catch (error) {
+      this.failIfCoordinated(error, options);
+      this.logger.warn(
+        `Redis set-if-absent failed for ${cacheNamespace(key)}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
-    const index = ownerIndexKey(options.owner);
-    await client
-      .multi()
-      .sadd(index, key)
-      .pexpire(index, OWNER_INDEX_TTL_MS)
-      .exec();
+
+    if (this.liveMemoryEntry(key) || this.isPurgedInMemory(options.owner)) {
+      return false;
+    }
+    this.remember(key, value, ttl, options.owner);
+    return true;
+  }
+
+  // The purge mark lives in Redis and is lost if it restarts; the deletion
+  // ledger is not. Reading it after the write leaves no gap: a deletion that
+  // commits later also purges later.
+  private async discardIfOwnerDeleted(
+    key: string,
+    owner: string | undefined,
+  ): Promise<boolean> {
+    if (!owner || !this.deletions) {
+      return false;
+    }
+    try {
+      if (!(await this.deletions.wasDeleted(owner))) {
+        return false;
+      }
+    } catch (error) {
+      await this.discard(key);
+      throw error;
+    }
+    await this.discard(key);
+    await this.purgeOwner(owner);
+    return true;
+  }
+
+  private async discard(key: string): Promise<void> {
+    this.memory.delete(key);
+    await this.connection.readyClient()?.del(key);
+  }
+
+  private async setOwned(
+    client: Redis,
+    owner: string,
+    key: string,
+    value: string,
+    ttlMs: number,
+    condition: 'NX' | '' = '',
+  ): Promise<boolean> {
+    const written = await client.eval(
+      SET_OWNED_SCRIPT,
+      3,
+      purgedOwnerKey(owner),
+      key,
+      ownerIndexKey(owner),
+      value,
+      ttlMs,
+      condition,
+      OWNER_INDEX_TTL_MS,
+    );
+    return Number(written) === 1;
   }
 
   private remember(
@@ -360,6 +446,9 @@ export class RedisCacheService implements UserDataCachePort {
     ttlMs: number,
     owner?: string,
   ): void {
+    if (this.isPurgedInMemory(owner)) {
+      return;
+    }
     if (owner) {
       const keys = this.memoryOwners.get(owner) ?? new Set<string>();
       keys.add(key);
@@ -372,8 +461,21 @@ export class RedisCacheService implements UserDataCachePort {
     ).unref();
   }
 
+  private isPurgedInMemory(owner: string | undefined): boolean {
+    if (!owner) {
+      return false;
+    }
+    const until = this.memoryPurgedOwners.get(owner);
+    return until !== undefined && until > Date.now();
+  }
+
   private sweepExpired(): void {
     const now = Date.now();
+    for (const [owner, until] of this.memoryPurgedOwners) {
+      if (until <= now) {
+        this.memoryPurgedOwners.delete(owner);
+      }
+    }
     for (const [key, entry] of this.memory) {
       if (entry.expiresAt <= now) {
         this.memory.delete(key);
@@ -466,6 +568,10 @@ function memoryFieldsMatch(
     }
     return node === value;
   });
+}
+
+function purgedOwnerKey(owner: string): string {
+  return `${PURGED_OWNER_KEY_PREFIX}:${owner}`;
 }
 
 function ownerIndexKey(owner: string): string {

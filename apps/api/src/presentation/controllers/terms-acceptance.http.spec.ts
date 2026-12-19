@@ -75,6 +75,12 @@ function createWorld() {
       return Promise.resolve(row ? toUser(id, row) : null);
     }),
     deleteById: jest.fn((id: string) => Promise.resolve(rows.delete(id))),
+    findAuthorization: jest.fn(() =>
+      Promise.resolve({ status: 'none' as const }),
+    ),
+    deleteIfAuthorizationIs: jest.fn((id: string) =>
+      Promise.resolve(rows.delete(id)),
+    ),
     upsertWithTokens: jest.fn((input: { id: string; spotifyId: string }) => {
       const id = input.spotifyId.replace('spotify-', '');
       rows.set(id, rows.get(id) ?? {});

@@ -76,13 +76,22 @@ const bindings = [
   { provide: USER_DATA_CACHE, useExisting: RedisCacheService },
   {
     provide: RedisCacheService,
-    inject: [RedisConnection, ConfigService],
-    useFactory: (connection: RedisConnection, config: ConfigService) =>
+    inject: [
+      RedisConnection,
+      ConfigService,
+      PrismaAccountDeletionLedgerRepository,
+    ],
+    useFactory: (
+      connection: RedisConnection,
+      config: ConfigService,
+      deletions: PrismaAccountDeletionLedgerRepository,
+    ) =>
       new RedisCacheService(
         connection,
         config.get<string>('NODE_ENV') === 'production'
           ? 'fail-closed'
           : 'memory',
+        deletions,
       ),
   },
   {

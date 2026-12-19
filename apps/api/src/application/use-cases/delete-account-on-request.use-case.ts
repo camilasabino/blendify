@@ -1,5 +1,8 @@
 import type { PlaylistRepositoryPort } from '@/domain/repositories/playlist.repository.port';
-import type { UserRepositoryPort } from '@/domain/repositories/user.repository.port';
+import type {
+  AccountAuthorization,
+  UserRepositoryPort,
+} from '@/domain/repositories/user.repository.port';
 import type { User } from '@/domain/user/user.entity';
 import type { DeleteAccountUseCase } from './delete-account.use-case';
 
@@ -9,6 +12,8 @@ export type AccountDeletionReport =
   | { found: false; deleted: false }
   | {
       found: true;
+      accountId: string;
+      authorization: AccountAuthorization;
       disconnected: boolean;
       creations: number;
       deleted: boolean;
@@ -23,23 +28,36 @@ export class DeleteAccountOnRequestUseCase {
 
   async execute(input: {
     selector: AccountSelector;
-    confirm: boolean;
+    deletion?: { expected: AccountAuthorization };
   }): Promise<AccountDeletionReport> {
-    const user = await this.find(input.selector);
+    const { selector, deletion } = input;
+    const user = await this.find(selector);
     if (!user) {
+      // Repeating a deletion completes a cache purge that failed the first time.
+      if (deletion && 'accountId' in selector) {
+        await this.deleteAccount.purgeCachedData(selector.accountId);
+      }
       return { found: false, deleted: false };
     }
 
     const creations = await this.playlists.countByOwner(user.id);
-    if (input.confirm) {
-      await this.deleteAccount.execute(user.id);
-    }
+    const authorization = (await this.users.findAuthorization(user.id)) ?? {
+      status: 'none' as const,
+    };
+    const deleted = deletion
+      ? await this.deleteAccount.executeIfAuthorizationIs(
+          user.id,
+          deletion.expected,
+        )
+      : false;
 
     return {
       found: true,
+      accountId: user.id,
+      authorization,
       disconnected: user.reconnectRequired,
       creations,
-      deleted: input.confirm,
+      deleted,
     };
   }
 

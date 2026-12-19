@@ -114,6 +114,8 @@ function userRepository(db: FakeDatabase): UserRepositoryPort {
     },
     deleteById: (id) => Promise.resolve(db.deleteUser(id)),
     upsertWithTokens: (data) => Promise.resolve(toDomain(data)),
+    findAuthorization: () => Promise.resolve({ status: 'none' }),
+    deleteIfAuthorizationIs: (id) => Promise.resolve(db.deleteUser(id)),
     recordTermsAcceptance: () => Promise.resolve(true),
   };
 }

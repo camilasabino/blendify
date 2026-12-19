@@ -14,12 +14,25 @@ export interface PersistableUser {
   authorizedClientId: string;
 }
 
+// Which grant the account holds. Any new authorization or rejection changes it.
+export type AccountAuthorization =
+  | { status: 'authorized'; since: Date }
+  | { status: 'rejected'; since: Date }
+  | { status: 'none' };
+
 export interface UserRepositoryPort {
   findById(id: string): Promise<User | null>;
 
   findBySpotifyId(spotifyId: string): Promise<User | null>;
 
   deleteById(id: string): Promise<boolean>;
+
+  findAuthorization(id: string): Promise<AccountAuthorization | null>;
+
+  deleteIfAuthorizationIs(
+    id: string,
+    expected: AccountAuthorization,
+  ): Promise<boolean>;
 
   upsertWithTokens(data: PersistableUser): Promise<User>;
 

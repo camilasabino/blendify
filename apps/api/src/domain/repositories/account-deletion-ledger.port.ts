@@ -6,4 +6,5 @@ export const ACCOUNT_DELETION_RETENTION_DAYS = 7;
 
 export interface AccountDeletionLedgerPort {
   purgeOlderThan(retentionDays: number): Promise<number>;
+  wasDeleted(userId: string): Promise<boolean>;
 }
