@@ -335,6 +335,37 @@ describe('pickResolvedTrack title identity', () => {
     expect(pick('Help', 'Help - Remastered 2009', 'Help')).toBe('Help');
   });
 
+  it('skips a karaoke take ranked before the translated title', () => {
+    expect(pick('Help', 'Help (カラオケ)', 'Help (助けて)')).toBe(
+      'Help (助けて)',
+    );
+  });
+
+  it('rejects a karaoke take in an id-scoped pool', () => {
+    expect(
+      pickResolvedTrack(
+        [track('k', 'Help (반주)', 'band', 'Band')],
+        'Band',
+        'Help',
+        { requireArtistNameMatch: false },
+      ),
+    ).toBeNull();
+  });
+
+  it.each(['Help (Instrumental Version)', 'Help - Karaoke Version'])(
+    'does not resolve Help to %s',
+    (found) => {
+      expect(pick('Help', found)).toBeNull();
+    },
+  );
+
+  it.each([
+    ['Help (Instrumental Version)', 'Help - Instrumental'],
+    ['Help (Karaoke Version)', 'Help - Karaoke'],
+  ])('resolves a requested take %s to %s', (wanted, found) => {
+    expect(pick(wanted, 'Help', found)).toBe(found);
+  });
+
   it.each(['Help - Acoustic Sketch', 'Help - Original Mix', 'Help Me'])(
     'treats a homonym holding %s as ambiguous',
     (title) => {

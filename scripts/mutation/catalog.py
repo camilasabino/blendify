@@ -106,6 +106,18 @@ m("I21", "identity", "The homonym guard also sees longer titles of the same song
 m("I22", "identity", "A Latin subtitle is not treated as a translation", "domain/track/track-title-match.ts",
   "    NON_LATIN_LETTER.test(text) &&\n    !LATIN_LETTER_OR_NUMBER.test(text) &&",
   "    NON_LATIN_LETTER.test(text) &&", SPOTIFY + ["catalog-identity-policy", "track-title-match"])
+m("I26", "identity", "A non-Latin label naming another recording is not a translation", "domain/track/track-title-match.ts",
+  "    !namesAnotherRecording(text) &&\n", "", SPOTIFY + ["catalog-identity-policy", "track-title-match"])
+m("I27", "identity", "A karaoke or instrumental take only answers a request for one", "domain/track/track-title-match.ts",
+  "    foundTake.backing === wantedTake.backing &&\n", "", SPOTIFY + ["catalog-identity-policy", "track-title-match"])
+m("I28", "identity", "A label mentioning a backing track is never ignored", "domain/track/track-title-match.ts",
+  "  if (trailing && mentionsBackingTrack(trailing.text)) {", "  if (false) {",
+  SPOTIFY + ["catalog-identity-policy", "track-title-match"])
+m("I29", "identity", "Live, acoustic and remix labels in other scripts match like Latin ones", "domain/track/track-title-match.ts",
+  " ||\n    isLiveAcousticOrRemixLabel(text)", "", SPOTIFY + ["catalog-identity-policy", "track-title-match"])
+m("I30", "identity", "A backing track word followed by another word in a venue or remixer name is ignored", "domain/track/backing-track-label.ts",
+  "    return !mayHoldAName || !after || DESCRIBES_THE_TAKE.test(after);", "    return true;",
+  SPOTIFY + ["catalog-identity-policy", "track-title-match"])
 m("I23", "identity", "A user-written slash alias still resolves", "domain/artist/artist-name-match.ts",
   "    candidates.find((candidate) => artistNamesMatch(candidate.name, query)) ??\n    candidates.find((candidate) => isArtistAlias(query, candidate.name))",
   "    candidates.find((candidate) => artistNamesMatch(candidate.name, query))", IDENTITY + ["artist-name-match"])
