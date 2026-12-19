@@ -42,7 +42,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.0.3",
     "@vitest/coverage-v8": "^5.1.2",
-    "jsdom": "^30.0.0",
+    "jsdom": "^31.0.1",
     "oxlint": "^1.71.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
