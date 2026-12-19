@@ -89,8 +89,8 @@ function SearchComboboxOptions<T extends { id: string }>({
   disabled?: boolean
   onHover: (index: number) => void
   onSelect: (item: T) => void
-  renderOption: (item: T, selected: boolean) => ReactNode
-  renderOptionAction?: (item: T) => ReactNode
+  renderOption: (item: T, selected: boolean, items: T[]) => ReactNode
+  renderOptionAction?: (item: T, items: T[]) => ReactNode
   footer?: ReactNode
 }>) {
   return (
@@ -143,9 +143,9 @@ function SearchComboboxOptions<T extends { id: string }>({
                   selected ? 'cursor-default opacity-40' : 'cursor-pointer',
                 )}
               >
-                {renderOption(item, selected)}
+                {renderOption(item, selected, items)}
               </div>
-              {renderOptionAction?.(item)}
+              {renderOptionAction?.(item, items)}
             </li>
           )
         })}
@@ -180,8 +180,8 @@ export function SearchCombobox<T extends { id: string }>({
   search: (query: string) => Promise<T[]>
   selectedIds: Set<string>
   onSelect: (item: T) => void
-  renderOption: (item: T, selected: boolean) => ReactNode
-  renderOptionAction?: (item: T) => ReactNode
+  renderOption: (item: T, selected: boolean, items: T[]) => ReactNode
+  renderOptionAction?: (item: T, items: T[]) => ReactNode
   footer?: ReactNode
   inputId?: string
   label?: string

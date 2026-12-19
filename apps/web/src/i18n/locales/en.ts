@@ -249,6 +249,7 @@ export const en = {
   'search.empty': 'No artists found.',
   'search.trackEmpty': 'No songs found.',
   'search.added': 'Added',
+  'search.homonymPosition': 'result {position} of {total} with this name',
   'errors.lastfmMissing':
     'Related-music suggestions aren’t available right now. Try again later.',
   'errors.discoveryUnavailable':

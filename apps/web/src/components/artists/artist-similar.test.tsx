@@ -147,3 +147,44 @@ describe('adding a similar-artist suggestion', () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 })
+
+describe('homonymous suggestion seeds', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('switches between them without requesting the same suggestions again', async () => {
+    const similar = vi.spyOn(api, 'similarArtists').mockImplementation(
+      async (_name, options) => ({
+        artists: [{ name: options?.offset ? 'Paul Bley' : 'Chet Baker' }],
+        hasMore: true,
+        source: 'lastfm',
+      }),
+    )
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ArtistSimilarSuggestions
+          selected={[billEvans, { ...billEvans, id: 'artist-2' }]}
+          max={12}
+          onSelect={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+    await screen.findByRole('button', { name: 'Add Chet Baker' })
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }))
+    await screen.findByRole('button', { name: 'Add Paul Bley' })
+
+    for (const seed of ['Bill Evans (1)', 'Bill Evans (2)']) {
+      await userEvent.click(screen.getByRole('button', { name: seed }))
+
+      expect(
+        screen.getByRole('button', { name: 'Add Chet Baker' }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: 'Add Paul Bley' }),
+      ).toBeInTheDocument()
+    }
+    expect(similar).toHaveBeenCalledTimes(2)
+  })
+})

@@ -255,6 +255,7 @@ export const es: Record<MessageKey, string> = {
   'search.empty': 'No se encontraron artistas.',
   'search.trackEmpty': 'No se encontraron canciones.',
   'search.added': 'Agregado',
+  'search.homonymPosition': 'resultado {position} de {total} con este nombre',
   'errors.rateLimited':
     'Hay demasiadas solicitudes. Vuelve a intentarlo en {wait}.',
   'errors.rateLimitedLater':

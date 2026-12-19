@@ -1,4 +1,5 @@
 import { api, getApiErrorMessage, isRequestLimited, isSpotifyRateLimited, type Artist } from '@/lib/api'
+import { homonymRank } from '@/components/artists/artist-labels'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SpotifyLink } from '@/components/brand/spotify-link'
 import { SearchCombobox } from '@/components/ui/search-combobox'
@@ -16,6 +17,11 @@ type ArtistSearchProps = Readonly<{
 
 export function ArtistSearch(props: ArtistSearchProps) {
   const t = useT()
+
+  function homonymPosition(artist: Artist, results: readonly Artist[]) {
+    const rank = homonymRank(results, artist.id)
+    return rank ? t('search.homonymPosition', rank) : null
+  }
 
   return (
     <SearchCombobox
@@ -37,7 +43,7 @@ export function ArtistSearch(props: ArtistSearchProps) {
       disabled={props.disabled}
       className={props.className}
       footer={<ProviderCredits spotify />}
-      renderOption={(artist, selected) => (
+      renderOption={(artist, selected, results) => (
         <>
           {artist.imageUrl ? (
             <img
@@ -46,11 +52,17 @@ export function ArtistSearch(props: ArtistSearchProps) {
               className="size-8 rounded-full object-cover"
             />
           ) : (
-            <span className="flex size-8 items-center justify-center rounded-full bg-selected-strong text-xs text-ink-secondary">
+            <span
+              aria-hidden
+              className="flex size-8 items-center justify-center rounded-full bg-selected-strong text-xs text-ink-secondary"
+            >
               {artist.name.slice(0, 1)}
             </span>
           )}
           <span className="truncate text-sm text-ink">{artist.name}</span>
+          {homonymPosition(artist, results) ? (
+            <span className="sr-only">, {homonymPosition(artist, results)}</span>
+          ) : null}
           {selected ? (
             <span className="ml-auto shrink-0 type-caption text-ink-muted">
               {t('search.added')}
@@ -58,12 +70,17 @@ export function ArtistSearch(props: ArtistSearchProps) {
           ) : null}
         </>
       )}
-      renderOptionAction={(artist) => (
-        <SpotifyLink
-          href={artistSpotifyUrl(artist)}
-          label={t('spotify.openArtist', { name: artist.name })}
-        />
-      )}
+      renderOptionAction={(artist, results) => {
+        const position = homonymPosition(artist, results)
+        return (
+          <SpotifyLink
+            href={artistSpotifyUrl(artist)}
+            label={t('spotify.openArtist', {
+              name: position ? `${artist.name}, ${position}` : artist.name,
+            })}
+          />
+        )
+      }}
     />
   )
 }
