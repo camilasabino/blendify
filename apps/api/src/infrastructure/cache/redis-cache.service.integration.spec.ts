@@ -75,6 +75,33 @@ describeWithRedis('RedisCacheService owned keys against real Redis', () => {
     expect(remaining.some(Boolean)).toBe(false);
   });
 
+  it('refuses owned writes from another process once the owner is purged', async () => {
+    const owner = randomUUID();
+    const other = randomUUID();
+    const prefix = `melofuse:test:${randomUUID()}`;
+    const apiConnection = new RedisConnection({
+      get: () => redisUrl,
+    } as unknown as ConfigService);
+    await apiConnection.onModuleInit();
+    const api = new RedisCacheService(apiConnection);
+    const write = (index: number) =>
+      api.setJson(`${prefix}:${index}`, index, 60_000, { owner });
+
+    await Promise.all([write(1), cache.purgeOwner(owner), write(2)]);
+    await write(3);
+    await expect(
+      api.setIfAbsent(`${prefix}:lock`, 'x', 60_000, { owner }),
+    ).resolves.toBe(false);
+    await api.setJson(`${prefix}:other`, 4, 60_000, { owner: other });
+
+    for (const suffix of ['1', '2', '3', 'lock']) {
+      await expect(cache.exists(`${prefix}:${suffix}`)).resolves.toBe(false);
+    }
+    await expect(cache.getJson(`${prefix}:other`)).resolves.toBe(4);
+    await cache.purgeOwner(other);
+    await apiConnection.onModuleDestroy();
+  });
+
   it('lets a new owner acquire after the lease expires, safe from the old owner', async () => {
     const key = `melofuse:test:${randomUUID()}`;
 

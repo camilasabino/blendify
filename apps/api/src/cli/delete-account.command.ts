@@ -1,7 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import {
   DeleteAccountOnRequestUseCase,
-  type AccountDeletionReport,
   type AccountSelector,
 } from '@/application/use-cases/delete-account-on-request.use-case';
 import { DeleteAccountUseCase } from '@/application/use-cases/delete-account.use-case';
@@ -10,6 +9,7 @@ import {
   TOKEN_ENCRYPTION_KEY,
 } from '@/config/token-encryption.config';
 import type { UserDataCachePort } from '@/domain/repositories/user-data-cache.port';
+import type { AccountAuthorization } from '@/domain/repositories/user.repository.port';
 import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { PrismaPlaylistRepository } from '@/infrastructure/persistence/prisma-playlist.repository';
@@ -18,19 +18,27 @@ import { PrismaUserRepository } from '@/infrastructure/persistence/prisma-user.r
 import { TokenCipher } from '@/infrastructure/security/token-cipher';
 
 const USAGE =
-  'Usage: delete-account (--account-id=<id> | --spotify-id=<id>) [--dry-run | --confirm]';
+  'Usage: delete-account (--account-id=<id> | --spotify-id=<id>) [--dry-run | --confirm --authorization=<value printed by the dry run>]';
 const SELECTOR_ARGUMENT = /^--(account-id|spotify-id)=(\S+)$/;
+const AUTHORIZATION_ARGUMENT = /^--authorization=(\S+)$/;
+const DATED_AUTHORIZATION = /^(authorized|rejected):(.+)$/;
 const MODE_ARGUMENTS = ['--dry-run', '--confirm'];
 
 export class AccountDeletionRefusedError extends Error {}
 
 export type DeleteAccountCommand = {
   selector: AccountSelector;
-  confirm: boolean;
+  deletion?: { expected: AccountAuthorization };
 };
 
-export type DeleteAccountOutput = AccountDeletionReport & {
+export type DeleteAccountOutput = {
   mode: 'dry-run' | 'confirm';
+  found: boolean;
+  accountId?: string;
+  authorization?: string;
+  disconnected?: boolean;
+  creations?: number;
+  deleted: boolean;
   cachePurged?: boolean;
 };
 
@@ -42,10 +50,16 @@ export function parseDeleteAccountCommand(
     const match = SELECTOR_ARGUMENT.exec(argument);
     return match ? [{ flag: match[1], value: match[2] }] : [];
   });
+  const authorizations = argv.flatMap((argument) => {
+    const match = AUTHORIZATION_ARGUMENT.exec(argument);
+    return match ? [parseAuthorization(match[1])] : [];
+  });
+  const confirm = modes[0] === '--confirm';
   if (
     selectors.length !== 1 ||
     modes.length > 1 ||
-    argv.length !== selectors.length + modes.length
+    authorizations.length !== (confirm ? 1 : 0) ||
+    argv.length !== selectors.length + modes.length + authorizations.length
   ) {
     throw new AccountDeletionRefusedError(USAGE);
   }
@@ -54,8 +68,30 @@ export function parseDeleteAccountCommand(
   return {
     selector:
       flag === 'account-id' ? { accountId: value } : { spotifyId: value },
-    confirm: modes[0] === '--confirm',
+    ...(confirm ? { deletion: { expected: authorizations[0] } } : {}),
   };
+}
+
+function parseAuthorization(value: string): AccountAuthorization {
+  if (value === 'none') {
+    return { status: 'none' };
+  }
+  const match = DATED_AUTHORIZATION.exec(value);
+  const since = new Date(match?.[2] ?? '');
+  if (
+    !match ||
+    Number.isNaN(since.getTime()) ||
+    since.toISOString() !== match[2]
+  ) {
+    throw new AccountDeletionRefusedError(USAGE);
+  }
+  return { status: match[1] as 'authorized' | 'rejected', since };
+}
+
+function formatAuthorization(authorization: AccountAuthorization): string {
+  return authorization.status === 'none'
+    ? 'none'
+    : `${authorization.status}:${authorization.since.toISOString()}`;
 }
 
 export async function runDeleteAccountCommand(
@@ -85,11 +121,22 @@ export async function runDeleteAccountCommand(
       new PrismaPlaylistRepository(prisma),
       new DeleteAccountUseCase(users, purge.cache),
     ).execute(command);
+    if (command.deletion && report.found && !report.deleted) {
+      throw new AccountDeletionRefusedError(
+        'The account or its authorization changed since the dry run; nothing was deleted. Run the dry run again',
+      );
+    }
 
+    const mode = command.deletion ? 'confirm' : 'dry-run';
+    const purged = purge.attempted() ? { cachePurged: purge.succeeded() } : {};
+    if (!report.found) {
+      return { mode, ...report, ...purged };
+    }
     return {
-      mode: command.confirm ? 'confirm' : 'dry-run',
+      mode,
       ...report,
-      ...(report.deleted ? { cachePurged: purge.succeeded() } : {}),
+      authorization: formatAuthorization(report.authorization),
+      ...purged,
     };
   } finally {
     await connection.onModuleDestroy();
@@ -120,9 +167,11 @@ function readEnvironment(env: Record<string, string | undefined>) {
 // operator who has to report a deletion cannot.
 function trackedPurge(connection: RedisConnection) {
   const redis = new RedisCacheService(connection);
+  let attempted = false;
   let succeeded = false;
   const cache: UserDataCachePort = {
     async purgeOwner(owner) {
+      attempted = true;
       if (!connection.isReady()) {
         throw new Error('Redis is not ready');
       }
@@ -130,5 +179,5 @@ function trackedPurge(connection: RedisConnection) {
       succeeded = true;
     },
   };
-  return { cache, succeeded: () => succeeded };
+  return { cache, attempted: () => attempted, succeeded: () => succeeded };
 }

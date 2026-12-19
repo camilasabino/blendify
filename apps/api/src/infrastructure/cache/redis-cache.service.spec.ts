@@ -554,6 +554,21 @@ describe('RedisCacheService owner purge in memory', () => {
     await expect(cache.exists('melofuse:test:lock')).resolves.toBe(false);
   });
 
+  it('ignores writes that arrive for an owner already purged', async () => {
+    const cache = create();
+    await cache.purgeOwner('user-1');
+
+    await cache.setJson('melofuse:test:late', 1, 60_000, { owner: 'user-1' });
+    await expect(
+      cache.setIfAbsent('melofuse:test:late-lock', 'x', 60_000, {
+        owner: 'user-1',
+      }),
+    ).resolves.toBe(false);
+
+    await expect(cache.getJson('melofuse:test:late')).resolves.toBeNull();
+    await expect(cache.exists('melofuse:test:late-lock')).resolves.toBe(false);
+  });
+
   it('is a no-op for an owner with nothing cached', async () => {
     await expect(create().purgeOwner('nobody')).resolves.toBeUndefined();
   });
@@ -568,6 +583,26 @@ describe('RedisCacheService owner purge in memory', () => {
     jest.advanceTimersByTime(120_000);
 
     expect(owners.size).toBe(0);
+  });
+});
+
+describe('RedisCacheService owned coordination writes', () => {
+  it('reports coordination as unavailable when the write fails', async () => {
+    const cache = new RedisCacheService(
+      {
+        readyClient: () => ({
+          eval: jest.fn().mockRejectedValue(new Error('Command timed out')),
+        }),
+      } as unknown as RedisConnection,
+      'fail-closed',
+    );
+
+    await expect(
+      cache.setIfAbsent('melofuse:test:destination', 'x', 1_000, {
+        coordination: true,
+        owner: 'user-1',
+      }),
+    ).rejects.toThrow(CoordinationUnavailableError);
   });
 });
 
@@ -586,5 +621,54 @@ describe('RedisCacheService log hygiene', () => {
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).not.toContain('user-secret-id');
+  });
+});
+
+describe('RedisCacheService deletion ledger check', () => {
+  const memoryCache = (wasDeleted: jest.Mock) =>
+    new RedisCacheService(
+      { readyClient: () => null } as unknown as RedisConnection,
+      'memory',
+      { wasDeleted },
+    );
+
+  it('discards an owned write for a deleted account without a purge mark', async () => {
+    const cache = memoryCache(jest.fn().mockResolvedValue(true));
+
+    await cache.setJson('melofuse:test:late', 1, 60_000, { owner: 'user-1' });
+    await expect(
+      cache.setIfAbsent('melofuse:test:late-lock', 'x', 60_000, {
+        owner: 'user-1',
+      }),
+    ).resolves.toBe(false);
+
+    await expect(cache.getJson('melofuse:test:late')).resolves.toBeNull();
+    await expect(cache.exists('melofuse:test:late-lock')).resolves.toBe(false);
+  });
+
+  it('keeps nothing when the ledger cannot be read', async () => {
+    const failure = new Error('database is down');
+    const cache = memoryCache(jest.fn().mockRejectedValue(failure));
+
+    await expect(
+      cache.setJson('melofuse:test:late', 1, 60_000, { owner: 'user-1' }),
+    ).rejects.toBe(failure);
+    await expect(
+      cache.setIfAbsent('melofuse:test:late-lock', 'x', 60_000, {
+        owner: 'user-1',
+      }),
+    ).rejects.toBe(failure);
+
+    await expect(cache.getJson('melofuse:test:late')).resolves.toBeNull();
+    await expect(cache.exists('melofuse:test:late-lock')).resolves.toBe(false);
+  });
+
+  it('does not read the ledger for entries without an owner', async () => {
+    const wasDeleted = jest.fn();
+    const cache = memoryCache(wasDeleted);
+
+    await cache.setJson('melofuse:test:shared', 1, 60_000);
+
+    expect(wasDeleted).not.toHaveBeenCalled();
   });
 });

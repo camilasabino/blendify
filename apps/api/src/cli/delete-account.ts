@@ -19,7 +19,7 @@ main().catch((error: unknown) => {
   const reason =
     error instanceof AccountDeletionRefusedError
       ? error.message
-      : `Account deletion failed (${error instanceof Error ? error.name : typeof error}); check the account with a dry run`;
+      : `Account deletion failed (${error instanceof Error ? error.name : typeof error}); run the same command again`;
   process.stderr.write(`${reason}\n`);
   process.exitCode = 1;
 });

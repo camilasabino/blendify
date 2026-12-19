@@ -5,6 +5,7 @@ import {
 } from '@/domain/repositories/user-data-cache.port';
 import {
   USER_REPOSITORY,
+  type AccountAuthorization,
   type UserRepositoryPort,
 } from '@/domain/repositories/user.repository.port';
 
@@ -21,11 +22,23 @@ export class DeleteAccountUseCase {
     if (await this.users.deleteById(userId)) {
       this.log('account.deleted');
     }
-    await this.purge(userId);
+    await this.purgeCachedData(userId);
+  }
+
+  async executeIfAuthorizationIs(
+    userId: string,
+    expected: AccountAuthorization,
+  ): Promise<boolean> {
+    if (!(await this.users.deleteIfAuthorizationIs(userId, expected))) {
+      return false;
+    }
+    this.log('account.deleted');
+    await this.purgeCachedData(userId);
+    return true;
   }
 
   // Cached entries expire on their own, so a cache outage never blocks deletion.
-  private async purge(userId: string): Promise<void> {
+  async purgeCachedData(userId: string): Promise<void> {
     try {
       await this.cache.purgeOwner(userId);
     } catch {

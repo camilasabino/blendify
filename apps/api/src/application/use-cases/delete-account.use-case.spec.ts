@@ -46,6 +46,21 @@ describe('DeleteAccountUseCase', () => {
     expect(purgeOwner).not.toHaveBeenCalled();
   });
 
+  it('purges nothing when the authorization is no longer the expected one', async () => {
+    const purgeOwner = jest.fn();
+    const useCase = new DeleteAccountUseCase(
+      {
+        deleteIfAuthorizationIs: jest.fn().mockResolvedValue(false),
+      } as unknown as UserRepositoryPort,
+      { purgeOwner },
+    );
+
+    await expect(
+      useCase.executeIfAuthorizationIs('user-1', { status: 'none' }),
+    ).resolves.toBe(false);
+    expect(purgeOwner).not.toHaveBeenCalled();
+  });
+
   it('still deletes when the cache is unavailable', async () => {
     const { useCase } = setup({
       purge: jest.fn().mockRejectedValue(new Error('redis down')),
